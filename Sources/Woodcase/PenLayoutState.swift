@@ -142,9 +142,9 @@ public struct PenLayoutState: Sendable {
 
         var newIndex = index
         var dirty = index.expandedIDs(for: invalidation)
+        var nodesIndexed = 0
         if !Self.keepsShape(document, of: index, at: dirty) {
-            newIndex = PenLayoutIndex(document)
-            dirty = newIndex.expandedIDs(for: invalidation)
+            (newIndex, dirty, nodesIndexed) = Self.reindexed(index, for: document, invalidation: invalidation, dirty: dirty)
         }
         for id in dirty {
             memo.forget(id)
@@ -166,6 +166,7 @@ public struct PenLayoutState: Sendable {
         var change = Self.change(from: before, to: rects, among: candidates, index: newIndex, oldIndex: index)
         change.affectedRoots = dirtyRoots
         change.stats = memo.stats
+        change.stats.nodesIndexed = nodesIndexed
         memo.clearLog()
         self.document = document
         index = newIndex
@@ -230,6 +231,40 @@ public struct PenLayoutState: Sendable {
             guard (PenLayoutEngine.nodeChildren(node) ?? []).map(\.id) == index.children(of: id) else { return false }
         }
         return true
+    }
+
+    /// The index of an edited document, indexing again only the top-level nodes the
+    /// invalidation reaches (``PenLayoutIndex/reindex(_:roots:)``), with the dirty set
+    /// translated against it.
+    ///
+    /// The top-level nodes reached are read in both trees: the old one names those an
+    /// edit left — a delete, a move out — and the new one those it entered, an insert or
+    /// a move in. Every other top-level node holds the tree it held, as layout itself
+    /// takes for granted when it keeps their rects. When more than half the top-level
+    /// nodes are reached, indexing the document afresh costs less, and so it is.
+    ///
+    /// - Parameters:
+    ///   - index: The index of the document before.
+    ///   - document: The document as edited.
+    ///   - invalidation: What the edits named.
+    ///   - dirty: The invalidation translated against `index`.
+    /// - Returns: The new index, the dirty set translated against it, and how many nodes
+    ///   were indexed.
+    static func reindexed(
+        _ index: PenLayoutIndex, for document: PenDocument, invalidation: PenLayoutInvalidation, dirty: Set<String>
+    ) -> (index: PenLayoutIndex, dirty: Set<String>, nodesIndexed: Int) {
+        var reached = Set(dirty.compactMap { index[$0]?.root })
+        let added = Set(document.children.map(\.id)).subtracting(index.roots)
+        while reached.count * 2 <= document.children.count {
+            var updated = index
+            guard let count = updated.reindex(document, roots: reached) else { break }
+            let translated = updated.expandedIDs(for: invalidation)
+            let missed = Set(translated.compactMap { updated[$0]?.root }).subtracting(reached).subtracting(added)
+            guard !missed.isEmpty else { return (updated, translated, count) }
+            reached.formUnion(missed)
+        }
+        let fresh = PenLayoutIndex(document)
+        return (fresh, fresh.expandedIDs(for: invalidation), fresh.count)
     }
 
     /// The node at the end of a path of ids from the top level down, if there is one.

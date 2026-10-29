@@ -124,6 +124,15 @@ struct RemoteReconcileFuzzTests {
     ///
     /// A receiver that edits can leave its store disagreeing with the CRDT, and then its
     /// next batch reconciles whole; one that only receives settles every batch scoped.
+    /// A snapshot taken as ``EditableDocument/materializeSnapshot(overlaying:isolation:)``
+    /// takes one, sharing the trees it kept (leaf `vPzUsY`).
+    private func snapshot(of document: EditableDocument) -> PenDocument {
+        let plan = document.beginSnapshot()
+        let (snapshot, built) = plan.build()
+        document.finishSnapshot(plan, built: built)
+        return snapshot
+    }
+
     private func run(seed: UInt64, operations: Int, receiverEdits: Bool) {
         var generator = RandomEditGenerator(seed: seed)
         let base = FuzzFixture.document()
@@ -150,6 +159,7 @@ struct RemoteReconcileFuzzTests {
             }
             revisions(of: receiver)
             expansions(of: receiver)
+            _ = snapshot(of: receiver)
             let before = Tables(receiver)
             let batch = queues[peer][cursors[peer]]
             cursors[peer] += 1
@@ -162,6 +172,7 @@ struct RemoteReconcileFuzzTests {
             let scratch = EditableDocument(from: receiver.materialize())
             #expect(revisions(of: receiver) == revisions(of: scratch), "seed \(seed) step \(step): a revision is stale")
             #expect(expansions(of: receiver) == expansions(of: scratch), "seed \(seed) step \(step): an expansion is stale")
+            #expect(snapshot(of: receiver) == receiver.materialize(), "seed \(seed) step \(step): a kept snapshot tree is stale")
 
             let settled = (receiver.parents, receiver.children, receiver.rootOrder)
             receiver.reconcileChildrenWithParents()

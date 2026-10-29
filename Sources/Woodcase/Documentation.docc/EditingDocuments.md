@@ -494,6 +494,15 @@ subtrees a renderer produces again; both equal a full layout bit for bit, so a p
 hands off to its commit without a flash. The state measures text through its own
 bounded ``TextSizeCache`` (``PenLayoutState/textSizes``), so a text it has typeset is not
 typeset again, and after a font registration its next update lays out everything.
+The state keeps its index the same way: an edit that keeps the tree's shape indexes
+nothing, and an insert, move or delete indexes again only the top-level nodes the
+invalidation reaches, before the edit and after (``PenLayoutStats/nodesIndexed`` says
+how many nodes) — every other board keeps its entries, as it keeps its rects.
+`IncrementalLayoutEquivalenceTests` and `PenLayoutIndexIncrementalTests` hold the kept
+index to a fresh one. On Penumbra's 2,464-node perf board a one-node insert now indexes one
+308-node artboard and the whole update takes 0.47 ms median, where indexing the board
+afresh alone took 1.86 ms (2026-10-29, `swift run -c release WoodcaseBench pipeline-run-cost
+<perf-large.pen>`).
 
 **Cards drawn raw.** An editor draws the note, prompt or context being edited raw — its
 markdown as written — and the card grows to fit that text too: its height is the most of
@@ -847,6 +856,20 @@ What crosses a boundary is a value. ``EditableDocument/materialize()`` gives a
 ``ActivityEvent``. Each is `Friendly`, and each is the thing to send when the other side
 lives elsewhere. Collaboration works the same way it always did: the operations travel,
 the documents do not.
+
+A host that takes a value after every edit — a canvas pipeline — takes
+``EditableDocument/materializeSnapshot(overlaying:isolation:)``, which builds the tree off
+the owner's isolation and shares, with the snapshot before, the tree of every top-level
+node no edit has touched since: the same value in the same storage, so comparing a board
+with last time's (``PenNode/==(_:_:)``) costs one node, and only the touched boards are
+built. The document stamps the top-level node above each node a mutation touches, by the
+rule that keeps its other caches honest (``EditableDocument/invalidatingCaches(touching:_:)``);
+an edit landing while a snapshot builds keeps that build's tree from being kept. A
+snapshot always equals ``EditableDocument/materialize()``, which builds everything
+afresh: `MaterializeSnapshotReuseTests` and the scoped-cache fuzz hold it to that. On
+Penumbra's perf board a snapshot after a one-node insert takes 0.13 ms median against
+0.73 ms for a full build, and comparing its boards with the last snapshot's 0.004 ms
+against 0.70 ms (2026-10-29, `WoodcaseBench pipeline-run-cost`).
 
 ``EditableDocument/onRemoteChange`` follows from that. It is a plain closure — no
 `@Sendable`, no global actor — called synchronously inside `applyRemote`, in the domain

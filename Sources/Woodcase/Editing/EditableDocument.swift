@@ -126,6 +126,10 @@ public final class EditableDocument {
     /// Backing storage for the revision cache.
     var _revisionCache: RevisionCache?
 
+    /// The top-level trees the last snapshot built, shared with the next one wherever no
+    /// edit has touched them since.
+    let _materializedRoots = MaterializedRootCache()
+
     /// Backing storage for ``componentReferrers``, built the first time an edit has a
     /// warm cache to scope.
     var _componentReferrers: ComponentReferrers?
@@ -231,12 +235,19 @@ public final class EditableDocument {
     ///
     /// Copying the CoW value-type dictionaries happens where the document lives and is
     /// near-instant; the tree walk then runs on a detached task, so an owner that is a
-    /// UI actor is free while it happens. ``materialize()`` is the synchronous form and
-    /// does the same work in place.
+    /// UI actor is free while it happens. ``materialize()`` is the synchronous form, and
+    /// builds every tree afresh.
+    ///
+    /// Each snapshot shares the tree of every top-level node no edit has touched since
+    /// the snapshot before: the same value, holding the same storage, so comparing it
+    /// with the last one's is as cheap as comparing its top node, and only the touched
+    /// top-level nodes are built. The document is equal to ``materialize()``'s either
+    /// way. See ``MaterializedRootCache``.
     ///
     /// An overlay draws the document with some stored nodes swapped for others — an
     /// editor's preview of edits it has not committed (``previewNodes(for:)``) — and
-    /// changes nothing in the document.
+    /// changes nothing in the document. The top-level nodes holding an overlaid node are
+    /// built afresh and not shared with any later snapshot.
     ///
     /// - Parameters:
     ///   - overlay: Stored nodes to draw in place of the ones with the same ids, as
@@ -250,35 +261,31 @@ public final class EditableDocument {
         overlaying overlay: [String: PenNode] = [:],
         isolation _: isolated (any Actor)? = #isolation
     ) async -> PenDocument {
-        let snapshot = FlatStoreSnapshot(
-            nodes: nodes, children: children, rootOrder: rootOrder,
-            version: version, themes: themes, imports: imports, variables: variables,
-            fileToken: fileToken, fonts: fonts, extras: extras
-        )
-        return await Self.buildDocumentOffActor(from: snapshot, overlaying: overlay)
+        let plan = beginSnapshot(overlaying: overlay)
+        let result = await Self.buildOffActor(plan)
+        finishSnapshot(plan, built: result.built)
+        return result.document
     }
 
-    /// Runs ``buildDocument(from:)`` on a detached task, off whatever actor asked for it.
+    /// Runs ``SnapshotPlan/build()`` on a detached task, off whatever actor asked for it.
     ///
     /// A free function rather than the `Task.detached` written inline: Swift 6.3.3's
     /// region-based isolation checker refuses `Task.detached` inside a function that
     /// takes an `isolated (any Actor)?` parameter, with *"pattern that the region-based
     /// isolation checker does not understand how to check. Please file a bug"*.
-    /// The snapshot is `Sendable`, so hoisting the detach one call out is only a
+    /// The plan is `Sendable`, so hoisting the detach one call out is only a
     /// workaround for the diagnostic and changes nothing about what runs where.
     ///
     /// The overlay is applied on the detached task too, so the copy of the store it
     /// makes costs the owner nothing.
     ///
-    /// - Parameters:
-    ///   - snapshot: The flat store to rebuild a tree from.
-    ///   - overlay: Stored nodes to swap in, by id (``FlatStoreSnapshot/overlaying(_:)``).
-    /// - Returns: A fully reconstructed `PenDocument`.
-    private nonisolated static func buildDocumentOffActor(
-        from snapshot: FlatStoreSnapshot, overlaying overlay: [String: PenNode]
-    ) async -> PenDocument {
+    /// - Parameter plan: What the snapshot read (``beginSnapshot(overlaying:)``).
+    /// - Returns: The document, and the trees built that may be kept.
+    private nonisolated static func buildOffActor(
+        _ plan: SnapshotPlan
+    ) async -> (document: PenDocument, built: [String: PenNode]) {
         await Task.detached {
-            buildDocument(from: overlay.isEmpty ? snapshot : snapshot.overlaying(overlay))
+            plan.build()
         }.value
     }
 

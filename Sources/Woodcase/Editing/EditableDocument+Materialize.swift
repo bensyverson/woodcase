@@ -30,7 +30,7 @@ extension EditableDocument {
     /// Post-order from a work list rather than by recursion, so a deep tree cannot
     /// overflow a Swift task's stack in a debug build
     /// (`project/2026-09-26-debug-stack-depth.md`).
-    private nonisolated static func materializeNodes(
+    nonisolated static func materializeNodes(
         _ ids: [String],
         from snapshot: FlatStoreSnapshot
     ) -> [PenNode] {

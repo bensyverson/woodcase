@@ -24,6 +24,9 @@ import Foundation
 /// needed: a delete or a move out of a component is only reached from that component
 /// beforehand, and an insert or a move in only afterwards; a repointed instance renders
 /// one component before and another after.
+///
+/// The same wrapper keeps the snapshot trees honest (``MaterializedRootCache``): it
+/// forgets the kept tree of the top-level node above every subject, read before and after.
 extension EditableDocument {
     /// Runs a mutation, dropping the cached revisions and expansions it could have
     /// falsified and no others.
@@ -52,7 +55,9 @@ extension EditableDocument {
         let sitesBefore = componentGraphSites(of: subjects)
         let placesBefore = subjects.map(place(of:))
         let writesBefore = cacheWrites
+        let rootsBefore = materializedRootsToForget(touching: subjects)
         defer {
+            forgetMaterializedRoots(rootsBefore, touching: subjects)
             let renderingChanged = reindexReferrers(of: subjects)
             // The closure after differs from the one already forgotten only if a subject
             // moved, arrived, left or renders something else — or if the mutation cached
@@ -69,6 +74,31 @@ extension EditableDocument {
             }
         }
         return try body()
+    }
+
+    /// The top-level nodes whose kept snapshot trees a mutation of some subjects could
+    /// change, as the document stands now: the top of each subject's spine.
+    ///
+    /// - Parameter subjects: The nodes the mutation touches.
+    /// - Returns: The top-level nodes, empty when no snapshot has used the cache; `nil`
+    ///   when a spine has no top.
+    func materializedRootsToForget(touching subjects: [String]) -> Set<String>? {
+        guard _materializedRoots.isActive else { return [] }
+        return topLevelAncestors(of: subjects)
+    }
+
+    /// Forgets the kept snapshot trees of the top-level nodes a mutation reached, read
+    /// before it ran and again now — or every tree, when a spine had no top.
+    ///
+    /// - Parameters:
+    ///   - before: ``materializedRootsToForget(touching:)`` before the mutation.
+    ///   - subjects: The nodes the mutation touched.
+    func forgetMaterializedRoots(_ before: Set<String>?, touching subjects: [String]) {
+        guard _materializedRoots.isActive else { return }
+        guard let before, let after = topLevelAncestors(of: subjects) else {
+            return _materializedRoots.forgetAll()
+        }
+        _materializedRoots.forget(before.union(after))
     }
 
     /// Forgets the cached revision and expansion of every node whose revision can depend

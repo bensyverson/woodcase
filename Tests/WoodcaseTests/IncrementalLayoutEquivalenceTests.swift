@@ -18,7 +18,8 @@ import Testing
 /// pipeline calling
 /// ``PenLayoutEngine/layoutIncremental(_:previousRects:invalidation:textMeasurer:options:measurementCache:)``
 /// with ``EditableDocument/layoutInvalidation``, as Penumbra does; and a host holding a
-/// ``PenLayoutState``, whose reported change must name exactly the rects that differ.
+/// ``PenLayoutState``, whose reported change must name exactly the rects that differ and
+/// whose kept ``PenLayoutIndex`` must equal a fresh one.
 ///
 /// Text is measured by a deterministic stand-in: the question is which nodes each side
 /// laid out, not what Core Text answers.
@@ -225,6 +226,11 @@ struct IncrementalLayoutEquivalenceTests {
             let before = state.rects
             let change = state.update(to: resolved, invalidation: invalidation)
             host.changeProblem = Self.problem(with: change, from: before, to: state.rects)
+            // The index the state keeps, indexed again only where the edit reached,
+            // must be the one a fresh index gives (leaf `ZbYmcX`).
+            if state.index != PenLayoutIndex(resolved) {
+                host.changeProblem = (host.changeProblem.map { $0 + "; " } ?? "") + "the kept index differs from a fresh one"
+            }
             host.state = state
             return state.rects
         }

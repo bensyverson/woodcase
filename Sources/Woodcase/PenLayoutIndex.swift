@@ -60,7 +60,7 @@ public struct PenLayoutIndex: Friendly {
     }
 
     /// The top-level nodes' expanded ids, in document order.
-    public private(set) var roots: [String] = []
+    public internal(set) var roots: [String] = []
 
     /// Every node's entry.
     var entries: [String: Entry] = [:]
@@ -70,6 +70,10 @@ public struct PenLayoutIndex: Friendly {
 
     /// The instance roots of each ref, by the ref's id.
     var instanceRootLists: [String: [String]] = [:]
+
+    /// Whether some id names two nodes, so its entry and child list are shared and only
+    /// a full walk can say what they hold.
+    var hasDuplicates = false
 
     /// Indexes an expanded document.
     ///
@@ -88,8 +92,10 @@ public struct PenLayoutIndex: Friendly {
             }
             if entries[node.id] == nil {
                 entries[node.id] = entry
+            } else {
+                hasDuplicates = true
             }
-            if let ref = Self.instancePrefix(of: node.id), ref != entry.parent.flatMap(Self.instancePrefix(of:)) {
+            if let ref = Self.instanceRoot(node.id, parent: entry.parent) {
                 instanceRootLists[ref, default: []].append(node.id)
             }
             let children = PenLayoutEngine.nodeChildren(node) ?? []
@@ -106,6 +112,17 @@ public struct PenLayoutIndex: Friendly {
     /// - Returns: The ref's id.
     static func instancePrefix(of id: String) -> String? {
         id.firstIndex(of: "/").map { String(id[..<$0]) }
+    }
+
+    /// The ref a node is an instance root of — the ref its id is prefixed with, when its
+    /// parent's id is not — or `nil` for a node that is no instance root.
+    ///
+    /// - Parameters:
+    ///   - id: The node's expanded id.
+    ///   - parent: Its parent's expanded id, `nil` at the top level.
+    static func instanceRoot(_ id: String, parent: String?) -> String? {
+        guard let ref = instancePrefix(of: id), ref != parent.flatMap(instancePrefix(of:)) else { return nil }
+        return ref
     }
 
     /// The number of nodes indexed.

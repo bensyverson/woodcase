@@ -22,6 +22,11 @@ public struct PenLayoutStats: Friendly {
     /// How many calls took a remembered size and skipped their subtree.
     public var hits = 0
 
+    /// How many nodes an update indexed afresh (``PenLayoutState/index``): none when the
+    /// tree kept its shape, the boards an insert, move or delete reached, every node
+    /// when the update had to index the whole document again.
+    public var nodesIndexed = 0
+
     /// Empty statistics.
     public init() {}
 }

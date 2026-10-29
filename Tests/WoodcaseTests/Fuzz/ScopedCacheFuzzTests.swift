@@ -12,7 +12,8 @@ import Testing
 /// Each step warms every cache the edit could falsify — every revision, every instance's
 /// expansion, the component loops — draws a random edit from the merge vocabulary (which
 /// places instances, makes components, retypes, overrides and moves them) and compares
-/// all three with a fresh document of the same content. Edits the document refuses are
+/// all three with a fresh document of the same content — and a snapshot sharing the
+/// trees the one before it built with a fresh build. Edits the document refuses are
 /// skipped; the caches must survive a refusal too, so they are compared after it as well.
 @MainActor
 struct ScopedCacheFuzzTests {
@@ -30,6 +31,15 @@ struct ScopedCacheFuzzTests {
         }
     }
 
+    /// A snapshot taken as ``EditableDocument/materializeSnapshot(overlaying:isolation:)``
+    /// takes one, sharing the trees it kept (leaf `vPzUsY`).
+    private func snapshot(of document: EditableDocument) -> PenDocument {
+        let plan = document.beginSnapshot()
+        let (snapshot, built) = plan.build()
+        document.finishSnapshot(plan, built: built)
+        return snapshot
+    }
+
     @Test("scoped caches agree with a from-scratch document after random edits", arguments: [3, 17, 404, 2718, 31337, 65537] as [UInt64])
     func agreesWithScratch(seed: UInt64) throws {
         var generator = RandomEditGenerator(seed: seed)
@@ -38,6 +48,7 @@ struct ScopedCacheFuzzTests {
             revisions(of: document)
             expansions(of: document)
             _ = document.componentLoopIndex
+            _ = snapshot(of: document)
             guard let operation = generator.mergeOperation(for: document, label: "F", index: step) else { continue }
             try? document.apply(operation)
 
@@ -45,6 +56,7 @@ struct ScopedCacheFuzzTests {
             #expect(revisions(of: document) == revisions(of: scratch), "seed \(seed) step \(step): a revision is stale after \(operation)")
             #expect(expansions(of: document) == expansions(of: scratch), "seed \(seed) step \(step): an expansion is stale after \(operation)")
             #expect(document.componentLoopIndex == scratch.componentLoopIndex, "seed \(seed) step \(step): the loops are stale after \(operation)")
+            #expect(snapshot(of: document) == document.materialize(), "seed \(seed) step \(step): a kept snapshot tree is stale after \(operation)")
         }
     }
 }
