@@ -28,7 +28,7 @@ You are working on Woodcase, a Swift library which allows users to parse and ren
 - To edit a .pen file from a shell, run `woodcase help design` first (the long form is DocC `WoodcaseEditor.md`).
 - The format spec is `./local/Pen-Format.md` and the schema `./local/Pen-Schema-2.21.md`, Pen's published schema as the `pen` CLI 0.3.13 serves it (`read_skill({ path: "pen-schema.md" })`; never read Pen.app's bundle). Older copies are listed in `project/README.md`. Read them only when you need to.
 
-<!-- agents:begin core@90f3ba -->
+<!-- agents:begin core@98d8a9 -->
 ## Working rules
 
 **Understand the why.** If the goal behind a request isn't clear, ask before solving — beware the XY problem.
@@ -62,9 +62,10 @@ You are working on Woodcase, a Swift library which allows users to parse and ren
 ## A session
 
 - **Start from the handoff doc in `project/`, if the last session left one, and `job orient`.** A handoff is current only if nothing has been committed since it (`git log` after its date); an older one is history, not a starting point. A handoff the user pastes wins.
+- **On the main thread, read `project/agents/delegation.md` in full before you begin, so whether to delegate is a choice, not a default.** A subagent skips this: its brief is its scope, and it doesn’t delegate further.
 - **Unless the user says they're around, assume they aren't.** Make the call yourself when it's safe and a two-way door, queue the rest, and report every decision at the end. While they're around, bring questions as they come up, including ones an agent raises mid-flight.
 - **Before starting, say what needs the user's eyes.**
-- **The session ends at the user's budget, or when your context passes 40%, whichever comes first.** Then integrate what's in flight, persist what the next session needs in the repo rather than memory, and write the handoff. A session that delegates begins wrapping up sooner, at 25%; `project/agents/delegation.md` covers it.
+- **Continue working if there’s more to be done, but wrap up once you cross your context limit.** The main thread should wrap after passing 25%; subagents should prepare to hand over their work after passing 40% (check using `contextfill` if available).
 
 ## Git
 
@@ -141,7 +142,7 @@ In order to work with images, use the following CLI tools:
 - `woodcase` <https://github.com/bensyverson/woodcase>: Create visual designs for export to PNG, PDF, or code
 <!-- agents:end images -->
 
-<!-- agents:begin index@6272fe -->
+<!-- agents:begin index@15dc66 -->
 ## Situational instructions
 
 These files carry instructions for specific situations. When one applies, read the file before acting and follow it.
@@ -152,4 +153,5 @@ These files carry instructions for specific situations. When one applies, read t
 | Before dispatching any subagent | `project/agents/delegation.md` |
 | Before filing or claiming work in job, and when running as a subagent | `project/agents/jobs.md` |
 | Before building or extending a command-line tool | `project/agents/cli-design.md` |
+| Before writing a plan, importing a `tasks:` block, or detailing the leaves of work ahead | `project/agents/planning.md` |
 <!-- agents:end index -->
