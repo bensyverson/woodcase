@@ -186,9 +186,19 @@ and the batch applier asks it of every line — so `woodcase set`, `rm`, `mv`, `
 `replace`, `cp`, `add`, `group`, `ungroup`, `scale`, `paste`, a batch, a `js` program and
 an editor all refuse the same writes.
 
+The session holds every local edit to the same rule (leaf `1J3Zbr`, 2026-10-29). An edit
+built from raw ``EditOperation``s with no planner — an editor's nudge, a drag's positions, a
+creation's insert — is judged when it reaches ``DocumentSession/submit(_:)`` as
+``SessionOrigin/local(_:)``, which throws the same ``EditRefusal`` and applies nothing. So
+a consumer of the session needs no lock check of its own; it asks
+``EditPlanner/refuseLockedWrites(_:in:)`` only to know ahead of time, as an editor does
+before it starts a gesture. Undo, redo, a file merge (``SessionOrigin/file(_:author:)``) and
+a collaborator's CRDT operations (``SessionOrigin/remote(_:from:)``) apply as they stand, so
+replicas converge whatever each one's lock said when the other wrote.
+
 | Refused | Because |
 |---|---|
-| a set, bind, unbind or routed gesture write on a locked node, or a node inside one — anything but its lock, default text style mark or visibility | it changes the locked node's storage |
+| a set, bind, unbind or routed gesture write on a locked node, or a node inside one — anything but its lock, default text style mark, visibility or name | it changes the locked node's storage |
 | an override or a detach of a locked instance, or one inside a locked node | it changes what the instance stores |
 | a delete or a replace of a locked node, of a node inside one, or of a node that **holds** one | it removes the locked node |
 | a move of a locked node or a node inside one, and a move or an add **into** one | it changes the locked node's children |
@@ -204,11 +214,13 @@ at a shell, the `set` line in a batch, `doc.set("Board/Card", { "common.locked":
 in a script.
 
 **Unlocking is always allowed, and it is the only way past a lock.** A write that changes
-nothing but a node's ``LockExemptProperty`` values — the lock, the default text style mark
-and visibility (`common.enabled`), one named set — is planned on any node, locked or not: so
+nothing but a node's ``LockExemptProperty`` values — the lock, the default text style mark,
+visibility (`common.enabled`) and the name (`common.name`), one named set — is planned on any
+node, locked or not: so
 `common.locked=false` unlocks, locking a node already locked or inside a locked one plans,
 moving the default text style mark off a locked text is never blocked, and a locked layer
-is hidden and shown as Figma's eye does it (Ben, 2026-10-29). There is no
+is hidden and shown as Figma's eye does it, and renamed as Figma renames one, by an agent as
+by a person (Ben, 2026-10-29). There is no
 per-call flag, option or intent that writes through a lock. A caller that means to change a
 locked node — an agent told to, or an inspector where a person edits one on purpose —
 unlocks it first, as its own edit, so the activity log shows who lifted the lock and when;

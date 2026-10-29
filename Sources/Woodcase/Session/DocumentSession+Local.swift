@@ -21,12 +21,24 @@ extension DocumentSession {
     /// unwinds the flat store alone and restores that state. A single operation needs
     /// no capture: ``EditableDocument/applyLocal(_:)`` refuses before the CRDT sees it.
     ///
-    /// - Parameter edit: The edit.
+    /// The edit is held to the lock rule before anything is applied, however it was
+    /// built (``EditPlanner/refuseLockedWrites(_:in:)``): only the author's own edits are,
+    /// since undo, redo, file merges and remote operations must apply as they stand for
+    /// replicas to converge.
+    ///
+    /// - Parameters:
+    ///   - edit: The edit.
+    ///   - exemptRootID: The root of a subtree this author made a moment ago, in an
+    ///     earlier change of the same unit of work, whose own locks the edit may write
+    ///     through: a `cp` line's assignments into the copy it just made, which is
+    ///     locked when its source is. `nil` exempts nothing.
     /// - Returns: The committed change.
     /// - Throws: The ``EditingError`` of the revision check or of the operation that
-    ///   failed.
-    func commitLocal(_ edit: LocalEdit) throws -> CommittedChange {
+    ///   failed, or ``EditRefusal`` with ``EditRefusal/Code/nodeLocked`` for a write a
+    ///   lock refuses.
+    func commitLocal(_ edit: LocalEdit, exemptingLocksInside exemptRootID: String? = nil) throws -> CommittedChange {
         try checkExpectedRevisions(edit.expecting)
+        try refuseLockedWrites(edit.operations, exemptingInside: exemptRootID)
         guard !edit.operations.isEmpty else { return emptyChange(origin: .local) }
 
         let crdtBefore = edit.operations.count > 1 ? document.crdtDocument?.snapshot() : nil
@@ -189,6 +201,30 @@ extension DocumentSession {
             for operation in applied.reversed() {
                 for step in operation.inverse {
                     try? document.apply(step.resolved(in: document))
+                }
+            }
+        }
+    }
+
+    /// Refuses a local edit that writes a locked node, unless the lock that refuses it
+    /// is inside `exemptRootID`.
+    ///
+    /// - Parameters:
+    ///   - operations: The edit's operations.
+    ///   - exemptRootID: The root of a subtree whose own locks do not refuse, or `nil`.
+    /// - Throws: ``EditRefusal`` with ``EditRefusal/Code/nodeLocked``.
+    private func refuseLockedWrites(_ operations: [EditOperation], exemptingInside exemptRootID: String?) throws(EditRefusal) {
+        guard let exemptRootID else {
+            try EditPlanner.refuseLockedWrites(operations, in: document)
+            return
+        }
+        let exempt = Set(document.descendantIDs(of: exemptRootID))
+        for operation in operations {
+            do {
+                try EditPlanner.refuseLockedWrites([operation], in: document)
+            } catch {
+                guard case let .nodeLocked(_, lockedNodeID, _)? = error.detail, exempt.contains(lockedNodeID) else {
+                    throw error
                 }
             }
         }

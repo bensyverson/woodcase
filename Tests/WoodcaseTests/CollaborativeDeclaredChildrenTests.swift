@@ -201,4 +201,107 @@ struct CollaborativeDeclaredChildrenTests {
         #expect(a.document.children["g"] == nil)
         #expect(try Self.bytes(a) == Self.bytes(b))
     }
+
+    // MARK: - Replacing a subtree
+
+    private static func replace(_ nodeID: String, children: [PenNode]?) -> EditOperation {
+        .replaceSubtree(EditOperation.ReplaceSubtree(node: PenNode(
+            id: nodeID, common: PenNodeCommon(name: "Replaced"), kind: .frame(PenNode.FrameData(children: children))
+        )))
+    }
+
+    @Test(
+        "a replace that changes an empty container's declaration converges on both peers",
+        arguments: [
+            ("g", nil), // declared `[]`, replaced by a frame with no key
+            ("e", []), // no key, replaced by a frame declaring `[]`
+        ] as [(String, [PenNode]?)]
+    )
+    func replaceChangingDeclarationConverges(nodeID: String, children: [PenNode]?) throws {
+        let a = session(ana)
+        let b = session(bo)
+
+        let change = try a.submit(.local(LocalEdit(operations: [Self.replace(nodeID, children: children)])))
+        try b.submit(.remote(change.broadcast, from: ana))
+
+        #expect(a.document.children[nodeID] == b.document.children[nodeID])
+        #expect(try Self.bytes(a) == Self.bytes(b))
+    }
+
+    @Test("a replace that empties a container holding a child converges on both peers, either declaration")
+    func replaceEmptyingContainerConverges() throws {
+        for children in [nil, []] as [[PenNode]?] {
+            let a = session(ana)
+            let b = session(bo)
+            let moved = try a.submit(.local(LocalEdit(operations: [Self.move("n", into: "e")])))
+            try b.submit(.remote(moved.broadcast, from: ana))
+
+            let change = try a.submit(.local(LocalEdit(operations: [Self.replace("e", children: children)])))
+            try b.submit(.remote(change.broadcast, from: ana))
+
+            #expect(a.document.children["e"] == b.document.children["e"], "\(String(describing: children))")
+            #expect(try Self.bytes(a) == Self.bytes(b), "\(String(describing: children))")
+        }
+    }
+
+    // MARK: - A kind write concurrent with an insert
+
+    private static let kid = PenNode(id: "kid", common: PenNodeCommon(name: "Kid"), kind: .rectangle(PenNode.RectangleData()))
+
+    /// A's kind write to `g` and B's concurrent insert of `kid` into it, each delivered to
+    /// the other.
+    private func exchange(_ kind: PenNode.Kind) throws -> (DocumentSession, DocumentSession) {
+        let a = session(ana)
+        let b = session(bo)
+        let write = EditOperation.updateKind(EditOperation.UpdateKind(nodeID: "g", kind: kind))
+        let insert = EditOperation.insertNode(EditOperation.InsertNode(node: Self.kid, parentID: "g", index: 0))
+
+        let fromA = try a.submit(.local(LocalEdit(operations: [write])))
+        let fromB = try b.submit(.local(LocalEdit(operations: [insert])))
+        try a.submit(.remote(fromB.broadcast, from: bo))
+        try b.submit(.remote(fromA.broadcast, from: ana))
+        return (a, b)
+    }
+
+    @Test("a kind write to a declared empty frame, concurrent with a child's insert into it, converges")
+    func kindWriteConcurrentWithInsertConverges() throws {
+        let (a, b) = try exchange(.frame(PenNode.FrameData(width: .fixed(40))))
+
+        #expect(a.document.children["g"] == ["kid"])
+        #expect(b.document.children["g"] == ["kid"])
+        #expect(try Self.bytes(a) == Self.bytes(b))
+    }
+
+    @Test(
+        "a retype of a declared empty frame, concurrent with a child's insert into it, converges",
+        arguments: [
+            PenNode.Kind.rectangle(PenNode.RectangleData()),
+            PenNode.Kind.group(PenNode.GroupData()),
+        ]
+    )
+    func retypeConcurrentWithInsertConverges(kind: PenNode.Kind) throws {
+        let (a, b) = try exchange(kind)
+        let bytesA = try Self.bytes(a), bytesB = try Self.bytes(b)
+
+        withKnownIssue("A type change does not replicate: its kind.type write carries no value, and a peer ignores it") {
+            #expect(bytesA == bytesB)
+        }
+    }
+
+    @Test("a lone retype of a container reaches a peer", arguments: ["e", "g"])
+    func loneRetypeReplicates(nodeID: String) throws {
+        let a = session(ana)
+        let b = session(bo)
+        let retype = EditOperation.updateKind(EditOperation.UpdateKind(nodeID: nodeID, kind: .group(PenNode.GroupData())))
+
+        let change = try a.submit(.local(LocalEdit(operations: [retype])))
+        try b.submit(.remote(change.broadcast, from: ana))
+        let isGroup = if case .group? = b.document.node(id: nodeID)?.kind { true } else { false }
+        let bytesA = try Self.bytes(a), bytesB = try Self.bytes(b)
+
+        withKnownIssue("A type change does not replicate: its kind.type write carries no value, and a peer ignores it") {
+            #expect(isGroup)
+            #expect(bytesA == bytesB)
+        }
+    }
 }

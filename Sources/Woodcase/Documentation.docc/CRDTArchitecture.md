@@ -210,6 +210,19 @@ which changes only an empty container. The registers travel in a ``CRDTSnapshot`
 > an emptied list stayed declared on any replica that had held a child in it. So a merge
 > that lost a move into an empty frame declared that frame on the merging peer alone.
 
+> Correction (2026-10-29, leaf 1J3Zbr's follow-up): **a node's type change does not
+> replicate at all.** A local `updateKind` that changes the kind's case sends its
+> `kind.type` register as `null` — `kind.type` is not a ``NodePropertyCodec`` path — and a
+> peer ignores the write, so the peer keeps the old type, and the writes the retype sends
+> for every key of either kind land on it wherever its vocabulary has that key. A
+> `replaceSubtree` that changes the type is written as such an `updateKind` and has the
+> same gap. The "absent" a retype to a leaf
+> sends does replicate, so the sentence above about retyping back holds only for the
+> declaration, not for the type. Pinned by `CollaborativeDeclaredChildrenTests`
+> (`loneRetypeReplicates`, `retypeConcurrentWithInsertConverges`, as known issues). A
+> concurrent insert into a container a peer retyped to a leaf also leaves the child out
+> of the retyping peer's file.
+
 ### Operation Log and Sync Protocol
 
 The ``OperationLog`` is an append-only log of ``CRDTOperation`` values. Each

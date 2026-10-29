@@ -82,6 +82,9 @@ extension BatchApplier {
     ///   - undo: The line's undo stack, extended with one entry per edit applied: the
     ///     session's granular inverse, as the log records it.
     ///   - outcome: The line's answer, extended with the plan's edits and divergences.
+    ///   - copyRootID: The copy this line just made, when the plan writes inside it: its
+    ///     own locks, copied from a locked source, do not refuse the line's assignments
+    ///     (``DocumentSession/submit(_:exemptingLocksInside:)``). `nil` for every other plan.
     /// - Throws: ``BatchError/documentRevisionConflict(expected:actual:)`` when the plan
     ///   guards the document and it has moved, or whatever the session refuses the
     ///   edits with.
@@ -89,7 +92,8 @@ extension BatchApplier {
         _ plan: BatchPlan,
         to session: DocumentSession,
         undo: inout [[EditOperation]],
-        into outcome: inout LineOutcome
+        into outcome: inout LineOutcome,
+        insideCopy copyRootID: String? = nil
     ) throws {
         if let expected = plan.expectedDocumentRevision {
             let actual = session.document.documentRevision
@@ -97,7 +101,12 @@ extension BatchApplier {
                 throw BatchError.documentRevisionConflict(expected: expected, actual: actual)
             }
         }
-        let change = try session.submit(.local(LocalEdit(operations: plan.operations, expecting: plan.expecting)))
+        let edit = LocalEdit(operations: plan.operations, expecting: plan.expecting)
+        let change = if let copyRootID {
+            try session.submit(edit, exemptingLocksInside: copyRootID)
+        } else {
+            try session.submit(.local(edit))
+        }
         undo += change.applied.map { $0.inverse.map(\.operation) }
         outcome.operations += plan.operations
         outcome.divergences += plan.divergences

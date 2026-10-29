@@ -10,8 +10,8 @@ import Foundation
 ///
 /// A locked node (``PenNode/isLocked``) refuses every planned write to itself and to
 /// everything inside it, and any removal of it, except a write that changes only its
-/// ``LockExemptProperty`` values — the lock, the default text style mark, visibility (Ben's ruling of
-/// 2026-10-28). ``EditPlanner/refuseLockedWrites(_:in:)`` finds the first such write;
+/// ``LockExemptProperty`` values — the lock, the default text style mark, visibility, the name
+/// (Ben's rulings of 2026-10-28 and 2026-10-29). ``EditPlanner/refuseLockedWrites(_:in:)`` finds the first such write;
 /// ``BatchError/nodeLocked(_:)`` carries it, and ``EditRefusal/Detail/nodeLocked(nodeID:lockedNodeID:relation:)``
 /// hands its ids to an editor.
 ///

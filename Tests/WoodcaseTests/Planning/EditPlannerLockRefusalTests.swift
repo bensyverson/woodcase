@@ -105,9 +105,20 @@ struct EditPlannerLockRefusalTests {
         #expect(LockFixture.refusal(.set(["kind.width": 80]), at: "Board/Card/Title", in: document)?.code == .nodeLocked)
     }
 
-    @Test("The lock-exempt properties are the lock, the default text style mark and visibility, by their paths")
+    @Test("The lock-exempt properties are the lock, the default text style mark, visibility and the name, by their paths")
     func exemptProperties() {
-        #expect(LockExemptProperty.allCases.map(\.propertyPath) == [Self.locked, "kind.defaultTextStyle", "common.enabled"])
+        #expect(LockExemptProperty.allCases.map(\.propertyPath) == [Self.locked, "kind.defaultTextStyle", "common.enabled", "common.name"])
+    }
+
+    @Test("Renaming a locked node, or one inside it, plans: the name is lock-exempt (Ben, 2026-10-29)")
+    func renameIsExempt() throws {
+        let document = try LockFixture.document()
+        let plan = try EditPlanner.plan(.set(["common.name": "Hero"]), at: #require(NodeAddress("Board/Card")), in: document)
+        try WrapFixture.apply(plan.operations, to: document)
+        #expect(document.node(id: "Crd01")?.common.name == "Hero")
+        #expect(LockFixture.refusal(.set(["common.name": "Heading"]), at: "Board/Hero/Title", in: document) == nil)
+        // A rename with anything else in the same write is still refused.
+        #expect(LockFixture.refusal(.set(["common.name": "Card", "common.opacity": 0.5]), at: "Board/Hero", in: document)?.code == .nodeLocked)
     }
 
     @Test("Hiding or showing a locked node, or one inside it, plans: visibility is lock-exempt (Ben, 2026-10-29)")

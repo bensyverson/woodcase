@@ -64,6 +64,12 @@ no ledger stamp, no activity. In collaborative mode that includes the CRDT: a re
 edit was never broadcast, so its CRDT state is restored rather than unwound, and no
 peer ever has to hear of it.
 
+A ``LocalEdit`` is held to the lock rule as well, however it was built: one that writes a
+locked node or anything inside it, other than its ``LockExemptProperty`` values, throws the
+``EditRefusal`` a planner would (``EditRefusal/Code/nodeLocked``) and applies nothing. Undo,
+redo, file merges and remote operations are not judged by it, so peers converge
+(<doc:EditPlanning>, *Locked nodes*).
+
 ### File merges
 
 When the file changes on disk — another tool, an agent, a `git checkout` — the owner

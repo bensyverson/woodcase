@@ -27,7 +27,7 @@ extension BatchErrorMessage {
         case .holdsLocked:
             "\(write.path) holds \(write.lockedPath), which is locked, and this edit would remove it"
         }
-        let rule = "a locked node refuses every write to itself and everything inside it but its lock and visibility"
+        let rule = "a locked node refuses every write to itself and everything inside it but its lock, visibility and name"
         let target = quotedJSON(write.lockedPath)
         let remedy = switch dialect {
         case .batch:

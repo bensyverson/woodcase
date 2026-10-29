@@ -11,8 +11,9 @@ import Foundation
 /// A write that changes nothing but these is planned on any node, so unlocking is always
 /// allowed, and so is locking a node already locked or inside a locked one. Every other
 /// property is refused. The lock and the default text style mark are editor state that
-/// changes nothing a renderer, code generation or Pen reads; visibility is exempt as Figma
-/// lets a locked layer be hidden and shown (Ben, 2026-10-29).
+/// changes nothing a renderer, code generation or Pen reads; visibility and the name are
+/// exempt as Figma lets a locked layer be hidden, shown and renamed — by an agent as by a
+/// person (Ben, 2026-10-29).
 public enum LockExemptProperty: String, Friendly, CaseIterable {
     /// The lock itself, `common.locked` (``PenMetadata/WoodcaseKey/locked``).
     case locked
@@ -23,10 +24,18 @@ public enum LockExemptProperty: String, Friendly, CaseIterable {
     /// Whether the node draws, `common.enabled`: the layer list's eye, which Figma lets a
     /// person use on a locked layer.
     case enabled
+    /// The node's name, `common.name`: what the layer list shows, which Figma lets a
+    /// person rename on a locked layer.
+    case name
 
     /// The property path a write names it by.
     public var propertyPath: String {
-        metadataKey?.propertyPath ?? "common.enabled"
+        switch self {
+        case .locked: PenMetadata.WoodcaseKey.locked.propertyPath
+        case .defaultTextStyle: PenMetadata.WoodcaseKey.defaultTextStyle.propertyPath
+        case .enabled: "common.enabled"
+        case .name: "common.name"
+        }
     }
 
     /// The Woodcase key that stores it, or `nil` for a property the format holds itself.
@@ -34,7 +43,7 @@ public enum LockExemptProperty: String, Friendly, CaseIterable {
         switch self {
         case .locked: .locked
         case .defaultTextStyle: .defaultTextStyle
-        case .enabled: nil
+        case .enabled, .name: nil
         }
     }
 
@@ -46,6 +55,7 @@ public enum LockExemptProperty: String, Friendly, CaseIterable {
     static func strippingAll(from node: PenNode) -> PenNode {
         var stripped = node
         stripped.common.enabled = nil
+        stripped.common.name = nil
         guard var metadata = node.common.metadata else { return stripped }
         for key in allCases.compactMap(\.metadataKey) {
             metadata[woodcase: key] = nil

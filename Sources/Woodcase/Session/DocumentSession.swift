@@ -127,8 +127,10 @@ public final class DocumentSession {
     /// - Returns: Everything the change did.
     /// - Throws: ``SessionError/notCollaborative`` for remote operations to a session
     ///   without a CRDT, ``SessionError/mergeUnavailable`` or
-    ///   ``SessionError/fileStateUnknown`` for a file the session cannot merge, or the
-    ///   ``EditingError`` that refused the edit.
+    ///   ``SessionError/fileStateUnknown`` for a file the session cannot merge,
+    ///   ``EditRefusal`` with ``EditRefusal/Code/nodeLocked`` for a local edit that writes
+    ///   a locked node (<doc:EditPlanning>, *Locked nodes*), or the ``EditingError`` that
+    ///   refused the edit.
     @discardableResult
     public func submit(_ origin: SessionOrigin) throws -> CommittedChange {
         let change: CommittedChange = switch origin {
@@ -143,6 +145,23 @@ public final class DocumentSession {
         case let .file(written, writer):
             try commitFile(written, author: writer)
         }
+        journal?.append(change)
+        return change
+    }
+
+    /// Applies the author's own edit as ``submit(_:)`` does, letting it write through the
+    /// locks inside a subtree the same unit of work just made: a `cp` line's assignments
+    /// into its copy, which is locked when its source is (Ben, 2026-10-29). Every other
+    /// lock still refuses.
+    ///
+    /// - Parameters:
+    ///   - edit: The edit.
+    ///   - rootID: The root of the subtree just made.
+    /// - Returns: Everything the change did.
+    /// - Throws: As ``submit(_:)`` does for a local edit.
+    @discardableResult
+    func submit(_ edit: LocalEdit, exemptingLocksInside rootID: String) throws -> CommittedChange {
+        let change = try commitLocal(edit, exemptingLocksInside: rootID)
         journal?.append(change)
         return change
     }

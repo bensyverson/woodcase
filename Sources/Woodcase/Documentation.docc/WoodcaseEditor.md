@@ -1548,14 +1548,16 @@ as its own edit, so the activity log shows who lifted the lock:
 
 ```text
 $ woodcase set design.pen Board/Card/Title kind.width=80
-Board/Card/Title is inside Board/Card, which is locked, and a locked node refuses every write to itself and everything inside it but its lock and visibility — unlock it first: run `woodcase set design.pen 'Board/Card' common.locked=false`; the unlock is logged as its own edit
+Board/Card/Title is inside Board/Card, which is locked, and a locked node refuses every write to itself and everything inside it but its lock, visibility and name — unlock it first: run `woodcase set design.pen 'Board/Card' common.locked=false`; the unlock is logged as its own edit
 [exit 2]
 $ woodcase set design.pen Board/Card common.locked=false --as ana
 $ woodcase set design.pen Board/Card/Title kind.width=80 --as ana
 ```
 
 Locking a node that is already locked, or one inside a locked node, is allowed too, and so is
-hiding or showing one (`common.enabled`), as Figma's eye works on a locked layer. A batch
+hiding or showing one (`common.enabled`), as Figma's eye works on a locked layer, and renaming
+one (`common.name`), as Figma renames a locked layer — for an agent as for a person (Ben,
+2026-10-29). A batch
 line refused this way fails like any other line — the rest of the batch still applies
 unless it is `--atomic` — and a `js` write throws with the code `nodeLocked`. The rule is
 the edit planner's; <doc:EditPlanning> (*Locked nodes*) has the whole table.

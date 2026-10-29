@@ -11,8 +11,10 @@ public extension EditPlanner {
     /// its ``LockExemptProperty`` values.
     ///
     /// The lock rule, in one place (Ben's ruling of 2026-10-28). Every planner that
-    /// returns edits asks it of the edits it planned, and so does the batch applier of
-    /// every line — so the CLI, a batch, a script and an editor refuse the same writes.
+    /// returns edits asks it of the edits it planned, the batch applier of every line, and
+    /// ``DocumentSession/submit(_:)`` of every local edit, however it was built — so the
+    /// CLI, a batch, a script and an editor refuse the same writes. An editor asks it
+    /// itself only to know ahead, before it starts a gesture.
     /// Judged per ``EditOperation``, against the document as it stands:
     ///
     /// | Edit | Refused when |
@@ -24,9 +26,10 @@ public extension EditPlanner {
     /// | `overrideDescendant`, `overrideRoot`, `detachRef` | the instance is locked or inside a locked node |
     ///
     /// **Lock-exempt properties are always writable.** A write that changes only
-    /// ``LockExemptProperty`` values — the lock itself, the default text style mark, visibility — is
-    /// planned on any node, so unlocking (`common.locked=false`), locking a
-    /// node already locked or inside a locked one, and moving the default text style mark
+    /// ``LockExemptProperty`` values — the lock itself, the default text style mark,
+    /// visibility, the name — is planned on any node, so unlocking (`common.locked=false`),
+    /// locking a node already locked or inside a locked one, renaming a locked layer, and
+    /// moving the default text style mark
     /// are never refused. A write of what the node already holds changes nothing and is
     /// not refused either. There is no other way past a lock: a caller that means to write
     /// a locked node unlocks it first, as its own edit, so the activity log shows it.
@@ -38,9 +41,9 @@ public extension EditPlanner {
     /// The variables, themes and imports a locked node reads are not locked, nor is the
     /// component a locked instance shows; changing them changes what it draws.
     ///
-    /// The rule is a **planning** rule. An ``EditOperation`` applied without planning — an
-    /// undo, a merge, a peer's CRDT write — applies as it is, so peers converge whatever
-    /// each one's lock said when the other wrote.
+    /// The rule holds an author's own edits. An undo, a redo, a file merge and a peer's
+    /// CRDT write apply as they are, so peers converge whatever each one's lock said when
+    /// the other wrote.
     ///
     /// ```swift
     /// let operations = try EditPlanner.routeWrites(["common.x": 40], at: target, in: document)

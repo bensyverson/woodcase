@@ -64,7 +64,7 @@ extension BatchApplier {
                 guard let target = CopyAssignment.address(inside: rootID, path: path) else { continue }
                 let assignment = CopyAssignment.assignment(to: target, props: props, in: document)
                 let inner = try plan(assignment, in: document, tags: [:])
-                try apply(inner, to: session, undo: &undo, into: &outcome)
+                try apply(inner, to: session, undo: &undo, into: &outcome, insideCopy: rootID)
             }
 
             // Read back *after* the assignments: a key may have renamed a node inside

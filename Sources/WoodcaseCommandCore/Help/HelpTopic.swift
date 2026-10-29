@@ -170,8 +170,8 @@ enum HelpTopic: String, CaseIterable, ExpressibleByArgument {
 
     LOCKS
       A node with common.locked=true refuses every write to itself and all inside it but its
-      lock and common.enabled, and an rm or replace of anything holding it. No flag gets past
-      a lock: run `set <node> common.locked=false` first — always allowed, logged as an edit.
+      lock, common.enabled and common.name, and an rm or replace of anything holding it. No
+      flag gets past a lock: run `set <node> common.locked=false` first — always allowed, logged.
 
     VALUES
       kind.lineHeight is a multiple of kind.fontSize, not a length: 1.4, not 21. It is the one
