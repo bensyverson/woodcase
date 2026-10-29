@@ -14,10 +14,44 @@ extension EditableDocument {
     ///
     /// It is also the choke point for remote editing — nothing a peer sends reaches
     /// the flat store except as a ``DocumentMutation`` — so the caches'
-    /// invalidation rule wraps it, the way ``apply(_:)`` wraps the local path.
+    /// invalidation rule wraps it, the way ``apply(_:)`` wraps the local path. A
+    /// mutation that places a node — creates, removes or reparents it, or reorders a
+    /// list — names its layout scope the way a local insert, move or delete does
+    /// (``invalidatingLayout(structurallyTouching:_:)``): the spines it touches, so a
+    /// collaborator's one-node insert lays out its board's spine, not the document.
     func applyMutation(_ mutation: DocumentMutation) {
         invalidatingCaches(touching: subjects(of: mutation)) {
-            applyMutationToStore(mutation)
+            guard let placed = structuralLayoutSubjects(of: mutation) else {
+                return applyMutationToStore(mutation)
+            }
+            invalidatingLayout(structurallyTouching: placed) {
+                applyMutationToStore(mutation)
+            }
+        }
+    }
+
+    /// The nodes whose placement a mutation changes, for the layout scope: `nil` for a
+    /// mutation that places nothing.
+    ///
+    /// A created node's parent link arrives as its own `setParent`, and a removed one's
+    /// spine is read before it goes, so each mutation names only its own nodes. A root
+    /// reordering names none: top-level boards lay out independently of their order.
+    ///
+    /// - Parameter mutation: The mutation about to be applied.
+    /// - Returns: The nodes to scope, or `nil`.
+    private func structuralLayoutSubjects(of mutation: DocumentMutation) -> [String]? {
+        switch mutation {
+        case let .setNode(node):
+            nodes[node.id] == nil ? [node.id] : nil
+        case let .removeNode(nodeID), let .removeParent(nodeID):
+            [nodeID]
+        case let .setParent(nodeID, parentID):
+            [nodeID] + [parentID].compactMap(\.self)
+        case let .setChildren(parentID, _):
+            [parentID].compactMap(\.self)
+        case .declareChildren, .setVariable, .removeVariable, .setImport, .removeImport,
+             .setThemeAxis, .removeThemeAxis, .setDocumentProperty:
+            nil
         }
     }
 
@@ -38,16 +72,13 @@ extension EditableDocument {
                         for: node.id, category: category, subtree: oldNode.common.theme != node.common.theme
                     )
                 }
-            } else {
-                // New node via CRDT — structural change
-                _layoutCache?.invalidateAll()
             }
+            // A new node's layout scope is named by ``applyMutation(_:)``.
 
             nodes[node.id] = node
             updateComponentRegistry(for: node.id)
 
         case let .removeNode(nodeID):
-            _layoutCache?.invalidateAll()
             componentRegistry[nodeID] = nil
             nodes[nodeID] = nil
             children[nodeID] = nil

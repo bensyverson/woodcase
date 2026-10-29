@@ -17,8 +17,8 @@ extension EditableDocument {
     /// ``reconcileChildrenWithParents(after:)``, reproduces over what the batch wrote, and
     /// the oracle the reconciliation fuzz holds it to. It names no subjects — it may
     /// reparent or reorder anywhere in the document — so it drops the whole revision and
-    /// expansion caches. Only a local edit the CRDT logged but the flat store refused,
-    /// which ``applyLocal(_:)`` guards against, still runs it.
+    /// expansion caches and asks for a full layout pass. Only a local edit the CRDT logged
+    /// but the flat store refused, which ``applyLocal(_:)`` guards against, still runs it.
     func reconcileChildrenWithParents() {
         var journal = FlatStoreJournal()
         reconcileWholeDocument(journal: &journal)
@@ -32,6 +32,7 @@ extension EditableDocument {
         _placementUnsettled = false
         _revisionCache?.invalidateAll()
         _expansionCache?.invalidateAll()
+        _layoutCache?.invalidateAll()
         if let crdtDocument {
             reconcileCRDT(crdtDocument, journal: &journal)
         } else {

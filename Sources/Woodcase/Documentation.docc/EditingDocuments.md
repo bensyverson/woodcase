@@ -445,9 +445,13 @@ editable.clearDirtyNodes()
   inside a component, the instances that draw it — in other components too — as above. Every sibling answers
   from memory and moves at most. ``EditableDocument/structurallyEditedNodeIDs`` lists the
   nodes inserted, deleted or moved and the parents they land under, for a host whose own
-  pipeline must still take a full path for a change of the tree's shape.
-- **Document-level** — variable, import and theme changes, plus replace, detach and
-  remote edits. Full re-layout (``EditableDocument/isLayoutFullyInvalidated``).
+  pipeline must still take a full path for a change of the tree's shape. A
+  collaborator's insert, delete or move names the same spines: each
+  ``DocumentMutation`` that creates, removes or reparents a node, or rewrites a
+  children list, and the reconciliation that closes the batch, scope themselves the way
+  the local edit does.
+- **Document-level** — variable, import and theme changes, plus replace and detach.
+  Full re-layout (``EditableDocument/isLayoutFullyInvalidated``).
 
 **Source ids in, expanded ids out.** The dirty sets name nodes as the document stores
 them, but layout runs on the expanded document, where an instance's nodes answer to

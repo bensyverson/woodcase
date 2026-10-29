@@ -48,7 +48,8 @@ extension EditableDocument {
     }
 
     /// Settles the placement a remote batch touched against the CRDT, noting every write
-    /// in the journal and keeping the caches in step.
+    /// in the journal and keeping the caches in step — the layout cache included, which
+    /// records the spines of every node it places and every list it rewrites.
     ///
     /// A batch that moved nothing — property writes, document tables — returns at once.
     /// A batch that created or removed a node also reads the tree CRDT's parent map once,
@@ -65,17 +66,19 @@ extension EditableDocument {
         let settled = settledPlacement(after: journal, crdt: crdtDocument)
         guard !settled.isEmpty else { return }
         invalidatingCaches(touching: settled.subjects) {
-            for (nodeID, parent) in settled.parents {
-                journal.noteParent(of: nodeID, in: self)
-                parents[nodeID] = parent
-            }
-            for (parentID, list) in settled.children {
-                journal.noteChildren(of: parentID, in: self)
-                children[parentID] = list
-            }
-            if let order = settled.rootOrder {
-                journal.noteChildren(of: nil, in: self)
-                rootOrder = order
+            invalidatingLayout(structurallyTouching: settled.subjects) {
+                for (nodeID, parent) in settled.parents {
+                    journal.noteParent(of: nodeID, in: self)
+                    parents[nodeID] = parent
+                }
+                for (parentID, list) in settled.children {
+                    journal.noteChildren(of: parentID, in: self)
+                    children[parentID] = list
+                }
+                if let order = settled.rootOrder {
+                    journal.noteChildren(of: nil, in: self)
+                    rootOrder = order
+                }
             }
         }
     }

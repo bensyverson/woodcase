@@ -114,7 +114,8 @@ public final class LayoutCache {
     /// Marks the entire cache as needing full re-layout.
     ///
     /// Used for document-level changes (variables, themes, imports) and the
-    /// structural changes that are not yet scoped (replace, detach, remote edits).
+    /// structural changes that are not yet scoped (replace, detach, a whole-document
+    /// reconciliation).
     func invalidateAll() {
         isFullyInvalidated = true
     }
