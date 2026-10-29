@@ -223,6 +223,14 @@ which changes only an empty container. The registers travel in a ``CRDTSnapshot`
 > concurrent insert into a container a peer retyped to a leaf also leaves the child out
 > of the retyping peer's file.
 
+> Ruling (Ben, 2026-10-29, issue z3B2wU): **a type change replicates as a replacement** —
+> the old node's delete and a new node's insert under the same id — not as a replicated
+> type register. Concurrent edits of the old node, and children inserted into a
+> container that became a leaf, then follow the existing delete-versus-edit rule
+> (Node Existence). Penumbra offers no command that changes a type; it arrives from a
+> batch `replace` or an agent's write of the file. The design still to settle is how an
+> id lives again after its delete (likely a generation per node identity).
+
 ### Operation Log and Sync Protocol
 
 The ``OperationLog`` is an append-only log of ``CRDTOperation`` values. Each
