@@ -57,6 +57,7 @@ public extension EditPlanner {
         if !overridden.isEmpty {
             operations += try plan(.override(overridden), at: target, in: document).operations
         }
+        try refuseLockedWrites(operations, in: document)
         return operations
     }
 }

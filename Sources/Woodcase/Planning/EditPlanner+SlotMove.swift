@@ -71,22 +71,24 @@ public extension EditPlanner {
         in document: EditableDocument,
         layout: PenLayoutState
     ) throws(EditRefusal) -> StructuralEditPlan {
-        let session = SlotEditSession(document: document)
-        let destination = try SlotDestination(parentID, in: session)
-        let origins = try SlotOrigin.topMost(nodeIDs.map { id throws(EditRefusal) in try SlotOrigin(id, in: session) }, in: session)
-        try destination.refuseCycles(moving: origins, in: session)
+        try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> StructuralEditPlan in
+            let session = SlotEditSession(document: document)
+            let destination = try SlotDestination(parentID, in: session)
+            let origins = try SlotOrigin.topMost(nodeIDs.map { id throws(EditRefusal) in try SlotOrigin(id, in: session) }, in: session)
+            try destination.refuseCycles(moving: origins, in: session)
 
-        guard case let .document(parent) = destination, origins.allSatisfy(\.isStored) else {
-            var move = SlotMove(session: session, destination: destination, layout: layout)
-            return try move.plan(origins, at: index, keepingDrawnPlace: offset, snapping: snapping)
+            guard case let .document(parent) = destination, origins.allSatisfy(\.isStored) else {
+                var move = SlotMove(session: session, destination: destination, layout: layout)
+                return try move.plan(origins, at: index, keepingDrawnPlace: offset, snapping: snapping)
+            }
+            let ids = origins.compactMap { origin -> String? in
+                guard case let .document(id) = origin else { return nil }
+                return id
+            }
+            let operations = try planStoredRun(
+                ids, into: parent, at: index, keepingDrawnPlace: offset, snapping: snapping, in: document, layout: layout
+            )
+            return StructuralEditPlan(operations: operations, placedIDs: ids)
         }
-        let ids = origins.compactMap { origin -> String? in
-            guard case let .document(id) = origin else { return nil }
-            return id
-        }
-        let operations = try planStoredRun(
-            ids, into: parent, at: index, keepingDrawnPlace: offset, snapping: snapping, in: document, layout: layout
-        )
-        return StructuralEditPlan(operations: operations, placedIDs: ids)
     }
 }

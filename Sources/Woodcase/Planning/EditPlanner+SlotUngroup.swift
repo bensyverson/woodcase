@@ -45,50 +45,52 @@ public extension EditPlanner {
         in document: EditableDocument,
         layout: PenLayoutState
     ) throws(EditRefusal) -> StructuralEditPlan {
-        let session = SlotEditSession(document: document)
-        var stored: [String] = []
-        var inSlots: [SlotUngroup] = []
-        var order: [String] = []
-        for id in groupIDs {
-            switch try session.place(of: id) {
-            case let .stored(found):
-                let group = try restructuredID(found, in: document)
-                guard !order.contains(group) else { continue }
-                stored.append(group)
-                order.append(group)
-            case let .inInstance(refID, key):
-                let group = try SlotUngroup(id, refID: refID, key: key, in: session, layout: layout)
-                guard !order.contains(group.path) else { continue }
-                inSlots.append(group)
-                order.append(group.path)
+        try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> StructuralEditPlan in
+            let session = SlotEditSession(document: document)
+            var stored: [String] = []
+            var inSlots: [SlotUngroup] = []
+            var order: [String] = []
+            for id in groupIDs {
+                switch try session.place(of: id) {
+                case let .stored(found):
+                    let group = try restructuredID(found, in: document)
+                    guard !order.contains(group) else { continue }
+                    stored.append(group)
+                    order.append(group)
+                case let .inInstance(refID, key):
+                    let group = try SlotUngroup(id, refID: refID, key: key, in: session, layout: layout)
+                    guard !order.contains(group.path) else { continue }
+                    inSlots.append(group)
+                    order.append(group.path)
+                }
             }
-        }
 
-        var operations: [EditOperation] = []
-        var placed: [String: [Placed]] = [:]
-        let frontToBack = stored.sorted { lhs, rhs in
-            orderPath(of: rhs, in: document).lexicographicallyPrecedes(orderPath(of: lhs, in: document))
+            var operations: [EditOperation] = []
+            var placed: [String: [Placed]] = [:]
+            let frontToBack = stored.sorted { lhs, rhs in
+                orderPath(of: rhs, in: document).lexicographicallyPrecedes(orderPath(of: lhs, in: document))
+            }
+            for group in frontToBack {
+                operations += try planUngroup(groupID: group, in: document, layout: layout)
+                placed[group] = document.childIDs(of: group).map { .stored($0) }
+            }
+            var connectors: [String] = []
+            for group in inSlots {
+                let attached = connectorIDs(attachedTo: [group.localID], in: document).filter { !connectors.contains($0) }
+                connectors += attached
+                session.deletedConnectorIDs.formUnion(attached)
+                placed[group.path] = try group.apply(in: session)
+            }
+            let deletes = connectors.map { EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: $0)) }
+            let overrides = session.writeOperations()
+            try validating(overrides, address: groupIDs.first ?? "", in: document)
+            return StructuralEditPlan(
+                operations: deletes + operations + overrides,
+                placedIDs: order.flatMap { placed[$0] ?? [] }.map { $0.expandedID(in: session) },
+                renamedIDs: session.renamedIDs,
+                materializedSlotIDs: session.materializedSlotIDs
+            )
         }
-        for group in frontToBack {
-            operations += try planUngroup(groupID: group, in: document, layout: layout)
-            placed[group] = document.childIDs(of: group).map { .stored($0) }
-        }
-        var connectors: [String] = []
-        for group in inSlots {
-            let attached = connectorIDs(attachedTo: [group.localID], in: document).filter { !connectors.contains($0) }
-            connectors += attached
-            session.deletedConnectorIDs.formUnion(attached)
-            placed[group.path] = try group.apply(in: session)
-        }
-        let deletes = connectors.map { EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: $0)) }
-        let overrides = session.writeOperations()
-        try validating(overrides, address: groupIDs.first ?? "", in: document)
-        return StructuralEditPlan(
-            operations: deletes + operations + overrides,
-            placedIDs: order.flatMap { placed[$0] ?? [] }.map { $0.expandedID(in: session) },
-            renamedIDs: session.renamedIDs,
-            materializedSlotIDs: session.materializedSlotIDs
-        )
     }
 }
 

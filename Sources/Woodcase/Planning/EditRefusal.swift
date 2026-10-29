@@ -143,6 +143,15 @@ public struct EditRefusal: Error, Friendly {
         /// (``Detail/componentTypeChange(componentID:from:to:instanceIDs:)``).
         case componentTypeChange
 
+        // MARK: Locks
+
+        /// The edit would write a locked node or a node inside one, add into one, or remove
+        /// one. ``EditRefusal/suggestion`` is the unlock (`common.locked=false`), to make on
+        /// the node ``EditRefusal/detail`` names
+        /// (``Detail/nodeLocked(nodeID:lockedNodeID:relation:)``); the unlock is always
+        /// planned, and there is no other way past a lock.
+        case nodeLocked
+
         // MARK: Everything else
 
         /// The write names a Woodcase-owned key at its storage path; ``suggestion`` writes

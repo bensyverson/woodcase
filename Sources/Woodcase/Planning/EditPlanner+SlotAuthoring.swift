@@ -21,17 +21,19 @@ public extension EditPlanner {
     /// - Returns: The edit, empty when the frame is a slot already.
     /// - Throws: ``EditRefusal`` naming why nothing should be written.
     static func planMakeSlot(frameID: String, in document: EditableDocument) throws(EditRefusal) -> [EditOperation] {
-        guard let node = document.node(id: frameID), case let .frame(data) = node.kind,
-              node.common.reusable != true,
-              document.ancestors(of: frameID).contains(where: { document.node(id: $0)?.common.reusable == true })
-        else {
-            throw EditRefusal(
-                code: .slotNotAllowed, address: frameID,
-                message: "\(frameID) can't be a slot: only a frame inside a component, not the component's own frame, can."
-            )
+        try lockChecked(in: document, operations: { $0 }) { () throws(EditRefusal) -> [EditOperation] in
+            guard let node = document.node(id: frameID), case let .frame(data) = node.kind,
+                  node.common.reusable != true,
+                  document.ancestors(of: frameID).contains(where: { document.node(id: $0)?.common.reusable == true })
+            else {
+                throw EditRefusal(
+                    code: .slotNotAllowed, address: frameID,
+                    message: "\(frameID) can't be a slot: only a frame inside a component, not the component's own frame, can."
+                )
+            }
+            guard data.slot == nil else { return [] }
+            return try slotWrite(.array([]), on: frameID, in: document)
         }
-        guard data.slot == nil else { return [] }
-        return try slotWrite(.array([]), on: frameID, in: document)
     }
 
     /// Plans an edit of a slot's suggested components: the list, in the order every slot
@@ -50,8 +52,10 @@ public extension EditPlanner {
         frameID: String,
         in document: EditableDocument
     ) throws(EditRefusal) -> [EditOperation] {
-        try requireSlotFrame(frameID, in: document)
-        return try slotWrite(.array(componentIDs.map(AnyCodable.string)), on: frameID, in: document)
+        try lockChecked(in: document, operations: { $0 }) { () throws(EditRefusal) -> [EditOperation] in
+            try requireSlotFrame(frameID, in: document)
+            return try slotWrite(.array(componentIDs.map(AnyCodable.string)), on: frameID, in: document)
+        }
     }
 
     /// Plans Remove Slot: the frame stops being a slot, and every fill of it in this
@@ -67,24 +71,26 @@ public extension EditPlanner {
     /// - Throws: ``EditRefusal`` with ``EditRefusal/Code/notASlot`` for a frame that is
     ///   not a slot.
     static func planRemoveSlot(frameID: String, in document: EditableDocument) throws(EditRefusal) -> SlotRemovalPlan {
-        try requireSlotFrame(frameID, in: document)
-        let session = SlotEditSession(document: document)
-        var filled: [String] = []
-        let instances = document.nodes.compactMap { id, node -> String? in
-            if case .ref = node.kind { return id }
-            return nil
-        }
-        for refID in instances.sorted() {
-            guard let map = session.map(of: refID) else { continue }
-            // Deepest first, so a fill inside another is cleared before the one holding it.
-            for site in map.sites.reversed() where site.componentSlotID == frameID && session.fill(of: site) != nil {
-                filled.append(site.instanceRootID)
-                session.setFill(nil, of: site)
+        try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> SlotRemovalPlan in
+            try requireSlotFrame(frameID, in: document)
+            let session = SlotEditSession(document: document)
+            var filled: [String] = []
+            let instances = document.nodes.compactMap { id, node -> String? in
+                if case .ref = node.kind { return id }
+                return nil
             }
+            for refID in instances.sorted() {
+                guard let map = session.map(of: refID) else { continue }
+                // Deepest first, so a fill inside another is cleared before the one holding it.
+                for site in map.sites.reversed() where site.componentSlotID == frameID && session.fill(of: site) != nil {
+                    filled.append(site.instanceRootID)
+                    session.setFill(nil, of: site)
+                }
+            }
+            let operations = try slotWrite(.null, on: frameID, in: document) + session.writeOperations()
+            try validating(operations, address: frameID, in: document)
+            return SlotRemovalPlan(operations: operations, filledInstanceIDs: filled.sorted())
         }
-        let operations = try slotWrite(.null, on: frameID, in: document) + session.writeOperations()
-        try validating(operations, address: frameID, in: document)
-        return SlotRemovalPlan(operations: operations, filledInstanceIDs: filled.sorted())
     }
 }
 

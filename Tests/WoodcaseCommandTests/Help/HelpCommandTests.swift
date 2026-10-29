@@ -91,7 +91,10 @@ struct HelpCommandTests {
     /// write-then-measure to `js` (three lines) — round two's control agent ran that loop
     /// as eleven transactions with the `js` paragraph in front of it, because nothing
     /// said *this* is the moment.
-    private static let designTopicLineBudget = 154
+    /// Raised to 159 for LOCKS (Ben's ruling of 2026-10-28, leaf `jN9tjN`): a locked node
+    /// refuses an agent's writes with no flag past it, and an agent that has not read the
+    /// rule cannot tell a lock from a broken file, nor find the unlock it must write first.
+    private static let designTopicLineBudget = 159
 
     @Test("`woodcase help design` needs no file, and stays inside its budget")
     func designTopicFitsAScreen() throws {
@@ -122,6 +125,7 @@ struct HelpCommandTests {
             ("ambiguity lists candidates", "listing every candidate"),
             ("the read-write-verify loop", "--rev"),
             ("verify with a read", "woodcase tree design.pen Card"),
+            ("a lock refuses writes until unlocked", "common.locked=false"),
         ]
         for (rule, evidence) in expectations {
             #expect(run.stdout.contains(evidence), "the design topic does not teach \(rule)")

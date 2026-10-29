@@ -1537,6 +1537,29 @@ banking-home/quick-actions/qa1/label is inside the component instance banking-ho
 [exit 2]
 ```
 
+A locked node refuses with no flag either, on purpose: a lock (`common.locked=true`, which
+Penumbra's Lock command writes) exists so an agent cannot change a design by accident, and a
+flag past it would be the accident. Every write to the node or anything inside it — `set`,
+`override`, `rm`, `mv` out of or into it, `add` or `cp` into it, `replace`, `group`,
+`ungroup`, `scale`, `paste`, a batch line, a `js` write — is refused, and so is an `rm` or
+`replace` of a node that holds one, since that would delete it. Moving a node that holds a
+locked one is allowed. The remedy is always the unlock, which is never refused and is logged
+as its own edit, so the activity log shows who lifted the lock:
+
+```text
+$ woodcase set design.pen Board/Card/Title kind.width=80
+Board/Card/Title is inside Board/Card, which is locked, and a locked node refuses every write to itself and everything inside it but its lock and visibility — unlock it first: run `woodcase set design.pen 'Board/Card' common.locked=false`; the unlock is logged as its own edit
+[exit 2]
+$ woodcase set design.pen Board/Card common.locked=false --as ana
+$ woodcase set design.pen Board/Card/Title kind.width=80 --as ana
+```
+
+Locking a node that is already locked, or one inside a locked node, is allowed too, and so is
+hiding or showing one (`common.enabled`), as Figma's eye works on a locked layer. A batch
+line refused this way fails like any other line — the rest of the batch still applies
+unless it is `--atomic` — and a `js` write throws with the code `nodeLocked`. The rule is
+the edit planner's; <doc:EditPlanning> (*Locked nodes*) has the whole table.
+
 All of these are exit 2, not 1: the check ran and the *invocation* is incomplete — a
 flag is missing, or the target is the wrong one — rather than a question having been
 answered "no".

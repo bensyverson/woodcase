@@ -57,56 +57,58 @@ public extension EditPlanner {
         in document: EditableDocument,
         layout: PenLayoutState
     ) throws(EditRefusal) -> WrapPlan {
-        if let inSlot = try planSlotGroup(nodeIDs, kind: kind, named: name, in: document, layout: layout) {
-            return inSlot
-        }
-        let members = try topMostMembers(nodeIDs, in: document)
-        guard let front = members.last else {
-            throw EditRefusal(code: .noNodes, address: "", message: "Select something to \(kind.verb).")
-        }
-        let parent = document.parentID(of: front)
-        for member in members where document.parentID(of: member) != parent {
-            do {
-                try document.validate(.moveNode(EditOperation.MoveNode(nodeID: member, newParentID: parent)))
-            } catch {
-                throw EditRefusal(error, address: member, in: document)
+        try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> WrapPlan in
+            if let inSlot = try planSlotGroup(nodeIDs, kind: kind, named: name, in: document, layout: layout) {
+                return inSlot
             }
-        }
+            let members = try topMostMembers(nodeIDs, in: document)
+            guard let front = members.last else {
+                throw EditRefusal(code: .noNodes, address: "", message: "Select something to \(kind.verb).")
+            }
+            let parent = document.parentID(of: front)
+            for member in members where document.parentID(of: member) != parent {
+                do {
+                    try document.validate(.moveNode(EditOperation.MoveNode(nodeID: member, newParentID: parent)))
+                } catch {
+                    throw EditRefusal(error, address: member, in: document)
+                }
+            }
 
-        let parentMap = canvasMap(of: parent, in: document, layout: layout) ?? .identity
-        let union = wrapperFrame(
-            ofExpanded: members.map { document.expandedID(of: .node(id: $0)) }, under: parentMap, layout: layout
-        )
-        let placing: Placing = if !laysOut(parent, in: document) {
-            .free
-        } else if document.node(id: front)?.common.layoutPosition == .absolute {
-            .absolute
-        } else {
-            .inFlow
-        }
-
-        let wrapperID = freshID(in: document)
-        var wrapper = wrapperNode(wrapperID, kind: kind, frame: union, placing: placing)
-        wrapper.common.name = name
-        var operations: [EditOperation] = [
-            .insertNode(EditOperation.InsertNode(
-                node: wrapper, parentID: parent, index: siblingIndex(of: front, in: document)
-            )),
-        ]
-        operations += members.map { .moveNode(EditOperation.MoveNode(nodeID: $0, newParentID: wrapperID)) }
-
-        let wrapperMap = parentMap.concatenating(.translation(x: union.x, y: union.y))
-        let flips = flipParity(of: parent, in: document)
-        for member in members {
-            let writes = placementWrites(
-                of: member, from: document.parentID(of: member), newParentMap: wrapperMap,
-                newParentFlips: flips, placing: .free, in: document, layout: layout
+            let parentMap = canvasMap(of: parent, in: document, layout: layout) ?? .identity
+            let union = wrapperFrame(
+                ofExpanded: members.map { document.expandedID(of: .node(id: $0)) }, under: parentMap, layout: layout
             )
-            if !writes.isEmpty {
-                operations.append(.setProperties(EditOperation.SetProperties(nodeID: member, properties: writes)))
+            let placing: Placing = if !laysOut(parent, in: document) {
+                .free
+            } else if document.node(id: front)?.common.layoutPosition == .absolute {
+                .absolute
+            } else {
+                .inFlow
             }
+
+            let wrapperID = freshID(in: document)
+            var wrapper = wrapperNode(wrapperID, kind: kind, frame: union, placing: placing)
+            wrapper.common.name = name
+            var operations: [EditOperation] = [
+                .insertNode(EditOperation.InsertNode(
+                    node: wrapper, parentID: parent, index: siblingIndex(of: front, in: document)
+                )),
+            ]
+            operations += members.map { .moveNode(EditOperation.MoveNode(nodeID: $0, newParentID: wrapperID)) }
+
+            let wrapperMap = parentMap.concatenating(.translation(x: union.x, y: union.y))
+            let flips = flipParity(of: parent, in: document)
+            for member in members {
+                let writes = placementWrites(
+                    of: member, from: document.parentID(of: member), newParentMap: wrapperMap,
+                    newParentFlips: flips, placing: .free, in: document, layout: layout
+                )
+                if !writes.isEmpty {
+                    operations.append(.setProperties(EditOperation.SetProperties(nodeID: member, properties: writes)))
+                }
+            }
+            return WrapPlan(operations: operations, wrapperID: wrapperID)
         }
-        return WrapPlan(operations: operations, wrapperID: wrapperID)
     }
 
     // MARK: - Private

@@ -41,24 +41,26 @@ public extension EditPlanner {
     /// - Returns: The edits, to submit as one, and the slots kept and dropped by name.
     /// - Throws: ``EditRefusal`` naming why nothing should be written.
     static func planSwap(instanceID: String, to componentID: String, in document: EditableDocument) throws(EditRefusal) -> SwapPlan {
-        guard document.reusableComponent(componentID) != nil else {
-            throw EditRefusal(
-                code: .addressNotFound, address: componentID, message: "No component has the id \(componentID)."
-            )
-        }
-        let session = SlotEditSession(document: document)
-        switch try session.place(of: instanceID) {
-        case let .stored(id):
-            guard case var .ref(data)? = document.node(id: id)?.kind else { throw notAnInstanceRefusal(instanceID) }
-            let swap = swappedFills((data.descendants ?? [:]).mapValues(\.properties), of: data, to: componentID, in: document)
-            data.ref = componentID
-            data.descendants = swap.entries.isEmpty ? nil : swap.entries.mapValues { PenDescendantOverride(properties: $0) }
-            let operations: [EditOperation] = [.updateKind(EditOperation.UpdateKind(nodeID: id, kind: .ref(data)))]
-            try validating(operations, address: instanceID, in: document)
-            return SwapPlan(operations: operations, keptSlots: swap.kept, droppedSlots: swap.dropped)
+        try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> SwapPlan in
+            guard document.reusableComponent(componentID) != nil else {
+                throw EditRefusal(
+                    code: .addressNotFound, address: componentID, message: "No component has the id \(componentID)."
+                )
+            }
+            let session = SlotEditSession(document: document)
+            switch try session.place(of: instanceID) {
+            case let .stored(id):
+                guard case var .ref(data)? = document.node(id: id)?.kind else { throw notAnInstanceRefusal(instanceID) }
+                let swap = swappedFills((data.descendants ?? [:]).mapValues(\.properties), of: data, to: componentID, in: document)
+                data.ref = componentID
+                data.descendants = swap.entries.isEmpty ? nil : swap.entries.mapValues { PenDescendantOverride(properties: $0) }
+                let operations: [EditOperation] = [.updateKind(EditOperation.UpdateKind(nodeID: id, kind: .ref(data)))]
+                try validating(operations, address: instanceID, in: document)
+                return SwapPlan(operations: operations, keptSlots: swap.kept, droppedSlots: swap.dropped)
 
-        case let .inInstance(refID, key):
-            return try swapInFill(key, of: refID, to: componentID, in: session, address: instanceID)
+            case let .inInstance(refID, key):
+                return try swapInFill(key, of: refID, to: componentID, in: session, address: instanceID)
+            }
         }
     }
 }

@@ -112,6 +112,14 @@ public enum BatchError: Error, Equatable, Sendable {
     /// would have nowhere to be stored.
     case parentInsideInstance(address: String, instancePath: String)
 
+    /// A write would change a locked node or a node inside one, add into one, or remove
+    /// one (``LockedWrite``).
+    ///
+    /// The lock refuses every planned write but its own: the remedy is to unlock the node
+    /// with a set of `common.locked=false`, which is always planned and is logged as its
+    /// own edit. There is no per-call way past it.
+    case nodeLocked(LockedWrite)
+
     /// The document changed since the caller last read it.
     ///
     /// The document-wide counterpart of

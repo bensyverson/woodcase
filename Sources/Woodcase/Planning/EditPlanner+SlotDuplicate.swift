@@ -39,53 +39,55 @@ public extension EditPlanner {
     /// - Returns: The edits, to submit as one, and the copies' ids in the order given.
     /// - Throws: ``EditRefusal`` naming why nothing should be written.
     static func planDuplicate(nodeIDs: [String], in document: EditableDocument) throws(EditRefusal) -> StructuralEditPlan {
-        let session = SlotEditSession(document: document)
-        let origins = try SlotOrigin.topMost(
-            nodeIDs.map { id throws(EditRefusal) in try SlotOrigin(id, in: session) }, in: session
-        )
-        var stored: [EditOperation] = []
-        var placed: [Placed] = []
-        var copied: [String?: [Int]] = [:]
-        var steps: [String: String] = [:]
-        for origin in origins {
-            switch origin {
-            case let .document(id):
-                let copy = try storedCopy(of: id, taken: &session.taken, in: document)
-                steps.merge(copy.ids) { _, new in new }
-                let parent = document.parentID(of: id)
-                let original = siblingIndex(of: id, in: document)
-                let index = original + 1 + (copied[parent] ?? []).count(where: { $0 < original })
-                copied[parent, default: []].append(original)
-                stored.append(.insertNode(EditOperation.InsertNode(node: copy.node, parentID: parent, index: index)))
-                placed.append(.stored(copy.node.id))
-            case let .content(refID, key):
-                let copy = try duplicate(key, of: refID, in: session)
-                steps.merge(copy.ids) { _, new in new }
-                placed.append(copy.placed)
+        try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> StructuralEditPlan in
+            let session = SlotEditSession(document: document)
+            let origins = try SlotOrigin.topMost(
+                nodeIDs.map { id throws(EditRefusal) in try SlotOrigin(id, in: session) }, in: session
+            )
+            var stored: [EditOperation] = []
+            var placed: [Placed] = []
+            var copied: [String?: [Int]] = [:]
+            var steps: [String: String] = [:]
+            for origin in origins {
+                switch origin {
+                case let .document(id):
+                    let copy = try storedCopy(of: id, taken: &session.taken, in: document)
+                    steps.merge(copy.ids) { _, new in new }
+                    let parent = document.parentID(of: id)
+                    let original = siblingIndex(of: id, in: document)
+                    let index = original + 1 + (copied[parent] ?? []).count(where: { $0 < original })
+                    copied[parent, default: []].append(original)
+                    stored.append(.insertNode(EditOperation.InsertNode(node: copy.node, parentID: parent, index: index)))
+                    placed.append(.stored(copy.node.id))
+                case let .content(refID, key):
+                    let copy = try duplicate(key, of: refID, in: session)
+                    steps.merge(copy.ids) { _, new in new }
+                    placed.append(copy.placed)
+                }
             }
+            // An end names the original as the document holds it now; a default content
+            // copied into a fill renamed it first, and the duplicate renamed that.
+            let materialized = StructuralEditPlan(operations: [], renamedIDs: session.renamedIDs)
+            let end = { (path: String) in mappingSteps(of: materialized.renamed(path), through: steps) }
+            let connectors = connectorCopies(
+                of: connectorIDs(enclosedBy: nodeIDs, in: document), in: document, taken: &session.taken, end: end
+            ).map { EditOperation.insertNode(EditOperation.InsertNode(node: $0)) }
+            let overrides = session.writeOperations()
+            let operations = followingCopies(stored, ends: end) + overrides + connectors
+            // Each copy's index counts the copies before it, which the document as it stands
+            // does not hold yet; the index was planned here, so the rest is what is checked.
+            try validating(operations.map(\.withoutIndex), address: nodeIDs.first ?? "", in: document)
+            return StructuralEditPlan(
+                operations: operations,
+                placedIDs: placed.map { $0.expandedID(in: session) },
+                renamedIDs: session.renamedIDs,
+                materializedSlotIDs: session.materializedSlotIDs,
+                carriedConnectorIDs: connectors.compactMap { operation in
+                    guard case let .insertNode(insert) = operation else { return nil }
+                    return insert.node.id
+                }
+            )
         }
-        // An end names the original as the document holds it now; a default content
-        // copied into a fill renamed it first, and the duplicate renamed that.
-        let materialized = StructuralEditPlan(operations: [], renamedIDs: session.renamedIDs)
-        let end = { (path: String) in mappingSteps(of: materialized.renamed(path), through: steps) }
-        let connectors = connectorCopies(
-            of: connectorIDs(enclosedBy: nodeIDs, in: document), in: document, taken: &session.taken, end: end
-        ).map { EditOperation.insertNode(EditOperation.InsertNode(node: $0)) }
-        let overrides = session.writeOperations()
-        let operations = followingCopies(stored, ends: end) + overrides + connectors
-        // Each copy's index counts the copies before it, which the document as it stands
-        // does not hold yet; the index was planned here, so the rest is what is checked.
-        try validating(operations.map(\.withoutIndex), address: nodeIDs.first ?? "", in: document)
-        return StructuralEditPlan(
-            operations: operations,
-            placedIDs: placed.map { $0.expandedID(in: session) },
-            renamedIDs: session.renamedIDs,
-            materializedSlotIDs: session.materializedSlotIDs,
-            carriedConnectorIDs: connectors.compactMap { operation in
-                guard case let .insertNode(insert) = operation else { return nil }
-                return insert.node.id
-            }
-        )
     }
 }
 

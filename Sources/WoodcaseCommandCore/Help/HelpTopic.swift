@@ -168,6 +168,11 @@ enum HelpTopic: String, CaseIterable, ExpressibleByArgument {
       children (Pen ignores a key naming one) — but the slot holds one value: add or remove a
       child by writing the whole children array again, and read it back with `tree --expand`.
 
+    LOCKS
+      A node with common.locked=true refuses every write to itself and all inside it but its
+      lock and common.enabled, and an rm or replace of anything holding it. No flag gets past
+      a lock: run `set <node> common.locked=false` first — always allowed, logged as an edit.
+
     VALUES
       kind.lineHeight is a multiple of kind.fontSize, not a length: 1.4, not 21. It is the one
       number in the schema that is not points.

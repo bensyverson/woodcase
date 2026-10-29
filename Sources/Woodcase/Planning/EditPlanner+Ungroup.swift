@@ -45,54 +45,56 @@ public extension EditPlanner {
         in document: EditableDocument,
         layout: PenLayoutState
     ) throws(EditRefusal) -> [EditOperation] {
-        let group = try restructuredID(groupID, in: document)
-        guard let node = document.node(id: group), node.kind.isUngroupable else {
-            throw EditRefusal(
-                code: .notAGroup,
-                address: groupID,
-                message: "\(groupID) is not a group or a frame, so there is nothing to ungroup."
-            )
-        }
-        let delete = EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: group))
-        do {
-            try document.validate(delete)
-        } catch {
-            throw EditRefusal(error, address: groupID, in: document)
-        }
-
-        let parent = document.parentID(of: group)
-        let index = siblingIndex(of: group, in: document)
-        let children = document.childIDs(of: group)
-        let placing: Placing = if !laysOut(parent, in: document) {
-            .free
-        } else if node.common.layoutPosition == .absolute {
-            .absolute
-        } else {
-            .inFlow
-        }
-
-        // The wrapper goes, so a connector attached to it would name nothing: it goes
-        // first, as a delete takes one, and the undo puts it back last.
-        var operations: [EditOperation] = connectorIDs(attachedTo: [group], in: document).map { id in
-            .deleteNode(EditOperation.DeleteNode(nodeID: id))
-        }
-        operations += children.enumerated().map { offset, child in
-            .moveNode(EditOperation.MoveNode(nodeID: child, newParentID: parent, index: index + offset))
-        }
-        operations.append(delete)
-
-        let parentMap = canvasMap(of: parent, in: document, layout: layout) ?? .identity
-        let flips = flipParity(of: parent, in: document)
-        for child in children {
-            let writes = placementWrites(
-                of: child, from: group, newParentMap: parentMap, newParentFlips: flips,
-                placing: placing, in: document, layout: layout
-            )
-            if !writes.isEmpty {
-                operations.append(.setProperties(EditOperation.SetProperties(nodeID: child, properties: writes)))
+        try lockChecked(in: document, operations: { $0 }) { () throws(EditRefusal) -> [EditOperation] in
+            let group = try restructuredID(groupID, in: document)
+            guard let node = document.node(id: group), node.kind.isUngroupable else {
+                throw EditRefusal(
+                    code: .notAGroup,
+                    address: groupID,
+                    message: "\(groupID) is not a group or a frame, so there is nothing to ungroup."
+                )
             }
+            let delete = EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: group))
+            do {
+                try document.validate(delete)
+            } catch {
+                throw EditRefusal(error, address: groupID, in: document)
+            }
+
+            let parent = document.parentID(of: group)
+            let index = siblingIndex(of: group, in: document)
+            let children = document.childIDs(of: group)
+            let placing: Placing = if !laysOut(parent, in: document) {
+                .free
+            } else if node.common.layoutPosition == .absolute {
+                .absolute
+            } else {
+                .inFlow
+            }
+
+            // The wrapper goes, so a connector attached to it would name nothing: it goes
+            // first, as a delete takes one, and the undo puts it back last.
+            var operations: [EditOperation] = connectorIDs(attachedTo: [group], in: document).map { id in
+                .deleteNode(EditOperation.DeleteNode(nodeID: id))
+            }
+            operations += children.enumerated().map { offset, child in
+                .moveNode(EditOperation.MoveNode(nodeID: child, newParentID: parent, index: index + offset))
+            }
+            operations.append(delete)
+
+            let parentMap = canvasMap(of: parent, in: document, layout: layout) ?? .identity
+            let flips = flipParity(of: parent, in: document)
+            for child in children {
+                let writes = placementWrites(
+                    of: child, from: group, newParentMap: parentMap, newParentFlips: flips,
+                    placing: placing, in: document, layout: layout
+                )
+                if !writes.isEmpty {
+                    operations.append(.setProperties(EditOperation.SetProperties(nodeID: child, properties: writes)))
+                }
+            }
+            return operations
         }
-        return operations
     }
 }
 

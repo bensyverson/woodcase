@@ -1,0 +1,34 @@
+{
+  "version": "2.17",
+  "variables": { "half": { "type": "number", "value": 0.5 } },
+  "children": [
+    {
+      "id": "Brd01", "name": "Board", "type": "frame", "layout": "none",
+      "x": 0, "y": 0, "width": 600, "height": 400,
+      "children": [
+        {
+          "id": "Crd01", "name": "Card", "type": "frame", "layout": "none",
+          "x": 10, "y": 10, "width": 200, "height": 100,
+          "metadata": { "type": "woodcase", "woodcase": { "locked": true } },
+          "children": [
+            { "id": "Ttl01", "name": "Title", "type": "rectangle", "x": 8, "y": 8, "width": 40, "height": 20 }
+          ]
+        },
+        { "id": "Lse01", "name": "Loose", "type": "rectangle", "x": 300, "y": 10, "width": 40, "height": 40 },
+        {
+          "id": "Bdg01", "name": "Badge", "type": "ref", "ref": "Cmp01", "x": 300, "y": 200,
+          "metadata": { "type": "woodcase", "woodcase": { "locked": true } }
+        },
+        { "id": "Chi01", "name": "Chip", "type": "ref", "ref": "Cmp01", "x": 400, "y": 200 }
+      ]
+    },
+    {
+      "id": "Cmp01", "name": "Component", "type": "frame", "reusable": true, "layout": "none",
+      "x": 0, "y": 600, "width": 80, "height": 24,
+      "children": [
+        { "id": "Dot01", "name": "Dot", "type": "ellipse", "x": 4, "y": 4, "width": 16, "height": 16 }
+      ]
+    },
+    { "id": "Spr01", "name": "Spare", "type": "rectangle", "x": 700, "y": 0, "width": 40, "height": 40 }
+  ]
+}

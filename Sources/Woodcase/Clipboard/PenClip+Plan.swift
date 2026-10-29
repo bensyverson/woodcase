@@ -34,6 +34,9 @@ public extension PenClip {
     ///   the copies. One with an end that would name a node neither the paste nor the
     ///   target holds is left out (``PastePlan/droppedConnectorIDs``).
     /// - **Component loops** are refused before anything is planned to be written.
+    /// - **Into a locked node** is refused: a paste whose copies land in a node a lock covers
+    ///   throws ``EditRefusal`` with ``EditRefusal/Code/nodeLocked``
+    ///   (``EditPlanner/refuseLockedWrites(_:in:)``).
     /// - **Into a slot**: ``PasteTarget/inside(containerID:)`` and
     ///   ``PasteTarget/after(siblingID:)`` naming a node of an instance's slot put the copies
     ///   in its fill, one `children` override of the slot written by
@@ -47,7 +50,7 @@ public extension PenClip {
     ///   - document: The document to paste into. It is read, not changed.
     ///   - target: Where the copies go.
     /// - Returns: The plan.
-    /// - Throws: ``PasteError``.
+    /// - Throws: ``PasteError``, or ``EditRefusal`` for a paste a lock refuses.
     func plan(into document: EditableDocument, at target: PasteTarget) throws -> PastePlan {
         let roots = Dictionary(self.document.children.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let content = try contentIDs.map { id in
@@ -172,6 +175,7 @@ public extension PenClip {
         for (index, node) in zip(connections.kept, connections.nodes) {
             pastedIDs[copiedConnections[index]] = node.id
         }
+        try EditPlanner.refuseLockedWrites(operations, in: document)
         return PastePlan(
             operations: operations,
             insertedRootIDs: content.indices.compactMap { pastedIDs[$0] },

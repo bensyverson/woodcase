@@ -40,21 +40,23 @@ public extension EditPlanner {
     /// - Returns: The deletes, connectors first, with what they remove.
     /// - Throws: ``EditRefusal`` naming why nothing should be written.
     static func planDelete(nodeIDs: [String], in document: EditableDocument) throws(EditRefusal) -> DeletionPlan {
-        if let slotted = try planSlotDelete(nodeIDs: nodeIDs, in: document) { return slotted }
-        var stored: [String] = []
-        for id in nodeIDs {
-            let node = try restructuredID(id, in: document)
-            if !stored.contains(node) { stored.append(node) }
+        try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> DeletionPlan in
+            if let slotted = try planSlotDelete(nodeIDs: nodeIDs, in: document) { return slotted }
+            var stored: [String] = []
+            for id in nodeIDs {
+                let node = try restructuredID(id, in: document)
+                if !stored.contains(node) { stored.append(node) }
+            }
+            let asked = Set(stored)
+            let topMost = stored.filter { id in
+                !document.ancestors(of: id).contains(where: asked.contains)
+            }
+            let removed = Set(topMost.flatMap { document.descendantIDs(of: $0) })
+            let connectors = connectorIDs(attachedTo: removed, in: document)
+            let deletes = (connectors + topMost).map { id in
+                EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: id))
+            }
+            return DeletionPlan(operations: deletes, nodeIDs: topMost, connectorIDs: connectors)
         }
-        let asked = Set(stored)
-        let topMost = stored.filter { id in
-            !document.ancestors(of: id).contains(where: asked.contains)
-        }
-        let removed = Set(topMost.flatMap { document.descendantIDs(of: $0) })
-        let connectors = connectorIDs(attachedTo: removed, in: document)
-        let deletes = (connectors + topMost).map { id in
-            EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: id))
-        }
-        return DeletionPlan(operations: deletes, nodeIDs: topMost, connectorIDs: connectors)
     }
 }

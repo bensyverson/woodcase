@@ -43,7 +43,9 @@ public extension EditPlanner {
         at index: Int? = nil,
         in document: EditableDocument
     ) throws(EditRefusal) -> StructuralEditPlan {
-        try planInsert(nodes, into: parentID, at: index, reserving: [], in: document).plan
+        try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> StructuralEditPlan in
+            try planInsert(nodes, into: parentID, at: index, reserving: [], in: document).plan
+        }
     }
 }
 

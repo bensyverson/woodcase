@@ -245,6 +245,9 @@ public enum BatchErrorMessage {
                 in: dialect
             )
 
+        case let .nodeLocked(write):
+            return locked(write, dialect: dialect)
+
         case let .documentRevisionConflict(expected, actual):
             return sentence(
                 "the document has changed: rev was \(expected), the document is now \(actual)",

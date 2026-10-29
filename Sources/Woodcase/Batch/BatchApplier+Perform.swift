@@ -13,6 +13,9 @@ extension BatchApplier {
     /// the line began — the document, the ledger and the events its earlier edits
     /// recorded together, because those edits no longer exist.
     ///
+    /// Every plan is held to the lock (``EditPlanner/refuseLockedWrites(_:in:)``) before it
+    /// is applied: a line that writes a locked node fails like any other refused line.
+    ///
     /// Almost every line is one plan, made before anything is written. A `cp` is the
     /// exception — it may make several copies, and the assignments *inside* a copy can
     /// only be resolved once that copy is in the document — so it plans as it goes; see
@@ -44,6 +47,7 @@ extension BatchApplier {
                 try performCopy(op, on: session, tags: tags, undo: &undo, into: &outcome)
             default:
                 let plan = try plan(operation, in: document, tags: tags)
+                try EditPlanner.checkLocks(plan.operations, in: document)
                 try apply(plan, to: session, undo: &undo, into: &outcome)
                 outcome.created = plan.createdRootID.map { [createdTree(rootID: $0, in: document)] } ?? []
                 outcome.path = plan.actedOnID.map { document.namePath(of: $0) }

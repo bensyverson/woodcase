@@ -55,8 +55,11 @@ extension BatchApplier {
                 oneCopy(of: op, root: split.root, offsetBy: index), in: document, tags: tags
             )
             let rootID = insert.rootID
+            try EditPlanner.checkLocks(insert.plan.operations, in: document)
             try apply(insert.plan, to: session, undo: &undo, into: &outcome)
 
+            // The assignments write inside the copy this line just made, which no lock
+            // covered when the line began; a copy of a locked node is locked itself.
             for (path, props) in split.descendants.sorted(by: { $0.key < $1.key }) {
                 guard let target = CopyAssignment.address(inside: rootID, path: path) else { continue }
                 let assignment = CopyAssignment.assignment(to: target, props: props, in: document)

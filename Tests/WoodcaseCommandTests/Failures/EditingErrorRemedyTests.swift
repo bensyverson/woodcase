@@ -184,6 +184,9 @@ struct EditingErrorRemedyTests {
         .overrideOutsideInstance(address: "Canvas/Title", path: "Canvas/Title"),
         .overrideWithoutProperties(address: "Board/Chip/Label"),
         .parentInsideInstance(address: "Board/Chip/Label", instancePath: "Board/Chip"),
+        .nodeLocked(LockedWrite(
+            nodeID: "Ttl01", path: "Canvas/Title", lockedNodeID: "Cnv01", lockedPath: "Canvas", relation: .insideLocked
+        )),
         .documentRevisionConflict(expected: "0000000000000000", actual: "62b06f8ec3102d5c"),
         .guardConflict(
             node: "Canvas/Title (Ttl01)", address: "Canvas/Title",
@@ -258,6 +261,7 @@ struct EditingErrorRemedyTests {
         case let .overrideOutsideInstance(address, _): address
         case let .overrideWithoutProperties(address): address
         case let .parentInsideInstance(address, _): address
+        case let .nodeLocked(write): write.lockedPath
         case let .documentRevisionConflict(expected, _): expected
         case let .guardConflict(node, _, _, _, _): node
         case let .guardNodeMissing(node): node

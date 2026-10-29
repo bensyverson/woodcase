@@ -34,7 +34,7 @@ extension EditRefusal {
         } else if let batch = error as? BatchError {
             self.init(
                 code: Self.classify(batch), address: address, suggestion: Self.suggestion(for: batch),
-                message: message, errorCode: batch.code
+                message: message, errorCode: batch.code, detail: Self.detail(of: batch)
             )
         } else {
             self.init(code: .documentRefused, address: address, message: message)
@@ -110,10 +110,23 @@ extension EditRefusal {
     }
 
     /// The write that would have been accepted instead: for a set inside an instance,
-    /// the override's `key=value` assignments.
+    /// the override's `key=value` assignments; for a locked node, the unlock.
     private static func suggestion(for error: BatchError) -> String? {
-        guard case let .setInsideInstance(_, _, properties) = error, !properties.isEmpty else { return nil }
-        return BatchErrorMessage.overrideAssignments(properties).joined(separator: " ")
+        switch error {
+        case let .setInsideInstance(_, _, properties) where !properties.isEmpty:
+            BatchErrorMessage.overrideAssignments(properties).joined(separator: " ")
+        case .nodeLocked:
+            "\(PenMetadata.WoodcaseKey.locked.propertyPath)=false"
+        default:
+            nil
+        }
+    }
+
+    /// What a ``BatchError`` names, as a ``Detail``; `nil` for one that names nothing
+    /// beyond the address.
+    private static func detail(of error: BatchError) -> Detail? {
+        guard case let .nodeLocked(write) = error else { return nil }
+        return .nodeLocked(nodeID: write.nodeID, lockedNodeID: write.lockedNodeID, relation: write.relation)
     }
 
     /// The family a ``BatchError`` belongs to.
@@ -123,6 +136,7 @@ extension EditRefusal {
         case .setInsideInstance: .setInsideInstance
         case .overrideWithoutProperties: .noProperties
         case .parameterPathNotFound: .parameterPathNotFound
+        case .nodeLocked: .nodeLocked
         case .malformedLine, .malformedRow, .copyPathNotInSource, .emptyCopyRows, .copyTagWithRows,
              .unnamedNode, .literalRootOverridesKey, .replacementIDMismatch, .structureInsideSlot,
              .parentInsideInstance, .documentRevisionConflict, .guardConflict, .guardNodeMissing,

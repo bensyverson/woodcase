@@ -71,11 +71,14 @@ public enum EditPlanner {
         at address: NodeAddress,
         in document: EditableDocument
     ) throws(EditRefusal) -> EditPlan {
+        let plan: EditPlan
         do {
-            return try planning(intent, at: address, in: document, tags: [:])
+            plan = try planning(intent, at: address, in: document, tags: [:])
         } catch {
             throw EditRefusal(error, address: address.description, in: document)
         }
+        try refuseLockedWrites(plan.operations, in: document)
+        return plan
     }
 
     /// Plans an intent against a node an editor already holds resolved.
@@ -94,11 +97,14 @@ public enum EditPlanner {
         at target: ResolvedNodeAddress,
         in document: EditableDocument
     ) throws(EditRefusal) -> EditPlan {
+        let plan: EditPlan
         do {
-            return try planning(intent, at: target, written: target.address, in: document)
+            plan = try planning(intent, at: target, written: target.address, in: document)
         } catch {
             throw EditRefusal(error, address: target.address, in: document)
         }
+        try refuseLockedWrites(plan.operations, in: document)
+        return plan
     }
 
     // MARK: - The shared core

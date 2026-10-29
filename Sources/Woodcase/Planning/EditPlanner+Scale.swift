@@ -28,8 +28,10 @@ public extension EditPlanner {
         in document: EditableDocument,
         layout: PenLayoutState
     ) throws(EditRefusal) -> ScalePlan {
-        try ScaleCapture(nodeIDs: nodeIDs, in: document, layout: layout).plan(
-            factor: factor, anchor: anchor, in: document
-        )
+        try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> ScalePlan in
+            try ScaleCapture(nodeIDs: nodeIDs, in: document, layout: layout).plan(
+                factor: factor, anchor: anchor, in: document
+            )
+        }
     }
 }

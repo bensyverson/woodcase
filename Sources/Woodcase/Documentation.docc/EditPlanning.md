@@ -71,6 +71,7 @@ lays the document out for it, and only for a write that changes `textGrowth`.
 | ``EditRefusal/Code/storedAtNaturalPath`` | a write names a Woodcase-owned key at its storage path, such as `common.metadata.woodcase.strokeDash`; ``EditRefusal/suggestion`` names its natural path, `kind.strokeDash` (<doc:PenMetadataNamespace>, *Natural paths*) |
 | ``EditRefusal/Code/dashOnPerSideStroke`` | a `metadata.woodcase.strokeDash` on a stroke of per-side widths, or per-side widths on a dashed stroke: dashes flow round one outline, which per-side bands are not; ``EditRefusal/suggestion`` removes the dash. A dash itself is held to ``PenStrokeDash``: more than 16 lengths, a negative one or all zeros is ``EditRefusal/Code/outOfRange``, anything but an array of numbers ``EditRefusal/Code/invalidForm`` |
 | ``EditRefusal/Code/unknownProperty``, ``EditRefusal/Code/invalidForm`` | a key the node's type lacks, a value of a form it does not take |
+| ``EditRefusal/Code/nodeLocked`` | a write to a locked node or anything inside it, an add into one, or a removal of one; ``EditRefusal/suggestion`` is the unlock, `common.locked=false` — see *Locked nodes* below |
 
 Each refusal carries ``EditRefusal/property`` and ``EditRefusal/expected`` — the range
 or form that would have been accepted — so an inspector can show it beside the field. For
@@ -172,7 +173,70 @@ stack has no place of its own, so it keeps what it stored.
 
 Lock has no planner of its own: it is a set of `common.locked`, stored in
 `metadata.woodcase.locked` (``PenMetadata/WoodcaseKey/locked``), planned as any other set, and ``PenNode/isLocked``
-reads it back; see <doc:PenMetadataNamespace>.
+reads it back; see <doc:PenMetadataNamespace>. What a lock refuses is the next section.
+
+### Locked nodes
+
+A locked node refuses every planned write to itself and to everything inside it, as Figma
+locks a layer's subtree — the most-asked-for guard against an agent changing a design by
+accident, which Pen has no way to express (Ben's ruling of 2026-10-28, leaf `jN9tjN`). The
+rule lives in one place, ``EditPlanner/refuseLockedWrites(_:in:)``, which judges the edits
+a plan would submit, so it holds whichever planner made them: every public planner asks it,
+and the batch applier asks it of every line — so `woodcase set`, `rm`, `mv`, `override`,
+`replace`, `cp`, `add`, `group`, `ungroup`, `scale`, `paste`, a batch, a `js` program and
+an editor all refuse the same writes.
+
+| Refused | Because |
+|---|---|
+| a set, bind, unbind or routed gesture write on a locked node, or a node inside one — anything but its lock, default text style mark or visibility | it changes the locked node's storage |
+| an override or a detach of a locked instance, or one inside a locked node | it changes what the instance stores |
+| a delete or a replace of a locked node, of a node inside one, or of a node that **holds** one | it removes the locked node |
+| a move of a locked node or a node inside one, and a move or an add **into** one | it changes the locked node's children |
+| a group, ungroup or scale that moves or writes any of those | the same edits, made by another planner |
+
+Each throws ``EditRefusal/Code/nodeLocked``. Its ``EditRefusal/detail`` is
+``EditRefusal/Detail/nodeLocked(nodeID:lockedNodeID:relation:)`` — the node written, the
+locked node to unlock, and a ``LockedWrite/Relation`` saying which of *is locked*, *is
+inside a locked node* or *holds a locked node* applies — and its
+``EditRefusal/suggestion`` is the unlock, `common.locked=false`. Its sentence names the
+unlock in the caller's dialect: `woodcase set design.pen 'Board/Card' common.locked=false`
+at a shell, the `set` line in a batch, `doc.set("Board/Card", { "common.locked": false })`
+in a script.
+
+**Unlocking is always allowed, and it is the only way past a lock.** A write that changes
+nothing but a node's ``LockExemptProperty`` values — the lock, the default text style mark
+and visibility (`common.enabled`), one named set — is planned on any node, locked or not: so
+`common.locked=false` unlocks, locking a node already locked or inside a locked one plans,
+moving the default text style mark off a locked text is never blocked, and a locked layer
+is hidden and shown as Figma's eye does it (Ben, 2026-10-29). There is no
+per-call flag, option or intent that writes through a lock. A caller that means to change a
+locked node — an agent told to, or an inspector where a person edits one on purpose —
+unlocks it first, as its own edit, so the activity log shows who lifted the lock and when;
+unlocking a node inside a locked one is not enough, since the outer lock still covers it,
+and the next refusal names that one. ``EditableDocument/lockingNodeID(of:)`` answers which
+node holds a node's lock before anything is planned. A write of what a locked node already
+holds changes nothing and is not refused, as everywhere else.
+
+**Moving a node that holds a locked one is allowed**, as Figma moves a locked layer's
+parent: the locked node keeps its own storage and its place among its siblings. Deleting or
+replacing that node is refused, because it would delete the locked node with it — the
+accident a lock is for. A scale of it is refused too, since a scale writes every node inside.
+A copy of a locked node is allowed, and the copy is locked like its source; a `cp`'s own
+assignments into the copy it just made still land. A batch line the lock refuses fails as
+any refused line does: the rest of the batch applies, lines that depend on it cascade, and
+only `--atomic` discards the whole batch. (Ben, 2026-10-29, for each rule in this
+paragraph.)
+
+What a locked node only reads is not locked: a variable it binds, a theme, the component a
+locked instance shows. Changing those changes what the locked node draws.
+
+**A lock is a planning rule.** Like every refusal here it is enforced when an edit is
+planned, never when one is applied: an undo, a merge (``DocumentMerge``) or a peer's CRDT
+write already made applies as it stands, so two peers converge even when one locked a node
+the other was writing at the same moment (Ben's ruling of 2026-10-28). A peer sees the
+lock once it arrives, and plans against it from then on. Undo and redo are not re-planned —
+a ``DocumentSession`` and `woodcase undo` apply the recorded inverse as it stands — so undoing
+an edit made before a node was locked restores it even though the node is locked now.
 
 ### Deleting a node
 
@@ -444,6 +508,10 @@ let drawn = await document.materializeSnapshot(overlaying: preview)
 - ``EditPlanner/connectorIDs(attachedTo:in:)``
 - ``EditPlanner/connectorIDs(enclosedBy:in:)``
 - ``EditPlanner/planScale(nodeIDs:by:anchor:in:layout:)``
+- ``EditPlanner/refuseLockedWrites(_:in:)``
+- ``LockedWrite``
+- ``LockExemptProperty``
+- ``EditableDocument/lockingNodeID(of:)``
 - ``EditPlanner/planMarkDefaultTextStyle(nodeID:in:)``
 - ``EditPlanner/planUnmarkDefaultTextStyle(in:)``
 - ``EditableDocument/defaultTextStyleNodeID()``

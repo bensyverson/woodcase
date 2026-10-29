@@ -43,40 +43,42 @@ public extension EditPlanner {
         count: Int? = nil,
         in document: EditableDocument
     ) throws(EditRefusal) -> StructuralEditPlan {
-        let session = SlotEditSession(document: document)
-        let (refID, slotKey) = try slotSite(slotID, in: session)
-        guard document.reusableComponent(componentID) != nil else {
-            throw EditRefusal(
-                code: .addressNotFound, address: componentID, message: "No component has the id \(componentID)."
-            )
-        }
-        guard let map = session.map(of: refID), let index = map.site(slotKey: slotKey) else {
-            throw notASlotRefusal(slotID)
-        }
-        let old = map.sites[index].contentKeys.compactMap { map.nodes[$0]?.node }
-        let free = !SlotMove.laysOut(map.sites[index].frame)
-        guard let (site, _) = session.ensureFill(slotKey: slotKey, in: refID) else { throw SlotMove.unreadable(slotID) }
+        try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> StructuralEditPlan in
+            let session = SlotEditSession(document: document)
+            let (refID, slotKey) = try slotSite(slotID, in: session)
+            guard document.reusableComponent(componentID) != nil else {
+                throw EditRefusal(
+                    code: .addressNotFound, address: componentID, message: "No component has the id \(componentID)."
+                )
+            }
+            guard let map = session.map(of: refID), let index = map.site(slotKey: slotKey) else {
+                throw notASlotRefusal(slotID)
+            }
+            let old = map.sites[index].contentKeys.compactMap { map.nodes[$0]?.node }
+            let free = !SlotMove.laysOut(map.sites[index].frame)
+            guard let (site, _) = session.ensureFill(slotKey: slotKey, in: refID) else { throw SlotMove.unreadable(slotID) }
 
-        var fill: [AnyCodable] = []
-        var localIDs: [String] = []
-        for position in 0 ..< max(1, count ?? old.count) {
-            let id = PenID.generate(avoiding: session.taken)
-            session.taken.insert(id)
-            var common = PenNodeCommon()
-            if free, position < old.count {
-                common.x = old[position].common.x
-                common.y = old[position].common.y
+            var fill: [AnyCodable] = []
+            var localIDs: [String] = []
+            for position in 0 ..< max(1, count ?? old.count) {
+                let id = PenID.generate(avoiding: session.taken)
+                session.taken.insert(id)
+                var common = PenNodeCommon()
+                if free, position < old.count {
+                    common.x = old[position].common.x
+                    common.y = old[position].common.y
+                }
+                let instance = PenNode(id: id, common: common, kind: .ref(PenNode.RefData(ref: componentID)))
+                do {
+                    try fill.append(SlotJSON.json(of: instance))
+                } catch {
+                    throw EditRefusal(error, address: slotID, in: document)
+                }
+                localIDs.append(id)
             }
-            let instance = PenNode(id: id, common: common, kind: .ref(PenNode.RefData(ref: componentID)))
-            do {
-                try fill.append(SlotJSON.json(of: instance))
-            } catch {
-                throw EditRefusal(error, address: slotID, in: document)
-            }
-            localIDs.append(id)
+            session.setFill(fill, of: site)
+            return try finishing(session, placing: localIDs, in: slotKey, of: refID, address: slotID)
         }
-        session.setFill(fill, of: site)
-        return try finishing(session, placing: localIDs, in: slotKey, of: refID, address: slotID)
     }
 
     /// Plans Empty Slot: the slot left with nothing in it — a fill of no nodes, which is
@@ -90,11 +92,13 @@ public extension EditPlanner {
     /// - Throws: ``EditRefusal`` with ``EditRefusal/Code/notASlot`` for an id that is not
     ///   an instance's slot.
     static func planEmptySlot(slotID: String, in document: EditableDocument) throws(EditRefusal) -> StructuralEditPlan {
-        let session = SlotEditSession(document: document)
-        let (refID, slotKey) = try slotSite(slotID, in: session)
-        guard let (site, _) = session.ensureFill(slotKey: slotKey, in: refID) else { throw SlotMove.unreadable(slotID) }
-        session.setFill([], of: site)
-        return try finishing(session, placing: [], in: slotKey, of: refID, address: slotID)
+        try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> StructuralEditPlan in
+            let session = SlotEditSession(document: document)
+            let (refID, slotKey) = try slotSite(slotID, in: session)
+            guard let (site, _) = session.ensureFill(slotKey: slotKey, in: refID) else { throw SlotMove.unreadable(slotID) }
+            session.setFill([], of: site)
+            return try finishing(session, placing: [], in: slotKey, of: refID, address: slotID)
+        }
     }
 
     /// Plans Reset Slot: the fill removed, so the component's default content shows and
@@ -107,14 +111,16 @@ public extension EditPlanner {
     /// - Throws: ``EditRefusal`` with ``EditRefusal/Code/notASlot`` for an id that is not
     ///   an instance's slot.
     static func planResetSlot(slotID: String, in document: EditableDocument) throws(EditRefusal) -> StructuralEditPlan {
-        let session = SlotEditSession(document: document)
-        let (refID, slotKey) = try slotSite(slotID, in: session)
-        guard let map = session.map(of: refID), let index = map.site(slotKey: slotKey) else {
-            throw notASlotRefusal(slotID)
+        try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> StructuralEditPlan in
+            let session = SlotEditSession(document: document)
+            let (refID, slotKey) = try slotSite(slotID, in: session)
+            guard let map = session.map(of: refID), let index = map.site(slotKey: slotKey) else {
+                throw notASlotRefusal(slotID)
+            }
+            guard map.sites[index].isFilled else { return StructuralEditPlan(operations: []) }
+            session.setFill(nil, of: map.sites[index])
+            return try finishing(session, placing: [], in: slotKey, of: refID, address: slotID)
         }
-        guard map.sites[index].isFilled else { return StructuralEditPlan(operations: []) }
-        session.setFill(nil, of: map.sites[index])
-        return try finishing(session, placing: [], in: slotKey, of: refID, address: slotID)
     }
 }
 

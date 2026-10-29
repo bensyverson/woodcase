@@ -39,7 +39,7 @@ struct ShadowSpreadFieldTests {
        "children": [
         {"type": "rectangle", "id": "Crd", "name": "Card", "x": 40, "y": 30, "width": 60, "height": 40,
          "fill": "#FFFFFF", "effect": [\(json(outer)), \(json(dropped)), \(json(blur))],
-         "metadata": {"type": "woodcase", "woodcase": {"locked": true, "shadowSpread": [
+         "metadata": {"type": "woodcase", "woodcase": {"strokeMiterLimit": 6, "shadowSpread": [
            {"effect": 0, "spread": 4, "shadow": \(json(outer))},
            {"effect": 1, "spread": 2, "shadow": \(json(dropped))}]}}},
         {"type": "rectangle", "id": "Stl", "name": "Stale", "x": 200, "y": 30, "width": 60, "height": 40,
@@ -138,7 +138,7 @@ struct ShadowSpreadFieldTests {
                 on: "Crd", in: document)
         let node = try #require(document.node(id: "Crd"))
         #expect(node.common.metadata?[woodcase: .shadowSpread] == nil)
-        #expect(node.isLocked)
+        #expect(node.strokeMiterLimit == 6)
     }
 
     @Test("A spread that is not a number is refused at kind.effects")
@@ -206,7 +206,7 @@ struct ShadowSpreadFieldTests {
         let card = try #require(document.node(id: "Crd"))
         #expect(card.shadowSpread(forEffect: 1) == 2)
         #expect(try spreads(in: NodePropertyCodec.presentedValue(at: NodePropertyCodec.effectsPath, of: card)) == [nil, 2])
-        #expect(card.isLocked)
+        #expect(card.strokeMiterLimit == 6)
     }
 
     @Test("A whole kind.effects write with no spread drops every spread, a stale one too")

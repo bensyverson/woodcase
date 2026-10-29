@@ -76,10 +76,12 @@ public extension EditPlanner {
         in document: EditableDocument,
         layout: PenLayoutState
     ) throws(EditRefusal) -> [EditOperation] {
-        try planStoredMove(
-            nodeID: nodeID, into: parentID, at: index, keepingDrawnPlace: offset, snapping: snapping,
-            in: document, layout: layout
-        )
+        try lockChecked(in: document, operations: { $0 }) { () throws(EditRefusal) -> [EditOperation] in
+            try planStoredMove(
+                nodeID: nodeID, into: parentID, at: index, keepingDrawnPlace: offset, snapping: snapping,
+                in: document, layout: layout
+            )
+        }
     }
 }
 

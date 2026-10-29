@@ -1,0 +1,177 @@
+//
+//  EditPlanner+Locks.swift
+//  Woodcase
+//
+
+import Foundation
+
+public extension EditPlanner {
+    /// Refuses a plan that writes a locked node: one that changes a locked node or a node
+    /// inside one, adds into one, or removes one — unless the write changes nothing but
+    /// its ``LockExemptProperty`` values.
+    ///
+    /// The lock rule, in one place (Ben's ruling of 2026-10-28). Every planner that
+    /// returns edits asks it of the edits it planned, and so does the batch applier of
+    /// every line — so the CLI, a batch, a script and an editor refuse the same writes.
+    /// Judged per ``EditOperation``, against the document as it stands:
+    ///
+    /// | Edit | Refused when |
+    /// |---|---|
+    /// | `setProperties`, `updateCommon`, `updateKind` | the node is locked or inside a locked node, and the edit changes more than its ``LockExemptProperty`` values |
+    /// | `deleteNode`, `replaceSubtree` | the node is locked, inside a locked node, or holds one |
+    /// | `moveNode` | the node is locked or inside a locked node, or its new parent is |
+    /// | `insertNode` | the parent is locked or inside a locked node |
+    /// | `overrideDescendant`, `overrideRoot`, `detachRef` | the instance is locked or inside a locked node |
+    ///
+    /// **Lock-exempt properties are always writable.** A write that changes only
+    /// ``LockExemptProperty`` values — the lock itself, the default text style mark, visibility — is
+    /// planned on any node, so unlocking (`common.locked=false`), locking a
+    /// node already locked or inside a locked one, and moving the default text style mark
+    /// are never refused. A write of what the node already holds changes nothing and is
+    /// not refused either. There is no other way past a lock: a caller that means to write
+    /// a locked node unlocks it first, as its own edit, so the activity log shows it.
+    ///
+    /// **Moving a node that holds a locked one is allowed**, as Figma moves a locked layer's
+    /// parent: the locked node's own storage and its place in its parent are untouched.
+    /// Deleting or replacing that node is not, because it would remove the locked node.
+    ///
+    /// The variables, themes and imports a locked node reads are not locked, nor is the
+    /// component a locked instance shows; changing them changes what it draws.
+    ///
+    /// The rule is a **planning** rule. An ``EditOperation`` applied without planning — an
+    /// undo, a merge, a peer's CRDT write — applies as it is, so peers converge whatever
+    /// each one's lock said when the other wrote.
+    ///
+    /// ```swift
+    /// let operations = try EditPlanner.routeWrites(["common.x": 40], at: target, in: document)
+    /// try EditPlanner.refuseLockedWrites(operations, in: document)   // already asked; harmless twice
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - operations: The edits a plan would submit.
+    ///   - document: The document they will be applied to, as it stands. A node the edits
+    ///     create is not in it, and so is not locked.
+    /// - Throws: ``EditRefusal`` with ``EditRefusal/Code/nodeLocked`` for the first edit
+    ///   the lock refuses; its ``EditRefusal/suggestion`` is the unlock, and its
+    ///   ``EditRefusal/detail`` names the node to unlock.
+    static func refuseLockedWrites(_ operations: [EditOperation], in document: EditableDocument) throws(EditRefusal) {
+        do {
+            try checkLocks(operations, in: document)
+        } catch {
+            if case let .nodeLocked(write) = error {
+                throw EditRefusal(error, address: write.path, in: document)
+            }
+        }
+    }
+}
+
+extension EditPlanner {
+    /// ``refuseLockedWrites(_:in:)``, throwing the grammar's error, as the batch applier
+    /// keys its messages and exit codes by it.
+    ///
+    /// - Parameters:
+    ///   - operations: The edits a plan would submit.
+    ///   - document: The document, as it stands.
+    /// - Throws: ``BatchError/nodeLocked(_:)`` for the first edit the lock refuses.
+    static func checkLocks(_ operations: [EditOperation], in document: EditableDocument) throws(BatchError) {
+        for operation in operations {
+            if let write = lockedWrite(operation, in: document) {
+                throw .nodeLocked(write)
+            }
+        }
+    }
+
+    /// Plans `body`, then refuses its edits if the lock does; the shape every public
+    /// planner wraps its work in.
+    ///
+    /// - Parameters:
+    ///   - document: The document, as it stands.
+    ///   - operations: The edits of the plan `body` returns.
+    ///   - body: The planning.
+    /// - Returns: What `body` returned.
+    /// - Throws: Whatever `body` throws, then ``EditRefusal/Code/nodeLocked``.
+    static func lockChecked<Plan>(
+        in document: EditableDocument,
+        operations: (Plan) -> [EditOperation],
+        _ body: () throws(EditRefusal) -> Plan
+    ) throws(EditRefusal) -> Plan {
+        let plan = try body()
+        try refuseLockedWrites(operations(plan), in: document)
+        return plan
+    }
+}
+
+private extension EditPlanner {
+    /// The write the lock refuses in one edit, or `nil` when it allows it.
+    static func lockedWrite(_ operation: EditOperation, in document: EditableDocument) -> LockedWrite? {
+        switch operation {
+        case let .insertNode(insert):
+            insert.parentID.flatMap { written($0, in: document) }
+        case let .deleteNode(delete):
+            written(delete.nodeID, in: document) ?? removed(delete.nodeID, in: document)
+        case let .replaceSubtree(replace):
+            written(replace.node.id, in: document) ?? removed(replace.node.id, in: document)
+        case let .moveNode(move):
+            written(move.nodeID, in: document) ?? move.newParentID.flatMap { written($0, in: document) }
+        case let .setProperties(set):
+            written(set.nodeID, in: document) { node in try NodePropertyCodec.setting(set.properties, on: node) }
+        case let .updateCommon(update):
+            written(update.nodeID, in: document) { node in
+                var patched = node
+                patched.common = update.common
+                return patched
+            }
+        case let .updateKind(update):
+            written(update.nodeID, in: document) { node in
+                var patched = node
+                patched.kind = update.kind
+                return patched
+            }
+        case let .overrideDescendant(override):
+            written(override.refNodeID, in: document)
+        case let .overrideRoot(override):
+            written(override.refNodeID, in: document)
+        case let .detachRef(detach):
+            written(detach.refNodeID, in: document)
+        case .addVariable, .updateVariable, .removeVariable, .addImport, .updateImport, .removeImport,
+             .addThemeAxis, .updateThemeAxis, .removeThemeAxis, .setDocumentProperties:
+            nil
+        }
+    }
+
+    /// The refusal of a write to `id`, when a lock covers it and the write, as `patch`
+    /// makes it, changes more than the node's ``LockExemptProperty`` values.
+    ///
+    /// - Parameters:
+    ///   - id: The node written.
+    ///   - document: The document, as it stands.
+    ///   - patch: The node as the write would leave it, for a property write; `nil` for
+    ///     a write that always counts — a move, an insert, an override.
+    static func written(
+        _ id: String,
+        in document: EditableDocument,
+        patch: ((PenNode) throws -> PenNode)? = nil
+    ) -> LockedWrite? {
+        guard let lockedID = document.lockingNodeID(of: id) else { return nil }
+        if let patch, let node = document.node(id: id), let patched = try? patch(node),
+           LockExemptProperty.strippingAll(from: patched) == LockExemptProperty.strippingAll(from: node)
+        {
+            return nil
+        }
+        return LockedWrite(
+            nodeID: id, path: document.namePath(of: id),
+            lockedNodeID: lockedID, lockedPath: document.namePath(of: lockedID),
+            relation: lockedID == id ? .isLocked : .insideLocked
+        )
+    }
+
+    /// The refusal of a removal of `id`, when a locked node is inside it.
+    static func removed(_ id: String, in document: EditableDocument) -> LockedWrite? {
+        guard let lockedID = document.firstLockedDescendantID(of: id) else { return nil }
+        return LockedWrite(
+            nodeID: id, path: document.namePath(of: id),
+            lockedNodeID: lockedID, lockedPath: document.namePath(of: lockedID),
+            relation: .holdsLocked
+        )
+    }
+}

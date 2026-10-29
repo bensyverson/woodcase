@@ -44,5 +44,10 @@ public extension EditRefusal {
         /// for an override naming nothing there. Each is addressable by its
         /// ``NodeAddressCandidate/id``.
         case candidates([NodeAddressCandidate])
+
+        /// The node a write was aimed at, the locked node that refused it — the one to
+        /// unlock — and how the two stand to each other (``EditRefusal/Code/nodeLocked``,
+        /// ``LockedWrite``).
+        case nodeLocked(nodeID: String, lockedNodeID: String, relation: LockedWrite.Relation)
     }
 }

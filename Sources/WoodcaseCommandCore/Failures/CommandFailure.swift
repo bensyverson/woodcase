@@ -173,13 +173,28 @@ struct CommandFailure: Error, Friendly, CustomStringConvertible {
                 exitCode: exitCode(for: batch)
             )
         case let refusal as EditRefusal:
-            CommandFailure(message: refusal.message, exitCode: .usage)
+            CommandFailure(message: message(for: refusal, in: document, editing: file), exitCode: .usage)
         default:
             describing(error, editing: file)
         }
     }
 
     // MARK: - Private
+
+    /// A planner refusal's sentence, with a lock's unlock respelled as the command to run.
+    ///
+    /// A planner the verb calls directly — `group`, `ungroup`, `scale`, `paste`, `rm` —
+    /// throws an ``EditRefusal`` whose sentence is in batch dialect. A lock's remedy is a
+    /// command a person at a shell runs, so it is rendered again from the refusal's detail.
+    private static func message(for refusal: EditRefusal, in document: EditableDocument, editing file: URL?) -> String {
+        guard case let .nodeLocked(nodeID, lockedNodeID, relation)? = refusal.detail else { return refusal.message }
+        let write = LockedWrite(
+            nodeID: nodeID, path: document.namePath(of: nodeID),
+            lockedNodeID: lockedNodeID, lockedPath: document.namePath(of: lockedNodeID),
+            relation: relation
+        )
+        return BatchErrorMessage.describe(BatchError.nodeLocked(write), dialect: dialect(editing: file))
+    }
 
     /// The stand-in document a refusal is rendered against when the real one is out of
     /// reach — outside a transaction, or before one has opened the file.
@@ -273,7 +288,7 @@ struct CommandFailure: Error, Friendly, CustomStringConvertible {
              .overrideOutsideInstance,
              .overrideWithoutProperties, .parentInsideInstance, .guardOnTag,
              .guardWithoutTarget, .copyPathNotInSource, .parameterPathNotFound,
-             .emptyCopyRows, .copyTagWithRows:
+             .emptyCopyRows, .copyTagWithRows, .nodeLocked:
             .usage
         }
     }

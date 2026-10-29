@@ -48,11 +48,14 @@ public extension EditPlanner {
         routedAt target: ResolvedNodeAddress,
         in document: EditableDocument
     ) throws(EditRefusal) -> EditPlan {
+        let plan: EditPlan
         do {
-            return try routedPlanning(intent, at: target, in: document)
+            plan = try routedPlanning(intent, at: target, in: document)
         } catch {
             throw EditRefusal(error, address: target.address, in: document)
         }
+        try refuseLockedWrites(plan.operations, in: document)
+        return plan
     }
 }
 
