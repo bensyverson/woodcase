@@ -255,7 +255,7 @@ extension EditableDocument {
         let chain = cursor.refChain + [cursor.nodeID]
         guard let target = componentRoot(ofInstanceChain: chain) else { return [] }
         return componentChildIDs(of: target).flatMap { childID -> [AddressCursor] in
-            let child = AddressCursor(refChain: chain, nodeID: childID)
+            let child = componentCursor(refChain: chain, nodeID: childID)
             return [child] + deepCursors(below: child).map {
                 var skipped = $0
                 skipped.skippedContainers = true
@@ -284,8 +284,21 @@ extension EditableDocument {
             }
         }
         return componentChildIDs(of: cursor.nodeID).map {
-            AddressCursor(refChain: cursor.refChain, nodeID: $0)
+            componentCursor(refChain: cursor.refChain, nodeID: $0)
         }
+    }
+
+    /// The cursor on a stored node, inside the given instances.
+    ///
+    /// An instance may *replace* a node of its component outright — a `descendants`
+    /// entry naming `type`, such as a `type: ref` placing another component there — and
+    /// then the cursor carries the replacement, which is what the expansion draws and
+    /// what the walk steps into (``replacementNode(of:insideInstances:)``).
+    private func componentCursor(refChain: [String], nodeID: String) -> AddressCursor {
+        AddressCursor(
+            refChain: refChain, nodeID: nodeID,
+            injected: refChain.isEmpty ? nil : replacementNode(of: nodeID, insideInstances: refChain)
+        )
     }
 
     /// Every cursor below the given one, in no particular order, stopping at nested
@@ -328,7 +341,7 @@ extension EditableDocument {
     private func instanceNearMisses(from cursors: [AddressCursor], segment: String) -> [NodeAddressCandidate]? {
         var instances: [String] = []
         for cursor in cursors {
-            guard case .ref = componentNode(cursor.nodeID)?.kind else { continue }
+            guard case .ref = (cursor.injected ?? componentNode(cursor.nodeID))?.kind else { continue }
             let refID = cursor.refChain.first ?? cursor.nodeID
             if !instances.contains(refID) { instances.append(refID) }
         }
@@ -375,7 +388,8 @@ extension EditableDocument {
         var nodeID: String
 
         /// The node as an override wrote it, for a child an instance injected into a
-        /// slot; `nil` for a node the flat store holds.
+        /// slot or a node it replaced outright; `nil` for a node drawn as the flat store
+        /// holds it.
         var injected: PenNode?
 
         /// Whether the walk reached this node by skipping containers inside a

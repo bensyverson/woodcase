@@ -135,6 +135,10 @@ extension EditableDocument {
     /// A node an override fills contributes the injected children *instead of* its own
     /// subtree, which is the substitution ``PenRefExpander`` makes: an override keyed by
     /// a node the fill replaced would never apply, so it is not a key this instance has.
+    /// A node an override replaces outright keeps its own key, which is where the
+    /// replacement is written, and contributes no stored node below it; when the
+    /// replacement is an instance, the nodes of its component are content the entry
+    /// wrote itself (``replacementNode(of:insideInstances:)``).
     ///
     /// Runs from a work list rather than by recursion: a component chained to another
     /// through nested `ref`s, dozens of thousands deep, used to recurse one Swift call
@@ -262,8 +266,10 @@ extension EditableDocument {
                 _ = found.add(key, isRoot: overridable.nodeID == componentID, isOwn: isOwn)
 
                 let injected = injectedChildren(of: overridable.nodeID, insideInstances: chain)
+                let replacement = overridable.nodeID == componentID
+                    ? nil : replacementNode(of: overridable.nodeID, insideInstances: chain)
                 var nextReplaced = replaced
-                if injected != nil {
+                if injected != nil || replacement != nil {
                     nextReplaced.formUnion(descendantIDs(of: overridable.nodeID).dropFirst())
                 }
                 if index + 1 < items.count {
@@ -279,6 +285,21 @@ extension EditableDocument {
                         stack.append(.injected(
                             items: injected, index: 0, prefix: prefix, chain: chain, visited: visited, isOwn: ownFill
                         ))
+                    }
+                    continue
+                }
+                // A node replaced by an instance holds that instance's component; when the
+                // outermost instance wrote the replacement, its nodes are content it wrote
+                // itself — addresses, edited in that entry's own `descendants`.
+                if let replacement {
+                    if case let .ref(data) = replacement.kind, let nested = componentRootID(of: data),
+                       let nestedStep = componentStep(
+                           componentID: nested, prefix: key + String(NodeAddress.separator),
+                           chain: chain + [overridable.nodeID], visited: visited,
+                           isOwn: isOwn || replacementIsOwn(of: overridable.nodeID, insideInstances: chain)
+                       )
+                    {
+                        stack.append(nestedStep)
                     }
                     continue
                 }

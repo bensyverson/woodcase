@@ -799,7 +799,14 @@ frame's subtree when the instance expands, and those children live in the instan
 rows under the slot, with the id-path ids the expansion assigns
 (`"Card1/Note0"`) — a `ref` among them expands in turn. The slot's
 ``TreeRow/childCount`` is then what that instance holds, so a filled slot and an empty
-one no longer read alike.
+one no longer read alike. A `descendants` entry that replaces a node outright (one naming
+`type`, such as a `type: ref` placing another component) is walked the same way: the row
+under the replaced node's id is the replacement, and an instance it places expands
+(`"Row1/Pin/Lbl"`). Its address resolves to that replacement, `get` reads it, a write to
+it merges into the entry, and a write to a node inside it lands in the entry's own
+`descendants`, as one inside an injected `ref` does
+(``EditableDocument/replacementNode(of:insideInstances:)``). It keeps nothing of the node
+it replaces but the id, so an entry with no `name` is named by its id marker (`Row/#Pin`).
 
 **Property columns on request.** `properties: ["kind.content"]` adds one column per
 ``NodePropertyCodec`` path, read from the settled node — so an instance descendant

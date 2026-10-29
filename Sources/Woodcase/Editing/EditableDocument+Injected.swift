@@ -95,7 +95,10 @@ public extension EditableDocument {
     ///
     /// The walk descends the component the chain's innermost `ref` places, and wherever
     /// an override fills a node it takes the injected children *instead of* the node's
-    /// own subtree — the substitution the expansion makes. It does not step through a
+    /// own subtree — the substitution the expansion makes. A node an override replaces
+    /// outright is recorded as its replacement, under its own id
+    /// (``replacementNode(of:insideInstances:)``), with whatever the replacement holds
+    /// inline. It does not step through a
     /// nested `ref`: the nodes inside one belong to a longer chain, and answer to a
     /// longer key.
     ///
@@ -179,7 +182,7 @@ extension EditableDocument {
     /// entry for a `ref` an instance wrote into a slot — and a component *that* ref
     /// places can have a slot of its own, filled by the injected node's own
     /// `descendants` map.
-    private func refData(of nodeID: String, insideInstances chain: [String]) -> PenNode.RefData? {
+    func refData(of nodeID: String, insideInstances chain: [String]) -> PenNode.RefData? {
         if let stored = effectiveRefData(of: nodeID, insideInstances: chain) { return stored }
         guard case let .ref(data)? = injectedNodes(insideInstances: chain)[nodeID]?.node.kind
         else { return nil }
@@ -242,6 +245,13 @@ extension EditableDocument {
         while let step = stack.popLast() {
             switch step {
             case let .belowVisit(nodeID, componentID, chain):
+                // A replaced node is the override's node, under the stored node's id and
+                // where it stood; nothing of the stored subtree below it is drawn.
+                if nodeID != componentID, let replaced = replacementNode(of: nodeID, insideInstances: chain) {
+                    let base = Array(componentSegments(to: nodeID).dropLast())
+                    stack.append(.injected(items: [replaced], index: 0, base: base, chain: chain))
+                    continue
+                }
                 if let injected = injectedChildren(of: nodeID, insideInstances: chain) {
                     guard !injected.isEmpty else { continue }
                     let base = nodeID == componentID ? [] : componentSegments(to: nodeID)

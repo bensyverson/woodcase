@@ -283,9 +283,7 @@ struct CollaborativeDeclaredChildrenTests {
         let (a, b) = try exchange(kind)
         let bytesA = try Self.bytes(a), bytesB = try Self.bytes(b)
 
-        withKnownIssue("A type change does not replicate: its kind.type write carries no value, and a peer ignores it") {
-            #expect(bytesA == bytesB)
-        }
+        #expect(bytesA == bytesB)
     }
 
     @Test("a lone retype of a container reaches a peer", arguments: ["e", "g"])
@@ -299,9 +297,7 @@ struct CollaborativeDeclaredChildrenTests {
         let isGroup = if case .group? = b.document.node(id: nodeID)?.kind { true } else { false }
         let bytesA = try Self.bytes(a), bytesB = try Self.bytes(b)
 
-        withKnownIssue("A type change does not replicate: its kind.type write carries no value, and a peer ignores it") {
-            #expect(isGroup)
-            #expect(bytesA == bytesB)
-        }
+        #expect(isGroup)
+        #expect(bytesA == bytesB)
     }
 }

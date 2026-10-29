@@ -228,6 +228,10 @@ extension CRDTDocument {
 
     func processLocalUpdateKind(_ op: EditOperation.UpdateKind, document: EditableDocument) -> [CRDTOperation] {
         guard let node = document.nodes[op.nodeID] else { return [] }
+        // A type change has no register to write: it replaces the node under its id.
+        if Self.isRetype(op, of: node) {
+            return processLocalReplacement(op, of: node, document: document)
+        }
 
         let changedProps = PropertyDiff.diffKind(old: node.kind, new: op.kind)
         // A ref's override maps replicate entry by entry, never whole.

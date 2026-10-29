@@ -24,14 +24,19 @@ struct SlotFillPatch: Friendly {
     /// The keys the override removes.
     var unset: [String]
 
-    /// A fill found and rewritten: the `descendants` key that carries it, and its new
-    /// `children`.
+    /// A fill found and rewritten: the `descendants` key that carries it, and the keys of
+    /// that entry the change writes and removes.
     struct Rewritten: Friendly {
-        /// The `descendants` key whose `children` hold the node.
+        /// The `descendants` key whose entry holds the node: a fill's, whose `children`
+        /// hold it, or a replacement's, whose own `descendants` reach it.
         var key: String
 
-        /// The `children` list with the node changed.
-        var children: [AnyCodable]
+        /// The entry's keys with the node changed: its `children`, or a replacing
+        /// instance's `descendants`.
+        var properties: [String: AnyCodable]
+
+        /// The entry's keys the change leaves empty, and so removes.
+        var unset: [String] = []
     }
 
     /// The JSON key naming a node.
@@ -53,13 +58,30 @@ struct SlotFillPatch: Friendly {
     ///   - fills: The ref's `descendants` map, each entry's properties as JSON.
     ///   - steps: The key's `/`-separated steps.
     /// - Returns: The rewritten fill, or `nil` when no fill holds the node.
+    ///
+    /// An entry that replaces a node with an instance (`type: ref`) holds the nodes of the
+    /// component it places under its own key: a node inside it is overridden in that
+    /// entry's own `descendants`, as one inside an injected instance is.
     func rewrite(fills: [String: [String: AnyCodable]], steps: [String]) -> Rewritten? {
         for key in fills.keys.sorted() {
-            guard case let .array(children)? = fills[key]?[PenNodePatcher.childrenKey] else { continue }
-            let prefix = key.split(separator: NodeAddress.separator).map(String.init).dropLast()
+            guard let entry = fills[key] else { continue }
+            let keySteps = key.split(separator: NodeAddress.separator).map(String.init)
+            if entry[PenDescendantOverride.typeKey] == .string(Self.refType),
+               steps.count > keySteps.count, steps.starts(with: keySteps),
+               let patched = rewrite(entry, within: Array(steps.dropFirst(keySteps.count)))
+            {
+                let descendants = patched[Self.descendantsKey]
+                return Rewritten(
+                    key: key,
+                    properties: descendants.map { [Self.descendantsKey: $0] } ?? [:],
+                    unset: descendants == nil ? [Self.descendantsKey] : []
+                )
+            }
+            guard case let .array(children)? = entry[PenNodePatcher.childrenKey] else { continue }
+            let prefix = keySteps.dropLast()
             guard steps.count > prefix.count, steps.starts(with: prefix) else { continue }
             if let rewritten = rewrite(children, steps: Array(steps.dropFirst(prefix.count))) {
-                return Rewritten(key: key, children: rewritten)
+                return Rewritten(key: key, properties: [PenNodePatcher.childrenKey: .array(rewritten)])
             }
         }
         return nil
@@ -110,7 +132,10 @@ struct SlotFillPatch: Friendly {
         }
         if let inner = rewrite(fills: fills, steps: rest) {
             var entry = fills[inner.key] ?? [:]
-            entry[PenNodePatcher.childrenKey] = .array(inner.children)
+            entry.merge(inner.properties) { _, new in new }
+            for key in inner.unset {
+                entry.removeValue(forKey: key)
+            }
             map[inner.key] = .dictionary(entry)
         } else {
             let key = rest.joined(separator: String(NodeAddress.separator))

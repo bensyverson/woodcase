@@ -49,13 +49,14 @@ extension EditableDocument {
         //   2. Flat store parents — for newly created nodes not yet moved
         // Constraints:
         //   - Tombstoned parents are treated as nil (promote to root)
-        //   - Parents not in the nodes dict are treated as nil
+        //   - Parents not in the nodes dict, or that cannot hold children (a node a
+        //     collaborator retyped to a leaf), are treated as nil
         for nodeID in nodes.keys {
             let resolvedParent: String? = if let treeEntry = crdtDocument.treeMove.parentMap[nodeID] {
                 // Tree CRDT knows about this node
                 if let parentID = treeEntry,
                    !crdtDocument.tombstones.contains(parentID),
-                   nodes[parentID] != nil
+                   nodes[parentID]?.kind.canHaveChildren == true
                 {
                     parentID
                 } else {
@@ -63,7 +64,7 @@ extension EditableDocument {
                 }
             } else if let flatParent = parents[nodeID],
                       !crdtDocument.tombstones.contains(flatParent),
-                      nodes[flatParent] != nil
+                      nodes[flatParent]?.kind.canHaveChildren == true
             {
                 // Not in tree CRDT (newly created, never moved) — use flat store
                 flatParent

@@ -192,9 +192,9 @@ container in ``CRDTDocument/childListDeclarations``. These operations write it:
   replica that sees the move declares it too, even one where the move lost.
 - A ``CRDTOperation/Payload/declareChildren(_:)`` writes either value. A local `updateKind`
   sends one when its ``EditOperation/UpdateKind/emptyChildren`` takes effect, which is only
-  on a container holding no children. A retype of a declared empty container to a leaf
-  sends "absent" ahead of the retype, so a later retype back to a container finds no
-  declaration left on any replica. So does the `updateKind` a three-way merge uses to
+  on a container holding no children. A retype is a replacement (below), whose create
+  writes the node's declaration afresh — "absent" for a leaf — so a later retype back to
+  a container finds no declaration left on any replica. So does the `updateKind` a three-way merge uses to
   give a kept container the declaration its merge chose.
 
 A child leaving writes nothing: an emptied list keeps whatever its register holds. A
@@ -210,6 +210,10 @@ which changes only an empty container. The registers travel in a ``CRDTSnapshot`
 > an emptied list stayed declared on any replica that had held a child in it. So a merge
 > that lost a move into an empty frame declared that frame on the merging peer alone.
 
+> Fixed 2026-10-29 (issue z3B2wU): a type change now replicates as a replacement —
+> see Replacing a node under its own id, below. The correction that follows describes
+> the gap as it stood.
+>
 > Correction (2026-10-29, leaf 1J3Zbr's follow-up): **a node's type change does not
 > replicate at all.** A local `updateKind` that changes the kind's case sends its
 > `kind.type` register as `null` — `kind.type` is not a ``NodePropertyCodec`` path — and a
@@ -229,7 +233,57 @@ which changes only an empty container. The registers travel in a ``CRDTSnapshot`
 > container that became a leaf, then follow the existing delete-versus-edit rule
 > (Node Existence). Penumbra offers no command that changes a type; it arrives from a
 > batch `replace` or an agent's write of the file. The design still to settle is how an
-> id lives again after its delete (likely a generation per node identity).
+> id lives again after its delete (likely a generation per node identity). Settled the
+> same day: no new generation is needed — the existence register's timestamp is one
+> (below).
+
+#### Replacing a node under its own id
+
+A local `updateKind` that changes the kind's case — directly, or as the kind write a
+`replaceSubtree` decomposes into — is sent as a replacement of that one node:
+
+1. a ``CRDTOperation/Payload/deleteNode(_:)`` for the node alone, never its descendants,
+   with a ``CRDTOperation/Payload/listDelete(_:)`` for each of its live list entries;
+2. a ``CRDTOperation/Payload/createNode(_:)`` carrying the node as it now is — its common
+   data, its new kind and its extras, child nodes stripped as any create strips them —
+   under the same parent;
+3. a ``CRDTOperation/Payload/listInsert(_:)`` putting it back at the index it held.
+
+**The generation is the existence register.** An id that lives again after its delete is
+told apart from the deleted one by the timestamp of the create that brought it back,
+which ``CRDTDocument/existenceTimestamps`` already holds and ``CRDTSnapshot`` already
+carries — the same register that lets an undone delete come back (Node Existence). No
+counter is added, and no operation names a generation: an operation addressed to the
+node is judged by its own timestamp against that register, exactly as a write racing a
+delete and its undo is today.
+
+**A late edit to the old node follows the delete-versus-edit rule.** A property write
+older than the replacement's create loses to it wherever it arrives, since the create
+wrote every property it carries; one newer than it — concurrent but later in Lamport
+order — is applied to the new node, kept dormant first if it arrives between the delete
+and the create, and lands wherever the new kind's vocabulary has that key. A rename a
+collaborator makes while another retypes the node is therefore kept only if it is the
+later write.
+
+**Structure is not floored by the create.** The node's children keep their tree moves,
+so a frame retyped to a group keeps its children on every replica, as a revived
+container takes back its children. A child placed under a node that is now a leaf — a
+collaborator's concurrent insert into a frame retyped to a rectangle — sits at the root,
+as a child of a deleted node does, and returns to the node if a later write makes it a
+container again. Every reconciliation reads a parent that cannot hold children
+(``PenNode/Kind/canHaveChildren``) as it reads a tombstoned one.
+
+**Nothing changes on the wire or in stored state.** The replacement is written in
+operations every peer already understands, and the registers it touches are the ones a
+delete and an undo already write; a relay forwards it as it forwards any other change.
+A consumer that watches ``DocumentMutation``s sees a retype arrive as the node's removal
+followed by its creation in the same batch.
+
+> Considered and set aside (2026-10-29, issue z3B2wU): a generation number carried by
+> every operation that names a node, so a write would apply only to the generation it
+> was made against, causally rather than by Lamport order. It changes the operation
+> format the relay and Penumbra decode, and it departs from the delete-versus-edit rule
+> the ruling above names.
 
 ### Operation Log and Sync Protocol
 

@@ -52,7 +52,8 @@ extension EditableDocument {
             operation: EditOperation.OverrideDescendant(
                 refNodeID: op.refNodeID,
                 descendantID: rewritten.key,
-                properties: [PenNodePatcher.childrenKey: .array(rewritten.children)]
+                properties: rewritten.properties,
+                unset: rewritten.unset
             ),
             slotPath: namePath(ofDescendant: rewritten.key, in: op.refNodeID)
         )

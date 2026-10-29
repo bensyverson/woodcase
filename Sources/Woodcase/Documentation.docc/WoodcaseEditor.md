@@ -1492,7 +1492,10 @@ An instance written inside a slot fill, or by an override that replaces a node w
 `ref`, is listed too — these are the instances `rm` counts — where the ref that writes it
 sits. It has no id of its own, so its row names it by expanded address (`Card1/Btn2`),
 carries the revision of that ref, and ends `fill` or `replacement`: a `set` on it is an
-override on the ref, which that revision pins.
+override on the ref, which that revision pins. Either address is one `get` reads back,
+and `tree --expand` lists what is drawn there and inside it. A replacement keeps only the
+id of the node it replaced, so one written without a `name` is listed by its id marker
+(`Board/Swapper/#Pin01`).
 
 ```text
 Hld01/Fil01  Board/Holder/Body/Filled  rev 5e99cee1513d9891  fill

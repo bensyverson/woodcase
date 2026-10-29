@@ -40,9 +40,10 @@ public extension EditableDocument {
     ///   be the authored ones. Read them from the node, not from here.
     ///
     /// - Note: A node the file does not author as a `ref` is never one here, however
-    ///   an override rewrites it. This is asked of every node of every tree read, and
-    ///   an override that swaps a plain node's whole `type` for `ref` — the one case
-    ///   the shortcut misses — is not a shape the format's own editor writes.
+    ///   an override rewrites it. This is asked of every node of every tree read, so it
+    ///   stays a store read; an override that swaps a plain node's whole `type` for
+    ///   `ref` is a replacement, which ``replacementNode(of:insideInstances:)`` answers
+    ///   and ``componentRoot(ofInstanceChain:)`` falls back to.
     func effectiveRefData(of nodeID: String, insideInstances chain: [String]) -> PenNode.RefData? {
         // Settled outermost first, one step per element, so a caller's chain costs a
         // loop rather than a stack frame per element.

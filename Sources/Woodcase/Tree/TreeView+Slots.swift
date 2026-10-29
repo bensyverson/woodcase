@@ -49,7 +49,8 @@ extension TreeView {
     ///
     /// Three sources, in the order the expansion reads them: an instance stands in for
     /// its component root, so its children are the component's; a node an override
-    /// fills takes the children that override writes; anything else keeps its own.
+    /// fills takes the children that override writes; anything else keeps its own. A
+    /// component's node that an instance replaces outright is the replacement.
     ///
     /// - Parameters:
     ///   - source: The row's node.
@@ -64,7 +65,8 @@ extension TreeView {
         in document: EditableDocument
     ) -> [Source] {
         if let componentRoot {
-            return document.componentChildIDs(of: componentRoot).map { Source.stored($0) }
+            let chain = prefix + [source.nodeID]
+            return document.componentChildIDs(of: componentRoot).map { stored($0, insideInstances: chain, in: document) }
         }
         if let injected = document.injectedChildren(
             of: source.nodeID, insideInstances: prefix
@@ -73,9 +75,19 @@ extension TreeView {
         }
         switch source {
         case let .stored(id):
-            return document.componentChildIDs(of: id).map { Source.stored($0) }
+            return document.componentChildIDs(of: id).map { stored($0, insideInstances: prefix, in: document) }
         case let .injected(node):
             return node.kind.inlineChildren.map { Source.injected($0) }
         }
+    }
+
+    /// The source of a stored node inside the given instances: the store's node, or the
+    /// node an instance replaced it with outright, which only its override carries
+    /// (``EditableDocument/replacementNode(of:insideInstances:)``).
+    private static func stored(_ id: String, insideInstances chain: [String], in document: EditableDocument) -> Source {
+        guard !chain.isEmpty, let replaced = document.replacementNode(of: id, insideInstances: chain) else {
+            return .stored(id)
+        }
+        return .injected(replaced)
     }
 }

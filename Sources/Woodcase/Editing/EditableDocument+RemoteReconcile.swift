@@ -102,7 +102,9 @@ extension EditableDocument {
         var arrivals: [String?: [String]] = [:]
         var lists = Set(journal.children.keys)
         var touchesRoot = journal.rootOrder != nil
-        for (id, before) in journal.nodes where (before == nil) != (nodes[id] == nil) || crdt.tombstones.contains(id) {
+        for (id, before) in journal.nodes
+            where (before == nil) != (nodes[id] == nil) || crdt.tombstones.contains(id) || changesCapacity(id, from: before)
+        {
             lists.insert(id)
         }
         for nodeID in moved {
@@ -137,7 +139,10 @@ extension EditableDocument {
             let removed = before != nil && nodes[id] == nil
             // A node its existence register says is deleted can no longer hold the
             // children it had.
-            guard created || removed || crdt.tombstones.contains(id) else { continue }
+            // Nor can one retyped to a leaf; one retyped to a container takes back the
+            // children the tree places under it.
+            guard created || removed || crdt.tombstones.contains(id) || changesCapacity(id, from: before)
+            else { continue }
             if created { moved.insert(id) }
             parentsChanged.insert(id)
             if let leaving = journal.children[id] ?? nil { moved.formUnion(leaving) }
@@ -150,18 +155,28 @@ extension EditableDocument {
         return moved
     }
 
+    /// Whether a node the journal names went from a kind that holds children to one that
+    /// cannot, or back — a retype a collaborator's replacement wrote.
+    private func changesCapacity(_ nodeID: String, from before: PenNode?) -> Bool {
+        guard let before, let after = nodes[nodeID] else { return false }
+        return before.kind.canHaveChildren != after.kind.canHaveChildren
+    }
+
     /// A node's parent as the CRDT settles it: the tree CRDT's, or for a node it has never
-    /// placed the flat store's — either only while that parent is alive.
+    /// placed the flat store's — either only while that parent is alive and can hold
+    /// children. A child of a leaf sits at the root, as a child of a deleted node does.
     private func resolvedParent(of nodeID: String, crdt: CRDTDocument) -> String? {
         let candidate: String? = if let entry = crdt.treeMove.parentMap[nodeID] { entry } else { parents[nodeID] }
-        guard let candidate, !crdt.tombstones.contains(candidate), nodes[candidate] != nil else { return nil }
+        guard let candidate, !crdt.tombstones.contains(candidate),
+              nodes[candidate]?.kind.canHaveChildren == true
+        else { return nil }
         return candidate
     }
 
     /// A parent's children as the CRDT orders them: its list's live members that name it
     /// as their parent, then any it holds that the list does not, sorted; for a parent
     /// that holds nothing, `[]` or `nil` as it declares a list
-    /// (``declaresChildList(_:crdt:)``); `nil` for one that is gone.
+    /// (``declaresChildList(_:crdt:)``); `nil` for one that is gone or is a leaf.
     private func settledChildren(
         of parentID: String,
         journal: FlatStoreJournal,
@@ -169,7 +184,7 @@ extension EditableDocument {
         crdt: CRDTDocument,
         parent: (String) -> String?
     ) -> [String]? {
-        guard nodes[parentID] != nil else { return nil }
+        guard nodes[parentID]?.kind.canHaveChildren == true else { return nil }
         let listed = crdt.childrenLists[parentID]?.elements ?? []
         let candidates = ((journal.children[parentID] ?? nil) ?? []) + (children[parentID] ?? []) + listed + arrivals
         let ordered = order(candidates, listed: listed) { parent($0) == parentID }

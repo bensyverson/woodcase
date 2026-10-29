@@ -45,7 +45,7 @@ struct GetInstancesFillTests {
         try #require(rows.count == 4)
         #expect(rows[1].hasPrefix("Board/Holder/Body/Filled"))
         #expect(rows[1].hasSuffix("Hld01/Fil01  rev \(holder)  fill"))
-        #expect(rows[2].hasPrefix("Board/Swapper/Pin"))
+        #expect(rows[2].hasPrefix("Board/Swapper/#Pin01"))
         #expect(rows[2].hasSuffix("Swp01/Pin01  rev \(swapper)  replacement"))
         #expect(!rows[0].hasSuffix("fill") && !rows[3].hasSuffix("fill"), "a stored instance carries no marker")
     }
@@ -61,7 +61,7 @@ struct GetInstancesFillTests {
         #expect(report.instances.map(\.id) == Self.ids)
         #expect(report.instances.map(\.placement) == [.stored, .fill, .replacement, .stored])
         #expect(report.instances.map(\.address) == [
-            "Board/Zeta", "Board/Holder/Body/Filled", "Board/Swapper/Pin", "Board/Alpha",
+            "Board/Zeta", "Board/Holder/Body/Filled", "Board/Swapper/#Pin01", "Board/Alpha",
         ])
         #expect(try report.instances[1].rev == (Self.revision(of: "Hld01", in: fixture)))
         #expect(report.definition.placement == .stored)
@@ -78,6 +78,19 @@ struct GetInstancesFillTests {
         let run = try fixture.run("get", fixture.file.path, fill.id)
         #expect(run.status == 0, "\(run.stderr)")
         #expect(run.stdoutLines.first == "\(fill.id)  \(fill.address)  rev \(fill.rev)")
+    }
+
+    @MainActor
+    @Test("A replacement instance's row is one get reads back: its id, name path and revision")
+    func replacementRowResolves() throws {
+        let fixture = try CommandFixture(fixture: "instances-fills.pen")
+        let listing = try fixture.run("get", fixture.file.path, "Chip", "--instances", "--json")
+        let report = try JSONDecoder().decode(InstanceReport.self, from: Data(listing.stdout.utf8))
+        let replacement = try #require(report.instances.first { $0.placement == .replacement })
+
+        let run = try fixture.run("get", fixture.file.path, replacement.id)
+        #expect(run.status == 0, "\(run.stderr)")
+        #expect(run.stdoutLines.first == "\(replacement.id)  \(replacement.address)  rev \(replacement.rev)")
     }
 
     // MARK: - Helpers
