@@ -123,6 +123,10 @@ extension EditableDocument {
             // A write this replica cannot take — leaving out a table a concurrent write
             // has filled — leaves the root as it is, as a refused local patch would.
             try? applySetDocumentProperties(EditOperation.SetDocumentProperties(properties: [key: value]))
+
+        case let .declareChildren(nodeID, emptyChildren):
+            guard nodes[nodeID]?.kind.canHaveChildren == true, (children[nodeID] ?? []).isEmpty else { return }
+            children[nodeID] = emptyChildren == .declared ? [] : nil
         }
     }
 }

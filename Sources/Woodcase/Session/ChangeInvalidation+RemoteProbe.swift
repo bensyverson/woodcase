@@ -47,7 +47,7 @@ extension ChangeInvalidation {
                 switch mutation {
                 case let .setNode(node): written.insert(node.id)
                 case let .removeNode(nodeID): written.insert(nodeID)
-                case .setChildren, .setParent, .removeParent: break
+                case .setChildren, .setParent, .removeParent, .declareChildren: break
                 case let .setVariable(name, _), let .removeVariable(name): result.formUnion(Self.full(.variable(name)))
                 case let .setImport(alias, _), let .removeImport(alias): result.formUnion(Self.full(.importAlias(alias)))
                 case let .setThemeAxis(name, _), let .removeThemeAxis(name): result.formUnion(Self.full(.themeAxis(name)))

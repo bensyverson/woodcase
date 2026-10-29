@@ -53,6 +53,10 @@ extension ChangeKey {
             [.themeAxis(p.name)]
         case let .setDocumentProperty(p):
             [.document(p.key)]
+        case .declareChildren:
+            // Whether an empty container writes `"children": []` has no key of its own:
+            // a local `updateKind` that changes it stamps none either.
+            []
         }
         var seen = Set<ChangeKey>()
         return keys.filter { seen.insert($0).inserted }

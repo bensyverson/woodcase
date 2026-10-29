@@ -123,9 +123,10 @@ extension EditableDocument {
                 newChildren[parentID, default: []].append(childID)
             }
         }
-        // A live container that declared a children array keeps one, empty or not, so
-        // a peer that removed the last child and the peers it told agree on the bytes.
-        for parentID in children.keys where newChildren[parentID] == nil && nodes[parentID] != nil {
+        // A live container holding nothing writes `"children": []` as its declaration
+        // register says, or as it came, so every replica agrees on the bytes.
+        let declarable = Set(children.keys).union(crdtDocument.childListDeclarations.keys)
+        for parentID in declarable where newChildren[parentID] == nil && declaresChildList(parentID, crdt: crdtDocument) {
             newChildren[parentID] = []
         }
         for parentID in Set(children.keys).union(newChildren.keys) where children[parentID] != newChildren[parentID] {

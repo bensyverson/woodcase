@@ -72,6 +72,8 @@ public struct CRDTOperation: Friendly {
         case removeThemeAxis(RemoveThemeAxis)
         /// Set one of the document root's own properties.
         case setDocumentProperty(SetDocumentProperty)
+        /// Set whether a container with no children declares an empty child list.
+        case declareChildren(DeclareChildren)
     }
 
     // MARK: - Payload parameter structs
@@ -262,6 +264,28 @@ public struct CRDTOperation: Friendly {
         public init(key: String, value: AnyCodable) {
             self.key = key
             self.value = value
+        }
+    }
+
+    /// Parameters for setting whether a container declares an empty child list.
+    ///
+    /// A write to the container's ``CRDTDocument/childListDeclarations`` register: the
+    /// explicit form of a declaration, which an insert and a move into the container
+    /// also write. See <doc:CRDTArchitecture#Declared-Child-Lists>.
+    public struct DeclareChildren: Friendly {
+        /// The container's id.
+        public var nodeID: String
+        /// Whether the container, holding no children, writes `"children": []`.
+        public var emptyChildren: EditOperation.UpdateKind.EmptyChildren
+
+        /// Creates the parameters.
+        ///
+        /// - Parameters:
+        ///   - nodeID: The container's id.
+        ///   - emptyChildren: Whether it declares an empty child list.
+        public init(nodeID: String, emptyChildren: EditOperation.UpdateKind.EmptyChildren) {
+            self.nodeID = nodeID
+            self.emptyChildren = emptyChildren
         }
     }
 }

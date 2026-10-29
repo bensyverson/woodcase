@@ -26,7 +26,8 @@ public extension CRDTDocument {
             themeTimestamps: themeTimestamps,
             documentPropertyTimestamps: documentPropertyTimestamps,
             existenceTimestamps: existenceTimestamps,
-            dormantWrites: dormantWrites
+            dormantWrites: dormantWrites,
+            childListDeclarations: childListDeclarations
         )
     }
 
@@ -62,6 +63,7 @@ public extension CRDTDocument {
         tombstones = snapshot.tombstones
         existenceTimestamps = snapshot.existenceTimestamps
         dormantWrites = snapshot.dormantWrites
+        childListDeclarations = snapshot.childListDeclarations
         variableTimestamps = snapshot.variableTimestamps
         importTimestamps = snapshot.importTimestamps
         themeTimestamps = snapshot.themeTimestamps

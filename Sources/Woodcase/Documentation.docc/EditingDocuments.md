@@ -19,7 +19,8 @@ The tree structure is maintained by three maps:
 - **children**: Parent ID to ordered child IDs — present, possibly empty, for every
   container that declares a children array. A container whose last child is moved or
   deleted keeps an empty list, so it materializes as `"children": []` rather than losing
-  the key, and a CRDT peer applying the same removal agrees
+  the key. In a collaboration the declaration is replicated, and an emptied list takes the
+  value every replica holds (<doc:CRDTArchitecture#Declared-Child-Lists>)
 - **parents**: Child ID to parent ID
 - **rootOrder**: Ordered IDs of top-level nodes
 

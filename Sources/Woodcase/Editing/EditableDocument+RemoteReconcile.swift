@@ -156,9 +156,9 @@ extension EditableDocument {
     }
 
     /// A parent's children as the CRDT orders them: its list's live members that name it
-    /// as their parent, then any it holds that the list does not, sorted; `[]` for a
-    /// parent that declared a list and holds nothing, `nil` for one that never did or is
-    /// gone.
+    /// as their parent, then any it holds that the list does not, sorted; for a parent
+    /// that holds nothing, `[]` or `nil` as it declares a list
+    /// (``declaresChildList(_:crdt:)``); `nil` for one that is gone.
     private func settledChildren(
         of parentID: String,
         journal: FlatStoreJournal,
@@ -170,7 +170,39 @@ extension EditableDocument {
         let listed = crdt.childrenLists[parentID]?.elements ?? []
         let candidates = ((journal.children[parentID] ?? nil) ?? []) + (children[parentID] ?? []) + listed + arrivals
         let ordered = order(candidates, listed: listed) { parent($0) == parentID }
-        return ordered.isEmpty ? (children[parentID] == nil ? nil : []) : ordered
+        return ordered.isEmpty ? (declaresChildList(parentID, crdt: crdt) ? [] : nil) : ordered
+    }
+
+    /// Whether a live container holding no children declares an empty list: as its
+    /// register says (``CRDTDocument/childListDeclarations``), or — for one no operation
+    /// has declared or undeclared — as the flat store holds it, which is the declaration
+    /// it came with.
+    ///
+    /// - Parameters:
+    ///   - nodeID: The container's id.
+    ///   - crdt: The CRDT state.
+    /// - Returns: Whether it writes `"children": []`.
+    func declaresChildList(_ nodeID: String, crdt: CRDTDocument) -> Bool {
+        guard nodes[nodeID]?.kind.canHaveChildren == true else { return false }
+        if let declaration = crdt.childListDeclaration(of: nodeID) { return declaration == .declared }
+        return children[nodeID] != nil
+    }
+
+    /// Brings every empty list a local edit touched into line with its register, after
+    /// the edit applied as it does outside a collaboration.
+    ///
+    /// A local edit keeps an emptied list declared; but a collaborator's newer
+    /// ``CRDTOperation/DeclareChildren`` may have undeclared it while it still held
+    /// children, and every replica that sees the list empty must then drop the key.
+    ///
+    /// - Parameter journal: The local edit's footprint.
+    func settleChildListDeclarations(after journal: FlatStoreJournal) {
+        guard let crdtDocument else { return }
+        for parentID in journal.children.keys where (children[parentID] ?? []).isEmpty {
+            let declared = declaresChildList(parentID, crdt: crdtDocument)
+            guard declared != (children[parentID] != nil) else { continue }
+            applyMutation(.declareChildren(nodeID: parentID, emptyChildren: declared ? .declared : .absent))
+        }
     }
 
     /// The root order as the CRDT gives it, by the same rule as a children list.

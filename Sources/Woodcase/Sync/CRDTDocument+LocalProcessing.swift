@@ -38,8 +38,12 @@ extension CRDTDocument {
                 findParentInSubtree(of: node.id, in: op.node)
             }
 
+            // Stripped of its child nodes, but not of whether it declares a list: the
+            // receiver records that declaration as this replica does.
             let strippedNode = PenNode(
-                id: node.id, common: node.common, kind: node.kind.withEmptyChildren(), extras: node.extras
+                id: node.id, common: node.common,
+                kind: node.kind.withChildren(node.kind.declaredChildIDs == nil ? nil : []),
+                extras: node.extras
             )
             // A node created again under a deleted id — an undone delete — may still have
             // live list entries a concurrent create left behind; they go first, so the
@@ -55,6 +59,7 @@ extension CRDTDocument {
             // Newer than every write this replica has seen, so it wins the node's
             // existence register and every write kept for it.
             recordExistence(of: node.id, alive: true, at: createOp.id, holding: nil)
+            recordCreateDeclarations(of: strippedNode, under: parentID, at: createOp.id)
 
             // Register in tree move CRDT so all peers converge on the initial parent
             treeMove.applyMove(TreeMoveCRDT.MoveOp(
@@ -137,6 +142,10 @@ extension CRDTDocument {
             newParentID: op.newParentID
         ))
         ops.append(treeMoveOp)
+        // A move declares the list it names, accepted or not, as every replica does.
+        if let newParentID = op.newParentID {
+            recordChildListDeclaration(.declared, of: newParentID, at: treeMoveOp.id)
+        }
 
         // If tree CRDT rejected the move (e.g. cycle), don't modify RGA lists.
         // The treeMove op is still sent for convergence during log rebuilds.
@@ -223,6 +232,7 @@ extension CRDTDocument {
         let changedProps = PropertyDiff.diffKind(old: node.kind, new: op.kind)
         // A ref's override maps replicate entry by entry, never whole.
         var ops = processLocalOverrideEntries(nodeID: op.nodeID, from: node.kind, to: op.kind)
+        ops += processLocalDeclareChildren(op, document: document)
 
         for property in changedProps where !Self.isReplicatedByEntry(property, from: node.kind, to: op.kind) {
             let value = extractKindValue(property: property, from: op.kind)

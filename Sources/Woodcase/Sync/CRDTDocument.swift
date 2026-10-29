@@ -56,6 +56,13 @@ public final class CRDTDocument {
     /// and any create or delete beats it.
     public internal(set) var existenceTimestamps: [String: Timestamp]
 
+    /// Whether each container, holding no children, declares an empty child list: one
+    /// last-writer-wins register per container id, written by a create, a move or insert
+    /// into the container, and an explicit ``CRDTOperation/DeclareChildren``. A container
+    /// with no register keeps the declaration it came with. See
+    /// <doc:CRDTArchitecture#Declared-Child-Lists>.
+    public internal(set) var childListDeclarations: [String: LWWRegister<EditOperation.UpdateKind.EmptyChildren>]
+
     /// Property writes kept for deleted nodes, by node id and property path: each one
     /// newer than the node's latest existence write, to apply if a newer create brings
     /// the node back.
@@ -101,6 +108,7 @@ public final class CRDTDocument {
         childrenLists = [:]
         tombstones = []
         existenceTimestamps = [:]
+        childListDeclarations = [:]
         dormantWrites = [:]
         variableTimestamps = [:]
         importTimestamps = [:]
@@ -165,6 +173,7 @@ public final class CRDTDocument {
         treeMove = TreeMoveCRDT(initialParentMap: [:])
         tombstones = []
         existenceTimestamps = [:]
+        childListDeclarations = [:]
         dormantWrites = [:]
         variableTimestamps = [:]
         importTimestamps = [:]
@@ -310,6 +319,8 @@ public final class CRDTDocument {
             return processRemoteRemoveThemeAxis(p, timestamp: operation.id)
         case let .setDocumentProperty(p):
             return processRemoteSetDocumentProperty(p, timestamp: operation.id)
+        case let .declareChildren(p):
+            return processRemoteDeclareChildren(p, timestamp: operation.id, document: document)
         }
     }
 

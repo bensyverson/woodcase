@@ -228,6 +228,8 @@ extension EditableDocument {
             [nodeID] + [parentID].compactMap(\.self)
         case let .removeParent(nodeID):
             [nodeID]
+        case let .declareChildren(nodeID, _):
+            [nodeID]
         case .setVariable, .removeVariable,
              .setImport, .removeImport,
              .setThemeAxis, .removeThemeAxis,

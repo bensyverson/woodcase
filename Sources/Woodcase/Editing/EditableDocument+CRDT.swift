@@ -74,6 +74,7 @@ public extension EditableDocument {
         defer { notePlacementAfterLocalEdit(journal) }
         do {
             try apply(operation)
+            settleChildListDeclarations(after: journal)
         } catch {
             // Unreachable while `validate(_:)` mirrors every guard `apply(_:)` enforces.
             // If one ever escapes it, the CRDT state is already mutated and replicated,

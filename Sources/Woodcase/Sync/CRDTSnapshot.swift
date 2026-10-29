@@ -58,6 +58,10 @@ public struct CRDTSnapshot: Friendly {
     /// the per-id existence registers.
     public var existenceTimestamps: [String: Timestamp]
 
+    /// Each container's declared-child-list register
+    /// (``CRDTDocument/childListDeclarations``).
+    public var childListDeclarations: [String: LWWRegister<EditOperation.UpdateKind.EmptyChildren>]
+
     /// Property writes kept for deleted nodes, by node id and property path, to apply if
     /// a newer create brings the node back.
     public var dormantWrites: [String: [String: CRDTDocument.DormantWrite]]
@@ -76,8 +80,9 @@ public struct CRDTSnapshot: Friendly {
 
     /// Creates a snapshot with all CRDT state fields.
     ///
-    /// `existenceTimestamps` and `dormantWrites` default to empty: the state of a replica
-    /// in which no node has been created or deleted since the document was loaded.
+    /// `existenceTimestamps`, `dormantWrites` and `childListDeclarations` default to
+    /// empty: the state of a replica in which no node has been created, deleted, moved or
+    /// declared since the document was loaded.
     public init(
         peerID: PeerID,
         seedFingerprint: SeedFingerprint,
@@ -91,7 +96,8 @@ public struct CRDTSnapshot: Friendly {
         themeTimestamps: [String: Timestamp],
         documentPropertyTimestamps: [String: Timestamp],
         existenceTimestamps: [String: Timestamp] = [:],
-        dormantWrites: [String: [String: CRDTDocument.DormantWrite]] = [:]
+        dormantWrites: [String: [String: CRDTDocument.DormantWrite]] = [:],
+        childListDeclarations: [String: LWWRegister<EditOperation.UpdateKind.EmptyChildren>] = [:]
     ) {
         self.peerID = peerID
         self.seedFingerprint = seedFingerprint
@@ -102,6 +108,7 @@ public struct CRDTSnapshot: Friendly {
         self.tombstones = tombstones
         self.existenceTimestamps = existenceTimestamps
         self.dormantWrites = dormantWrites
+        self.childListDeclarations = childListDeclarations
         self.variableTimestamps = variableTimestamps
         self.importTimestamps = importTimestamps
         self.themeTimestamps = themeTimestamps

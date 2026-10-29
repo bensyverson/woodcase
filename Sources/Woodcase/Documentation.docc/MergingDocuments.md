@@ -167,7 +167,8 @@ The operations are ordered so each one applies when its turn comes:
    no component first.
 6. The remaining nodes that become leaves are retyped once their children have gone. A
    container left empty then gets or loses its declared `"children": []`, through
-   ``EditOperation/UpdateKind/emptyChildren``.
+   ``EditOperation/UpdateKind/emptyChildren``, which a collaborative session replicates
+   like any other declaration (<doc:CRDTArchitecture#Declared-Child-Lists>).
 7. Variables, imports and theme axes removed, then each table's declaration.
 
 ``MergeResult/keepsLocalChanges`` says whether the merged document still differs from

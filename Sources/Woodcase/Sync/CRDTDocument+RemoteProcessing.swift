@@ -78,7 +78,7 @@ extension CRDTDocument {
         ]
     }
 
-    func processRemoteTreeMove(_ p: CRDTOperation.TreeMove, timestamp: Timestamp, document _: EditableDocument) -> [DocumentMutation]? {
+    func processRemoteTreeMove(_ p: CRDTOperation.TreeMove, timestamp: Timestamp, document: EditableDocument) -> [DocumentMutation]? {
         let oldParentMap = treeMove.parentMap
 
         // Always let the tree CRDT process the move — all replicas must see the
@@ -90,6 +90,10 @@ extension CRDTDocument {
             newParentID: p.newParentID
         ))
         let newParentMap = treeMove.parentMap
+        // The move declares the list it names, whether or not it wins.
+        let declaration = p.newParentID.flatMap {
+            recordChildListDeclaration(.declared, of: $0, at: timestamp)
+        }
 
         // Full reconciliation: emit mutations for every changed parent relationship.
         // This is necessary because applyMove may trigger a full log replay (rebuild)
@@ -115,6 +119,11 @@ extension CRDTDocument {
             }
         }
 
+        // The register is written for any id; the flat store hears of it only for a
+        // container it holds.
+        if let declaration, Self.reachesContainer(declaration, in: document) {
+            mutations.append(declaration)
+        }
         return mutations.isEmpty ? nil : mutations
     }
 
@@ -136,8 +145,15 @@ extension CRDTDocument {
             newParentID: p.parentID
         ))
 
+        // Every create writes the declarations it carries, winning or not, so every
+        // replica's registers see the same writes.
+        let declarations = recordCreateDeclarations(of: p.node, under: p.parentID, at: timestamp)
+
         // A create older than the id's latest create or delete loses to it.
-        guard postdatesExistence(of: p.node.id, at: timestamp) else { return nil }
+        guard postdatesExistence(of: p.node.id, at: timestamp) else {
+            let held = declarations.filter { Self.reachesContainer($0, in: document) }
+            return held.isEmpty ? nil : held
+        }
         let held = tombstones.contains(p.node.id) ? nil : document.nodes[p.node.id]
         recordExistence(of: p.node.id, alive: true, at: timestamp, holding: held)
 
@@ -153,7 +169,7 @@ extension CRDTDocument {
             mutations.append(.setParent(nodeID: p.node.id, parentID: parentID))
         }
 
-        return mutations
+        return mutations + declarations
     }
 
     func processRemoteDeleteNode(

@@ -36,4 +36,7 @@ public enum DocumentMutation: Friendly {
     /// Set one of the document root's own properties (``DocumentPropertyCodec`` key and
     /// value; ``AnyCodable/null`` removes it).
     case setDocumentProperty(key: String, value: AnyCodable)
+    /// Set whether a container declares its child list while it holds no children; a
+    /// container that holds children, or a leaf, is left as it is.
+    case declareChildren(nodeID: String, emptyChildren: EditOperation.UpdateKind.EmptyChildren)
 }

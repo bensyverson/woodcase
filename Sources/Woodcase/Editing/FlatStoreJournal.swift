@@ -133,6 +133,8 @@ struct FlatStoreJournal: Friendly {
             noteChildren(of: parentID, in: document)
         case let .removeParent(nodeID):
             noteParent(of: nodeID, in: document)
+        case let .declareChildren(nodeID, _):
+            noteChildren(of: nodeID, in: document)
         case .setVariable, .removeVariable, .setImport, .removeImport, .setThemeAxis, .removeThemeAxis,
              .setDocumentProperty:
             break

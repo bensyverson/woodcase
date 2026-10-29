@@ -176,6 +176,40 @@ moves on every replica.
 > reviving without keeping writes, which a concurrent write can still make diverge. See
 > `project/2026-10-04-document-session-design.md`.
 
+### Declared Child Lists
+
+A container holding no children can write `"children": []` or leave the key out, and the
+.pen file keeps the difference: a file round-trips to the bytes it arrived as. So whether an
+empty container declares its list is replicated state, a last-writer-wins register per
+container in ``CRDTDocument/childListDeclarations``. These operations write it:
+
+- A ``CRDTOperation/Payload/createNode(_:)`` writes its own node's declaration. Its payload
+  keeps `"children": []` for a container that declares a list, stripped of the child nodes,
+  which arrive as creates of their own. It also writes "declared" for the parent it
+  lands in.
+- A ``CRDTOperation/Payload/treeMove(_:)`` writes "declared" for the parent it names, whether
+  or not the move wins. A child's arrival declares a list in the flat store, so every
+  replica that sees the move declares it too, even one where the move lost.
+- A ``CRDTOperation/Payload/declareChildren(_:)`` writes either value. A local `updateKind`
+  sends one when its ``EditOperation/UpdateKind/emptyChildren`` takes effect, which is only
+  on a container holding no children. A retype of a declared empty container to a leaf
+  sends "absent" ahead of the retype, so a later retype back to a container finds no
+  declaration left on any replica. So does the `updateKind` a three-way merge uses to
+  give a kept container the declaration its merge chose.
+
+A child leaving writes nothing: an emptied list keeps whatever its register holds. A
+container no operation has written keeps the declaration it came with. When a list is empty,
+every replica reads the declaration the same way: the remote reconciliation, the
+whole-document pass, and a local edit that empties a list (which may have been undeclared,
+by a collaborator's newer write, while it still held children). A register's value
+reaches the flat store as ``DocumentMutation/declareChildren(nodeID:emptyChildren:)``,
+which changes only an empty container. The registers travel in a ``CRDTSnapshot``.
+
+> Found by Penumbra's CRDT stress test (issues mjLkmr and 0Iml6i, 2026-10-29). Before
+> this, an insert's payload dropped the declaration, `emptyChildren` never replicated, and
+> an emptied list stayed declared on any replica that had held a child in it. So a merge
+> that lost a move into an empty frame declared that frame on the merging peer alone.
+
 ### Operation Log and Sync Protocol
 
 The ``OperationLog`` is an append-only log of ``CRDTOperation`` values. Each
