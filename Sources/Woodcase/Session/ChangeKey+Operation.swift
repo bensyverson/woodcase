@@ -109,9 +109,10 @@ public extension ChangeKey {
         keys.append(.placement(node: op.nodeID))
         if op.instances == .detach {
             let plans = try document.detachPlans(deleting: op)
-            keys += detachKeys(plans, in: document)
-            for fill in document.fillDetaches(deleting: op, besides: plans) {
-                keys += try Self.keys(of: .overrideDescendant(fill), in: document)
+            let fills = document.fillDetaches(deleting: op, besides: plans)
+            keys += detachKeys(plans, fills: fills, in: document)
+            for fill in fills {
+                keys += try Self.keys(of: .overrideDescendant(fill.override), in: document)
             }
         }
         return keys
@@ -119,12 +120,16 @@ public extension ChangeKey {
 
     /// A run of detaches' keys: each ref's existence and the existence of every node its
     /// planned expansion inserts, from the same plan the detach itself carries out, then
-    /// the ends of every connector the run rewrites.
-    private static func detachKeys(_ plans: [EditableDocument.PlannedDetach], in document: EditableDocument) -> [ChangeKey] {
+    /// the ends of every connector the run — and the fill detaches before it — rewrites.
+    private static func detachKeys(
+        _ plans: [EditableDocument.PlannedDetach],
+        fills: [EditableDocument.PlannedFillDetach] = [],
+        in document: EditableDocument
+    ) -> [ChangeKey] {
         plans.flatMap { plan in
             [ChangeKey.existence(node: plan.refID)]
                 + document.collectInsertedIDs(in: plan.subtree).map { .existence(node: $0) }
-        } + document.detachedConnectors(for: plans).flatMap { connector in
+        } + document.detachedConnectors(for: plans, fills: fills).flatMap { connector in
             kindKeys(nodeID: connector.connectorID, old: connector.before, new: connector.after)
         }
     }

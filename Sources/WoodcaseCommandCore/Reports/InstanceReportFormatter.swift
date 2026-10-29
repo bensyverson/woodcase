@@ -11,14 +11,17 @@ import Woodcase
 /// The header line is exactly the one a plain `woodcase get` prints for the same node
 /// — id, name path, revision — with the count on the end, so a reader who knows one
 /// verb reads the other. The instances follow as rows in the shape `woodcase tree`
-/// uses: columns padded to the widest cell, joined by two spaces, no line ending in a
-/// space, so the output is byte-stable and `awk`-able.
+/// uses: address and id padded to the widest cell, joined by two spaces, no line
+/// ending in a space, so the output is byte-stable and `awk`-able. An instance a stored ref's
+/// overrides write ends with how — `fill` or `replacement` — so a reader knows a write
+/// to it is an override on that ref, whose revision the row carries.
 ///
 /// ```text
-/// Cmp01  Chip  rev 3f2a19c0be47d581  3 instances
-/// Board/Zeta     Zta01  rev 6b1d0a94f2c37e58
-/// Board/Alpha    Alp01  rev 6b1d0a94f2c37e58
-/// Second/Middle  Mid01  rev c07e5b3319aa8f42
+/// Cmp01  Chip  rev 3f2a19c0be47d581  4 instances
+/// Board/Zeta              Zta01        rev 6b1d0a94f2c37e58
+/// Board/Holder/Body/Chip  Hld01/Chp01  rev 0c2e91d4a7b35f68  fill
+/// Board/Alpha             Alp01        rev 6b1d0a94f2c37e58
+/// Second/Middle           Mid01        rev c07e5b3319aa8f42
 /// ```
 enum InstanceReportFormatter {
     /// Renders the report as text.
@@ -33,9 +36,12 @@ enum InstanceReportFormatter {
         guard !report.instances.isEmpty else { return header }
 
         let width = report.instances.map(\.address.count).max() ?? 0
+        let idWidth = report.instances.map(\.id.count).max() ?? 0
         let rows = report.instances.map { instance in
             let padding = String(repeating: " ", count: max(0, width - instance.address.count))
-            return "\(instance.address)\(padding)  \(instance.id)  rev \(instance.rev)"
+            let idPadding = String(repeating: " ", count: max(0, idWidth - instance.id.count))
+            let row = "\(instance.address)\(padding)  \(instance.id)\(idPadding)  rev \(instance.rev)"
+            return instance.placement == .stored ? row : "\(row)  \(instance.placement.rawValue)"
         }
         return ([header] + rows).joined(separator: "\n")
     }

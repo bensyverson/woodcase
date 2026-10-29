@@ -1488,8 +1488,19 @@ The definition's own name contains a `/` (`component/QuickAction`), so it too sh
 `#msdSu` — the same marker **Addressing a node**, above, describes for a name that
 cannot survive the round trip.
 
+An instance written inside a slot fill, or by an override that replaces a node with a
+`ref`, is listed too — these are the instances `rm` counts — where the ref that writes it
+sits. It has no id of its own, so its row names it by expanded address (`Card1/Btn2`),
+carries the revision of that ref, and ends `fill` or `replacement`: a `set` on it is an
+override on the ref, which that revision pins.
+
+```text
+Hld01/Fil01  Board/Holder/Body/Filled  rev 5e99cee1513d9891  fill
+```
+
 It prints no node, so it does not combine with `--expand`, and `--json` answers
-`{"definition":{…},"instances":[{"id":…,"address":…,"rev":…}]}`. A node that is not
+`{"definition":{…},"instances":[{"id":…,"address":…,"rev":…,"placement":…}]}`, the
+placement `stored`, `fill` or `replacement`. A node that is not
 reusable is refused rather than answered with an empty list: nothing can instance it,
 and an empty list would read as "nothing does".
 

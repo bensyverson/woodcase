@@ -121,6 +121,25 @@ struct ComponentDeleteSlotFillTests {
         #expect(editable.materialize() == before)
     }
 
+    @Test("A fill of a nested instance's slot names its instances through that instance")
+    func nestedKeyFillAddress() throws {
+        // `Outer` holds `inner`, a `Card` instance; `O1` fills `inner/Body`, which the
+        // expansion draws under `O1/inner/`.
+        let editable = try EditableDocument(from: PenParser.parse(Data(#"""
+        {"version": "2.17", "children": [
+          {"id": "Btn", "type": "frame", "name": "Btn", "reusable": true, "width": 40, "height": 20},
+          {"id": "Card", "type": "frame", "name": "Card", "reusable": true, "width": 200, "height": 100, "children": [
+            {"id": "Body", "name": "Body", "type": "frame", "slot": ["ref"], "width": 150, "height": 80}]},
+          {"id": "Outer", "type": "frame", "name": "Outer", "reusable": true, "width": 220, "height": 120, "children": [
+            {"id": "inner", "type": "ref", "name": "inner", "ref": "Card"}]},
+          {"id": "O1", "type": "ref", "name": "O1", "ref": "Outer", "descendants": {
+            "inner/Body": {"children": [{"id": "F1", "type": "ref", "name": "F1", "ref": "Btn"}]}}}
+        ]}
+        """#.utf8)))
+
+        #expect(editable.instanceIDsInFills(ofComponent: "Btn") == ["O1/inner/F1"])
+    }
+
     @Test("A fill whose host is deleted too strands nothing")
     func fillInsideTheDeletedSubtreeIsNotCounted() throws {
         let editable = try editable()

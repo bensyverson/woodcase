@@ -17,6 +17,11 @@ import Foundation
 /// replicates it with the delete and insert it decomposes into, and the detach's inverse
 /// puts the ends back. Keeping the root's own id instead would split the collaborative
 /// detach, whose delete tombstones the ref's id (integrator's ruling, session 48).
+///
+/// A delete that detaches an instance written inside a slot fill, or as a replacement
+/// entry, in place (``fillDetaches(deleting:besides:)``) renames its nodes the same way,
+/// under the ref that writes the fill (`Card1/Btn2/Label` becomes `Card1/<label copy>`),
+/// so its ends are rewritten by the same rule, after the overrides run.
 extension EditableDocument {
     /// One connector a run of detaches rewrites.
     struct DetachedConnector {
@@ -31,19 +36,24 @@ extension EditableDocument {
     /// The connectors a run of detaches rewrites, in document order, read from the
     /// document as it stands.
     ///
-    /// Each end is passed through every plan in turn, so a connector with one end in
-    /// each of two instances detached together comes out with both ends rewritten.
+    /// Each end is passed through every fill detach and then every plan in turn — the
+    /// order a detaching delete runs them in — so a connector with one end in each of
+    /// two instances detached together comes out with both ends rewritten.
     ///
-    /// - Parameter plans: The detaches, in the order they run.
+    /// - Parameters:
+    ///   - plans: The stored detaches, in the order they run.
+    ///   - fills: The detaches in place of instances that overrides write, which run
+    ///     before `plans` (``fillDetaches(deleting:besides:)``).
     /// - Returns: The connectors whose ends change, before and after.
-    func detachedConnectors(for plans: [PlannedDetach]) -> [DetachedConnector] {
-        guard !plans.isEmpty else { return [] }
+    func detachedConnectors(for plans: [PlannedDetach], fills: [PlannedFillDetach] = []) -> [DetachedConnector] {
+        let renames = fills.map { ($0.override.refNodeID, $0.endMapping) } + plans.map { ($0.refID, $0.endMapping) }
+        guard !renames.isEmpty else { return [] }
         var rewritten: [String: DetachedConnector] = [:]
         for (id, node) in nodes {
             guard case var .connection(data) = node.kind else { continue }
-            for plan in plans {
-                data.source.path = Self.detachedPath(data.source.path, by: plan)
-                data.target.path = Self.detachedPath(data.target.path, by: plan)
+            for (refID, mapping) in renames {
+                data.source.path = Self.detachedPath(data.source.path, from: refID, by: mapping)
+                data.target.path = Self.detachedPath(data.target.path, from: refID, by: mapping)
             }
             let after = PenNode.Kind.connection(data)
             guard after != node.kind else { continue }
@@ -63,13 +73,27 @@ extension EditableDocument {
         }
     }
 
+    /// The edits that rewrite the connector ends a run of fill detaches leaves naming
+    /// the instances they detach, to run once their overrides have.
+    ///
+    /// - Parameter fills: The fill detaches, from ``fillDetaches(deleting:besides:)``.
+    /// - Returns: One ``EditOperation/updateKind(_:)`` per connector they rewrite.
+    func connectorRewrites(for fills: [PlannedFillDetach]) -> [EditOperation] {
+        guard !fills.isEmpty else { return [] }
+        return detachedConnectors(for: [], fills: fills).map { connector in
+            .updateKind(EditOperation.UpdateKind(nodeID: connector.connectorID, kind: connector.after))
+        }
+    }
+
     /// The edits that put back the connector ends a run of detaches rewrites, for its
     /// inverse.
     ///
-    /// - Parameter plans: The detaches, in the order they run.
+    /// - Parameters:
+    ///   - plans: The stored detaches, in the order they run.
+    ///   - fills: The fill detaches that run before them.
     /// - Returns: One ``EditOperation/updateKind(_:)`` per connector, restoring its kind.
-    func connectorRestores(for plans: [PlannedDetach]) -> [EditOperation] {
-        detachedConnectors(for: plans).map { connector in
+    func connectorRestores(for plans: [PlannedDetach], fills: [PlannedFillDetach] = []) -> [EditOperation] {
+        detachedConnectors(for: plans, fills: fills).map { connector in
             .updateKind(EditOperation.UpdateKind(nodeID: connector.connectorID, kind: connector.before))
         }
     }
@@ -86,13 +110,20 @@ extension EditableDocument {
     /// - Parameters:
     ///   - connectorIDs: The connectors the delete, planned before the detaches, takes.
     ///   - refIDs: The instances detached first, in order.
+    ///   - fills: The fill detaches that run before them.
     ///   - removed: Every node the delete removes, descendants included.
     /// - Returns: The connectors the delete should leave.
-    func connectorsKept(_ connectorIDs: [String], detaching refIDs: [String], removing removed: Set<String>) throws -> Set<String> {
-        guard !refIDs.isEmpty, !connectorIDs.isEmpty else { return [] }
+    func connectorsKept(
+        _ connectorIDs: [String],
+        detaching refIDs: [String],
+        fills: [PlannedFillDetach] = [],
+        removing removed: Set<String>
+    ) throws -> Set<String> {
+        guard !refIDs.isEmpty || !fills.isEmpty, !connectorIDs.isEmpty else { return [] }
         let candidates = Set(connectorIDs)
         var kept: Set<String> = []
-        for connector in try detachedConnectors(for: detachPlans(for: refIDs)) where candidates.contains(connector.connectorID) {
+        let connectors = try detachedConnectors(for: detachPlans(for: refIDs), fills: fills)
+        for connector in connectors where candidates.contains(connector.connectorID) {
             guard case let .connection(data) = connector.after else { continue }
             let touches = [data.source.path, data.target.path].contains { path in
                 path.split(separator: NodeAddress.separator).contains { removed.contains(String($0)) }
@@ -138,21 +169,25 @@ extension EditableDocument {
     /// A connector end's path after a detach.
     ///
     /// A path names a stored node by id and steps into instances (`instance/child`). The
-    /// steps from the detached ref on are the ref's expanded id spelling, which the plan's
-    /// ``PlannedDetach/endMapping`` renames — the longest prefix it knows, so a node inside
+    /// steps from the detached ref on are the ref's expanded id spelling, which the
+    /// detach's end mapping renames — the longest prefix it knows, so a node inside
     /// an instance nested in the detached one keeps the steps past that instance. Steps
     /// before the ref are kept: they reach it through instances of a component holding it.
     ///
+    /// A fill detach's mapping is spelled the same way from the ref that writes the
+    /// fill, so the one rule serves both.
+    ///
     /// - Parameters:
     ///   - path: The end's path.
-    ///   - plan: The detach.
+    ///   - refID: The detached ref, or the ref whose fill a fill detach rewrites.
+    ///   - mapping: The detach's end mapping.
     /// - Returns: The path naming the same node after the detach, or `path` unchanged
     ///   when it does not pass through the ref.
-    static func detachedPath(_ path: String, by plan: PlannedDetach) -> String {
+    static func detachedPath(_ path: String, from refID: String, by mapping: [String: String]) -> String {
         let steps = path.split(separator: NodeAddress.separator, omittingEmptySubsequences: false).map(String.init)
-        guard let start = steps.firstIndex(of: plan.refID) else { return path }
+        guard let start = steps.firstIndex(of: refID) else { return path }
         let separator = String(NodeAddress.separator)
-        let renamed = StructuralEditPlan(operations: [], renamedIDs: plan.endMapping)
+        let renamed = StructuralEditPlan(operations: [], renamedIDs: mapping)
             .renamed(steps[start...].joined(separator: separator))
         return (steps[..<start] + [renamed]).joined(separator: separator)
     }

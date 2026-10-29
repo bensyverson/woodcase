@@ -7,12 +7,16 @@ import Foundation
 import Woodcase
 
 /// Answers "who instances this component?" — the read side of the guard `rm` and
-/// `replace` already enforce.
+/// `replace` already enforce, so it lists every instance a delete would detach or
+/// refuse for.
 ///
-/// ``Woodcase/EditableDocument/instanceIDs(ofComponent:)`` is the library's answer and
-/// this adds nothing to it but order: the ids come back in document order rather than
-/// by name path, so the listing reads top-down like `tree` and like the file. `get
-/// --instances` is a thin shell around this, the way `get` is around ``NodeLookup``.
+/// ``Woodcase/EditableDocument/instanceIDs(ofComponent:)`` and
+/// ``Woodcase/EditableDocument/instancesInFills(ofComponent:)`` are the library's answer
+/// and this adds nothing to them but order: the stored ids come back in document order
+/// rather than by name path, each instance a stored ref's overrides write — in a slot
+/// fill, or as a replacement — where that ref sits, so the listing reads top-down like
+/// `tree` and like the file. `get --instances` is a thin shell around this, the way
+/// `get` is around ``NodeLookup``.
 enum InstanceLookup {
     /// Every `ref` that draws the component an address names.
     ///
@@ -20,7 +24,8 @@ enum InstanceLookup {
     ///   - address: The definition, in any form
     ///     ``Woodcase/EditableDocument/resolve(_:tags:)-(String,_)`` accepts.
     ///   - document: The document to read.
-    /// - Returns: The definition and its instances, in document order.
+    /// - Returns: The definition and its instances, in document order, each written one
+    ///   where the stored ref that writes it sits.
     /// - Throws: ``CommandFailure`` with ``ExitCode/usage`` when the address names a
     ///   node that is not a reusable component — nothing can instance it, so an empty
     ///   list would be a plausible wrong answer; and whatever
@@ -36,9 +41,11 @@ enum InstanceLookup {
         }
 
         let instances = Set(document.instanceIDs(ofComponent: id))
-        let rows = document.nodeIDsInDocumentOrder()
-            .filter(instances.contains)
-            .compactMap { row(id: $0, in: document) }
+        let written = Dictionary(grouping: document.instancesInFills(ofComponent: id), by: \.refID)
+        let rows = document.nodeIDsInDocumentOrder().flatMap { nodeID in
+            (instances.contains(nodeID) ? [row(id: nodeID, in: document)].compactMap(\.self) : [])
+                + (written[nodeID] ?? []).compactMap { row(for: $0, in: document) }
+        }
 
         return InstanceReport(
             definition: InstanceReport.Row(id: id, address: document.namePath(of: id), rev: revision),
@@ -52,6 +59,25 @@ enum InstanceLookup {
     private static func row(id: String, in document: EditableDocument) -> InstanceReport.Row? {
         guard let revision = document.revision(of: id) else { return nil }
         return InstanceReport.Row(id: id, address: document.namePath(of: id), rev: revision)
+    }
+
+    /// One instance a stored ref's overrides write as a row: its expanded address for an
+    /// id, and the revision of the ref an override to it lands on.
+    private static func row(for instance: FillInstance, in document: EditableDocument) -> InstanceReport.Row? {
+        guard let revision = document.revision(of: instance.refID) else { return nil }
+        // The address names the instance's path through the ref; a replacement's is the
+        // key it replaces, which the resolver does not reach, so its name path is read
+        // from the key.
+        let resolved = (try? document.resolve(instance.address)) ?? .instanceDescendant(
+            refID: instance.refID,
+            descendantKey: String(instance.address.dropFirst(instance.refID.count + 1))
+        )
+        return InstanceReport.Row(
+            id: instance.address,
+            address: document.namePath(of: resolved),
+            rev: revision,
+            placement: instance.placement == .fill ? .fill : .replacement
+        )
     }
 
     // MARK: - Refusals

@@ -351,7 +351,8 @@ is printed as the file *stores* it, children stripped — `tree` is the structur
 `--expand` prints it as it renders instead: instances expanded, overrides applied.
 
 `--instances` asks the opposite question of a reusable component — which `ref` nodes
-draw it — and prints one row per instance instead of a node. See <doc:WoodcaseEditor>.
+draw it, those slot fills and replacing overrides write included — and prints one row
+per instance instead of a node. See <doc:WoodcaseEditor>.
 
 ```bash
 woodcase get design.pen Dashboard/Header/Title

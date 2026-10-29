@@ -5,20 +5,23 @@
 
 import Foundation
 
-/// The instances written inside slot fills, which no stored node holds.
+/// The instances a stored ref's overrides write, which no stored node holds: in slot
+/// fills, and as `descendants` entries that replace a node with a `type: ref`.
 ///
-/// A ref an instance writes into a slot is inline JSON in that instance's `descendants`
-/// map, so ``instanceIDs(ofComponent:)``, which reads the flat store, cannot see it. It
-/// still expands like any other instance, and breaks as loudly when its component goes,
-/// so every guard that counts the instances a change would strand counts these too, and
-/// a delete under ``EditOperation/DeleteNode/Instances/detach`` detaches them where they
-/// stand (``FillInstanceDetacher``).
+/// Either is inline JSON in that ref's `descendants` map, so ``instanceIDs(ofComponent:)``,
+/// which reads the flat store, cannot see it. It still expands like any other instance,
+/// and breaks as loudly when its component goes, so every guard that counts the instances
+/// a change would strand counts these too, and a delete under
+/// ``EditOperation/DeleteNode/Instances/detach`` detaches them where they stand
+/// (``FillInstanceDetacher``).
 extension EditableDocument {
-    /// Every instance of a component written inside a slot fill.
+    /// Every instance of a component written inside a slot fill, or as a `descendants`
+    /// entry replacing a node.
     ///
     /// Such an instance has no stored identity, so it is named by its expanded address:
-    /// the stored ref that writes the fill, each instance the fill steps into, then its
-    /// own id (`Card1/Btn2`, `Card1/Tag/Btn3`) — the id path `tree --expand` prints and
+    /// the stored ref that writes it, each instance stepped into, then its own id
+    /// (`Card1/Btn2`, `Card1/Tag/Btn3`) — or, for a replacement, the key it replaces
+    /// (`Row1/Pin`, `Outer1/row/Pin`) — the instance path `tree --expand` prints and
     /// ``resolve(_:tags:)-(String,_)`` reads. An instance inside the fill of another
     /// instance of the same component is left out: it goes with that one.
     ///
@@ -29,33 +32,68 @@ extension EditableDocument {
     /// - Returns: The addresses, their stored refs ordered by full name path as
     ///   ``instanceIDs(ofComponent:)`` orders them, each one's in key and tree order.
     public func instanceIDsInFills(ofComponent componentID: String) -> [String] {
-        instanceIDsInFills(of: [componentID], outside: [])
+        instancesInFills(ofComponent: componentID).map(\.address)
     }
 
-    /// The addresses of the instances of some components that slot fills write, the
-    /// fills of some stored refs left out.
+    /// Every instance of a component written inside a slot fill, or as a `descendants`
+    /// entry replacing a node, with the ref that writes it and how.
+    ///
+    /// - Parameter componentID: The component's node id.
+    /// - Returns: The instances, as ``instanceIDsInFills(ofComponent:)`` orders them.
+    public func instancesInFills(ofComponent componentID: String) -> [FillInstance] {
+        fillInstances(of: [componentID], outside: [])
+    }
+
+    /// The addresses of the instances of some components that stored refs' overrides
+    /// write, the overrides of some stored refs left out.
     ///
     /// - Parameters:
     ///   - components: The components.
-    ///   - skipped: Stored refs whose fills are not read — ones a change removes.
+    ///   - skipped: Stored refs whose overrides are not read — ones a change removes.
     /// - Returns: The addresses, as ``instanceIDsInFills(ofComponent:)`` orders them.
     func instanceIDsInFills(of components: Set<String>, outside skipped: Set<String>) -> [String] {
+        fillInstances(of: components, outside: skipped).map(\.address)
+    }
+
+    /// ``instanceIDsInFills(of:outside:)``, each with its ref and placement.
+    private func fillInstances(of components: Set<String>, outside skipped: Set<String>) -> [FillInstance] {
         fillHosts(outside: skipped).flatMap { host in
             host.fills.flatMap { fill in
-                FillInstanceDetacher.instances(of: components, in: fill.children, base: host.base)
+                FillInstanceDetacher.instances(of: components, inEntry: fill.entry, key: fill.key, base: host.base)
+                    .map { site in
+                        FillInstance(
+                            address: site.address, refID: host.refID,
+                            placement: site.replaces ? .replacement : .fill
+                        )
+                    }
             }
         }
     }
 
+    /// One override that detaches, in place, the instances of the components a delete
+    /// removes that a stored ref's `descendants` entry writes, and what the connector
+    /// ends naming them name afterward.
+    struct PlannedFillDetach: Friendly {
+        /// The override: the entry's keys the detach changes, and the ones it removes.
+        var override: EditOperation.OverrideDescendant
+
+        /// What a connector end naming one of the instances, or a node drawn inside one,
+        /// names once the override has run: expanded address → the copy's
+        /// (``FillInstanceDetacher/endMapping``).
+        var endMapping: [String: String]
+    }
+
     /// The overrides that detach, in place, every instance of the components a delete
-    /// removes that a surviving fill writes: one per stored ref and `descendants` key,
-    /// carrying the key's whole new `children`.
+    /// removes that a surviving ref's overrides write: one per stored ref and
+    /// `descendants` key.
     ///
     /// A fill on a ref the delete removes goes with it, and one on an instance the delete
     /// detaches as a stored node is detached by that expansion
     /// (``detachPlans(deleting:)``), so neither is rewritten here. Each override is an
     /// ordinary edit — recorded, replicated and undone like any other — and they run
-    /// before the stored detaches, touching none of the nodes those plans read.
+    /// before the stored detaches, touching none of the nodes those plans read; the
+    /// connector ends into the instances they detach are rewritten after them
+    /// (``connectorRewrites(for:)-(_:[PlannedFillDetach])``).
     ///
     /// - Parameters:
     ///   - op: The delete.
@@ -65,7 +103,7 @@ extension EditableDocument {
     func fillDetaches(
         deleting op: EditOperation.DeleteNode,
         besides plans: [PlannedDetach]
-    ) -> [EditOperation.OverrideDescendant] {
+    ) -> [PlannedFillDetach] {
         guard op.instances == .detach, nodes[op.nodeID] != nil else { return [] }
         let doomed = Set(descendantIDs(of: op.nodeID))
         let removed = doomed.filter { componentRegistry[$0] != nil }
@@ -76,25 +114,27 @@ extension EditableDocument {
         return fillDetaches(of: removed, outside: doomed.union(plans.map(\.refID)), avoiding: taken)
     }
 
-    /// The overrides that detach, in place, every instance of some components a fill
-    /// writes, the fills of some stored refs left out.
+    /// The overrides that detach, in place, every instance of some components a stored
+    /// ref's overrides write, the overrides of some stored refs left out.
     ///
     /// - Parameters:
     ///   - components: The components whose instances to detach.
-    ///   - skipped: Stored refs whose fills are not rewritten.
+    ///   - skipped: Stored refs whose overrides are not rewritten.
     ///   - taken: The ids the detaches may not take.
-    /// - Returns: One override per stored ref and key whose fill changes.
+    /// - Returns: One override per stored ref and key whose entry changes.
     func fillDetaches(
         of components: Set<String>,
         outside skipped: Set<String>,
         avoiding taken: Set<String>
-    ) -> [EditOperation.OverrideDescendant] {
+    ) -> [PlannedFillDetach] {
         guard !components.isEmpty else { return [] }
         let hosts = fillHosts(outside: skipped)
-        // Most documents write no instance of the component into any fill: answer them
-        // without materializing the registry an expansion needs.
+        // Most documents write no instance of the component into any override: answer
+        // them without materializing the registry an expansion needs.
         guard hosts.contains(where: { host in
-            host.fills.contains { !FillInstanceDetacher.instances(of: components, in: $0.children, base: host.base).isEmpty }
+            host.fills.contains {
+                !FillInstanceDetacher.instances(of: components, inEntry: $0.entry, key: $0.key, base: host.base).isEmpty
+            }
         }) else { return [] }
 
         var detacher = FillInstanceDetacher(
@@ -104,57 +144,66 @@ extension EditableDocument {
             replica: crdtDocument?.peerID,
             taken: taken
         )
-        var result: [EditOperation.OverrideDescendant] = []
+        var result: [PlannedFillDetach] = []
         for host in hosts {
             for fill in host.fills {
                 var found: [String] = []
-                let rewritten = detacher.detaching(fill.children, base: host.base, found: &found)
+                detacher.endMapping = [:]
+                let rewritten = detacher.detaching(entry: fill.entry, key: fill.key, base: host.base, found: &found) ?? [:]
                 guard !found.isEmpty else { continue }
-                result.append(EditOperation.OverrideDescendant(
-                    refNodeID: host.refID,
-                    descendantID: fill.key,
-                    properties: [SlotJSON.childrenKey: .array(rewritten)]
+                result.append(PlannedFillDetach(
+                    override: EditOperation.OverrideDescendant(
+                        refNodeID: host.refID,
+                        descendantID: fill.key,
+                        properties: rewritten.filter { fill.entry[$0.key] != $0.value },
+                        unset: fill.entry.keys.filter { rewritten[$0] == nil }.sorted()
+                    ),
+                    endMapping: detacher.endMapping
                 ))
             }
         }
         return result
     }
 
-    /// A stored ref that writes slot fills, and the fills.
+    /// A stored ref whose overrides write nodes — slot fills, or replacements — and the
+    /// entries that do.
     struct SlotFillHost: Friendly {
-        /// One fill: a `descendants` key and its `children`.
+        /// One entry that writes nodes: a fill's `children`, or a node replaced outright.
         struct Fill: Friendly {
             /// The key in the ref's `descendants` map.
             var key: String
 
-            /// The fill's node JSONs.
-            var children: [AnyCodable]
+            /// The entry's raw properties.
+            var entry: [String: AnyCodable]
         }
 
         /// The stored `ref` node.
         var refID: String
 
-        /// Its fills, keys sorted.
+        /// Its entries that write nodes, keys sorted.
         var fills: [Fill]
 
-        /// The expanded-id prefix the fills' nodes answer to (`Card1/`).
+        /// The expanded-id prefix the ref's own nodes answer to (`Card1/`).
         var base: String {
             refID + String(NodeAddress.separator)
         }
     }
 
-    /// Every stored ref that writes a slot fill, ordered by full name path, skipping some.
+    /// Every stored ref whose overrides write nodes, ordered by full name path, skipping
+    /// some.
     ///
     /// - Parameter skipped: Stored refs to leave out.
-    /// - Returns: The refs and their fills.
+    /// - Returns: The refs and their entries.
     func fillHosts(outside skipped: Set<String>) -> [SlotFillHost] {
         nodes
             .compactMap { id, node -> SlotFillHost? in
                 guard !skipped.contains(id), case let .ref(data) = node.kind, let descendants = data.descendants
                 else { return nil }
                 let fills = descendants.keys.sorted().compactMap { key -> SlotFillHost.Fill? in
-                    guard case let .array(children)? = descendants[key]?.properties[SlotJSON.childrenKey] else { return nil }
-                    return SlotFillHost.Fill(key: key, children: children)
+                    guard let entry = descendants[key]?.properties,
+                          SlotJSON.children(of: entry) != nil || SlotJSON.isRef(entry)
+                    else { return nil }
+                    return SlotFillHost.Fill(key: key, entry: entry)
                 }
                 return fills.isEmpty ? nil : SlotFillHost(refID: id, fills: fills)
             }

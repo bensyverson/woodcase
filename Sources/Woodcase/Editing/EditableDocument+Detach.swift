@@ -39,9 +39,15 @@ public extension EditableDocument {
         return try invalidatingCaches(touching: allIDs) {
             let plans = try detachPlans(deleting: op)
             // The fills first: an instance a surviving fill writes is detached in place,
-            // by an override on the ref that writes it.
-            for fill in fillDetaches(deleting: op, besides: plans) {
-                try apply(.overrideDescendant(fill))
+            // by an override on the ref that writes it, then the connector ends into it
+            // follow it to the copy.
+            let fills = fillDetaches(deleting: op, besides: plans)
+            let rewrites = connectorRewrites(for: fills)
+            for fill in fills {
+                try apply(.overrideDescendant(fill.override))
+            }
+            for rewrite in rewrites {
+                try apply(rewrite)
             }
             var detached: [DetachResult] = []
             for plan in plans {

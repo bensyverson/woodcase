@@ -938,13 +938,19 @@ the same rule.
 
 An instance written inside a slot fill — a `ref` in another instance's `descendants`
 `children`, at any depth of the fill, or in the fill an instance inside it writes — is no
-stored node, so ``EditableDocument/instanceIDs(ofComponent:)`` does not list it;
+stored node, and nor is a `descendants` entry that replaces a node outright with a
+`type: ref`. So ``EditableDocument/instanceIDs(ofComponent:)`` does not list either;
 ``EditableDocument/instanceIDsInFills(ofComponent:)`` does, by its expanded address
-(`Card1/Btn2`, `Card1/Tag/Btn3`). It counts all the same: the refusal names it by that
-address, a replace that drops its component refuses for it, and under `.detach` it is
-detached where it stands — its fill rewritten, by one ordinary override of the `ref` that
-writes it, with the instance's expansion in its place — before the stored instances are
-detached. That override is what is recorded, replicated and undone.
+(`Card1/Btn2`, `Card1/Tag/Btn3`, or for a replacement the key it replaces, `Row1/Pin`),
+and ``EditableDocument/instancesInFills(ofComponent:)`` adds the ref that writes each and
+how (``FillInstance``). It counts all the same: the refusal names it by that address, a
+replace that drops its component refuses for it, and under `.detach` it is detached where
+it stands — its entry rewritten, by one ordinary override of the `ref` that writes it,
+with the instance's expansion in its place (a replacement keeps the id it was written
+with) — before the stored instances are detached. That override is what is recorded,
+replicated and undone. A connector end naming the instance, or a node drawn inside it
+(`Card1/Btn2/Label`), is rewritten to the detached copy (`Card1/<label copy>`) right after
+the overrides, as a stored detach rewrites its ends, and the inverse puts it back.
 
 ```swift
 // Refused, naming the instances:

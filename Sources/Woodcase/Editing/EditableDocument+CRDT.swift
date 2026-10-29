@@ -176,19 +176,24 @@ public extension EditableDocument {
     /// Handles a detaching delete in CRDT mode by decomposing it into primitives.
     ///
     /// Each slot fill that writes a stranded instance is rewritten first, as an ordinary
-    /// override (``fillDetaches(deleting:besides:)``). Each stranded stored instance
+    /// override (``fillDetaches(deleting:besides:)``), and the connector ends into the
+    /// instances it detaches with a kind write each. Each stranded stored instance
     /// then goes through `applyLocalDetachRef`, the same planned path
     /// a plain detach uses, so both peers see the same ids — the ones
     /// ``prepareInverse(of:)`` named. The component then goes through an ordinary
     /// delete, which by then strands nothing — and would throw if it somehow still did.
     private func applyLocalDetachingDelete(
         _ op: EditOperation.DeleteNode,
-        fills: [EditOperation.OverrideDescendant],
+        fills: [PlannedFillDetach],
         plans: [PlannedDetach]
     ) throws -> [CRDTOperation] {
         var ops: [CRDTOperation] = []
+        let rewrites = connectorRewrites(for: fills)
         for fill in fills {
-            try ops.append(contentsOf: applyLocal(.overrideDescendant(fill)))
+            try ops.append(contentsOf: applyLocal(.overrideDescendant(fill.override)))
+        }
+        for rewrite in rewrites {
+            try ops.append(contentsOf: applyLocal(rewrite))
         }
         for plan in plans {
             try ops.append(contentsOf: applyLocalDetachRef(plan))

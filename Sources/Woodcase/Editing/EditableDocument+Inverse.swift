@@ -102,7 +102,7 @@ extension EditableDocument {
     ///
     /// - Returns: The insert that restores the deleted subtree, followed by a detach
     ///   inverse per instance the delete will detach, then the connector ends those
-    ///   detaches rewrite put back, then each slot fill the delete rewrites
+    ///   detaches and the fill detaches rewrite put back, then each slot fill the delete rewrites
     ///   (``fillDetaches(deleting:besides:)``) as it stood.
     private func prepareInverseDelete(_ op: EditOperation.DeleteNode) throws -> [EditOperation] {
         let subtree = try materializeSubtree(rootID: op.nodeID)
@@ -123,11 +123,13 @@ extension EditableDocument {
         for plan in plans.reversed() {
             try inverse.append(contentsOf: structuralDetachInverse(of: plan))
         }
-        // The fills were rewritten first, so they are put back last.
-        let fills = try fillDetaches(deleting: op, besides: plans).reversed().map { fill in
-            try prepareInverseOverrideDescendant(fill)
+        // The fills were rewritten first, so they are put back last. The connectors go
+        // back to their kind before the whole run, which no step of it depends on.
+        let fills = fillDetaches(deleting: op, besides: plans)
+        let restored = try fills.reversed().map { fill in
+            try prepareInverseOverrideDescendant(fill.override)
         }
-        return inverse + connectorRestores(for: plans) + fills
+        return inverse + connectorRestores(for: plans, fills: fills) + restored
     }
 
     /// Inverse of a replace: replace it right back with the subtree it had.

@@ -45,9 +45,13 @@ struct Get: AsyncParsableCommand {
         --instances asks the opposite question of a reusable component: which `ref` \
         nodes draw it. One row per instance — address, id and its own revision, in \
         document order — under the same header line, so an agent about to override \
-        one already holds the pin that write needs. It prints no node, so it does not \
-        combine with --expand, and a node that is not reusable is refused rather than \
-        answered with an empty list.
+        one already holds the pin that write needs. An instance written inside a slot \
+        fill, or as an override replacing a node, has no id of its own: its row names \
+        it by expanded address (`Card1/Btn2`), carries the revision of the ref whose \
+        override writes it, and ends `fill` or `replacement` — a `set` on it is an \
+        override on that ref. These are the instances `rm` counts too. It prints no \
+        node, so it does not combine with --expand, and a node that is not reusable is \
+        refused rather than answered with an empty list.
 
           woodcase get design.pen Dashboard/Header/Title --json
           woodcase get design.pen Button --instances
