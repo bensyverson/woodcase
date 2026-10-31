@@ -13,7 +13,7 @@
 #   scripts/swiftui-api fetch [--sdk <path>] [--ios-sdk <path>] [--force]
 #       Extract the modules in MODULES — SwiftUI, SwiftUICore, CoreText, CoreGraphics,
 #       ImageIO, UniformTypeIdentifiers, AppKit, Foundation and DeveloperToolsSupport from
-#       the macOS SDK (default: `xcrun --show-sdk-path`), and SwiftUI, SwiftUICore and
+#       the macOS SDK (default: `xcrun --sdk macosx --show-sdk-path`), and SwiftUI, SwiftUICore and
 #       UIKit from the iOS SDK (default: `xcrun --sdk iphoneos --show-sdk-path`; skipped
 #       with a warning when none is installed) — into <docs>/<macOS-sdk-version>/.
 #       Idempotent: an existing copy stamped with the same SDK builds, toolchain and
@@ -59,13 +59,16 @@ import subprocess
 import sys
 import tempfile
 
-# Every SDK module generated SwiftUI code may call, per SDK. The macOS SDK is the main one
+# Every SDK module generated SwiftUI code may call, per SDK, plus the macOS frameworks
+# Penumbra's agents look up for its Finder and sharing work (Quick Look, Shared with You),
+# which no generated code calls and no audit list names. The macOS SDK is the main one
 # (the corpus is named for its version); the iOS SDK adds what exists only there — UIKit, and
 # SwiftUI's UIKit bridges such as `Image(uiImage:)`. A symbol both SDKs declare alike is kept
 # once: the symbol graph records its availability on every platform either way.
 MODULES = {
     "macosx": ["SwiftUI", "SwiftUICore", "CoreText", "CoreGraphics", "ImageIO",
-               "UniformTypeIdentifiers", "AppKit", "Foundation", "DeveloperToolsSupport"],
+               "UniformTypeIdentifiers", "AppKit", "Foundation", "DeveloperToolsSupport",
+               "QuickLookThumbnailing", "QuickLookUI", "SharedWithYou", "SharedWithYouCore"],
     "iphoneos": ["SwiftUI", "SwiftUICore", "UIKit"],
 }
 PLATFORMS = ["iOS", "macOS", "tvOS", "watchOS", "visionOS"]
@@ -160,7 +163,7 @@ def extract(module, sdk, target, tmp, index):
 
 
 def fetch(sdk, ios, force):
-    sdk = os.path.realpath(sdk or tool("xcrun", "--show-sdk-path"))
+    sdk = os.path.realpath(sdk or tool("xcrun", "--sdk", "macosx", "--show-sdk-path"))
     ios = ios_sdk(ios)
     version, canonical = sdk_settings(sdk)
     build = tool("xcrun", "--sdk", sdk, "--show-sdk-build-version") if canonical else ""
