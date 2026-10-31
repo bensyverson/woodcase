@@ -120,7 +120,7 @@ or a dirty-rect pass wants the painted extent in canvas coordinates,
 
 The context entry point draws in canvas coordinates, so a PDF page must be moved to the
 frame's origin before it draws, or a frame anywhere but (0, 0) lands off its page and the
-page comes out blank. ``PDFExporter/Page/init(frame:of:layoutRects:imageProvider:)`` is
+page comes out blank. ``PDFExporter/Page/init(frame:of:layoutRects:imageProvider:postIt:)`` is
 that page, sized to the frame and positioned on it; `woodcase render --format pdf` and the
 viewer's PDF export both build their pages with it.
 
@@ -311,12 +311,43 @@ ancestors' placements and clips, without their paint — use
 which frames a canvas region rather than one node. ``SVGExporter`` draws the same selection
 as an SVG; see <doc:PenSVGExport>.
 
+## A document's boards, in one call
+
+``PenBoardRenderer`` is the whole offscreen pipeline from a document to pictures of its boards — the one `woodcase render`, an app's export and print, and a Quick Look extension share, so none of them reassembles it. ``PenBoardSource`` is the document: read from a `.pen` file or a `.umbra` bundle (``PenBoardSource/read(at:diagnostics:fonts:isolation:)``), or an open ``EditableDocument``'s current state, unsaved edits included (``PenBoardSource/init(_:documentURL:)``). ``PenBoardRenderer/prepare(_:boards:options:diagnostics:isolation:)`` resolves its variables under a theme, prepares its fonts and images, lays it out and returns a ``PenBoardScene``, which draws the chosen boards as PNG, one multi-page PDF, or an SVG per board:
+
+```swift
+let source = try await PenBoardSource.read(at: url)
+let options = PenBoardRenderOptions(network: .offline, fonts: fonts, images: images)
+let thumbnail = try await PenBoardRenderer.prepare(source, boards: .first, options: options)
+    .png(scale: 1).first?.data
+let preview = try await PenBoardRenderer.prepare(source, boards: .all, options: options).pdf()
+```
+
+- **Which boards** — ``PenBoardSelection``: every board, a set by id, or the first in reading order (top row first, then left to right; the case documents the rule). A board is a top-level frame. Only the chosen boards are settled: the document is cut to them and its top-level connections before it is resolved and laid out, since one top-level frame's layout never depends on another's, so a thumbnail of a large document pays for one board. On Penumbra's perf board (`perf-large.pen`, eight 1200×1000 artboards, 2,464 nodes, its images on disk), offline at scale 1, settling and drawing the first board took a median 92 ms, settling the whole document and drawing that one board 181 ms, and every board 767 ms; reading and expanding the file, which every path pays first, 132 ms (`swift run -c release WoodcaseBench board-render ../Penumbra/.derived/perf-board/perf-large.pen`, 5 runs each, load average 20–23, 2026-10-30, leaf NNocVP).
+- **Which theme** — ``PenBoardRenderOptions/theme``: a combination (``ThemeCombination``) draws under it and keeps only the boards it allows, as `render` does per combination; `nil` draws the document as the canvas shows it, every board under its own pins.
+- **The network** — ``PenNetworkAccess``: `.online` downloads missing Google Fonts faces, remote declared fonts and remote images first; `.offline` never reaches the network, for a sandboxed caller, and draws a missing family in the fallback font and a missing image as the loading gray. Every caller names its font and image resolvers — ``GoogleFontResolver/shared`` and ``RemoteImageResolver/shared`` for `$WOODCASE_HOME`, or a sandboxed extension's own over caches in its container.
+- **The framing** — a board is drawn on its layout rect, as `render` and Pen's export frame one. ``PenBoardScene`` holds exactly what an editor's pipeline run already has — the expanded, resolved document, its layout, the image provider and the post-it options — so an app can build one from its own run, and its export of a board draws through the same renderer as its copy of a selection.
+
 ## Topics
 
 ### Public API
 
 - ``PenRenderer``
 - ``SVGExporter``
+- ``PDFExporter``
+
+### A document's boards
+
+- ``PenBoardRenderer``
+- ``PenBoardSource``
+- ``PenBoardSelection``
+- ``PenBoardRenderOptions``
+- ``PenNetworkAccess``
+- ``PenBoardScene``
+- ``ThemeCombination``
+
+### More of the public API
+
 - ``NodeOverrides``
 - ``PenIconFontRegistry``
 - ``PenFontRegistry``

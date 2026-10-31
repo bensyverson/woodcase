@@ -45,6 +45,10 @@ struct Render: AsyncParsableCommand {
 
     /// Reads the file, settles each theme combination's layout and writes the images.
     ///
+    /// The pipeline itself — resolve, prepare fonts and images, lay out, draw — is the
+    /// library's ``Woodcase/PenBoardRenderer``; this verb chooses the combinations, names
+    /// the files and reports.
+    ///
     /// - Throws: ``CommandFailure`` when the .pen file cannot be read, and whatever
     ///   the parser, the layout engine or the exporters throw.
     func run() async throws {
@@ -56,25 +60,22 @@ struct Render: AsyncParsableCommand {
             ?? location.containingDirectory
         let diagnostics = PenDiagnosticCollector()
 
-        // 1–3. Parse, read the libraries the file imports, and expand refs — keeping
-        // reusable definitions: a definition placed in visible flow is an artboard
-        // like any other, exactly as it is for `shot`, `tree` and the viewer.
+        // Read the file and the libraries it imports, and expand refs for the canvas —
+        // keeping reusable definitions: a definition placed in visible flow is an
+        // artboard like any other, exactly as it is for `shot`, `tree` and the viewer.
         let read = try await CommandTransaction.read(
             at: inputURL, diagnostics: diagnostics, fonts: .shared
         ) { editable in
             editable.readContext.libraries.report(into: diagnostics)
-            return (document: editable.expanded(for: .canvas), revision: editable.documentRevision)
+            return (source: PenBoardSource(editable, documentURL: inputURL), revision: editable.documentRevision)
         }.value
-        let document = read.document
+        let document = read.source.document
         // Once per document, not per theme combination: the same shaders go undrawn in each.
         if let shaders = ShaderFills.diagnostic(under: document.children) {
             diagnostics.add(shaders)
         }
 
-        // 4. Parse variable overrides
         let variableOverrides = try parseVariableOverrides()
-
-        // 5. Compute theme combinations
         let pins = try ThemePinParser.parse(themePin.theme)
         let combinations = ThemeCombination.allCombinations(
             from: document.themes, pins: pins
@@ -88,69 +89,48 @@ struct Render: AsyncParsableCommand {
             return false
         } > 1
 
-        // 6. Render each theme combination
         var totalFiles = 0
         var drawn: [String] = []
         for combo in combinations {
-            // Resolve variables with this theme
-            let resolved = PenVariableResolver.resolve(
-                document, theme: combo, overrides: variableOverrides
+            let scene = await PenBoardRenderer.prepare(
+                read.source, boards: .all,
+                options: PenBoardRenderOptions(
+                    theme: combo, variableOverrides: variableOverrides, fonts: .shared, images: .shared
+                ),
+                diagnostics: diagnostics
             )
+            guard !scene.boards.isEmpty else { continue }
 
-            // Resolve fonts
-            await GoogleFontResolver.shared.prepareFonts(
-                for: resolved, relativeTo: inputURL, diagnostics: diagnostics
-            )
-
-            // Download the images that remote image fills point at
-            await RemoteImageResolver.shared.prepareImages(
-                for: resolved, diagnostics: diagnostics
-            )
-
-            // Layout
-            let rects = PenLayoutEngine.layout(resolved)
-
-            // Discover frames matching this theme combination
-            let frames = resolved.children.filter { node in
-                guard case .frame = node.kind else { return false }
-                return ThemeCombination.frameMatches(
-                    theme: node.common.theme, combination: combo
-                )
-            }
-
-            guard !frames.isEmpty else { continue }
-
-            // Determine output subdirectory
             let comboDir: URL = if useSubdirectories, let subdir = ThemeCombination.subdirectoryName(for: combo) {
                 outputDirectory.appendingPathComponent(subdir)
             } else {
                 outputDirectory
             }
 
-            totalFiles += format == .pdf ? 1 : frames.count
-            drawn += frames.map(\.id).filter { !drawn.contains($0) }
+            totalFiles += format == .pdf ? 1 : scene.boards.count
+            drawn += scene.boards.map(\.id).filter { !drawn.contains($0) }
             let themeValues: [String] = useSubdirectories
                 ? combo.sorted(by: { $0.key < $1.key }).map(\.value)
                 : []
 
-            let imageProvider = PenRenderer.imageProvider(
-                relativeTo: inputURL.deletingLastPathComponent()
-            )
-
             switch format {
             case .png:
-                try renderPNG(
-                    frames: frames, resolved: resolved, rects: rects,
-                    baseName: baseName, isMultiFrame: isMultiFrame,
-                    outputDir: comboDir, activeThemeValues: themeValues,
-                    imageProvider: imageProvider
-                )
+                for board in scene.boards {
+                    guard let image = scene.image(of: board, scale: CGFloat(scale)) else {
+                        throw RenderError.renderFailed(board.name ?? board.id)
+                    }
+                    let filename = OutputNamer.filename(
+                        baseName: baseName, frameName: board.name, format: .png, scale: scale,
+                        isMultiFrame: isMultiFrame, activeThemeValues: themeValues
+                    )
+                    try ImageExporter.writePNG(image, to: comboDir.appendingPathComponent(filename))
+                }
             case .pdf:
-                try renderPDF(
-                    frames: frames, resolved: resolved, rects: rects,
-                    baseName: baseName, isMultiFrame: isMultiFrame,
-                    outputDir: comboDir, imageProvider: imageProvider
+                let filename = OutputNamer.filename(
+                    baseName: baseName, frameName: nil, format: .pdf,
+                    scale: scale, isMultiFrame: isMultiFrame
                 )
+                try PDFExporter.writePDF(pages: scene.pdfPages(), to: comboDir.appendingPathComponent(filename))
             }
         }
 
@@ -171,69 +151,6 @@ struct Render: AsyncParsableCommand {
         await ViewLogging.record(
             .render, of: inputURL, by: reader.identity, revision: read.revision, nodes: drawn, scope: .subtrees
         )
-    }
-
-    // MARK: - PNG Rendering
-
-    private func renderPNG(
-        frames: [PenNode],
-        resolved: PenDocument,
-        rects: [String: PenRect],
-        baseName: String,
-        isMultiFrame: Bool,
-        outputDir: URL,
-        activeThemeValues: [String] = [],
-        imageProvider: @escaping PenRenderer.ImageProvider
-    ) throws {
-        for frame in frames {
-            guard let frameRect = rects[frame.id] else { continue }
-            let size = CGSize(width: frameRect.width, height: frameRect.height)
-
-            guard let image = PenRenderer.render(
-                resolved, layoutRects: rects, size: size,
-                scale: CGFloat(scale), rootNodeID: frame.id,
-                imageProvider: imageProvider
-            ) else {
-                throw RenderError.renderFailed(frame.common.name ?? frame.id)
-            }
-
-            let filename = OutputNamer.filename(
-                baseName: baseName,
-                frameName: frame.common.name,
-                format: .png,
-                scale: scale,
-                isMultiFrame: isMultiFrame,
-                activeThemeValues: activeThemeValues
-            )
-            let outputURL = outputDir.appendingPathComponent(filename)
-            try ImageExporter.writePNG(image, to: outputURL)
-        }
-    }
-
-    // MARK: - PDF Rendering
-
-    private func renderPDF(
-        frames: [PenNode],
-        resolved: PenDocument,
-        rects: [String: PenRect],
-        baseName: String,
-        isMultiFrame: Bool,
-        outputDir: URL,
-        imageProvider: @escaping PenRenderer.ImageProvider
-    ) throws {
-        let filename = OutputNamer.filename(
-            baseName: baseName, frameName: nil, format: .pdf,
-            scale: scale, isMultiFrame: isMultiFrame
-        )
-        let outputURL = outputDir.appendingPathComponent(filename)
-
-        let pages: [PDFExporter.Page] = frames.compactMap { frame in
-            PDFExporter.Page(
-                frame: frame.id, of: resolved, layoutRects: rects, imageProvider: imageProvider
-            )
-        }
-
-        try PDFExporter.writePDF(pages: pages, to: outputURL)
     }
 
     // MARK: - Variable Overrides
@@ -259,7 +176,9 @@ struct Render: AsyncParsableCommand {
         return overrides
     }
 
+    /// A frame the pipeline could not draw; `shot` throws it too.
     enum RenderError: Error, CustomStringConvertible {
+        /// CoreGraphics would not make the frame's bitmap.
         case renderFailed(String)
 
         var description: String {

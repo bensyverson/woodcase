@@ -1,4 +1,5 @@
 import Testing
+import Woodcase
 @testable import WoodcaseCommandCore
 
 struct ThemeCombinationTests {

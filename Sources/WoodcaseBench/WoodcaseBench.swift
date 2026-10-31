@@ -32,6 +32,7 @@ enum WoodcaseBench {
             ComponentLoopEditCostBench.bench,
             RemoteApplyCostBench.bench,
             PipelineRunCostBench.bench,
+            BoardRenderBench.bench,
             CodeGenCorpusDump.bench,
             BudgetsBench.bench,
         ]

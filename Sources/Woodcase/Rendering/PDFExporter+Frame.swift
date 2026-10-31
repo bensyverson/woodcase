@@ -21,19 +21,22 @@ public extension PDFExporter.Page {
     ///   - document: The resolved, ref-expanded document.
     ///   - layoutRects: The document's layout, from ``PenLayoutEngine/layout(_:textMeasurer:options:)``.
     ///   - imageProvider: Loads the images that image fills name.
+    ///   - postIt: The words and identity colors notes, prompts and contexts are drawn with.
+    ///     Defaults to English and each identity's ``ActorColor``.
     /// - Returns: `nil` when the layout has no rect for `nodeID`.
     init?(
         frame nodeID: String,
         of document: PenDocument,
         layoutRects: [String: PenRect],
-        imageProvider: @escaping PenRenderer.ImageProvider = { _ in nil }
+        imageProvider: @escaping PenRenderer.ImageProvider = { _ in nil },
+        postIt: PenPostIt.DrawingOptions = PenPostIt.DrawingOptions()
     ) {
         guard let rect = layoutRects[nodeID] else { return nil }
         self.init(width: CGFloat(rect.width), height: CGFloat(rect.height)) { context in
             context.translateBy(x: CGFloat(-rect.x), y: CGFloat(-rect.y))
             PenRenderer.render(
                 document, layoutRects: layoutRects, into: context,
-                rootNodeID: nodeID, imageProvider: imageProvider
+                rootNodeID: nodeID, imageProvider: imageProvider, postIt: postIt
             )
         }
     }

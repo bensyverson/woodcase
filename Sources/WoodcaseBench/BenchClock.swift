@@ -38,4 +38,29 @@ enum BenchClock {
         ))
         return samples
     }
+
+    /// ``measure(_:runs:_:)`` for asynchronous work: runs `body` `runs` times and prints
+    /// the same `PROBE` line.
+    ///
+    /// - Parameters:
+    ///   - label: What was timed.
+    ///   - runs: How many times to run `body`; at least one.
+    ///   - body: The work.
+    /// - Returns: Every run's time, fastest first.
+    @discardableResult
+    static func measureAsync(_ label: String, runs: Int, _ body: () async throws -> Void) async rethrows -> [Duration] {
+        let clock = ContinuousClock()
+        var samples: [Duration] = []
+        for _ in 0 ..< max(1, runs) {
+            let start = clock.now
+            try await body()
+            samples.append(clock.now - start)
+        }
+        samples.sort()
+        print(String(
+            format: "PROBE %@ median %.4f ms p90 %.4f ms",
+            label, milliseconds(samples[samples.count / 2]), milliseconds(samples[samples.count * 9 / 10])
+        ))
+        return samples
+    }
 }
