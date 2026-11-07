@@ -28,7 +28,7 @@ You are working on Woodcase, a Swift library which allows users to parse and ren
 - To edit a .pen file from a shell, run `woodcase help design` first (the long form is DocC `WoodcaseEditor.md`).
 - The format spec is `./local/Pen-Format.md` and the schema `./local/Pen-Schema-2.21.md`, Pen's published schema as the `pen` CLI 0.3.13 serves it (`read_skill({ path: "pen-schema.md" })`; never read Pen.app's bundle). Older copies are listed in `project/README.md`. Read them only when you need to.
 
-<!-- agents:begin core@98d8a9 -->
+<!-- agents:begin core@ffe7d8 -->
 ## Working rules
 
 **Understand the why.** If the goal behind a request isn't clear, ask before solving — beware the XY problem.
@@ -46,6 +46,8 @@ You are working on Woodcase, a Swift library which allows users to parse and ren
 **Don't tour the codebase.** Start from the README and the docs (an Explore agent is fine); dig only where the task leads — once you have a specific need, read as much as that need requires.
 
 **Scripts.** Analysis tooling goes in `scripts/` so it can be re-run — check there before writing one.
+
+**Shell variables.** Never store a command or a list of arguments in a plain shell variable. zsh doesn't split `$VAR` into words, so `git commit -- $FILES` passes one path made of every name. Use a function or an array, or write it out. This applies on remote machines too.
 
 **Critique before declaring done.** Re-read the original request: is the need actually met? Do lint and tests pass? Are docs updated? What would an expert flag? Fix serious flaws before reporting.
 
@@ -65,7 +67,8 @@ You are working on Woodcase, a Swift library which allows users to parse and ren
 - **On the main thread, read `project/agents/delegation.md` in full before you begin, so whether to delegate is a choice, not a default.** A subagent skips this: its brief is its scope, and it doesn’t delegate further.
 - **Unless the user says they're around, assume they aren't.** Make the call yourself when it's safe and a two-way door, queue the rest, and report every decision at the end. While they're around, bring questions as they come up, including ones an agent raises mid-flight.
 - **Before starting, say what needs the user's eyes.**
-- **Continue working if there’s more to be done, but wrap up once you cross your context limit.** The main thread should wrap after passing 25%; subagents should prepare to hand over their work after passing 40% (check using `contextfill` if available).
+- **Get independent review of the code you land**, at the triggers in `project/agents/review.md`, and before handoff.
+- **Keep working while there's work; once past your context line, start nothing new.** The main thread's line is 33%, a subagent's 40% (read with contextfill; never estimate). Those are defaults: when the contextfill hook names a line, its line wins. The line is where wrapping up begins: finishing what's in flight and handing off happen after it, however far past it that takes. It is not a cutoff, so until you reach it, keep taking on work; don't start wrapping up early. A delegating main thread: delegation.md ▸ Carving the work.
 
 ## Git
 
@@ -103,11 +106,11 @@ Defaults, not laws. When we break one, we do it consciously and say so in the re
 Pre-launch, zero users, no existing data. Never spend effort on backward compatibility — assume every use is green-field — but flag breaking changes and update the affected tests. Be ambitious: if a feature is important, build it fully now rather than an MVP; balance that against over-engineering and future-proofing.
 <!-- agents:end stage-build -->
 
-<!-- agents:begin swift@d751b4 -->
+<!-- agents:begin swift@4e03f7 -->
 ## Swift
 
 - Keep DocC coverage at 100% for any code you add or change.
-- Before committing: `swiftformat . --lint` (then `swiftformat .` if needed) and the full suite (`swift test --quiet`, or the project's `xcodebuild` invocation named in the head). Both should be pre-commit hooks; if the repo has none, run them yourself.
+- Before committing: `swiftformat . --lint` (then `swiftformat .` if needed) and the full suite (`swift test --quiet`, or the project's `xcodebuild` invocation named in the head). The pre-commit hook `agents hooks install` writes runs both, the suite only for a package; an app adds its `xcodebuild` line below the hook's generated region. If the repo has no hook, run them yourself.
 - Swift 6 strict concurrency; resolve warnings as you go. No `nonisolated(unsafe)` without permission. Prefer async/await.
 - Prefer `struct` for data; `final class` for durable shared-reference objects; `actor` for shared mutable state or a single access point (DB connection, queue).
 - New types conform to `Friendly` (`Codable & Hashable & Equatable & Sendable`) even without current plans to serialize or compare.
@@ -119,7 +122,7 @@ Pre-launch, zero users, no existing data. Never spend effort on backward compati
 - **A new combined library + CLI package** `FooBar` = library target `FooBarCore` + CLI target `FooBarCommand`.
 <!-- agents:end swift -->
 
-<!-- agents:begin docs@7ba2fd -->
+<!-- agents:begin docs@426033 -->
 ## Documentation practice
 
 - **Plans, findings, designs and decisions go in `project/` as dated documents** (`YYYY-MM-DD-title.md`) — the written history of the project. They are point-in-time records: correct an earlier one *in place*, as a marked block quote, rather than silently editing a number or leaving a stale claim standing.
@@ -129,10 +132,10 @@ Pre-launch, zero users, no existing data. Never spend effort on backward compati
 - **A wrong documented cause is worse than none** — it stops the next reader looking. Correcting one means saying it was wrong, not quietly rewording.
 - **Open the note before you cite it**, and check whether a recorded ruling has been superseded before passing it on.
 - **Every repo has a README; if none exists, write one (delegate it if you can).** It is tight: the project's name and a one-line description a non-technical reader understands (6th-grade reading level); one short paragraph of what it is; how to install or consume it; a crisp Quick Start with an example or two; links out to the specific docs for anything more; authorship and license at the end.
-- **The head of `AGENTS.md` lists where the docs live; keep that list current.**
+- **The head of `AGENTS.md` lists where the docs live; keep that list current with documentation, but exclude project/ docs such as plans and research.**
 <!-- agents:end docs -->
 
-<!-- agents:begin images@526df6 -->
+<!-- agents:begin images@c30746 -->
 ## Images
 
 In order to work with images, use the following CLI tools:
@@ -140,9 +143,11 @@ In order to work with images, use the following CLI tools:
 - `peep` <https://github.com/bensyverson/PixelPeeper>: Crop, scale and compare images
 - `sleepy` <https://github.com/bensyverson/sleepyhollow>: View and inspect web pages and HTML content
 - `woodcase` <https://github.com/bensyverson/woodcase>: Create visual designs for export to PNG, PDF, or code
+
+If one of these isn't installed (`command -v <tool>` prints nothing), ask the user whether to install it with `brew install bensyverson/tap/<tool>`, and install it if they agree. Until it's installed, don't block on it: describe what you need to see and ask the user to look.
 <!-- agents:end images -->
 
-<!-- agents:begin index@15dc66 -->
+<!-- agents:begin index@2f0fc0 -->
 ## Situational instructions
 
 These files carry instructions for specific situations. When one applies, read the file before acting and follow it.
@@ -154,4 +159,5 @@ These files carry instructions for specific situations. When one applies, read t
 | Before filing or claiming work in job, and when running as a subagent | `project/agents/jobs.md` |
 | Before building or extending a command-line tool | `project/agents/cli-design.md` |
 | Before writing a plan, importing a `tasks:` block, or detailing the leaves of work ahead | `project/agents/planning.md` |
+| Before handoff, when a job container closes, and before building on unreviewed code | `project/agents/review.md` |
 <!-- agents:end index -->
