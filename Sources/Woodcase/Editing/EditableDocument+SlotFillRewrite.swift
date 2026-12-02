@@ -9,8 +9,8 @@ import Foundation
 /// slot fill that holds it.
 ///
 /// Pen lets no key of an instance name content that instance wrote into a slot itself —
-/// bare or by path, the key is dropped (`project/2026-09-26-slot-override-keys.md`,
-/// rule 5). The content is still an address, and a write to it means one thing: change
+/// bare or by path, the key is dropped
+/// (`project/2026-12-02-slot-override-keys-0.3.22.md`). The content is still an address, and a write to it means one thing: change
 /// that node. The node lives in the `children` value the instance wrote for the slot, so
 /// that is where the write goes — one override of the slot's key carrying the whole list
 /// with the node changed, which is what is recorded, replicated and undone.
@@ -40,18 +40,19 @@ extension EditableDocument {
     func slotFillRewrite(of op: EditOperation.OverrideDescendant) throws -> SlotFillRewrite? {
         guard ownSlotContentKeys(ofInstance: op.refNodeID).contains(op.descendantID),
               case let .ref(refData) = nodes[op.refNodeID]?.kind,
-              let descendants = refData.descendants
+              refData.descendants != nil
         else { return nil }
         try validateOverrideValues(op)
 
         let patch = SlotFillPatch(properties: op.properties, unset: op.unset)
         let steps = op.descendantID.split(separator: NodeAddress.separator).map(String.init)
-        guard let rewritten = patch.rewrite(fills: descendants.mapValues(\.properties), steps: steps)
+        let fills = overridesByPath(ofInstance: op.refNodeID, in: refData)
+        guard let rewritten = patch.rewrite(fills: fills, steps: steps)
         else { return nil }
         return SlotFillRewrite(
             operation: EditOperation.OverrideDescendant(
                 refNodeID: op.refNodeID,
-                descendantID: rewritten.key,
+                descendantID: penKey(forDescendantPath: rewritten.key, ofInstance: op.refNodeID),
                 properties: rewritten.properties,
                 unset: rewritten.unset
             ),

@@ -8,13 +8,8 @@ import Testing
 @testable import Woodcase
 
 /// How ``PenRefExpander`` applies an override keyed to a node written into a nested
-/// instance's slot, and what it does when two keys name the same node.
-///
-/// Pen applies only one override per node — the key written *last* in the file, whole,
-/// never merged (`project/2026-09-26-slot-override-keys.md`). Woodcase's model does not
-/// keep the order the keys were written in, so it takes the key that sorts last: the
-/// order Woodcase itself writes them in, which makes the two agree on every file
-/// Woodcase has saved.
+/// instance's slot: only under the one key Pen keeps for it
+/// (`project/2026-12-02-slot-override-keys-0.3.22.md`).
 struct PenRefExpanderSlotKeyTests {
     /// `Card` places a `Slot` instance and writes a `Chip` rectangle into its hole.
     private static func document(descendants: String) throws -> PenDocument {
@@ -61,18 +56,14 @@ struct PenRefExpanderSlotKeyTests {
         #expect(Self.fill("Inst/Place/Zone", in: expanded) == "#FF0000")
     }
 
-    @Test("Of two keys naming one node, the one that sorts last applies, whole")
-    func lastSortedKeyWinsWhole() throws {
-        let pathLast = try PenRefExpander.expand(Self.document(
-            descendants: ##"{"Chip": {"height": 10}, "Place/Chip": {"fill": "#00FF00"}}"##
+    @Test("A path to a node with a bare key applies nothing, beside the bare key or alone")
+    func otherSpellingAppliesNothing() throws {
+        let expanded = try PenRefExpander.expand(Self.document(
+            descendants: ##"{"Chip": {"height": 10}, "Place/Chip": {"fill": "#00FF00"}, "Place/Zone": {"height": 10}}"##
         ))
-        #expect(Self.fill("Inst/Place/Chip", in: pathLast) == "#00FF00")
-        #expect(Self.rectangle("Inst/Place/Chip", in: pathLast)?.height == .fixed(20))
 
-        let bareLast = try PenRefExpander.expand(Self.document(
-            descendants: ##"{"Zone": {"fill": "#0000FF"}, "Place/Zone": {"height": 10}}"##
-        ))
-        #expect(Self.fill("Inst/Place/Zone", in: bareLast) == "#0000FF")
-        #expect(Self.rectangle("Inst/Place/Zone", in: bareLast)?.height == .fixed(20))
+        #expect(Self.fill("Inst/Place/Chip", in: expanded) == "#FF0000")
+        #expect(Self.rectangle("Inst/Place/Chip", in: expanded)?.height == .fixed(10))
+        #expect(Self.rectangle("Inst/Place/Zone", in: expanded)?.height == .fixed(20))
     }
 }

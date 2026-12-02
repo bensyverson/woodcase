@@ -35,9 +35,11 @@ only a slot frame — at any depth — or a frame or group in a slot's content t
 ### Where a fill is stored
 
 A slot of the component an instance places, or of an instance nested in that component,
-is a key of the outermost instance's `descendants` map (`List`, `PScr/List`). A slot of an
+is a key of the outermost instance's `descendants` map (`List`, `PScr/List`) — Pen's key for
+it, which for a slot of an instance the component wrote into a slot starts at that instance
+(<doc:EditingDocuments>). A slot of an
 instance placed *inside a fill* is not: Pen lets no key of the outer instance reach content
-it wrote itself (`project/2026-09-26-slot-override-keys.md`, rule 5), so that fill lives in
+it wrote itself (`project/2026-12-02-slot-override-keys-0.3.22.md`), so that fill lives in
 the inner instance's own JSON, inside the outer fill, and the write is one override of the
 outer slot carrying it. Either way ``InstanceSlot/refID`` is the stored node written.
 

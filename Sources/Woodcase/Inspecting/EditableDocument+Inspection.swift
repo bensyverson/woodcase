@@ -60,7 +60,7 @@ public extension EditableDocument {
             if ownSlotContentKeys(ofInstance: refID).contains(key) {
                 return inspection(of: target, source: .slotContent, node: shown, overrides: [:])
             }
-            let entry = refData.descendants?[key]?.properties ?? [:]
+            let entry = storedOverride(at: key, ofInstance: refID, in: refData)?.properties ?? [:]
             let metadata = entry[NodePropertyCodec.rawKey(for: NodePropertyCodec.metadataPath)].map { override in
                 PenMetadata.overlaying(override, onto: shown.common.metadata)
             }

@@ -8,18 +8,12 @@ import Foundation
 extension PenRefExpander {
     /// One instance's descendant overrides, sorted by when the expansion applies them.
     ///
-    /// Each key is resolved with ``PenOverrideKeyResolver`` — Pen's rule for which node
-    /// a key names — and filed by where that node sits. A key the resolver cannot place
-    /// is dropped, as Pen drops it, with two exceptions the resolver cannot judge: a
-    /// bare key still patches the component's tree by id, and a path through a nested
-    /// `ref` the instance itself repoints is handed to that ref — the resolver reads
-    /// the ref as authored, so it cannot see the component the instance put there.
-    ///
-    /// Pen applies one override per node: when two keys name the same node, the one
-    /// written last in the file applies, whole, and the other is dropped. Woodcase's
-    /// model does not keep the order keys were written in, so the key that *sorts* last
-    /// wins — the order Woodcase writes them in, so the two agree on any file Woodcase
-    /// has saved. See `project/2026-09-26-slot-override-keys.md`.
+    /// Each key is resolved with ``PenOverrideKeyResolver`` — the one key Pen keeps for
+    /// a node — and filed by where that node sits. A key the resolver cannot place is
+    /// dropped, as Pen drops it, with one exception it cannot judge: a path through a
+    /// nested `ref` the instance itself repoints by writing its `ref` is handed to that
+    /// ref — the resolver reads the ref as authored, so it cannot see the component the
+    /// instance put there. See `project/2026-12-02-slot-override-keys-0.3.22.md`.
     struct OverridePlan: Friendly {
         /// Overrides on the component's own tree, by node id: applied before expansion.
         var component: [String: PenDescendantOverride] = [:]
@@ -28,9 +22,9 @@ extension PenRefExpander {
         /// the slot fills before the nested instances expand.
         var slotContent: [String: PenDescendantOverride] = [:]
 
-        /// Overrides on nodes other components wrote, by canonical path: handed to the
-        /// nested instance the path starts at.
-        var nested: [String: PenDescendantOverride] = [:]
+        /// Overrides on nodes other components wrote: by the id of the nested instance
+        /// each is handed to, then by the key that instance takes it under.
+        var nested: [String: [String: PenDescendantOverride]] = [:]
 
         /// Files an instance's overrides.
         ///
@@ -45,41 +39,32 @@ extension PenRefExpander {
             guard !overrides.isEmpty else { return }
             let resolver = resolver()
 
-            // Keyed by the node a key names, so a later key replaces an earlier one.
-            var winners: [String: (key: String, target: PenOverrideKeyResolver.Target)] = [:]
-            var unplaced: [String] = []
-            for key in overrides.keys.sorted() {
-                if let target = resolver.target(of: key) {
-                    winners[target.canonicalKey] = (key, target)
-                } else {
-                    unplaced.append(key)
+            for (key, override) in overrides {
+                guard let target = resolver.target(of: key) else {
+                    fileRepointed(override, under: key, among: overrides)
+                    continue
                 }
-            }
-
-            for (key, target) in winners.values {
-                file(overrides[key], under: target.canonicalKey, at: target.site)
-            }
-            for key in unplaced {
-                let steps = key.split(separator: "/", maxSplits: 1).map(String.init)
-                if steps.count == 1 {
-                    component[key] = overrides[key]
-                } else if overrides[steps[0]]?.properties[PenNodePatcher.refKey] != nil {
-                    nested[key] = overrides[key]
+                switch target.site {
+                case .component: component[key] = override
+                case .slotContent: slotContent[key] = override
+                case .nested:
+                    guard let handOff = resolver.handOff(of: key) else { continue }
+                    nested[handOff.instanceID, default: [:]][handOff.key] = override
                 }
             }
         }
 
-        /// Files one override under the key its site applies it by.
-        private mutating func file(
-            _ override: PenDescendantOverride?,
+        /// Files a path into a nested `ref` the instance repoints, and nothing else.
+        private mutating func fileRepointed(
+            _ override: PenDescendantOverride,
             under key: String,
-            at site: PenOverrideKeyResolver.Site
+            among overrides: [String: PenDescendantOverride]
         ) {
-            switch site {
-            case .component: component[key] = override
-            case .slotContent: slotContent[key] = override
-            case .nested: nested[key] = override
-            }
+            let steps = key.split(separator: "/", maxSplits: 1).map(String.init)
+            guard steps.count == 2, let repoint = overrides[steps[0]], !repoint.isObjectReplacement,
+                  repoint.properties[PenNodePatcher.refKey] != nil
+            else { return }
+            nested[steps[0], default: [:]][steps[1]] = override
         }
     }
 

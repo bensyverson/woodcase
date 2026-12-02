@@ -180,16 +180,11 @@ struct OverrideTargetGuardTests {
         #expect(refData.descendants?["label"]?.properties["name"] == .string("OK"))
     }
 
-    @Test("An override on the component's own root is applied")
-    func overrideAcceptsComponentRoot() throws {
+    @Test("A key naming the component's own root is refused: Pen keeps none")
+    func overrideRefusesComponentRoot() {
         let editable = makeEditable()
-        try editable.apply(override("comp1"))
 
-        guard case let .ref(refData) = editable.nodes["ref1"]?.kind else {
-            Issue.record("Expected ref kind")
-            return
-        }
-        #expect(refData.descendants?["comp1"] != nil)
+        #expect(throws: EditingError.self) { try editable.apply(override("comp1")) }
     }
 
     @Test("An override on a nested descendant key is applied")

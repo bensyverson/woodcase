@@ -149,7 +149,10 @@ extension EditableDocument {
             for fill in host.fills {
                 var found: [String] = []
                 detacher.endMapping = [:]
-                let rewritten = detacher.detaching(entry: fill.entry, key: fill.key, base: host.base, found: &found) ?? [:]
+                // The ids inside the entry follow the node's expansion path, which Pen's
+                // key may start part way along.
+                let path = descendantPath(forPenKey: fill.key, ofInstance: host.refID) ?? fill.key
+                let rewritten = detacher.detaching(entry: fill.entry, key: path, base: host.base, found: &found) ?? [:]
                 guard !found.isEmpty else { continue }
                 result.append(PlannedFillDetach(
                     override: EditOperation.OverrideDescendant(

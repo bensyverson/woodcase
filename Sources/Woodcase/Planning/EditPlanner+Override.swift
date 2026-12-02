@@ -120,6 +120,8 @@ extension EditPlanner {
             {
                 operations.append(.overrideDescendant(rewrite.operation))
                 divergences.append(slotFillNote(override, landingIn: rewrite))
+            } else if case let .overrideDescendant(override) = edit {
+                operations.append(storedUnderPenKey(override, in: document))
             } else {
                 operations.append(edit)
             }
@@ -136,12 +138,23 @@ extension EditPlanner {
         )
     }
 
-    /// The `descendants` entry an instance keeps for one key, as it stands.
+    /// The operation, planned by expansion path, naming the key Pen keeps for the node.
+    private static func storedUnderPenKey(
+        _ operation: EditOperation.OverrideDescendant, in document: EditableDocument
+    ) -> EditOperation {
+        var stored = operation
+        stored.descendantID = document.penKey(
+            forDescendantPath: operation.descendantID, ofInstance: operation.refNodeID
+        )
+        return .overrideDescendant(stored)
+    }
+
+    /// The `descendants` entry an instance keeps for one node, as it stands.
     private static func overrideEntry(
         of refID: String, at key: String, in document: EditableDocument
     ) -> [String: AnyCodable] {
         guard case let .ref(data)? = document.node(id: refID)?.kind else { return [:] }
-        return data.descendants?[key]?.properties ?? [:]
+        return document.storedOverride(at: key, ofInstance: refID, in: data)?.properties ?? [:]
     }
 
     /// The write that stores an instance root's overrides of Woodcase-owned keys on the

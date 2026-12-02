@@ -27,34 +27,58 @@ public extension PenNodePatcher {
     ) -> PenNode {
         PenTreeRewrite.rewrite(node, context: ()) { current, _ in
             guard case var .ref(data) = current.kind else { return .descend(current, ()) }
-            data.descendants = data.descendants?.mapValues { entry in
-                var patched = entry
-                patched.properties = patchedSlotContent(of: entry.properties, overrides: overrides)
-                return patched
+            let changed = rewritingSlotContent(of: &data) { child in
+                applySlotContentOverrides(to: applyOverrides(to: child, overrides: overrides), overrides: overrides)
             }
-            data.rootOverrides = data.rootOverrides.map { patchedSlotContent(of: $0, overrides: overrides) }
+            guard changed else { return .keep(current) }
             return .keep(PenNode(id: current.id, common: current.common, kind: .ref(data), extras: current.extras))
         } ?? node
     }
+}
+
+extension PenNodePatcher {
+    /// Rewrites each node a `ref` writes into slots: the `children` of its
+    /// `descendants` entries, and its own.
+    ///
+    /// - Parameters:
+    ///   - data: The ref's payload, rewritten in place.
+    ///   - transform: Answers each written node's replacement.
+    /// - Returns: Whether anything changed.
+    static func rewritingSlotContent(of data: inout PenNode.RefData, _ transform: (PenNode) -> PenNode) -> Bool {
+        var changed = false
+        if let descendants = data.descendants {
+            data.descendants = descendants.mapValues { entry in
+                var patched = entry
+                if let properties = rewritingChildren(of: entry.properties, transform) {
+                    patched.properties = properties
+                    changed = true
+                }
+                return patched
+            }
+        }
+        if let root = data.rootOverrides, let properties = rewritingChildren(of: root, transform) {
+            data.rootOverrides = properties
+            changed = true
+        }
+        return changed
+    }
 
     /// Properties that may write slot content — a `descendants` entry, or a `ref`
-    /// node's own root overrides — with that content patched, or unchanged when they
-    /// write none.
-    private static func patchedSlotContent(
+    /// node's own root overrides — with that content rewritten, or `nil` when they
+    /// write none or nothing changes.
+    private static func rewritingChildren(
         of properties: [String: AnyCodable],
-        overrides: [String: PenDescendantOverride]
-    ) -> [String: AnyCodable] {
+        _ transform: (PenNode) -> PenNode
+    ) -> [String: AnyCodable]? {
         guard let value = properties[childrenKey],
               let children = decoded([PenNode].self, from: value)
-        else { return properties }
+        else { return nil }
 
-        let patched = children.map { child in
-            applySlotContentOverrides(to: applyOverrides(to: child, overrides: overrides), overrides: overrides)
-        }
+        let patched = children.map(transform)
         guard patched != children,
               let encoded = try? JSONEncoder().encode(patched),
               let rewritten = try? JSONDecoder().decode(AnyCodable.self, from: encoded)
-        else { return properties }
+        else { return nil }
         var result = properties
         result[childrenKey] = rewritten
         return result

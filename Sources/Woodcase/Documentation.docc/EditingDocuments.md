@@ -721,28 +721,22 @@ name deeper in a component can never make a name path ambiguous — which is why
 ``namePath(ofDescendant:in:)`` expands each key step into every step it stands for
 (`"Ttl03"` in `Card1` prints `Page/Card/Row/Title`).
 
-**Pen accepts other spellings of some keys.** The key above is the one an address
-yields, but a file may hold others, and Pen applies them (measured with the `pen` CLI;
-`project/2026-09-26-slot-override-keys.md`). A key's **first** step may name any node the
-component *wrote*, however deep — including content it writes into a nested instance's
-slot, and into slots inside that — so `Chip` alone names a chip the component placed in
-`Place`'s slot, as does `Place/Chip`. Each **later** step names a node below the
-previous one written by a component the key has already entered, or a node of the
-previous instance's own component, which enters it: `Card/Frame/Chip` steps through a
-frame, `Place/Chip` skips an instance the chip sits in, but `Mid/Chip` cannot reach a
-chip that `Mid`'s component wrote into *its* nested slot — that takes `Mid/Place/Chip`.
-A node another component wrote is never a first step. When two keys name one node, Pen
-applies the one written last in the file, whole; Woodcase's model does not keep key
-order, so the key that sorts last wins — the order Woodcase writes keys in, so the two
-agree on any file Woodcase saved. ``PenRefExpander`` and the override guard read the
-same resolver, so an override the guard accepts is one the expansion draws; a bare key
-on slot content is written into that content before the nested instance expands
-(``PenNodePatcher/applySlotContentOverrides(to:overrides:)``), and a path naming a node
-another component wrote — `Mid/Dot`, even when `Dot` is itself an instance — is handed
-to the instance it starts at, which applies it as one of its own before its nested refs
-expand. A key the resolver cannot place is dropped, as Pen drops it, except a bare id,
-and a path through a nested `ref` the instance repoints, which the resolver cannot see
-into.
+**An address is not always the stored key.** Pen keeps exactly one `descendants` key per
+node and deletes every other spelling when it saves, drawing nothing for it (measured with
+the `pen` CLI 0.3.22; `project/2026-12-02-slot-override-keys-0.3.22.md`). A node the
+component *wrote* — its own tree, and the content it writes into a nested instance's slot,
+at any depth — is its bare id. Any other node is the key of the innermost instance around
+it, `/`, then its id. So `Use/Ins/Chip`, naming a chip the component wrote into `Ins`'s
+slot, is stored as `Chip`, and a node of an instance `Sub` written there as `Sub/Own`. A
+component root has no key at any depth. Writes translate an address to Pen's key and reads
+look under it (``EditableDocument``'s override operations take Pen's key, and refuse any
+other). ``PenRefExpander`` and the override guard read the same rule: a key on slot content
+is written into that content before the nested instance expands
+(``PenNodePatcher/applySlotContentOverrides(to:overrides:)``), and a key naming a node
+another component wrote is handed to the instance it starts at, which applies it as one of
+its own before its nested refs expand. A key Pen would drop draws nothing and stays in the
+file as written; the one exception is a path through a nested `ref` the instance repoints,
+which Woodcase still applies.
 
 **Failures teach.** More than one match throws
 ``EditingError/ambiguousAddress(address:candidates:)`` listing every candidate as a
@@ -1027,15 +1021,12 @@ the key and the shape the property takes. Two entries are exempt: an override ca
 has nothing to judge against. Expansion itself stays tolerant, because Woodcase renders
 files it did not write.
 
-The candidate list holds only the keys an **address** can reach and Pen applies.
-``EditableDocument/overridableDescendantKeys(ofInstance:)`` includes the component root,
-because Pen's patcher matches it like any other node, but no address resolves to it —
-stepping into an instance lands on the component's *children*, so that one node never
-has two addresses storing an edit in two places. The root's own properties are the
-instance's root overrides, written by addressing the instance itself. Content the
-instance wrote into a slot itself (`EditableDocument.ownSlotContentKeys(ofInstance:)`)
-is an address but never a candidate key: a write addressed to it is rewritten into the
-slot fill.
+The candidate list holds only the paths an **address** can reach and Pen applies. A
+component root takes no key — its properties are the instance's root overrides, written by
+addressing the instance itself, so that one node never has two addresses storing an edit in
+two places. Content the instance wrote into a slot itself
+(`EditableDocument.ownSlotContentKeys(ofInstance:)`) is an address but never a candidate: a
+write addressed to it is rewritten into the slot fill.
 
 **A root override the ref cannot carry.** ``EditOperation/OverrideRoot`` writes the
 component root's properties as one instance shows them, and the format writes those as

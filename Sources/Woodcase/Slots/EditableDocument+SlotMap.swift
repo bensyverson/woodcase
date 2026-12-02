@@ -109,7 +109,8 @@ private struct SlotMapWalk {
         owner: Owner,
         keyPrefix: String,
         parentKey: String?,
-        visited: Set<String>
+        visited: Set<String>,
+        ownerComponentID: String? = nil
     ) -> Bool {
         guard case let .ref(data) = instance.kind,
               let prepared = PenRefExpander.prepareInstance(
@@ -123,7 +124,8 @@ private struct SlotMapWalk {
         }
         let context = Context(
             owner: owner, keyPrefix: keyPrefix, base: base, componentID: componentID,
-            instanceRootID: prepared.node.id, visited: prepared.chainVisited
+            instanceRootID: prepared.node.id, visited: prepared.chainVisited,
+            ownerComponentID: ownerComponentID ?? componentID
         )
         var stack = prepared.node.kind.inlineChildren.reversed().map {
             Pending(node: $0, parentKey: parentKey, siteIndex: nil, isTop: false)
@@ -148,6 +150,8 @@ private struct SlotMapWalk {
         var instanceRootID: String
         /// The components on its expansion chain.
         var visited: Set<String>
+        /// The component placed by the instance whose map ``owner`` is.
+        var ownerComponentID: String
     }
 
     /// Records one node and returns what to visit below it.
@@ -169,7 +173,10 @@ private struct SlotMapWalk {
             return []
         }
         if pending.siteIndex == nil, case let .frame(frame) = node.kind, frame.slot != nil {
-            let location = context.owner.location(refID: map.refID, key: context.keyPrefix + localID)
+            let path = context.keyPrefix + localID
+            let location = context.owner.location(refID: map.refID, key: registry[context.ownerComponentID].map {
+                PenOverrideKeyResolver.penKey(forPath: path, in: $0)
+            } ?? path)
             map.sites.append(SlotMap.Site(
                 slotKey: key,
                 location: location,
@@ -203,7 +210,7 @@ private struct SlotMapWalk {
         } else {
             visit(
                 instance: node, owner: context.owner, keyPrefix: context.keyPrefix + localID + separator,
-                parentKey: key, visited: context.visited
+                parentKey: key, visited: context.visited, ownerComponentID: context.ownerComponentID
             )
         }
     }

@@ -76,6 +76,8 @@ extension DocumentLinter {
                   ofInstance: refID, descendantKey: descendantKey
               )
         else { return [] }
+        lazy var address = context.document.descendantPath(forPenKey: descendantKey, ofInstance: refID)
+            ?? descendantKey
 
         var found: [LintFinding] = []
         for key in override.properties.keys.sorted() {
@@ -90,10 +92,10 @@ extension DocumentLinter {
                     check: .overrideValueRejected,
                     nodeID: row.id,
                     path: row.address,
-                    message: "stores `\(key)` on \(context.document.namePath(ofDescendant: descendantKey, in: refID)) "
+                    message: "stores `\(key)` on \(context.document.namePath(ofDescendant: address, in: refID)) "
                         + "as an override, but it takes \(expected) and the stored value is \(actual). An override "
                         + "a node cannot take is dropped silently when the instance expands, so it never draws. "
-                        + "Run `woodcase override <file> \(refID)\(NodeAddress.separator)\(descendantKey) "
+                        + "Run `woodcase override <file> \(refID)\(NodeAddress.separator)\(address) "
                         + "\(key)=<value>` with one it can take."
                 ))
             }
@@ -121,6 +123,19 @@ extension DocumentLinter {
             try context.document.validateOverrideTarget(op)
             return []
         } catch let EditingError.overrideTargetNotFound(_, _, candidates) {
+            if let spelled = context.document.penSpelling(ofDroppedKey: descendantKey, ofInstance: refID) {
+                let assignments = override.properties.keys.sorted().map { "\($0)=<value>" }.joined(separator: " ")
+                return [LintFinding(
+                    check: .overrideTargetNotFound,
+                    nodeID: row.id,
+                    path: row.address,
+                    message: "stores an override keyed `\(descendantKey)`, but Pen keeps that node only under "
+                        + "`\(spelled.key)`: the entry draws nothing, and Pen deletes it when it saves the file. "
+                        + "Run `woodcase override <file> \(refID)\(NodeAddress.separator)\(spelled.path) "
+                        + "\(assignments)`, which stores the values under Pen's key; the old entry stays until "
+                        + "a Pen save drops it."
+                )]
+            }
             return [LintFinding(
                 check: .overrideTargetNotFound,
                 nodeID: row.id,

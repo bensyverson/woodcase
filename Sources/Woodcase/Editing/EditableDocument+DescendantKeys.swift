@@ -5,7 +5,8 @@
 
 import Foundation
 
-/// The keys an instance's `descendants` map can hold, as the override guard lists them.
+/// The nodes an instance's `descendants` map can name, listed by expansion path;
+/// Pen's key for each is ``EditableDocument/penKey(forDescendantPath:ofInstance:)``.
 extension EditableDocument {
     /// The keys one walk of an instance finds, and what each of them is.
     struct DescendantKeyList: Friendly {
@@ -34,27 +35,17 @@ extension EditableDocument {
         }
     }
 
-    /// Every key Pen lets this instance write in its `descendants` map.
-    ///
-    /// A node directly in the component is its own id; a node inside a `ref` nested in
-    /// the component is that ref's id, a `/`, then the key within *its* component —
-    /// exactly the prefixing ``PenRefExpander`` applies when it expands. The component
-    /// root is included: the patcher matches it like any other node.
+    /// Every node this instance can override in place, by expansion path, component
+    /// roots included.
     ///
     /// Content the instance wrote into a slot itself is left out: Pen drops a key that
-    /// names it, bare or by path (`project/2026-09-26-slot-override-keys.md`, rule 5,
-    /// and its follow-up), and so does the expansion. That content is still an address
-    /// — ``ownSlotContentKeys(ofInstance:)`` lists it — but it is edited where it is
+    /// names it (`project/2026-12-02-slot-override-keys-0.3.22.md`), and so does the
+    /// expansion. That content is still an address —
+    /// ``ownSlotContentKeys(ofInstance:)`` lists it — but it is edited where it is
     /// written, in the slot's `children`.
     ///
-    /// The walk reads each ref — the instance's own included — through
-    /// ``componentRoot(ofInstanceChain:)``, so an instance that has repointed one lists
-    /// the keys of the component it repointed *at*, and a component that is itself a
-    /// `ref` to another is followed to the far end of that chain. Either way the keys
-    /// are the nodes the expansion actually holds.
-    ///
     /// - Parameter refNodeID: The instance's `ref` node id.
-    /// - Returns: The keys in tree order, each nested ref's keys following the ref.
+    /// - Returns: The paths in tree order, each nested ref's paths following the ref.
     ///   Empty for a node that is not a `ref`, or whose component is not in the
     ///   registry.
     func overridableDescendantKeys(ofInstance refNodeID: String) -> [String] {
@@ -64,14 +55,21 @@ extension EditableDocument {
 
     /// The keys an address can reach inside this instance.
     ///
-    /// A component *root* is patchable — Pen's patcher matches it like any other node,
-    /// so a `descendants` entry keyed by it applies — but no address resolves to it:
-    /// stepping into an instance lands on the component's *children*, deliberately, so
-    /// that one node never has two addresses storing an edit in two places. The root's
-    /// own properties are the instance's root overrides, written by addressing the
-    /// instance itself. Content the instance wrote into a slot itself *is* here: it is
-    /// an address to read, though not a key to override — a caller offering override
-    /// targets leaves out ``ownSlotContentKeys(ofInstance:)`` too.
+    /// A node directly in the component is its own id; a node inside a `ref` nested in
+    /// the component is that ref's id, a `/`, then the path within *its* component —
+    /// exactly the prefixing ``PenRefExpander`` applies when it expands. A component
+    /// *root* is left out: stepping into an instance lands on the component's
+    /// *children*, so that one node never has two addresses storing an edit in two
+    /// places, and Pen keeps no key for it. The root's own properties are the
+    /// instance's root overrides, written by addressing the instance itself. Content
+    /// the instance wrote into a slot itself *is* here: it is an address to read,
+    /// though not a key to override — a caller offering override targets leaves out
+    /// ``ownSlotContentKeys(ofInstance:)`` too.
+    ///
+    /// The walk reads each ref — the instance's own included — through
+    /// ``componentRoot(ofInstanceChain:)``, so an instance that has repointed one lists
+    /// the paths of the component it repointed *at*, and a component that is itself a
+    /// `ref` to another is followed to the far end of that chain.
     ///
     /// - Parameter refNodeID: The instance's `ref` node id.
     /// - Returns: The keys in tree order, component roots removed.

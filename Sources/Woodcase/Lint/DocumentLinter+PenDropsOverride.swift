@@ -10,7 +10,8 @@ import Foundation
 /// An instance stores its overrides of Woodcase-owned keys — a dash, a miter limit, a blend,
 /// a lock — in metadata: a descendant's in its `descendants` override, the instance root's
 /// on the `ref` node (rule 6; <doc:PenMetadataNamespace>, *Natural paths*). Pen drops both
-/// when it saves the file (pen CLI 0.3.11, 2026-10-20). Ben accepts that, since transfers run
+/// when it saves the file (pen CLI 0.3.11 and 0.3.22). A whole entry under a key Pen does
+/// not keep is ``LintCheck/overrideTargetNotFound``'s. Ben accepts that, since transfers run
 /// Pen to Penumbra, so this is a notice: one per instance, naming what a save through Pen
 /// would lose, with nothing to fix.
 extension DocumentLinter {

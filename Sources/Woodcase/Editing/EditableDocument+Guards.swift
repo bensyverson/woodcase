@@ -126,17 +126,14 @@ extension EditableDocument {
                 refID: op.refNodeID, descendantKey: op.descendantID, slotPath: slot
             )
         }
-        let keys = overridableDescendantKeys(ofInstance: op.refNodeID)
-        guard !keys.contains(op.descendantID), !resolvesAsPen(op) else { return }
+        guard !isPenOverrideKey(op.descendantID, ofInstance: op.refNodeID) else { return }
         let own = ownSlotContentKeys(ofInstance: op.refNodeID)
 
         throw EditingError.overrideTargetNotFound(
             refID: op.refNodeID,
             descendantKey: op.descendantID,
-            // Only the keys an address can reach: a component *root* is patchable and
-            // so belongs to `keys`, but `Card1/CardC` is not an address any resolver
-            // accepts, and offering one teaches a form that does not work. The root's
-            // own properties are written by overriding the instance itself. Content the
+            // Only the keys an address can reach: a component *root* takes no key —
+            // its properties are written by overriding the instance itself. Content the
             // instance wrote into a slot itself is an address but no key Pen applies.
             candidates: addressableDescendantKeys(ofInstance: op.refNodeID)
                 .filter { !own.contains($0) }

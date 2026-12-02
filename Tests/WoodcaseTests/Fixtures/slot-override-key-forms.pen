@@ -1,0 +1,1201 @@
+{
+ "version": "2.21",
+ "children": [
+  {
+   "type": "frame",
+   "id": "nested-own",
+   "name": "nested-own",
+   "x": 0,
+   "y": 0,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U00",
+     "ref": "Scr01",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Ins0A/Pln01": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "nested-slot-frame",
+   "name": "nested-slot-frame",
+   "x": 0,
+   "y": 60,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U01",
+     "ref": "Scr01",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Ins0A/Hole1": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "injected-ref-own-short",
+   "name": "injected-ref-own-short",
+   "x": 0,
+   "y": 120,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U02",
+     "ref": "Scr01",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "InsB/Hole2": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "injected-ref-own-long",
+   "name": "injected-ref-own-long",
+   "x": 0,
+   "y": 180,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U03",
+     "ref": "Scr01",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Ins0A/InsB/Hole2": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "injected-ref-as-path",
+   "name": "injected-ref-as-path",
+   "x": 0,
+   "y": 240,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U04",
+     "ref": "Scr01",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Ins0A/InsB": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "outer-injected",
+   "name": "outer-injected",
+   "x": 0,
+   "y": 300,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U05",
+     "ref": "Scr09",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Out9/Ins0A/Inj1": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "outer-injected-short",
+   "name": "outer-injected-short",
+   "x": 0,
+   "y": 360,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U06",
+     "ref": "Scr09",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Out9/Inj1": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "outer-injected-ref-own",
+   "name": "outer-injected-ref-own",
+   "x": 0,
+   "y": 420,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U07",
+     "ref": "Scr09",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Out9/Ins0A/InsB/Hole2": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "outer-injected-ref-own-short",
+   "name": "outer-injected-ref-own-short",
+   "x": 0,
+   "y": 480,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U08",
+     "ref": "Scr09",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Out9/InsB/Hole2": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "nested-slot-in-holder",
+   "name": "nested-slot-in-holder",
+   "x": 0,
+   "y": 540,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U09",
+     "ref": "Scr08",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Mid08/Ins7/J7": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "nested-slot-skips-holder",
+   "name": "nested-slot-skips-holder",
+   "x": 0,
+   "y": 600,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U10",
+     "ref": "Scr08",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Mid08/J7": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "nested-slot-deep",
+   "name": "nested-slot-deep",
+   "x": 0,
+   "y": 660,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U11",
+     "ref": "Scr08",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Mid08/Ins7/D7": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "nested-slot-frame-step",
+   "name": "nested-slot-frame-step",
+   "x": 0,
+   "y": 720,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U12",
+     "ref": "Scr08",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Mid08/Ins7/F7/D7": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "nested-slot-fill",
+   "name": "nested-slot-fill",
+   "x": 0,
+   "y": 780,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U13",
+     "ref": "Scr03",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Mid01/Ins2A/Hole1": {
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "NwZ",
+         "name": "NwZ",
+         "x": 100,
+         "y": 5,
+         "width": 20,
+         "height": 20,
+         "fill": "#00FF00"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "nested-instance",
+   "name": "nested-instance",
+   "x": 0,
+   "y": 840,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U14",
+     "ref": "Cmp",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Mid/Dot": {
+       "fill": "#00FF00",
+       "width": 60
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "nested-instance-root",
+   "name": "nested-instance-root",
+   "x": 0,
+   "y": 900,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U15",
+     "ref": "Cmp",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Mid/Dot/Red": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "nested-component-root",
+   "name": "nested-component-root",
+   "x": 0,
+   "y": 960,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U16",
+     "ref": "Cmp",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Mid/Bar": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "own-root",
+   "name": "own-root",
+   "x": 0,
+   "y": 1020,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U17",
+     "ref": "Slot1",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Slot1": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "framed-instance",
+   "name": "framed-instance",
+   "x": 0,
+   "y": 1080,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U18",
+     "ref": "Scr05",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "R5/Pln01": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "framed-instance-long",
+   "name": "framed-instance-long",
+   "x": 0,
+   "y": 1140,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U19",
+     "ref": "Scr05",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "F5/R5/Pln01": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "repointed-replace-path",
+   "name": "repointed-replace-path",
+   "x": 0,
+   "y": 1200,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U20",
+     "ref": "Tbc",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Tab01": {
+       "type": "ref",
+       "id": "Rep01",
+       "ref": "CurC",
+       "x": 0,
+       "y": 0
+      },
+      "Tab01/Lbl02": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "alias-bare",
+   "name": "alias-bare",
+   "x": 0,
+   "y": 1260,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U21",
+     "ref": "Ali",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Pln01": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "alias-path",
+   "name": "alias-path",
+   "x": 0,
+   "y": 1320,
+   "width": 220,
+   "height": 60,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "U22",
+     "ref": "Ali",
+     "x": 10,
+     "y": 10,
+     "descendants": {
+      "Ali/Pln01": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "Slot1",
+   "name": "Slot1",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#EEEEEE",
+   "children": [
+    {
+     "type": "frame",
+     "id": "Hole1",
+     "name": "Hole1",
+     "x": 0,
+     "y": 0,
+     "width": 150,
+     "height": 30,
+     "layout": "none",
+     "fill": "#CCCCCC",
+     "children": []
+    },
+    {
+     "type": "rectangle",
+     "id": "Pln01",
+     "name": "Pln01",
+     "x": 170,
+     "y": 10,
+     "width": 20,
+     "height": 20,
+     "fill": "#FF0000"
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Slot2",
+   "name": "Slot2",
+   "x": 500,
+   "y": 0,
+   "width": 40,
+   "height": 30,
+   "layout": "none",
+   "fill": "#DDDDDD",
+   "children": [
+    {
+     "type": "frame",
+     "id": "Hole2",
+     "name": "Hole2",
+     "x": 5,
+     "y": 5,
+     "width": 30,
+     "height": 20,
+     "layout": "none",
+     "fill": "#DDDDDD",
+     "children": []
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Scr01",
+   "name": "Scr01",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "Ins0A",
+     "ref": "Slot1",
+     "x": 0,
+     "y": 0,
+     "descendants": {
+      "Hole1": {
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "Inj1",
+         "name": "Inj1",
+         "x": 0,
+         "y": 5,
+         "width": 20,
+         "height": 20,
+         "fill": "#FF0000"
+        },
+        {
+         "type": "frame",
+         "id": "InjF",
+         "name": "InjF",
+         "x": 30,
+         "y": 5,
+         "width": 20,
+         "height": 20,
+         "layout": "none",
+         "fill": "#FFFFFF",
+         "children": [
+          {
+           "type": "rectangle",
+           "id": "Deep",
+           "name": "Deep",
+           "x": 0,
+           "y": 0,
+           "width": 20,
+           "height": 20,
+           "fill": "#FF0000"
+          }
+         ]
+        },
+        {
+         "type": "ref",
+         "id": "InsB",
+         "ref": "Slot2",
+         "x": 60,
+         "y": 0,
+         "descendants": {
+          "Hole2": {
+           "children": [
+            {
+             "type": "rectangle",
+             "id": "Inj3",
+             "name": "Inj3",
+             "x": 5,
+             "y": 0,
+             "width": 20,
+             "height": 20,
+             "fill": "#FF0000"
+            }
+           ]
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Scr02",
+   "name": "Scr02",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "Ins2A",
+     "ref": "Slot1",
+     "x": 0,
+     "y": 0,
+     "descendants": {
+      "Hole1": {
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "Inj2",
+         "name": "Inj2",
+         "x": 0,
+         "y": 5,
+         "width": 20,
+         "height": 20,
+         "fill": "#FF0000"
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Scr03",
+   "name": "Scr03",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "Mid01",
+     "ref": "Scr02",
+     "x": 0,
+     "y": 0
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Red",
+   "name": "Red",
+   "x": 500,
+   "y": 0,
+   "width": 20,
+   "height": 20,
+   "layout": "none",
+   "fill": "#FF0000",
+   "children": [],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Bar",
+   "name": "Bar",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "Dot",
+     "ref": "Red",
+     "x": 5,
+     "y": 5
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Cmp",
+   "name": "Cmp",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "Mid",
+     "ref": "Bar",
+     "x": 0,
+     "y": 0
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Scr05",
+   "name": "Scr05",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "frame",
+     "id": "F5",
+     "name": "F5",
+     "x": 0,
+     "y": 0,
+     "width": 200,
+     "height": 40,
+     "layout": "none",
+     "fill": "#CCCCCC",
+     "children": [
+      {
+       "type": "ref",
+       "id": "R5",
+       "ref": "Slot1",
+       "x": 0,
+       "y": 0
+      }
+     ]
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Pln2",
+   "name": "Pln2",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "frame",
+     "id": "PF1",
+     "name": "PF1",
+     "x": 0,
+     "y": 0,
+     "width": 50,
+     "height": 30,
+     "layout": "none",
+     "fill": "#CCCCCC",
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "PX1",
+       "name": "PX1",
+       "x": 0,
+       "y": 5,
+       "width": 20,
+       "height": 20,
+       "fill": "#FF0000"
+      }
+     ]
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Scr06",
+   "name": "Scr06",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "In6",
+     "ref": "Pln2",
+     "x": 0,
+     "y": 0
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Slt",
+   "name": "Slt",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "frame",
+     "id": "HoleS",
+     "name": "HoleS",
+     "x": 0,
+     "y": 0,
+     "width": 150,
+     "height": 30,
+     "layout": "none",
+     "fill": "#CCCCCC",
+     "children": []
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Box",
+   "name": "Box",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "Inn",
+     "ref": "Slt",
+     "x": 0,
+     "y": 0
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "CurA",
+   "name": "CurA",
+   "x": 500,
+   "y": 0,
+   "width": 40,
+   "height": 30,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "rectangle",
+     "id": "Lbl01",
+     "name": "Lbl01",
+     "x": 5,
+     "y": 5,
+     "width": 20,
+     "height": 20,
+     "fill": "#FF0000"
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "CurC",
+   "name": "CurC",
+   "x": 500,
+   "y": 0,
+   "width": 40,
+   "height": 30,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "rectangle",
+     "id": "Lbl02",
+     "name": "Lbl02",
+     "x": 5,
+     "y": 5,
+     "width": 20,
+     "height": 20,
+     "fill": "#FF0000"
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Tbc",
+   "name": "Tbc",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "Tab01",
+     "ref": "CurA",
+     "x": 0,
+     "y": 0
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "ref",
+   "id": "Ali",
+   "ref": "Slot1",
+   "x": 500,
+   "y": 0,
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Scr07",
+   "name": "Scr07",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "Ins7",
+     "ref": "Slot1",
+     "x": 0,
+     "y": 0,
+     "descendants": {
+      "Hole1": {
+       "children": [
+        {
+         "type": "frame",
+         "id": "F7",
+         "name": "F7",
+         "x": 30,
+         "y": 5,
+         "width": 20,
+         "height": 20,
+         "layout": "none",
+         "fill": "#FFFFFF",
+         "children": [
+          {
+           "type": "rectangle",
+           "id": "D7",
+           "name": "D7",
+           "x": 0,
+           "y": 0,
+           "width": 20,
+           "height": 20,
+           "fill": "#FF0000"
+          }
+         ]
+        },
+        {
+         "type": "rectangle",
+         "id": "J7",
+         "name": "J7",
+         "x": 0,
+         "y": 5,
+         "width": 20,
+         "height": 20,
+         "fill": "#FF0000"
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Scr08",
+   "name": "Scr08",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "Mid08",
+     "ref": "Scr07",
+     "x": 0,
+     "y": 0
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Scr09",
+   "name": "Scr09",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "Out9",
+     "ref": "Scr01",
+     "x": 0,
+     "y": 0
+    }
+   ],
+   "reusable": true
+  },
+  {
+   "type": "frame",
+   "id": "Scr10",
+   "name": "Scr10",
+   "x": 500,
+   "y": 0,
+   "width": 200,
+   "height": 40,
+   "layout": "none",
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "type": "ref",
+     "id": "Ins10",
+     "ref": "Slot1",
+     "x": 0,
+     "y": 0,
+     "descendants": {
+      "Pln01": {
+       "fill": "#FF00FF"
+      }
+     }
+    }
+   ],
+   "reusable": true
+  }
+ ]
+}

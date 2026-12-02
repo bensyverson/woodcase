@@ -8,21 +8,20 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// Pins which `descendants` keys reach a node written into a nested instance's slot,
-/// against Pen's own exports.
+/// Pins which `descendants` keys reach a node, against Pen's own exports.
 ///
-/// `slot-override-keys.pen` holds one artboard per key form: an instance whose component
-/// fills a nested instance's slot, carrying one override (or two that name the same
-/// node). Injected nodes are red; an override that applies paints blue (a bare key) or
-/// green (a path). The references are Pen's PNG exports:
+/// Each fixture holds one artboard per key form: an instance carrying one override (or
+/// two). Nodes are red; an override that applies paints blue or green. The references are
+/// Pen's PNG exports:
 ///
 /// ```
 /// scripts/pen-oracle Tests/WoodcaseTests/Fixtures/slot-override-keys.pen --scale 1 --accept-invalid --no-layout
 /// ```
 ///
-/// (`pen` CLI 0.3.9, sandbox off; the component exports are deleted, and Pen cannot
-/// settle the layout of `bare-ref-children`, hence `--no-layout`). The rule they
-/// establish is in `project/2026-09-26-slot-override-keys.md`.
+/// and the same for `slot-override-key-forms.pen` (`pen` CLI 0.3.22, sandbox off; the
+/// component exports are deleted, and Pen cannot settle the layout of
+/// `bare-ref-children`, hence `--no-layout`). The rule they establish is in
+/// `project/2026-12-02-slot-override-keys-0.3.22.md`.
 struct SlotOverrideKeysSnapshotTests {
     static let fixture = "slot-override-keys"
     static let fixturesDir = URL(fileURLWithPath: #filePath)
@@ -50,17 +49,26 @@ struct SlotOverrideKeysSnapshotTests {
         #expect(Array(names.prefix(Self.artboards.count)) == Self.artboards)
     }
 
+    @Test("Each further key form draws what Pen draws", arguments: try SlotOverrideKeyCases.cases(in: "slot-override-key-forms"))
+    func formsMatchPen(_ instance: SlotOverrideKeyCases.Case) throws {
+        try Self.compare(artboard: instance.artboard, in: instance.fixture)
+    }
+
     @Test("Each override key draws what Pen draws", arguments: artboards)
     func matchesPen(artboard: String) throws {
+        try Self.compare(artboard: artboard, in: Self.fixture)
+    }
+
+    private static func compare(artboard: String, in fixture: String) throws {
         let rendered = try #require(try PenSnapshotTestHelpers.renderArtboard(
-            named: artboard, in: Self.fixture, fixturesDir: Self.fixturesDir, scale: 1
+            named: artboard, in: fixture, fixturesDir: fixturesDir, scale: 1
         ))
         let reference = try #require(PenSnapshotTestHelpers.loadFixtureImage(
-            named: "\(Self.fixture)-\(artboard)", fixturesDir: Self.fixturesDir
+            named: "\(fixture)-\(artboard)", fixturesDir: fixturesDir
         ))
         #expect(rendered.width == reference.width && rendered.height == reference.height)
         let mae = PenSnapshotTestHelpers.meanAbsoluteError(between: rendered, and: reference)
         print("Slot override key \(artboard) MAE: \(String(format: "%.4f", mae))")
-        #expect(mae <= Self.limit, "\(artboard): MAE \(mae), pinned at \(Self.limit)")
+        #expect(mae <= limit, "\(artboard): MAE \(mae), pinned at \(limit)")
     }
 }

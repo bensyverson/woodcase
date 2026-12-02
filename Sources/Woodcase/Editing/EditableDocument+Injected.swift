@@ -63,9 +63,9 @@ public extension EditableDocument {
 
         let crossKey = (chain.dropFirst() + [nodeID])
             .joined(separator: String(NodeAddress.separator))
-        if let override = effectiveRefData(of: outermost, insideInstances: [])?
-            .descendants?[crossKey]
-        {
+        if let override = storedOverride(
+            at: crossKey, ofInstance: outermost, in: effectiveRefData(of: outermost, insideInstances: [])
+        ) {
             found = Self.children(of: override) ?? found
         }
         return found
@@ -85,7 +85,9 @@ public extension EditableDocument {
     func injectedChildrenAreOwn(of nodeID: String, insideInstances chain: [String]) -> Bool {
         guard let outermost = chain.first else { return false }
         let key = (chain.dropFirst() + [nodeID]).joined(separator: String(NodeAddress.separator))
-        guard let override = effectiveRefData(of: outermost, insideInstances: [])?.descendants?[key] else {
+        guard let override = storedOverride(
+            at: key, ofInstance: outermost, in: effectiveRefData(of: outermost, insideInstances: [])
+        ) else {
             return false
         }
         return Self.children(of: override) != nil
@@ -149,7 +151,13 @@ public extension EditableDocument {
         let steps = descendantKey.split(separator: NodeAddress.separator).map(String.init)
         guard let last = steps.last else { return nil }
         let chain = [refNodeID] + steps.dropLast()
-        return injectedNodes(insideInstances: chain)[last]?.node ?? componentNode(last)
+        if let found = injectedNodes(insideInstances: chain)[last]?.node ?? componentNode(last) {
+            return found
+        }
+        // Pen's key for injected content skips the instances around it.
+        guard let path = descendantPath(forPenKey: descendantKey, ofInstance: refNodeID), path != descendantKey
+        else { return nil }
+        return node(ofInstance: refNodeID, descendantKey: path)
     }
 
     /// The full name path of the node an instance injected a child *into*.

@@ -35,7 +35,9 @@ public extension EditableDocument {
         var override = refData(of: innermost, insideInstances: Array(chain.dropLast()))?.descendants?[nodeID]
         if chain.count > 1 {
             let crossKey = (chain.dropFirst() + [nodeID]).joined(separator: String(NodeAddress.separator))
-            if let outer = effectiveRefData(of: outermost, insideInstances: [])?.descendants?[crossKey] {
+            if let outer = storedOverride(
+                at: crossKey, ofInstance: outermost, in: effectiveRefData(of: outermost, insideInstances: [])
+            ) {
                 override = if let inner = override, !outer.isObjectReplacement {
                     PenDescendantOverride(properties: inner.properties.merging(outer.properties) { _, new in new })
                 } else {
@@ -58,6 +60,8 @@ public extension EditableDocument {
     func replacementIsOwn(of nodeID: String, insideInstances chain: [String]) -> Bool {
         guard let outermost = chain.first else { return false }
         let key = (chain.dropFirst() + [nodeID]).joined(separator: String(NodeAddress.separator))
-        return effectiveRefData(of: outermost, insideInstances: [])?.descendants?[key]?.isObjectReplacement == true
+        return storedOverride(
+            at: key, ofInstance: outermost, in: effectiveRefData(of: outermost, insideInstances: [])
+        )?.isObjectReplacement == true
     }
 }

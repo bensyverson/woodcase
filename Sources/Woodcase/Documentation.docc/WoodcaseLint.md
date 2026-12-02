@@ -375,15 +375,14 @@ unrecognized field, so the merge succeeds and the override is dropped with no er
 all. ``PenNodePatcher/patched(_:with:)`` has nothing to catch it with, which is why
 this check reads the key itself rather than judging a merge.
 
-`override-target-not-found` judges a key by the rule Pen applies it by, not only by the
-one key an address yields: a bare id naming a node the component wrote into a nested
-instance's slot, or a path stepping through a frame, is a key Pen applies and the
-expansion draws, so it is no finding — see "Pen accepts other spellings of some keys"
-in <doc:EditingDocuments>. A key Pen itself drops on re-save is one — including a key
-naming content the instance wrote into a slot itself, which exists and draws but which
-Pen never lets the same instance override. Woodcase never writes one — `override` on
-that address rewrites the change into the slot's `children` — so the finding names the
-slot and gives that command as the remedy.
+`override-target-not-found` judges a key by the rule Pen applies it by. Pen keeps one key
+per node (see "An address is not always the stored key" in <doc:EditingDocuments>), so a
+path into slot content such as `Ins/Chip`, where Pen's key is `Chip`, is a finding: nothing
+draws it, and Pen deletes it on save. When the dropped key's last step names one node, the
+finding gives Pen's key and the `override` command that writes under it. A key naming content
+the instance wrote into a slot itself, which exists and draws but which Pen never lets the
+same instance override, is one too. Woodcase never writes either: `override` on such an
+address stores Pen's key, or rewrites the change into the slot's `children`.
 
 All three read a ref's own `descendants` map, the same way `unresolved-variable` does —
 see Instances, below — rather than expanding the instance, so a component is still

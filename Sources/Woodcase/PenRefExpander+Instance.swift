@@ -48,7 +48,7 @@ extension PenRefExpander {
 
         // Overrides on nodes the component wrote apply before expansion, by their
         // original ids — slot content included, inside the fill that writes it. Those
-        // on nodes other components wrote are handed to the nested instance their path
+        // on nodes other components wrote are handed to the nested instance their key
         // starts at, which applies them as its own.
         let plan = OverridePlan(overrides: refData.descendants ?? [:]) {
             cache.resolver(for: refData.ref, component: component, registry: registry)
@@ -126,41 +126,45 @@ extension PenRefExpander {
     /// Hands overrides on nodes other components wrote to the nested instances that
     /// hold them.
     ///
-    /// Such a key is a path whose first step is an instance in the component's tree —
-    /// Pen's canonical form for it is the instance ids down to the node. `Mid/Dot`
-    /// becomes `Dot` in `Mid`'s own `descendants`, so it applies when `Mid` expands,
-    /// before `Dot` does: an override on a nested *instance* patches its `ref` node,
-    /// exactly as the instance's own key would, and slot content it writes is expanded
-    /// and prefixed with everything else. Where `Mid` already overrides the same key,
-    /// the outer override's properties win and the inner one's others stay. A key whose
-    /// first step is no `ref` in the tree names nothing the expansion holds, and is
-    /// dropped — as Pen drops every key it cannot place.
+    /// Each lands in the `descendants` of an instance the component wrote — one in its
+    /// tree, or in content it writes into a slot — under the key that instance takes
+    /// it by, so it applies when that instance expands, before its own nested refs do:
+    /// an override on a nested *instance* patches its `ref` node, exactly as the
+    /// instance's own key would, and slot content it writes is expanded and prefixed
+    /// with everything else. Where the instance already overrides the same key, the
+    /// outer override's properties win and the inner one's others stay.
     ///
     /// - Parameters:
-    ///   - overrides: Path → override, as ``OverridePlan/nested`` files them.
+    ///   - overrides: Instance id → key → override, as ``OverridePlan/nested`` files
+    ///     them.
     ///   - node: The instance's clone, before its ids are prefixed.
     /// - Returns: The clone with the overrides written into its nested `ref` nodes.
     static func handDown(
-        _ overrides: [String: PenDescendantOverride],
+        _ overrides: [String: [String: PenDescendantOverride]],
         into node: PenNode
     ) -> PenNode {
-        var byInstance: [String: [String: PenDescendantOverride]] = [:]
-        for (key, override) in overrides {
-            let steps = key.split(separator: "/", maxSplits: 1).map(String.init)
-            guard steps.count == 2 else { continue }
-            byInstance[steps[0], default: [:]][steps[1]] = override
-        }
-        var pending = byInstance
-        return PenTreeRewrite.rewrite(node, context: ()) { current, _ in
+        var pending = overrides
+        return handDown(&pending, into: node)
+    }
+
+    /// ``handDown(_:into:)``, taking what it places out of `pending`.
+    private static func handDown(
+        _ pending: inout [String: [String: PenDescendantOverride]],
+        into node: PenNode
+    ) -> PenNode {
+        PenTreeRewrite.rewrite(node, context: ()) { current, _ in
             guard !pending.isEmpty else { return .keep(current) }
-            guard case var .ref(data) = current.kind,
-                  let handed = pending.removeValue(forKey: current.id)
-            else { return .descend(current, ()) }
-            var descendants = data.descendants ?? [:]
-            for (key, outer) in handed {
-                descendants[key] = merging(outer, over: descendants[key])
+            guard case var .ref(data) = current.kind else { return .descend(current, ()) }
+            var changed = PenNodePatcher.rewritingSlotContent(of: &data) { handDown(&pending, into: $0) }
+            if let handed = pending.removeValue(forKey: current.id) {
+                var descendants = data.descendants ?? [:]
+                for (key, outer) in handed {
+                    descendants[key] = merging(outer, over: descendants[key])
+                }
+                data.descendants = descendants
+                changed = true
             }
-            data.descendants = descendants
+            guard changed else { return .keep(current) }
             return .keep(PenNode(id: current.id, common: current.common, kind: .ref(data), extras: current.extras))
         } ?? node
     }

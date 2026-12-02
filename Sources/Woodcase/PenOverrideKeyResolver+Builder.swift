@@ -16,7 +16,7 @@ extension PenOverrideKeyResolver {
     }
 
     /// Walks a component the way ``PenRefExpander`` expands it, recording each node's
-    /// path and who wrote it, without building the expansion itself.
+    /// key and who wrote it, without building the expansion itself.
     struct Builder: Friendly {
         /// Component id → component.
         let registry: [String: PenNode]
@@ -25,8 +25,8 @@ extension PenOverrideKeyResolver {
         /// expansion.
         let loops: ComponentLoopIndex
 
-        /// The nodes placed so far, in pre-order.
-        var entries: [Entry] = []
+        /// The nodes placed so far, by Pen's key.
+        var entries: [String: Entry] = [:]
 
         /// The next unused scope number.
         private var nextScope = PenOverrideKeyResolver.componentScope + 1
@@ -41,19 +41,35 @@ extension PenOverrideKeyResolver {
             self.loops = loops
         }
 
-        /// One node still to place, or one whose subtree has just been placed.
-        private enum Work: Friendly {
-            /// Place this node and queue what the expansion puts below it.
-            case place(PenNode, Placement)
+        /// One node still to place.
+        private struct Work: Friendly {
+            /// The node.
+            var node: PenNode
 
-            /// The subtree of the entry at this index is complete.
-            case close(Int)
+            /// Where it is placed.
+            var placement: Placement
+        }
+
+        /// The instance holding a node: the innermost one around it.
+        private struct Holder: Friendly {
+            /// The key Pen keeps for it.
+            var key: String
+
+            /// The id of the instance its key starts at, which the component wrote.
+            var outermostID: String
+
+            /// The scope `outermostID`'s component tree is placed in.
+            var outermostScope: Int
+
+            /// The holder's key in the outermost instance's map; `nil` when the holder
+            /// is that instance.
+            var innerKey: String?
         }
 
         /// Where a node is placed, and what reaches it from above.
         private struct Placement: Friendly {
-            /// The instance ids down to the node, each followed by `/`.
-            var prefix: String
+            /// The instance holding the node, or `nil` in the component's own tree.
+            var holder: Holder?
 
             /// The scope that wrote the node.
             var writer: Int
@@ -68,7 +84,8 @@ extension PenOverrideKeyResolver {
             var visited: Set<String>
         }
 
-        /// Places a component root and its tree, as the component itself wrote them.
+        /// Places a component's tree, as the component itself wrote it. The root is not
+        /// placed: no key names it.
         ///
         /// The walk keeps its pending nodes in an array rather than on the call stack:
         /// it follows every nested instance to the bottom, so it is as deep as the whole
@@ -77,23 +94,32 @@ extension PenOverrideKeyResolver {
         /// - Parameter component: The component root, with its children.
         mutating func placeRoot(_ component: PenNode) {
             let scope = PenOverrideKeyResolver.componentScope
-            let root = append(component, path: component.id, writer: scope, placement: scope)
-            let placement = Placement(prefix: "", writer: scope, placement: scope, fills: [:], visited: [component.id])
-            var work: [Work] = [.close(root)]
-            work += component.kind.inlineChildren.reversed().map { .place($0, placement) }
+            let placement = Placement(writer: scope, placement: scope, fills: [:], visited: [component.id])
+            var work = component.kind.inlineChildren.reversed().map { Work(node: $0, placement: placement) }
             while let next = work.popLast() {
-                switch next {
-                case let .close(index):
-                    entries[index].end = entries.count
-                case let .place(node, placement):
-                    let index = append(
-                        node, path: placement.prefix + node.id,
-                        writer: placement.writer, placement: placement.placement
-                    )
-                    work.append(.close(index))
-                    work += below(node, at: index, placement).reversed().map { .place($0.node, $0.placement) }
+                let entry = entry(for: next.node, next.placement)
+                work += below(next.node, as: entry, next.placement).reversed()
+                if entries[entry.key] == nil {
+                    entries[entry.key] = entry
                 }
             }
+        }
+
+        /// A node's key, and where it is handed when another component wrote it.
+        private func entry(for node: PenNode, _ placement: Placement) -> Entry {
+            var entry = Entry(
+                id: node.id, key: node.id, handOff: nil,
+                writer: placement.writer, placement: placement.placement
+            )
+            guard placement.writer != PenOverrideKeyResolver.componentScope, let holder = placement.holder
+            else { return entry }
+            entry.key = holder.key + "/" + node.id
+            // The outermost instance's component writes bare ids in its own map.
+            let inner = placement.writer == holder.outermostScope
+                ? node.id
+                : (holder.innerKey.map { $0 + "/" } ?? "") + node.id
+            entry.handOff = HandOff(instanceID: holder.outermostID, key: inner)
+            return entry
         }
 
         /// The nodes the expansion puts directly below one placed node.
@@ -104,21 +130,16 @@ extension PenOverrideKeyResolver {
         /// are slot content written by the instance's writer, and a fill reaching it
         /// from outside (`id/…`) wins over one it writes, as the expander applies the
         /// outer key after the inner one. For any other node, its fill or its children.
-        private mutating func below(
-            _ node: PenNode,
-            at index: Int,
-            _ placement: Placement
-        ) -> [(node: PenNode, placement: Placement)] {
+        private mutating func below(_ node: PenNode, as entry: Entry, _ placement: Placement) -> [Work] {
             guard case let .ref(data) = node.kind else {
                 let fill = placement.fills[node.id]
                 var inner = placement
                 inner.writer = fill?.writer ?? placement.writer
-                return (fill?.children ?? node.kind.inlineChildren).map { ($0, inner) }
+                return (fill?.children ?? node.kind.inlineChildren).map { Work(node: $0, placement: inner) }
             }
             guard let component = component(named: data.ref, visited: placement.visited) else { return [] }
             let scope = nextScope
             nextScope += 1
-            entries[index].enters = scope
 
             var inner: [String: Fill] = [:]
             for (key, override) in data.descendants ?? [:] {
@@ -138,11 +159,20 @@ extension PenOverrideKeyResolver {
                 ?? placement.fills[node.id]
                 ?? data.rootOverrides?[PenNodePatcher.childrenKey].flatMap(Self.nodes(in:))
                 .map { Fill(children: $0, writer: placement.writer) }
+            // A key starts at the last instance on it the component wrote.
+            let holder = if let outer = placement.holder, entry.writer != PenOverrideKeyResolver.componentScope {
+                Holder(
+                    key: entry.key, outermostID: outer.outermostID, outermostScope: outer.outermostScope,
+                    innerKey: entry.handOff?.key ?? node.id
+                )
+            } else {
+                Holder(key: entry.key, outermostID: node.id, outermostScope: scope, innerKey: nil)
+            }
             let entered = Placement(
-                prefix: placement.prefix + marker, writer: fill?.writer ?? scope, placement: scope,
+                holder: holder, writer: fill?.writer ?? scope, placement: scope,
                 fills: inner, visited: placement.visited.union([component.id])
             )
-            return (fill?.children ?? component.kind.inlineChildren).map { ($0, entered) }
+            return (fill?.children ?? component.kind.inlineChildren).map { Work(node: $0, placement: entered) }
         }
 
         /// The component a `ref` clones, following alias chains, or `nil` for a
@@ -157,12 +187,6 @@ extension PenOverrideKeyResolver {
                 current = inner.ref
             }
             return nil
-        }
-
-        /// Records a node, its extent to be filled in once its subtree is placed.
-        private mutating func append(_ node: PenNode, path: String, writer: Int, placement: Int) -> Int {
-            entries.append(Entry(id: node.id, path: path, writer: writer, placement: placement, enters: nil, end: 0))
-            return entries.count - 1
         }
 
         /// The `children` a `descendants` entry writes, decoded, or `nil`.

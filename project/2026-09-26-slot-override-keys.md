@@ -8,6 +8,12 @@ bare keys; Woodcase applied only `ALu8G/2592p`, and lint called the eight bare k
 
 ## The rule
 
+> **Corrected 2026-12-02 (leaf `1jX96H`): rules 1–4 no longer describe Pen.** CLI 0.3.22 keeps
+> one key per node (the canonical form of rule 3) and deletes every other spelling, usually
+> without a message, and draws nothing for it. Component roots take no key either. Woodcase
+> follows 0.3.22: [2026-12-02-slot-override-keys-0.3.22.md](2026-12-02-slot-override-keys-0.3.22.md).
+> Rules 5 and 6 still hold. The measurements below are 0.3.9's.
+
 Pen reads a key one `/`-separated step at a time, and which node a step may name depends
 on **who wrote the node** — the component the instance places, or a component nested in
 it.

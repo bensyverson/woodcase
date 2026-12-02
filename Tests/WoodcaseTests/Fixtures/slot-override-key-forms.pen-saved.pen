@@ -1,0 +1,1147 @@
+{
+  "version": "2.26",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "frame",
+          "id": "nested-own",
+          "x": 0,
+          "y": 0,
+          "name": "nested-own",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U00",
+              "type": "ref",
+              "ref": "Scr01",
+              "x": 10,
+              "y": 10,
+              "descendants": {
+                "Ins0A/Pln01": {
+                  "fill": "#00FF00"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "nested-slot-frame",
+          "x": 0,
+          "y": 60,
+          "name": "nested-slot-frame",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U01",
+              "type": "ref",
+              "ref": "Scr01",
+              "x": 10,
+              "y": 10,
+              "descendants": {
+                "Ins0A/Hole1": {
+                  "fill": "#00FF00"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "injected-ref-own-short",
+          "x": 0,
+          "y": 120,
+          "name": "injected-ref-own-short",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U02",
+              "type": "ref",
+              "ref": "Scr01",
+              "x": 10,
+              "y": 10,
+              "descendants": {
+                "InsB/Hole2": {
+                  "fill": "#00FF00"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "injected-ref-own-long",
+          "x": 0,
+          "y": 180,
+          "name": "injected-ref-own-long",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U03",
+              "type": "ref",
+              "ref": "Scr01",
+              "x": 10,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "injected-ref-as-path",
+          "x": 0,
+          "y": 240,
+          "name": "injected-ref-as-path",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U04",
+              "type": "ref",
+              "ref": "Scr01",
+              "x": 10,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "outer-injected",
+          "x": 0,
+          "y": 300,
+          "name": "outer-injected",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U05",
+              "type": "ref",
+              "ref": "Scr09",
+              "x": 10,
+              "y": 10,
+              "descendants": {
+                "Out9/Ins0A/Inj1": {
+                  "fill": "#00FF00"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "outer-injected-short",
+          "x": 0,
+          "y": 360,
+          "name": "outer-injected-short",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U06",
+              "type": "ref",
+              "ref": "Scr09",
+              "x": 10,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "outer-injected-ref-own",
+          "x": 0,
+          "y": 420,
+          "name": "outer-injected-ref-own",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U07",
+              "type": "ref",
+              "ref": "Scr09",
+              "x": 10,
+              "y": 10,
+              "descendants": {
+                "Out9/Ins0A/InsB/Hole2": {
+                  "fill": "#00FF00"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "outer-injected-ref-own-short",
+          "x": 0,
+          "y": 480,
+          "name": "outer-injected-ref-own-short",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U08",
+              "type": "ref",
+              "ref": "Scr09",
+              "x": 10,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "nested-slot-in-holder",
+          "x": 0,
+          "y": 540,
+          "name": "nested-slot-in-holder",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U09",
+              "type": "ref",
+              "ref": "Scr08",
+              "x": 10,
+              "y": 10,
+              "descendants": {
+                "Mid08/Ins7/J7": {
+                  "fill": "#00FF00"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "nested-slot-skips-holder",
+          "x": 0,
+          "y": 600,
+          "name": "nested-slot-skips-holder",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U10",
+              "type": "ref",
+              "ref": "Scr08",
+              "x": 10,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "nested-slot-deep",
+          "x": 0,
+          "y": 660,
+          "name": "nested-slot-deep",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U11",
+              "type": "ref",
+              "ref": "Scr08",
+              "x": 10,
+              "y": 10,
+              "descendants": {
+                "Mid08/Ins7/D7": {
+                  "fill": "#00FF00"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "nested-slot-frame-step",
+          "x": 0,
+          "y": 720,
+          "name": "nested-slot-frame-step",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U12",
+              "type": "ref",
+              "ref": "Scr08",
+              "x": 10,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "nested-slot-fill",
+          "x": 0,
+          "y": 780,
+          "name": "nested-slot-fill",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U13",
+              "type": "ref",
+              "ref": "Scr03",
+              "x": 10,
+              "y": 10,
+              "descendants": {
+                "Mid01/Ins2A/Hole1": {
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "NwZ",
+                      "x": 100,
+                      "y": 5,
+                      "name": "NwZ",
+                      "fill": "#00FF00",
+                      "width": 20,
+                      "height": 20
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "nested-instance",
+          "x": 0,
+          "y": 840,
+          "name": "nested-instance",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U14",
+              "type": "ref",
+              "ref": "Cmp",
+              "x": 10,
+              "y": 10,
+              "descendants": {
+                "Mid/Dot": {
+                  "fill": "#00FF00",
+                  "width": 60
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "nested-instance-root",
+          "x": 0,
+          "y": 900,
+          "name": "nested-instance-root",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U15",
+              "type": "ref",
+              "ref": "Cmp",
+              "x": 10,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "nested-component-root",
+          "x": 0,
+          "y": 960,
+          "name": "nested-component-root",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U16",
+              "type": "ref",
+              "ref": "Cmp",
+              "x": 10,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "own-root",
+          "x": 0,
+          "y": 1020,
+          "name": "own-root",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U17",
+              "type": "ref",
+              "ref": "Slot1",
+              "x": 10,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "framed-instance",
+          "x": 0,
+          "y": 1080,
+          "name": "framed-instance",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U18",
+              "type": "ref",
+              "ref": "Scr05",
+              "x": 10,
+              "y": 10,
+              "descendants": {
+                "R5/Pln01": {
+                  "fill": "#00FF00"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "framed-instance-long",
+          "x": 0,
+          "y": 1140,
+          "name": "framed-instance-long",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U19",
+              "type": "ref",
+              "ref": "Scr05",
+              "x": 10,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "repointed-replace-path",
+          "x": 0,
+          "y": 1200,
+          "name": "repointed-replace-path",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U20",
+              "type": "ref",
+              "ref": "Tbc",
+              "x": 10,
+              "y": 10,
+              "descendants": {
+                "Tab01": {
+                  "id": "Rep01",
+                  "type": "ref",
+                  "ref": "CurC",
+                  "x": 0,
+                  "y": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "alias-bare",
+          "x": 0,
+          "y": 1260,
+          "name": "alias-bare",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U21",
+              "type": "ref",
+              "ref": "Ali",
+              "x": 10,
+              "y": 10,
+              "descendants": {
+                "Pln01": {
+                  "fill": "#00FF00"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "alias-path",
+          "x": 0,
+          "y": 1320,
+          "name": "alias-path",
+          "width": 220,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "U22",
+              "type": "ref",
+              "ref": "Ali",
+              "x": 10,
+              "y": 10
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Slot1",
+          "x": 500,
+          "y": 0,
+          "name": "Slot1",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#EEEEEE",
+          "layout": "none",
+          "children": [
+            {
+              "type": "frame",
+              "id": "Hole1",
+              "x": 0,
+              "y": 0,
+              "name": "Hole1",
+              "width": 150,
+              "height": 30,
+              "fill": "#CCCCCC",
+              "layout": "none"
+            },
+            {
+              "type": "rectangle",
+              "id": "Pln01",
+              "x": 170,
+              "y": 10,
+              "name": "Pln01",
+              "fill": "#FF0000",
+              "width": 20,
+              "height": 20
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Slot2",
+          "x": 500,
+          "y": 0,
+          "name": "Slot2",
+          "reusable": true,
+          "width": 40,
+          "height": 30,
+          "fill": "#DDDDDD",
+          "layout": "none",
+          "children": [
+            {
+              "type": "frame",
+              "id": "Hole2",
+              "x": 5,
+              "y": 5,
+              "name": "Hole2",
+              "width": 30,
+              "height": 20,
+              "fill": "#DDDDDD",
+              "layout": "none"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Scr01",
+          "x": 500,
+          "y": 0,
+          "name": "Scr01",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "Ins0A",
+              "type": "ref",
+              "ref": "Slot1",
+              "x": 0,
+              "y": 0,
+              "descendants": {
+                "Hole1": {
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "Inj1",
+                      "x": 0,
+                      "y": 5,
+                      "name": "Inj1",
+                      "fill": "#FF0000",
+                      "width": 20,
+                      "height": 20
+                    },
+                    {
+                      "type": "frame",
+                      "id": "InjF",
+                      "x": 30,
+                      "y": 5,
+                      "name": "InjF",
+                      "width": 20,
+                      "height": 20,
+                      "fill": "#FFFFFF",
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "id": "Deep",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Deep",
+                          "fill": "#FF0000",
+                          "width": 20,
+                          "height": 20
+                        }
+                      ]
+                    },
+                    {
+                      "id": "InsB",
+                      "type": "ref",
+                      "ref": "Slot2",
+                      "x": 60,
+                      "y": 0,
+                      "descendants": {
+                        "Hole2": {
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "Inj3",
+                              "x": 5,
+                              "y": 0,
+                              "name": "Inj3",
+                              "fill": "#FF0000",
+                              "width": 20,
+                              "height": 20
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Scr02",
+          "x": 500,
+          "y": 0,
+          "name": "Scr02",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "Ins2A",
+              "type": "ref",
+              "ref": "Slot1",
+              "x": 0,
+              "y": 0,
+              "descendants": {
+                "Hole1": {
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "Inj2",
+                      "x": 0,
+                      "y": 5,
+                      "name": "Inj2",
+                      "fill": "#FF0000",
+                      "width": 20,
+                      "height": 20
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Scr03",
+          "x": 500,
+          "y": 0,
+          "name": "Scr03",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "Mid01",
+              "type": "ref",
+              "ref": "Scr02",
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Red",
+          "x": 500,
+          "y": 0,
+          "name": "Red",
+          "reusable": true,
+          "width": 20,
+          "height": 20,
+          "fill": "#FF0000",
+          "layout": "none"
+        },
+        {
+          "type": "frame",
+          "id": "Bar",
+          "x": 500,
+          "y": 0,
+          "name": "Bar",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "Dot",
+              "type": "ref",
+              "ref": "Red",
+              "x": 5,
+              "y": 5
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Cmp",
+          "x": 500,
+          "y": 0,
+          "name": "Cmp",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "Mid",
+              "type": "ref",
+              "ref": "Bar",
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Scr05",
+          "x": 500,
+          "y": 0,
+          "name": "Scr05",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "type": "frame",
+              "id": "F5",
+              "x": 0,
+              "y": 0,
+              "name": "F5",
+              "width": 200,
+              "height": 40,
+              "fill": "#CCCCCC",
+              "layout": "none",
+              "children": [
+                {
+                  "id": "R5",
+                  "type": "ref",
+                  "ref": "Slot1",
+                  "x": 0,
+                  "y": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Pln2",
+          "x": 500,
+          "y": 0,
+          "name": "Pln2",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "type": "frame",
+              "id": "PF1",
+              "x": 0,
+              "y": 0,
+              "name": "PF1",
+              "width": 50,
+              "height": 30,
+              "fill": "#CCCCCC",
+              "layout": "none",
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "PX1",
+                  "x": 0,
+                  "y": 5,
+                  "name": "PX1",
+                  "fill": "#FF0000",
+                  "width": 20,
+                  "height": 20
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Scr06",
+          "x": 500,
+          "y": 0,
+          "name": "Scr06",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "In6",
+              "type": "ref",
+              "ref": "Pln2",
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Slt",
+          "x": 500,
+          "y": 0,
+          "name": "Slt",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "type": "frame",
+              "id": "HoleS",
+              "x": 0,
+              "y": 0,
+              "name": "HoleS",
+              "width": 150,
+              "height": 30,
+              "fill": "#CCCCCC",
+              "layout": "none"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Box",
+          "x": 500,
+          "y": 0,
+          "name": "Box",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "Inn",
+              "type": "ref",
+              "ref": "Slt",
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "CurA",
+          "x": 500,
+          "y": 0,
+          "name": "CurA",
+          "reusable": true,
+          "width": 40,
+          "height": 30,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "Lbl01",
+              "x": 5,
+              "y": 5,
+              "name": "Lbl01",
+              "fill": "#FF0000",
+              "width": 20,
+              "height": 20
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "CurC",
+          "x": 500,
+          "y": 0,
+          "name": "CurC",
+          "reusable": true,
+          "width": 40,
+          "height": 30,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "Lbl02",
+              "x": 5,
+              "y": 5,
+              "name": "Lbl02",
+              "fill": "#FF0000",
+              "width": 20,
+              "height": 20
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Tbc",
+          "x": 500,
+          "y": 0,
+          "name": "Tbc",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "Tab01",
+              "type": "ref",
+              "ref": "CurA",
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "Ali",
+          "type": "ref",
+          "reusable": true,
+          "ref": "Slot1",
+          "x": 500,
+          "y": 0
+        },
+        {
+          "type": "frame",
+          "id": "Scr07",
+          "x": 500,
+          "y": 0,
+          "name": "Scr07",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "Ins7",
+              "type": "ref",
+              "ref": "Slot1",
+              "x": 0,
+              "y": 0,
+              "descendants": {
+                "Hole1": {
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "F7",
+                      "x": 30,
+                      "y": 5,
+                      "name": "F7",
+                      "width": 20,
+                      "height": 20,
+                      "fill": "#FFFFFF",
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "id": "D7",
+                          "x": 0,
+                          "y": 0,
+                          "name": "D7",
+                          "fill": "#FF0000",
+                          "width": 20,
+                          "height": 20
+                        }
+                      ]
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "J7",
+                      "x": 0,
+                      "y": 5,
+                      "name": "J7",
+                      "fill": "#FF0000",
+                      "width": 20,
+                      "height": 20
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Scr08",
+          "x": 500,
+          "y": 0,
+          "name": "Scr08",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "Mid08",
+              "type": "ref",
+              "ref": "Scr07",
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Scr09",
+          "x": 500,
+          "y": 0,
+          "name": "Scr09",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "Out9",
+              "type": "ref",
+              "ref": "Scr01",
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Scr10",
+          "x": 500,
+          "y": 0,
+          "name": "Scr10",
+          "reusable": true,
+          "width": 200,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "id": "Ins10",
+              "type": "ref",
+              "ref": "Slot1",
+              "x": 0,
+              "y": 0,
+              "descendants": {
+                "Pln01": {
+                  "fill": "#FF00FF"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "fileToken": "8526dc2c-9de4-42e2-8444-8487c01bcb48"
+}

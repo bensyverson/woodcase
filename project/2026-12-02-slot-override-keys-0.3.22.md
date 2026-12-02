@@ -1,0 +1,129 @@
+# Slot override keys under Pen 0.3.22: one key per node (2026-12-02)
+
+Author: Claude (Sonnet 5.5), leaf `1jX96H`. Replaces rules 1–4 of
+[2026-09-26-slot-override-keys.md](2026-09-26-slot-override-keys.md), measured with CLI 0.3.9.
+
+## The rule
+
+**Pen keeps exactly one `descendants` key for each node, and deletes every other spelling
+when it saves.** A dropped key also draws nothing. Often there is no log line: the path keys
+into slot content vanish silently.
+
+Read the key from the component the instance places:
+
+- A node **that component wrote** is its **bare id**: its own tree, the content it writes into
+  a nested instance's slot (`children` in that instance's `descendants`, or on the nested `ref`
+  itself), and into slots inside that, however deep.
+- **Any other node** is the key of the innermost instance around it, `/`, then its id.
+  Equivalently: take the expansion path (every instance id down to the node, then the node) and
+  start it at the last step the component wrote.
+- A **component root** has no key, at any depth. The instance's own properties override it.
+- Content an instance writes into a slot **itself** still takes no key (rule 5, unchanged).
+
+Since a node has one key, rule 4 (two keys naming one node) has nothing left to decide: the
+other spelling is simply not a key.
+
+## What Pen draws and what Woodcase now does
+
+`pen` CLI 0.3.22 headless, sandbox off. Verdicts are from the exports (pixel colors) and the
+re-save, which agree on every row. Both fixtures are committed with Pen's re-save and exports:
+
+```
+scripts/pen-oracle Tests/WoodcaseTests/Fixtures/slot-override-keys.pen --scale 1 --accept-invalid --no-layout
+scripts/pen-oracle Tests/WoodcaseTests/Fixtures/slot-override-key-forms.pen --scale 1 --accept-invalid --no-layout
+```
+
+Woodcase now matches Pen on every row: it draws what Pen draws, writes only the kept form,
+keeps a dropped key in the file as written, and `lint` reports it
+(`override-target-not-found`, naming Pen's key).
+
+`slot-override-keys.pen`: `Scr01` places `Ins0A` (a `Slot1` instance) and writes into its
+`Hole1` slot `Inj1`, a frame `InjF` holding `Deep`, and `InsB` (a `Slot2` instance) whose slot
+it fills with `Inj3`.
+
+| Artboard | Key(s) | Pen 0.3.22 | Pen 0.3.9 | Woodcase before |
+|---|---|---|---|---|
+| bare-injected (To000) | `Inj1` | kept, drawn | kept | drew |
+| path-injected (To001) | `Ins0A/Inj1` | **dropped** | drawn, re-saved bare | drew |
+| bare-and-path (To002) | `Inj1` blue, `Ins0A/Inj1` green | bare drawn, path **dropped** | path drawn | drew the path |
+| bare-and-path-no-merge (To003) | `Inj1` height, `Ins0A/Inj1` fill | bare drawn, path **dropped** | path drawn | drew the path |
+| bare-nested-plain | `Pln01` (nested component's own) | dropped, logged | dropped | drew nothing |
+| bare-injected-deep, -ref, -twice, -replace | `Deep`, `InsB`, `Inj3`, replacement | kept, drawn | kept | drew |
+| path-injected-twice (To009) | `Ins0A/InsB/Inj3` | **dropped** | drawn | drew |
+| path-skips-injected-ref (To010) | `Ins0A/Inj3` | **dropped** | drawn | drew |
+| path-from-injected-ref (To011) | `InsB/Inj3` | **dropped** | drawn | drew |
+| path-injected-deep (To012) | `Ins0A/Deep` | **dropped** | drawn | drew |
+| path-through-injected-frame (To013) | `InjF/Deep` | **dropped** | drawn | drew |
+| path-ref-injected-frame (To014) | `Ins0A/InjF/Deep` | **dropped** | drawn | drew |
+| path-ref-then-slot (To015) | `Ins0A/Hole1/Inj1` | **dropped** | drawn | drew |
+| path-slot-first (To016) | `Hole1/Inj1` | dropped, logged | dropped | drew nothing |
+| path-plain-frame (To017) | `PF1/PX1` | **dropped** | drawn | drew |
+| outer-bare, outer-short-path | `Inj2`, `Mid01/Inj2` | dropped, logged | dropped | drew nothing |
+| outer-full-path | `Mid01/Ins2A/Inj2` | kept, drawn | kept | drew |
+| bare-ref-children | `RtC` | kept, drawn | kept | drew |
+
+`slot-override-key-forms.pen` (new): forms the first fixture did not cover.
+
+| Artboard | Key | Pen 0.3.22 |
+|---|---|---|
+| nested-own, nested-slot-frame | `Ins0A/Pln01`, `Ins0A/Hole1` (nodes of the nested component) | kept |
+| injected-ref-own-short | `InsB/Hole2` (a node of the instance the component wrote into a slot) | kept |
+| injected-ref-own-long | `Ins0A/InsB/Hole2` | dropped |
+| injected-ref-as-path | `Ins0A/InsB` | dropped (`InsB` is the key) |
+| outer-injected | `Out9/Ins0A/Inj1` (seen from a component placing `Scr01`) | kept |
+| outer-injected-short | `Out9/Inj1` | dropped |
+| outer-injected-ref-own | `Out9/Ins0A/InsB/Hole2` | kept |
+| outer-injected-ref-own-short | `Out9/InsB/Hole2` | dropped |
+| nested-slot-in-holder, nested-slot-deep | `Mid08/Ins7/J7`, `Mid08/Ins7/D7` | kept |
+| nested-slot-skips-holder, nested-slot-frame-step | `Mid08/J7`, `Mid08/Ins7/F7/D7` | dropped |
+| nested-slot-fill | `Mid01/Ins2A/Hole1` writing `children` | kept |
+| nested-instance | `Mid/Dot` (a nested component's instance) | kept |
+| nested-instance-root, nested-component-root, own-root | `Mid/Dot/Red`, `Mid/Bar`, `Slot1` | dropped |
+| framed-instance / framed-instance-long | `R5/Pln01` / `F5/R5/Pln01` | kept / dropped |
+| alias-bare / alias-path | `Pln01` / `Ali/Pln01` on an alias component | kept / dropped |
+| repointed-replace-path | `Tab01` replaced by another instance, then `Tab01/Lbl02` | replacement kept, path dropped |
+
+Before this change Woodcase's render of this fixture differed from Pen's on `injected-ref-as-path`,
+`framed-instance-long`, `nested-slot-frame-step` and `own-root` (it drew keys Pen drops) and on
+`injected-ref-own-short` and `outer-injected-ref-own` (it did not draw keys Pen keeps):
+`swift test --filter SlotOverrideKeysSnapshotTests` with the fixtures on the old code. The
+`repointed-replace-path` replacement places its instance at 0,0, so the export stays on the board.
+
+## What Woodcase does now
+
+- `PenOverrideKeyResolver` holds one key per node and answers nothing else.
+  `PenRefExpander.OverridePlan` hands a key naming a nested component's node to the instance the
+  key starts at, which may sit in slot content.
+- **Writes.** An address still spells the expansion path (`Use/Ins0A/Inj1`). The planner stores
+  Pen's key (`Inj1`), a slot fill rewrite and `SlotMap` locations do the same, and every read of
+  an instance's own map looks under it (`EditableDocument+PenKeyRule`). A raw
+  `EditOperation.OverrideDescendant` naming another spelling is refused.
+- **Preservation.** A dropped key already in a file stays in it, byte for byte, until a person or
+  Pen removes it. Writing the node again stores Pen's key beside the old entry.
+- **Lint.** `override-target-not-found` names Pen's key when the dropped key's last step
+  identifies one node. `pen-drops-override` (Woodcase-owned keys in `metadata.woodcase`) is
+  unchanged: 0.3.22 still drops metadata in a `descendants` entry and on a `ref` node
+  (`scripts/pen-validate Tests/WoodcaseTests/Fixtures/locked.pen`).
+
+## Decisions
+
+- **Stop drawing dropped path keys** rather than keep drawing them as a Woodcase extension. A
+  path key states a clear intent, and 0.3.9 honored it, but drawing it would show content Pen
+  does not, and a Pen save would then change the picture with no message. It would be worth
+  keeping only if Woodcase stored such a key somewhere Pen preserves, which `descendants` is not.
+- **Do not rewrite old keys automatically.** Renaming `Ins0A/Inj1` to `Inj1` is what 0.3.13 did,
+  and would revive values that currently draw nowhere. A `migrate` step that does it on request
+  is the option to take if real files turn out to hold many.
+
+## Left open
+
+- No verb removes a stale entry: the write guard refuses its key, so an `--unset` cannot name it.
+- **Two override *properties* Pen drops, which Woodcase still applies.** Pen 0.3.22 strips `ref`
+  from a `descendants` entry (a nested instance is repointed only by replacing it whole, with
+  `type`) and strips `descendants` from an entry. Woodcase applies both, and so also hands a path
+  into a `ref`-repointed instance to it. Found on scratch probes (`Tab01` with
+  `{"ref": …, "fill": …}` keeps only `fill`; `Mid` with `{"descendants": …, "x": 3}` keeps only
+  `x`). Repointing is a Woodcase feature, so this needs its own task.
+- Duplicate ids resolve to the first in tree order; Pen renames them.
+- A component that is an alias applies its own `descendants` by node id, as before; its path
+  keys were not probed.
