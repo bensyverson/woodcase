@@ -124,7 +124,7 @@ case "$1" in
                 echo "[ERROR] Fatal error: Error: Failed to open document: $infile"
                 exit 1
                 ;;
-            omits-defaults.pen | drops-lookalikes.pen | drops-slot-key.pen | drops-node.pen | drops-property.pen | migrates.pen | changes.pen | duplicate-id.pen | page-strip.pen)
+            omits-defaults.pen | drops-lookalikes.pen | drops-slot-key.pen | drops-node.pen | drops-property.pen | migrates.pen | changes.pen | duplicate-id.pen | page-strip.pen | drops-empties.pen)
                 # A silent save: no log line, and whatever `<name>.saved` holds.
                 cp "${infile%.pen}.saved" "$outfile"
                 exit 0
@@ -415,5 +415,18 @@ assert_contains "$WORKDIR/out22.txt" "- #r /x (was 3)"
 assert_contains "$WORKDIR/out22.txt" "- #r /descendants/k/x (was 0)"
 assert_contains "$WORKDIR/out22.txt" "dropped 4 properties"
 echo "Scenario 22 (lookalikes of defaults) OK"
+
+# --- Scenario 23: an empty value an override or a ref sets is not nothing -----
+
+pair drops-empties \
+    "$(paged 2.26 '{"type":"ref","id":"r","ref":"a","fill":[],"descendants":{"k":{"children":[]},"t":{"fill":[]}}}')" \
+    "$(paged 2.26 '{"type":"ref","id":"r","ref":"a","descendants":{"k":{},"t":{}}}')"
+
+run "$WORKDIR/out23.txt" "$WORKDIR/drops-empties.pen"
+assert_exit "dropped empties" 3 "$(cat "$WORKDIR/out23.txt.status")"
+assert_contains "$WORKDIR/out23.txt" '- #r /descendants/k/children (was [])'
+assert_contains "$WORKDIR/out23.txt" '- #r /descendants/t/fill (was [])'
+assert_contains "$WORKDIR/out23.txt" '- #r /fill (was [])'
+echo "Scenario 23 (dropped empty overrides) OK"
 
 echo "All pen-validate tests passed."

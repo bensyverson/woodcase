@@ -137,7 +137,8 @@ cat >"$WORKDIR/twins.pen" <<'EOF'
  {"type":"page","id":"page","name":"Page 1","width":300,"height":100,"children":[
   {"type":"frame","id":"first","name":"Card","x":0,"y":0,"width":100,"height":100},
   {"type":"frame","id":"second","name":"card","x":200,"y":0,"width":100,"height":100},
-  {"type":"frame","id":"third","name":"Other","x":400,"y":0,"width":100,"height":100}]}]}
+  {"type":"frame","id":"third","name":"Other","x":400,"y":0,"width":100,"height":100},
+  {"type":"frame","id":"fourth","name":"Card-first","x":600,"y":0,"width":100,"height":100}]}]}
 EOF
 
 cat >"$WORKDIR/empty.pen" <<'EOF'
@@ -217,9 +218,10 @@ echo "Scenario 4 (one page, several boards) OK"
 out="$WORKDIR/o5"
 run "$WORKDIR/log5" "$SCRIPT_DIR/pen-oracle" "$WORKDIR/twins.pen" --out "$out"
 assert_ok "$WORKDIR/log5"
-assert_contains "$out/twins-Card-first.png" "png first"
+assert_contains "$out/twins-Card-first-first.png" "png first"
 assert_contains "$out/twins-card-second.png" "png second"
 assert_contains "$out/twins-Other.png" "png third"
+assert_contains "$out/twins-Card-first-fourth.png" "png fourth"
 echo "Scenario 5 (colliding names take the id) OK"
 
 # --- Scenario 6: --no-layout on two pages writes the PNGs only ---------------

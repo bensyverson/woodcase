@@ -3,8 +3,10 @@
 Nodes are matched by id wherever they sit, so wrapping a pre-2.26 file's top-level nodes
 into a page is reported as one line rather than as every node changing. A dropped node,
 property, list item or `descendants` override key is a loss; a changed or added value, a
-default Pen no longer writes, a move and a reorder are listed but are not. The per-save
-`fileToken` is ignored.
+default Pen no longer writes, a move and a reorder are listed but are not. An empty list or
+object is nothing only on a plain node: in a `descendants` override, or on a `ref`, it
+replaces what the component has, so dropping it is a loss. The per-save `fileToken` is
+ignored.
 
     pen_diff.py <before.pen> <after.pen>
 
@@ -94,9 +96,10 @@ class Report:
         self.dropped[kind] += 1
         self.lines.append("- " + line)
 
-    def removed(self, owner, path, value):
-        """A value present before and gone after."""
-        if value == {} or value == []:
+    def removed(self, owner, path, value, overrides=False):
+        """A value present before and gone after. `overrides` says it sat on a `ref`."""
+        overrides = overrides or path.startswith("/descendants/")
+        if (value == {} or value == []) and (path == "/descendants" or not overrides):
             self.lines.append("~ %s%s: empty %s no longer written" % (owner, path, shown(value)))
         elif path == "/descendants" and isinstance(value, dict):
             for key, override in value.items():
@@ -117,7 +120,7 @@ class Report:
                     elif is_default(a, path, key, a[key]):
                         self.lines.append("~ %s%s: default %s no longer written" % (owner, inner, shown(a[key])))
                     else:
-                        self.removed(owner, inner, a[key])
+                        self.removed(owner, inner, a[key], a.get("type") == "ref")
                 elif key not in a:
                     self.lines.append("+ %s%s = %s" % (owner, inner, shown(b[key])))
                 else:

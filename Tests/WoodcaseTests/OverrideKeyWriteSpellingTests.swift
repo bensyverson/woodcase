@@ -171,4 +171,35 @@ struct OverrideKeyWriteSpellingTests {
         #expect(stored(in: doc).keys.sorted() == ["Inj", "Ins/Inj"])
         #expect(try fill(of: "Use/Ins/Inj", in: doc) == .string("#00FF00"))
     }
+
+    nonisolated static let repeats = [
+        ("Use/Sub/Title", "Sub/Title"),
+        ("Use/Ins/Chp/Pip", "Chp/Pip"),
+    ]
+
+    @Test("An id a nested component repeats is not taken for the component's own", arguments: repeats)
+    func repeatedIDKeepsItsPath(address: String, key: String) throws {
+        let json = """
+        {"version": "2.21", "children": [
+          {"id": "Chip", "type": "frame", "reusable": true, "width": 20, "height": 10, "layout": "none", "children": [
+            {"id": "Pip", "name": "Pip", "type": "rectangle", "width": 5, "height": 5, "fill": "#FF0000"},
+            {"id": "Title", "name": "Title", "type": "rectangle", "width": 5, "height": 5, "fill": "#FF0000"}]},
+          {"id": "Outer", "type": "frame", "reusable": true, "width": 100, "height": 50, "layout": "none", "children": [
+            {"id": "Hole", "name": "Hole", "type": "frame", "slot": [], "width": 90, "height": 40, "layout": "none"}]},
+          {"id": "Scr", "type": "frame", "reusable": true, "width": 200, "height": 60, "layout": "none", "children": [
+            {"id": "Title", "name": "Title", "type": "rectangle", "width": 5, "height": 5, "fill": "#FF0000"},
+            {"id": "Sub", "name": "Sub", "type": "ref", "ref": "Chip", "x": 120},
+            {"id": "Ins", "name": "Ins", "type": "ref", "ref": "Outer", "descendants": {"Hole": {"children": [
+              {"id": "Pip", "name": "Pip", "type": "rectangle", "width": 20, "height": 20, "fill": "#FF0000"},
+              {"id": "Chp", "name": "Chp", "type": "ref", "ref": "Chip", "x": 30}]}}}]},
+          {"id": "Use", "name": "Use", "type": "ref", "ref": "Scr"}
+        ]}
+        """
+        let doc = try EditableDocument(from: PenParser.parse(Data(json.utf8)))
+
+        try override(address, ["fill": .string("#00FF00")], in: doc)
+
+        #expect(Array(stored(in: doc).keys) == [key])
+        #expect(try fill(of: address, in: doc) == .string("#00FF00"))
+    }
 }

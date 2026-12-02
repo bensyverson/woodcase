@@ -98,7 +98,8 @@ def board_stems(name, document):
 
     A one-page document names its files as it did before pages: `<name>` for a lone
     board, `<name>-<board>` otherwise. With more pages the page is named too. Stems
-    that collide (ignoring case, as the file system may) each take their board's id.
+    that collide (ignoring case, as the file system may) each take their board's id,
+    again if a board's own name spells the result.
     """
     pages = {p["id"]: sanitized(p.get("name"), p["id"]) for p in document["pages"]}
     boards = document["boards"]
@@ -110,9 +111,12 @@ def board_stems(name, document):
         if len(pages) > 1 or len(boards) > 1:
             parts.append(sanitized(board.get("name"), board["id"]))
         stems[board["id"]] = "-".join(parts)
-    counts = Counter(stem.lower() for stem in stems.values())
-    return {board: "%s-%s" % (stem, board) if counts[stem.lower()] > 1 else stem
-            for board, stem in stems.items()}
+    while True:
+        counts = Counter(stem.lower() for stem in stems.values())
+        if all(n == 1 for n in counts.values()):
+            return stems
+        stems = {board: "%s-%s" % (stem, board) if counts[stem.lower()] > 1 else stem
+                 for board, stem in stems.items()}
 
 
 def boards_report(document, rows, pngs=None):
