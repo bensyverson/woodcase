@@ -97,14 +97,32 @@ extension PenRefExpander {
         visited: Set<String>,
         loops: ComponentLoopIndex
     ) -> (PenNode, Set<String>)? {
-        guard var component = registry[ref] else { return nil }
+        resolveChain(of: ref, visited: visited, loops: loops) { registry[$0] }
+    }
+
+    /// ``resolveChain(of:registry:visited:loops:)``, reading components only as the
+    /// chain reaches them.
+    ///
+    /// - Parameters:
+    ///   - ref: The component id the instance names.
+    ///   - visited: The component ids already on this expansion chain.
+    ///   - loops: The registry's component loops.
+    ///   - lookup: The component an id names, with its children, or `nil`.
+    /// - Returns: As ``resolveChain(of:registry:visited:loops:)``.
+    static func resolveChain(
+        of ref: String,
+        visited: Set<String>,
+        loops: ComponentLoopIndex,
+        lookup: (String) -> PenNode?
+    ) -> (PenNode, Set<String>)? {
+        guard var component = lookup(ref) else { return nil }
 
         var chainVisited = visited
         chainVisited.insert(ref)
         var links: [PenNode] = []
         while case let .ref(innerRef) = component.kind {
             guard !loops.closesLoop(entering: innerRef.ref, onChain: chainVisited),
-                  let next = registry[innerRef.ref]
+                  let next = lookup(innerRef.ref)
             else { break }
             links.append(component)
             chainVisited.insert(innerRef.ref)

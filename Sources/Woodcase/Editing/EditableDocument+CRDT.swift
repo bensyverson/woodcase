@@ -21,7 +21,8 @@ public extension EditableDocument {
     ///
     /// - Parameter operation: The local edit operation.
     /// - Returns: CRDT operations to replicate to other peers.
-    /// - Throws: ``EditingError`` if the operation fails validation.
+    /// - Throws: ``EditingError`` if the operation fails validation. An edit made of
+    ///   several primitives that fails part way leaves the document as it was.
     func applyLocal(_ operation: EditOperation) throws -> [CRDTOperation] {
         guard let crdtDocument else {
             try apply(operation)
@@ -35,14 +36,14 @@ public extension EditableDocument {
         // process identically.
         if case let .detachRef(detachOp) = operation {
             guard let plan = try detachPlans(for: [detachOp.refNodeID]).first else { return [] }
-            return try applyLocalDetachRef(plan)
+            return try allOrNothing { try applyLocalDetachRef(plan) }
         }
 
         // Replace needs the same treatment for a different reason: the CRDT has no
         // whole-subtree primitive, so it is decomposed into the deletes, property
         // writes and inserts both peers already converge on.
         if case let .replaceSubtree(replaceOp) = operation {
-            return try applyLocalReplaceSubtree(replaceOp)
+            return try allOrNothing { try applyLocalReplaceSubtree(replaceOp) }
         }
 
         // A delete that strands instances under `.detach` is behavior, not a guard:
@@ -53,7 +54,7 @@ public extension EditableDocument {
             let plans = try detachPlans(deleting: deleteOp)
             let fills = fillDetaches(deleting: deleteOp, besides: plans)
             if !plans.isEmpty || !fills.isEmpty {
-                return try applyLocalDetachingDelete(deleteOp, fills: fills, plans: plans)
+                return try allOrNothing { try applyLocalDetachingDelete(deleteOp, fills: fills, plans: plans) }
             }
         }
 
@@ -127,6 +128,9 @@ public extension EditableDocument {
         // Process both through the normal applyLocal path, then the connector ends the
         // detach renames, so a peer receives them as part of the same change.
         let rewrites = connectorRewrites(for: plan)
+        if case let .component(rekey) = plan.form {
+            return try (componentDetachSteps(of: plan, rekey: rekey) + rewrites).flatMap { try applyLocal($0) }
+        }
         var allOps = try applyLocal(deleteOp)
         try allOps.append(contentsOf: applyLocal(insertOp))
         for rewrite in rewrites {

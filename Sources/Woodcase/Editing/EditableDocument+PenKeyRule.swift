@@ -94,22 +94,18 @@ extension EditableDocument {
         return isPenOverrideKey(key, ofInstance: refNodeID)
     }
 
-    /// Whether a key is one Pen keeps for a node this instance can override.
+    /// Whether a key is one the expansion applies for this instance: Pen's key for a node
+    /// it can override, or a path into a nested `ref` the instance itself repoints.
+    ///
+    /// An instance of an alias is judged against the component the expansion clones,
+    /// the alias's own writes applied: a node an alias writes over has no key, wherever
+    /// on the chain the alias is.
     func isPenOverrideKey(_ key: String, ofInstance refNodeID: String) -> Bool {
-        if let path = descendantPath(forPenKey: key, ofInstance: refNodeID),
-           !ownSlotContentKeys(ofInstance: refNodeID).contains(path)
-        {
-            return true
-        }
-        // The key list holds one path per node. A node it leaves out — content written
-        // as a nested `ref`'s own `children` — is the component's to place, as is one
-        // an alias writes into the component it names.
-        guard let componentID = componentRoot(ofInstanceChain: [refNodeID]) else { return false }
-        if overrideKeyResolver(ofComponent: componentID)?.target(of: key) != nil {
-            return true
-        }
-        guard case let .ref(data)? = nodes[refNodeID]?.kind else { return false }
-        return aliasKeyResolver(ofRef: data.ref)?.target(of: key) != nil
+        guard case let .ref(data)? = nodes[refNodeID]?.kind,
+              let componentID = componentRoot(ofInstanceChain: [refNodeID]),
+              let resolver = aliasKeyResolver(ofRef: data.ref) ?? overrideKeyResolver(ofComponent: componentID)
+        else { return false }
+        return resolver.applies(key, among: (data.descendants ?? [:]).mapValues(\.properties))
     }
 
     /// What Pen calls the node a key it drops was evidently meant for.

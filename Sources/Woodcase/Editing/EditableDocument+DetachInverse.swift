@@ -41,10 +41,18 @@ extension EditableDocument {
     /// The two structural steps that undo one planned detach, without its connectors.
     ///
     /// - Parameter plan: The detach, from ``detachPlans(for:)``.
-    /// - Returns: `[deleteNode(expanded root), insertNode(ref)]`.
+    /// - Parameters:
+    ///   - plans: The other detaches of the same run.
+    /// - Returns: `[deleteNode(expanded root), insertNode(ref)]`, or for a detach that
+    ///   keeps a component, ``componentDetachInverse(of:rekey:besides:)``.
     /// - Throws: ``EditingError/nodeNotFound(id:)`` if the ref is gone.
-    func structuralDetachInverse(of plan: PlannedDetach) throws -> [EditOperation] {
-        try [
+    func structuralDetachInverse(
+        of plan: PlannedDetach, besides plans: [PlannedDetach] = []
+    ) throws -> [EditOperation] {
+        if case let .component(rekey) = plan.form {
+            return try componentDetachInverse(of: plan, rekey: rekey, besides: plans)
+        }
+        return try [
             .deleteNode(EditOperation.DeleteNode(nodeID: plan.subtree.id)),
             .insertNode(EditOperation.InsertNode(
                 node: materializeSubtree(rootID: plan.refID),

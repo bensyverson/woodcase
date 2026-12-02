@@ -43,15 +43,19 @@ public extension EditableDocument {
             // follow it to the copy.
             let fills = fillDetaches(deleting: op, besides: plans)
             let rewrites = connectorRewrites(for: fills)
-            for fill in fills {
-                try apply(.overrideDescendant(fill.override))
-            }
-            for rewrite in rewrites {
-                try apply(rewrite)
-            }
             var detached: [DetachResult] = []
-            for plan in plans {
-                try detached.append(detachRef(plan))
+            if !plans.isEmpty || !fills.isEmpty {
+                try allOrNothing {
+                    for fill in fills {
+                        try apply(.overrideDescendant(fill.override))
+                    }
+                    for rewrite in rewrites {
+                        try apply(rewrite)
+                    }
+                    for plan in plans {
+                        try detached.append(detachRef(plan))
+                    }
+                }
             }
 
             invalidatingLayout(structurallyTouching: allIDs + [parents[op.nodeID]].compactMap(\.self)) {
@@ -93,6 +97,10 @@ public extension EditableDocument {
 
     /// Detaches a ref node, returning detailed results.
     ///
+    /// A reusable `ref` stays a component under its own id: its copy takes new ids, and
+    /// the keys that reached the copied nodes through it move with them
+    /// (``DetachResult/rootNodeID`` is then the ref's id).
+    ///
     /// The instances nested in the detached one stay instances, linked to their
     /// components: an override the instance made on one of them is baked onto its `ref`,
     /// and one on a node inside it is re-rooted into its `descendants` (`badge/pip` on
@@ -124,19 +132,27 @@ extension EditableDocument {
     /// - Throws: ``EditingError/nodeNotFound(id:)`` or ``EditingError/notARefNode(id:)``.
     func detachRef(_ plan: PlannedDetach) throws -> DetachResult {
         try requireRef(plan.refID)
-
-        // The subjects are every node the detach removes and every one it inserts: the
-        // inserted expansion holds the instances nested in the detached one, which the
-        // referrer index has to learn. The ref among them drops its expansion entry.
-        let subjects = descendantIDs(of: plan.refID) + collectInsertedIDs(in: plan.subtree)
         let rewrites = connectorRewrites(for: plan)
-        let result = try invalidatingCaches(touching: subjects) {
-            try detachingRef(plan)
+        return try allOrNothing {
+            if case let .component(rekey) = plan.form {
+                for step in try componentDetachSteps(of: plan, rekey: rekey) + rewrites {
+                    try apply(step)
+                }
+                return DetachResult(idMapping: plan.idMapping, rootNodeID: plan.refID)
+            }
+
+            // The subjects are every node the detach removes and every one it inserts: the
+            // inserted expansion holds the instances nested in the detached one, which the
+            // referrer index has to learn. The ref among them drops its expansion entry.
+            let subjects = descendantIDs(of: plan.refID) + collectInsertedIDs(in: plan.subtree)
+            let result = try invalidatingCaches(touching: subjects) {
+                try detachingRef(plan)
+            }
+            for rewrite in rewrites {
+                try apply(rewrite)
+            }
+            return result
         }
-        for rewrite in rewrites {
-            try apply(rewrite)
-        }
-        return result
     }
 
     /// The detach itself, wrapped by ``detachRef(_:)-(PlannedDetach)``'s cache rule.

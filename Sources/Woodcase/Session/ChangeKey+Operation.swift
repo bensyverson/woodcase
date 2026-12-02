@@ -129,8 +129,24 @@ public extension ChangeKey {
         plans.flatMap { plan in
             [ChangeKey.existence(node: plan.refID)]
                 + document.collectInsertedIDs(in: plan.subtree).map { .existence(node: $0) }
+                + componentKeys(of: plan, among: plans, in: document)
         } + document.detachedConnectors(for: plans, fills: fills).flatMap { connector in
             kindKeys(nodeID: connector.connectorID, old: connector.before, new: connector.after)
+        }
+    }
+
+    /// What a detach that keeps a component writes besides the nodes it inserts: the
+    /// ref's own data, and the `descendants` of the instances it rekeys.
+    private static func componentKeys(
+        of plan: EditableDocument.PlannedDetach,
+        among plans: [EditableDocument.PlannedDetach],
+        in document: EditableDocument
+    ) -> [ChangeKey] {
+        guard case let .component(rekey) = plan.form, let node = document.nodes[plan.refID] else { return [] }
+        let own = commonKeys(nodeID: node.id, old: node.common, new: plan.subtree.common)
+            + kindKeys(nodeID: node.id, old: node.kind, new: plan.subtree.kind.withEmptyChildren())
+        return own + document.rekeyedRefs(by: rekey, besides: Set(plans.map(\.refID))).flatMap { ref in
+            kindKeys(nodeID: ref.refID, old: ref.before, new: ref.after)
         }
     }
 

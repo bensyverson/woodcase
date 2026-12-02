@@ -18,6 +18,9 @@ final class OverrideKeyResolverCache {
     /// Component id → its resolver.
     private var resolvers: [String: PenOverrideKeyResolver] = [:]
 
+    /// Alias component id → the resolver for the component its chain ends in.
+    private var aliasResolvers: [String: PenOverrideKeyResolver] = [:]
+
     /// Component id → the component with its children.
     private var components: [String: PenNode] = [:]
 
@@ -48,6 +51,7 @@ final class OverrideKeyResolverCache {
     /// Drops everything kept.
     func removeAll() {
         resolvers.removeAll()
+        aliasResolvers.removeAll()
         components.removeAll()
         injected.removeAll()
     }
@@ -60,6 +64,18 @@ final class OverrideKeyResolverCache {
         let built = build()
         if mutations == 0 {
             resolvers[componentID] = built
+        }
+        return built
+    }
+
+    /// The resolver kept for an alias, or the one `build` makes.
+    func aliasResolver(for ref: String, _ build: () -> PenOverrideKeyResolver?) -> PenOverrideKeyResolver? {
+        if let kept = aliasResolvers[ref] {
+            return kept
+        }
+        let built = build()
+        if mutations == 0 {
+            aliasResolvers[ref] = built
         }
         return built
     }

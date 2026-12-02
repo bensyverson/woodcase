@@ -146,7 +146,31 @@ scripts/pen-oracle Tests/WoodcaseTests/Fixtures/slot-override-alias.pen --scale 
 Woodcase drew both and judged the key dropped for deletes, so `rm --detach` of a component
 written there left a `ref` naming nothing, and one of its holder detached it unreported. The
 applicability test now reads the component the expansion clones
-(`EditableDocument.aliasKeyResolver(ofRef:)`).
+(`EditableDocument.aliasKeyResolver(ofRef:)`), and only that: a stored instance's key for a
+default node the alias wrote over is dropped, as Pen drops it (issue `wWbIAG`).
+
+Through a nested `ref` the same node is keyed under that `ref` (board `aliasNested`: a
+component holds `Nn`, a `ref` to `Ali`, and its instance's `Nn/Xx` is drawn and kept).
+Woodcase neither drew it nor counted it, because the key walk followed an alias chain
+without applying its links (issue `Jb9RgS`).
+
+## Deleting what an alias names (issue `ohFzpo`)
+
+`Kay` is a component, `Ali` a reusable `ref` to it that overrides `Dot`'s fill, and `Use` an
+instance of `Ali` overriding `Dot`'s width. Pen CLI 0.3.22, headless:
+
+```
+printf '%s\n' 'execute({ input: "Delete(\"Kay\")" })' 'save()' 'exit()' | pen interactive --in <file> --out <out>
+```
+
+`Ali` stays reusable under its id, holding a copy of `Kay` whose child has a new id, and
+`Use` stays an instance of `Ali` with its `Dot` entry moved to that id. (Deleting `Ali`
+instead repoints `Use` at `Kay` with the two maps merged.)
+
+Woodcase made `Ali` a plain frame, stranding `Use`; collaboratively the delete threw part
+way, and redo was refused. Detaching a reusable `ref` now keeps it a component and rekeys
+(`ComponentRekey`; DocC EditingDocuments). Woodcase applies the same rule to a plain
+detach of a reusable `ref`; Pen's plain detach was not probed.
 
 ## What Woodcase does now
 
@@ -176,6 +200,10 @@ applicability test now reads the component the expansion clones
 
 ## Left open
 
+- **Addresses ignore an alias's writes.** `tree --expand` of an instance of `Ali` lists
+  `Hole` with no `Xx`, and `Use/Xx` resolves to nothing, though the expansion draws it.
+- **Deleting an alias itself** detaches its instances into plain copies; Pen repoints them
+  at the component the alias names.
 - **A `ref` repoint written from outside.** An outer instance that repoints a nested `ref` by
   writing `ref` (Woodcase only: Pen strips it, below) changes which keys of that `ref`'s own
   `descendants` apply. A delete judges them against the authored `ref`, so `rm --detach`, of

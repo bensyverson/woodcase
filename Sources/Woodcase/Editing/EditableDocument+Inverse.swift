@@ -123,7 +123,7 @@ extension EditableDocument {
         guard op.instances == .detach else { return inverse }
         let plans = try detachPlans(deleting: op)
         for plan in plans.reversed() {
-            try inverse.append(contentsOf: structuralDetachInverse(of: plan))
+            try inverse.append(contentsOf: structuralDetachInverse(of: plan, besides: plans))
         }
         // The fills were rewritten first, so they are put back last. The connectors go
         // back to their kind before the whole run, which no step of it depends on.

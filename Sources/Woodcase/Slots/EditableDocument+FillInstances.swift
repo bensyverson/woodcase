@@ -66,7 +66,7 @@ extension EditableDocument {
     /// Whether the expansion applies a key of the `descendants` map of an instance
     /// written inside a fill. A component this document cannot read has no key that can
     /// be judged, and answers `true`.
-    private func appliesFillKey(_ key: String, among map: [String: [String: AnyCodable]], onInstanceOf ref: String) -> Bool {
+    func appliesFillKey(_ key: String, among map: [String: [String: AnyCodable]], onInstanceOf ref: String) -> Bool {
         guard let componentID = componentRootID(of: PenNode.RefData(ref: ref)),
               let resolver = aliasKeyResolver(ofRef: ref) ?? overrideKeyResolver(ofComponent: componentID)
         else { return true }

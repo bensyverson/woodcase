@@ -65,6 +65,15 @@ public extension SubtreeIDPlan {
         return plan
     }
 
+    /// Leaves the expansion's root the ref's own id, for a detach that keeps the ref's
+    /// place as a component.
+    internal mutating func keepRootID(_ refID: String, of expanded: PenNode) {
+        replacements[expanded.id] = refID
+        if !ids.isEmpty {
+            ids[0] = refID
+        }
+    }
+
     // MARK: - Private
 
     /// The first free id in one expanded node's salt sequence.

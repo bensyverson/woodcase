@@ -252,6 +252,17 @@ detach replicates the rewrites with the delete and insert it decomposes into, so
 keep the connector attached. Keeping the root's own id instead would split the
 collaborative detach, whose delete tombstones the ref's id.
 
+**A reusable `ref` stays a component.** Detaching a component that is an alias — a plain
+detach, or a delete of what it names — leaves it under its own id and still reusable, so
+its instances go on placing it. What its chain cloned becomes its own, under derived ids,
+and every `descendants` key and connector end that reached those nodes through it moves to
+the copy: on its instances, on instances of aliases of it, on instances of components that
+hold one, and inside slot fills. An entry under a spelling Pen drops stays as written.
+Pen does the same when it deletes the component an alias names (pen CLI 0.3.22, headless,
+`Delete`, 2026-12-02). The detach is made of ordinary edits — a retype of the ref (and, in
+a collaborative session, its replacement under its own id), inserts, and a kind write per
+rekeyed `ref` — so peers, inverses and undo read it as any other.
+
 In a collaborative session the hash is also namespaced by the replica's ``PeerID``. A CRDT
 names a node by its id, so two peers detaching one instance concurrently must create
 distinct nodes — with shared ids, one peer's delete of its copy was undone by the other's
@@ -707,8 +718,10 @@ editable.namePath(ofDescendant: "Note0", in: "Inst0") // "Page/Filled/Body/Note"
 an "Icon Button" that is a `ref` to "Button" with a few overrides. ``PenRefExpander``
 follows that chain and clones its **far end**, so an instance of the alias holds the
 last component's nodes under the instance's own id, with no step for the alias. A node the
-alias writes into a slot of that component is keyed by its bare id, and a detaching delete
-counts and detaches what an instance writes there. The
+alias writes into a slot of that component is keyed by its bare id, and a node the alias
+writes over has no key. Through a nested `ref` that names the alias, the node is keyed
+under that `ref`, as any node of a nested instance is (`Nn/Xx`), and the expansion draws
+it. A detaching delete counts and detaches what an instance writes there. The
 resolver, the override guard and the name path follow the same chain, through
 ``EditableDocument/componentRoot(ofInstanceChain:)``, so `Inst2/Lbl04` is an address and
 `Inst2/IconC/Lbl04` is not — the key the expander would apply is the short one.
@@ -998,6 +1011,10 @@ A delete that repeats or takes back an edit — the redo of a detaching delete, 
 closing a collaborative one, a ``DocumentMerge`` operation — runs under
 ``EditOperation/DeleteNode/Instances/refuseDrawn``: it still refuses for every instance the
 document draws, and gets past the dropped entry its own detaches left as written.
+
+A detach, a detaching delete and a collaborative replace are several edits underneath.
+Each lands whole or not at all: if one step throws, the flat store and the CRDT go back to
+where they were, and ``EditableDocument/applyLocal(_:)`` hands no peer a partial change.
 
 ```swift
 // Refused, naming the instances:

@@ -48,12 +48,17 @@ extension EditableDocument {
     func detachedConnectors(for plans: [PlannedDetach], fills: [PlannedFillDetach] = []) -> [DetachedConnector] {
         let renames = fills.map { ($0.override.refNodeID, $0.endMapping) } + plans.map { ($0.refID, $0.endMapping) }
         guard !renames.isEmpty else { return [] }
+        let rekeys = connectorRekeys(of: plans)
         var rewritten: [String: DetachedConnector] = [:]
         for (id, node) in nodes {
             guard case var .connection(data) = node.kind else { continue }
             for (refID, mapping) in renames {
                 data.source.path = Self.detachedPath(data.source.path, from: refID, by: mapping)
                 data.target.path = Self.detachedPath(data.target.path, from: refID, by: mapping)
+            }
+            for (rekey, scope) in rekeys {
+                data.source.path = rekey.renaming(data.source.path, inside: false, instances: scope.instances)
+                data.target.path = rekey.renaming(data.target.path, inside: false, instances: scope.instances)
             }
             let after = PenNode.Kind.connection(data)
             guard after != node.kind else { continue }

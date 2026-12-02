@@ -14,6 +14,19 @@ import Foundation
 extension EditableDocument {
     /// One planned detach: the ref, where it sits, and the subtree that will replace it.
     struct PlannedDetach {
+        /// What the detach leaves where the ref was.
+        enum Form: Friendly {
+            /// A copy under new ids, the ref gone.
+            case copy
+            /// The component the ref was: a reusable ref keeps its id and stays
+            /// reusable, and the keys that reached the copied nodes through it move
+            /// to the copy (``ComponentRekey``).
+            case component(ComponentRekey)
+        }
+
+        /// What the detach leaves in the ref's place.
+        var form: Form
+
         /// The ref being detached.
         var refID: String
         /// The ref's parent, or `nil` at the root.
@@ -76,9 +89,13 @@ extension EditableDocument {
                 taken.formUnion(detacher.taken)
                 fills = detacher
             }
-            let ids = SubtreeIDPlan.detaching(
+            var ids = SubtreeIDPlan.detaching(
                 expanded, refID: refID, replica: crdtDocument?.peerID, avoiding: taken
             )
+            let keepsComponent = try keepsComponent(refID, expandingTo: expanded)
+            if keepsComponent {
+                ids.keepRootID(refID, of: expanded)
+            }
             taken.formUnion(ids.ids)
 
             let parentID = parents[refID]
@@ -87,16 +104,24 @@ extension EditableDocument {
             } else {
                 rootOrder.firstIndex(of: refID)
             }
+            let endMapping = Self.endMapping(of: expanded, refID: refID, idMapping: ids.replacements)
+            var subtree = ids.applied(to: expanded)
+            var form = PlannedDetach.Form.copy
+            if keepsComponent {
+                subtree = try keepingComponent(subtree, of: refID)
+                form = .component(ComponentRekey(componentID: refID, endMapping: endMapping))
+            }
             plans.append(PlannedDetach(
+                form: form,
                 refID: refID,
                 parentID: parentID,
                 index: index,
-                subtree: ids.applied(to: expanded),
+                subtree: subtree,
                 idMapping: ids.replacements,
-                endMapping: Self.endMapping(of: expanded, refID: refID, idMapping: ids.replacements)
+                endMapping: endMapping
             ))
         }
-        return plans
+        return rekeyingSubtrees(of: plans)
     }
 
     /// Plans the detaches a delete under ``EditOperation/DeleteNode/Instances/detach``

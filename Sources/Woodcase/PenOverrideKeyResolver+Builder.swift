@@ -156,7 +156,7 @@ extension PenOverrideKeyResolver {
                 inner.writer = placed.fill?.writer ?? placed.writer
                 return (placed.fill?.children ?? placed.node.kind.inlineChildren).map { Work(node: $0, placement: inner) }
             }
-            guard let component = component(named: data.ref, visited: placement.visited, lookup: lookup)
+            guard let (component, chain) = component(named: data.ref, visited: placement.visited, lookup: lookup)
             else { return [] }
             let scope = nextScope
             nextScope += 1
@@ -182,7 +182,7 @@ extension PenOverrideKeyResolver {
                 .map { Fill(children: $0, writer: placed.writer) }
             let entered = Placement(
                 holder: holder, writer: fill?.writer ?? scope, placement: scope,
-                anchors: anchors, visited: placement.visited.union([component.id])
+                anchors: anchors, visited: chain
             )
             return (fill?.children ?? component.kind.inlineChildren).map { Work(node: $0, placement: entered) }
         }
@@ -263,18 +263,20 @@ extension PenOverrideKeyResolver {
             return nil
         }
 
-        /// The component a `ref` clones, following alias chains, or `nil` for a
-        /// missing one or one whose loop is already on this chain
-        /// (``ComponentLoopIndex/closesLoop(entering:onChain:)``).
-        private func component(named ref: String, visited: Set<String>, lookup: (String) -> PenNode?) -> PenNode? {
-            var seen = visited
-            var current = ref
-            while !loops.closesLoop(entering: current, onChain: seen), let node = lookup(current) {
-                seen.insert(current)
-                guard case let .ref(inner) = node.kind else { return node }
-                current = inner.ref
+        /// The component a `ref` clones, as the expansion clones it — the end of its
+        /// alias chain with each link's overrides applied, so the nodes a link writes
+        /// are placed — and the chain below it. `nil` for a missing one or one whose
+        /// loop is already on this chain (``ComponentLoopIndex/closesLoop(entering:onChain:)``).
+        private func component(
+            named ref: String, visited: Set<String>, lookup: (String) -> PenNode?
+        ) -> (PenNode, Set<String>)? {
+            guard !loops.closesLoop(entering: ref, onChain: visited),
+                  let found = PenRefExpander.resolveChain(of: ref, visited: visited, loops: loops, lookup: lookup)
+            else { return nil }
+            if case .ref = found.0.kind {
+                return nil
             }
-            return nil
+            return found
         }
 
         /// A `children` value decoded, or `nil` when it is not a list of nodes.

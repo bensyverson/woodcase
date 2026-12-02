@@ -10,5 +10,9 @@
     {"id": "Use1", "type": "ref", "x": 0, "y": 0, "ref": "Ali", "descendants": {"Xx": {"children": [{"id": "Kin1", "type": "ref", "ref": "Held", "x": 60, "y": 0}]}}}]},
   {"id": "Bd2", "name": "aliasInFill", "type": "frame", "x": 0, "y": 100, "width": 100, "height": 50, "fill": "#ffffff", "layout": "none", "children": [
     {"id": "Use2", "type": "ref", "x": 0, "y": 0, "ref": "Box", "descendants": {"Bh": {"children": [
-      {"id": "Wr", "type": "ref", "ref": "Ali", "descendants": {"Xx": {"children": [{"id": "Kin2", "type": "ref", "ref": "Held", "x": 60, "y": 0}]}}}]}}}]}
+      {"id": "Wr", "type": "ref", "ref": "Ali", "descendants": {"Xx": {"children": [{"id": "Kin2", "type": "ref", "ref": "Held", "x": 60, "y": 0}]}}}]}}}]},
+  {"id": "Wrap", "type": "frame", "reusable": true, "x": 500, "y": 300, "width": 90, "height": 35, "layout": "none", "children": [
+    {"id": "Nn", "type": "ref", "ref": "Ali"}]},
+  {"id": "Bd3", "name": "aliasNested", "type": "frame", "x": 0, "y": 200, "width": 100, "height": 50, "fill": "#ffffff", "layout": "none", "children": [
+    {"id": "Use3", "type": "ref", "x": 0, "y": 0, "ref": "Wrap", "descendants": {"Nn/Xx": {"children": [{"id": "Kin3", "type": "ref", "ref": "Held", "x": 60, "y": 0}]}}}]}
 ]}
