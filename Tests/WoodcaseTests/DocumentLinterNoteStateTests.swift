@@ -8,8 +8,7 @@ import Testing
 @testable import Woodcase
 
 /// `note-state`: a notice on a plain note that still keeps a `state`. Only comments are
-/// open or resolved, and a prompt's run state is its own (Ben's ruling, 2026-10-11), so a
-/// note's state is not drawn; the notice says so rather than `woodcase migrate` dropping
+/// open or resolved (Ben's ruling, 2026-10-11), so a note's state is not drawn; the notice says so rather than `woodcase migrate` dropping
 /// it, since the value is the author's.
 @MainActor
 struct DocumentLinterNoteStateTests {
@@ -31,11 +30,10 @@ struct DocumentLinterNoteStateTests {
         #expect(found.first?.message.contains("comment") == true)
     }
 
-    @Test("A comment's and a prompt's state, and a note without one, are not flagged")
-    func commentsAndPrompts() throws {
+    @Test("A comment's state, a note without one, and another node's are not flagged")
+    func commentsAndOthers() throws {
         let found = try findings("""
         {"id": "C1", "type": "note", "content": "a", "metadata": {"woodcase": {"type": "comment", "state": "resolved"}}},
-        {"id": "P1", "type": "prompt", "content": "b", "metadata": {"woodcase": {"state": "queued"}}},
         {"id": "N1", "type": "note", "content": "c", "metadata": {"woodcase": {"author": "ben"}}},
         {"id": "F1", "type": "frame", "metadata": {"type": "board", "state": "resolved"}}
         """)

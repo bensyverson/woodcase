@@ -73,7 +73,7 @@ public enum NodePropertyCodec {
     )
 
     /// The `note.*` aliases of the note keys and a note's text style — `note.state`,
-    /// `note.fontSize` — which a note, a prompt and a context take
+    /// `note.fontSize` — which a note takes
     /// (``PenMetadata/WoodcaseKey/naturalPath``). Their raw storage paths stay accepted
     /// (``PenMetadata/WoodcaseKey/storagePathRule``).
     public static let naturalNotePaths: Set<String> = Set(
@@ -90,8 +90,8 @@ public enum NodePropertyCodec {
             .union(notePaths(on: node.kind)).sorted()
     }
 
-    /// The `note.*` aliases a node of this kind takes: all of them on a note, a prompt or a
-    /// context, none elsewhere.
+    /// The `note.*` aliases a node of this kind takes: all of them on a note, none
+    /// elsewhere.
     ///
     /// - Parameter kind: The node's kind.
     /// - Returns: The aliases.

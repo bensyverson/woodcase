@@ -63,8 +63,6 @@ struct PenSchemaDefaultEngineTests {
 
     private static let note = document(["type": "note", "id": "t", "x": 20, "y": 20, "content": "Hello note text"])
 
-    private static let prompt = document(["type": "prompt", "id": "t", "x": 20, "y": 20, "content": "Do it"])
-
     private static let ellipse = document([
         "type": "ellipse", "id": "t", "x": 20, "y": 20, "width": 100, "height": 100,
         "fill": "#3366FF", "sweepAngle": 180,
@@ -164,13 +162,11 @@ struct PenSchemaDefaultEngineTests {
         Pin(type: .text, path: "kind.textAlignVertical", fixture: text, alternative: "bottom"),
         Pin(type: .text, path: "kind.underline", fixture: text, alternative: true),
         Pin(type: .text, path: "kind.strikethrough", fixture: text, alternative: true),
-        // Notes and cards.
+        // Notes.
         Pin(type: .note, path: "kind.fontSize", fixture: note, alternative: 20),
         Pin(type: .note, path: "kind.lineHeight", fixture: note, alternative: 2),
         Pin(type: .note, path: "kind.width", fixture: note, alternative: 300),
         Pin(type: .note, path: "kind.height", fixture: note, alternative: 280),
-        Pin(type: .prompt, path: "kind.width", fixture: prompt, alternative: 380),
-        Pin(type: .prompt, path: "kind.height", fixture: prompt, alternative: 280),
     ]
 
     @Test("Leaving a property unset draws exactly as writing its default", arguments: pins)
@@ -219,8 +215,7 @@ struct PenSchemaDefaultEngineTests {
                 return "\(type.rawValue) \(property.path)"
             }
         })
-        #expect(derived == ["text kind.lineHeight", "text kind.letterSpacing",
-                            "note kind.letterSpacing", "prompt kind.letterSpacing", "context kind.letterSpacing"])
+        #expect(derived == ["text kind.lineHeight", "text kind.letterSpacing", "note kind.letterSpacing"])
         let note = try #require(PenParser.parse(#"{"children":[{"type":"note","id":"n","content":"x"}]}"#)
             .children.first?.noteTextStyle)
         #expect(note.letterSpacing == nil)

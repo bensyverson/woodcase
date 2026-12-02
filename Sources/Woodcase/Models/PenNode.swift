@@ -91,8 +91,6 @@ public extension PenNode {
         case polygon(PolygonData)
         case ref(RefData)
         case note(NoteData)
-        case prompt(PromptData)
-        case context(ContextData)
         case icon(IconData)
         case script(ScriptData)
         case browser(BrowserData)
@@ -120,8 +118,6 @@ public extension PenNode {
         case polygon
         case text
         case note
-        case prompt
-        case context
         case icon
         case script
         case browser

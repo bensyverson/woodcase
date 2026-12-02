@@ -85,7 +85,7 @@ no document, so accepting any of those would be accepting an argument it ignores
 | `note-unsized` | notice | A `note` with no `width` or `height` of its own, or the `0` Pen saves an unsized note with, which lays out at the 200-pt post-it default on that axis |
 | `metadata-old-style` | notice | A node keeps Woodcase metadata under its spelling from before `metadata.woodcase` (`_props`, a post-it's bare `state`); still read, and `woodcase migrate` moves it in |
 | `pen-drops-override` | notice | An instance overrides a Woodcase-owned key — a dash, a miter limit, a blend, its own lock — which Woodcase keeps in metadata and Pen drops when it saves the file; it draws as written here, and nothing needs fixing |
-| `note-state` | notice | A plain note — not a comment, not a prompt — carries a `state`, in either spelling. Only comments are open or resolved, so it draws nothing; remove it, or make the note a comment |
+| `note-state` | notice | A plain note — not a comment — carries a `state`, in either spelling. Only comments are open or resolved, so it draws nothing; remove it, or make the note a comment |
 | `spans-stale` | warning | A text whose `metadata.woodcase.spans` were made for other words than its content, so its runs over part of the text are ignored |
 | `stroke-dash-ignored` | warning | A `metadata.woodcase.strokeDash` every target draws solid: on a per-side `strokeWidth`, or one that is not an array of at most 16 non-negative lengths, not all zero |
 | `pen-deletes-connection` | warning | A `connection` node, which Pen deletes when it saves the file: it is not in the published .pen schema |

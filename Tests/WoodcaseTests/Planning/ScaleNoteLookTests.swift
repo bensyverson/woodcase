@@ -29,8 +29,8 @@ struct ScaleNoteLookTests {
             "metadata": { "type": "woodcase", "woodcase": { "author": "ben", "tint": "#FFCC80" } } },
           { "type": "note", "id": "Spaced", "x": 300, "y": 0, "content": "Hi",
             "metadata": { "type": "woodcase", "woodcase": { "letterSpacing": 0.5, "scale": 1.5 } } },
-          { "type": "prompt", "id": "Ask", "x": 600, "y": 0, "content": "Tighten", "model": "opus",
-            "metadata": { "type": "woodcase", "woodcase": { "state": "queued", "requestedBy": "ben" } } }
+          { "type": "note", "id": "Ask", "x": 600, "y": 0, "content": "Tighten",
+            "metadata": { "type": "woodcase", "woodcase": { "author": "claude" } } }
         ] }
       ]
     }
@@ -123,14 +123,11 @@ struct ScaleNoteLookTests {
         }
     }
 
-    /// The parts the body's lines place: a mark sits on its line, a pill on its words, and a
-    /// right-aligned chip or button where its word's width leaves it.
-    private static let placedByText: Set<PenPostItExpansion.Role> = [
-        .mentionPill, .bullet, .checkbox, .checkMark, .modelChip, .modelLabel, .runButton, .runLabel,
-    ]
+    /// The parts the body's lines place: a mark sits on its line, a pill on its words.
+    private static let placedByText: Set<PenPostItExpansion.Role> = [.mentionPill, .bullet, .checkbox, .checkMark]
 
     /// The parts as wide as a measured word.
-    private static let sizedByText: Set<PenPostItExpansion.Role> = [.author, .header, .status]
+    private static let sizedByText: Set<PenPostItExpansion.Role> = [.author]
 
     @Test("In the CG render, a note scaled by 2 at 1x has the note's look at 2x: its corners, edges, padding and author dot")
     func renderMatches() throws {

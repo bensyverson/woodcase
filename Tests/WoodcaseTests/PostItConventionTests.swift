@@ -118,16 +118,15 @@ struct PostItConventionTests {
         #expect(node.common.metadata?.extensions["kind"] == .string("question"))
     }
 
-    /// Changed 2026-10-11 (leaf dbLtoJ): `requestedBy` joins the note keys, for a
-    /// prompt's Run (notes design rev 2, decision 14). Changed 2026-10-11 (leaf qPPYTG):
-    /// `createdAt` joins them, the time a comment message was written. Changed 2026-10-21
+    /// Changed 2026-12-02 (leaf l7AagF): `requestedBy` leaves the note keys with the Run
+    /// queue. Changed 2026-10-11 (leaf qPPYTG): `createdAt` joins them, the time a comment message was written. Changed 2026-10-21
     /// (leaf YPi92I): `scale` joins them, the size of a note's look.
     @Test("The convention's keys and spellings are public and typed")
     func keysAndSpellings() {
         #expect(PenPostIt.NoteType.allCases.map(\.rawValue) == ["postit", "comment"])
         #expect(PenPostIt.State.allCases.map(\.rawValue) == ["open", "resolved"])
         #expect(PenPostIt.keys.map(\.rawValue) == [
-            "type", "state", "author", "leaf", "stage", "tint", "copiedFrom", "anchor", "replyTo", "requestedBy",
+            "type", "state", "author", "leaf", "stage", "tint", "copiedFrom", "anchor", "replyTo",
             "createdAt", "fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight",
             "textAlign", "textAlignVertical", "scale",
         ])
@@ -136,17 +135,13 @@ struct PostItConventionTests {
         #expect(PenMetadata.WoodcaseKey.author.spellings.isEmpty)
     }
 
-    @Test("Comments and prompts still validate their state values")
-    func commentAndPromptStatesValidate() throws {
-        let note = PenNode.Kind.note(PenNode.NoteData())
+    @Test("Comments still validate their state values")
+    func commentStatesValidate() throws {
         let comment: [String: AnyCodable] = ["woodcase": .dictionary(["type": .string("comment"), "state": .string("closed")])]
-        let refused = try #require(PenPostIt.violation(in: comment, comparedTo: nil, on: note))
+        let refused = try #require(PenPostIt.violation(in: comment, comparedTo: nil))
         #expect(refused.key == .state)
         #expect(refused.accepted == ["open", "resolved"])
         let resolved: [String: AnyCodable] = ["woodcase": .dictionary(["type": .string("comment"), "state": .string("resolved")])]
-        #expect(PenPostIt.violation(in: resolved, comparedTo: nil, on: note) == nil)
-        let prompt = PenNode.Kind.prompt(PenNode.PromptData())
-        let open: [String: AnyCodable] = ["woodcase": .dictionary(["state": .string("open")])]
-        #expect(PenPostIt.violation(in: open, comparedTo: nil, on: prompt)?.accepted == ["queued", "running", "done"])
+        #expect(PenPostIt.violation(in: resolved, comparedTo: nil) == nil)
     }
 }

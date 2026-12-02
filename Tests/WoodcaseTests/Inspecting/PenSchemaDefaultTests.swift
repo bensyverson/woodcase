@@ -53,16 +53,13 @@ struct PenSchemaDefaultTests {
         #expect(PenPropertyDefault.derived(.fontLineHeight).value == nil)
     }
 
-    @Test("A note, prompt or context is set at 13 points with 1.35 leading")
+    @Test("A note is set at 13 points with 1.35 leading, at the default size")
     func postItDefaults() {
-        for type in [PenNode.NodeType.note, .prompt, .context] {
-            #expect(unset("kind.fontSize", on: type) == .number(13), "\(type)")
-            #expect(unset("kind.lineHeight", on: type) == .number(1.35), "\(type)")
-            #expect(unset("kind.fontFamily", on: type) == .string("SF Pro"), "\(type)")
-        }
+        #expect(unset("kind.fontSize", on: .note) == .number(13))
+        #expect(unset("kind.lineHeight", on: .note) == .number(1.35))
+        #expect(unset("kind.fontFamily", on: .note) == .string("SF Pro"))
         #expect(unset("kind.width", on: .note) == .number(PenPostIt.defaultSize))
-        #expect(unset("kind.width", on: .prompt) == .number(PenPostIt.cardDefaultWidth))
-        #expect(unset("kind.height", on: .context) == .number(PenPostIt.cardDefaultHeight))
+        #expect(unset("kind.height", on: .note) == .number(PenPostIt.defaultSize))
     }
 
     @Test("Every node is placed at the origin, upright, opaque, enabled and in flow")

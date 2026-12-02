@@ -28,9 +28,7 @@ struct SizedNoteTests {
             { "id": "Nte02", "name": "Zero", "type": "note", "content": "hi", "x": 300, "y": 0,
               "width": 0, "height": 0 },
             { "id": "Nte03", "name": "Sized", "type": "note", "content": "hi", "x": 600, "y": 0,
-              "width": 120, "height": 80 },
-            { "id": "Prm01", "name": "Prompt", "type": "prompt", "content": "hi", "x": 0, "y": 300 },
-            { "id": "Ctx01", "name": "Context", "type": "context", "content": "hi", "x": 0, "y": 600 }
+              "width": 120, "height": 80 }
           ]
         }
       ]
@@ -102,21 +100,6 @@ struct SizedNoteTests {
         }
     }
 
-    @Test("set accepts width, height and the TextStyle keys on a prompt and a context")
-    func setAcceptsSizeOnPromptAndContext() throws {
-        let document = try makeDocument()
-        for (address, id) in [("Board/Prompt", "Prm01"), ("Board/Context", "Ctx01")] {
-            let target = try #require(NodeAddress(address))
-            _ = try BatchApplier.applyOne(
-                .set(BatchOperation.SetOp(target: target, props: ["kind.width": .int(50), "kind.fontSize": .int(18)])),
-                to: document
-            )
-            let node = try #require(document.node(id: id))
-            #expect(try number(NodePropertyCodec.value(at: "kind.width", of: node)) == 50)
-            #expect(try number(NodePropertyCodec.value(at: "kind.fontSize", of: node)) == 18)
-        }
-    }
-
     @Test("add accepts a note carrying width, height and TextStyle keys")
     func addAcceptsASizedNote() throws {
         let document = try makeDocument()
@@ -151,20 +134,11 @@ struct SizedNoteTests {
 
     // MARK: - Layout
 
-    /// Changed 2026-10-11 (leaf dbLtoJ): prompts and contexts are drawn as cards in the
-    /// rev 2 look, so an unsized one lays out at the card size rather than 0×0, which
-    /// would draw nothing.
-    @Test("An unsized note lays out at 200×200, and an unsized prompt and context at the card size")
+    @Test("An unsized note lays out at 200×200")
     func unsizedNoteIs200() throws {
-        let all = try rects()
-        let rect = try #require(all["Nte01"])
+        let rect = try #require(rects()["Nte01"])
         #expect(rect.width == 200)
         #expect(rect.height == 200)
-        for id in ["Prm01", "Ctx01"] {
-            let other = try #require(all[id])
-            #expect(other.width == PenPostIt.cardDefaultWidth, "\(id) laid out at \(other)")
-            #expect(other.height == PenPostIt.cardDefaultHeight, "\(id) laid out at \(other)")
-        }
     }
 
     @Test("A note Pen saved as 0×0 lays out at 200×200")

@@ -64,8 +64,6 @@ public extension PenNode.Kind {
         case .polygon: "polygon"
         case .ref: "ref"
         case .note: "note"
-        case .prompt: "prompt"
-        case .context: "context"
         case .icon: "icon"
         case .script: "script"
         case .browser: "browser"

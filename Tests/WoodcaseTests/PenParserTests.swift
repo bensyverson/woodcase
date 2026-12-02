@@ -145,26 +145,17 @@ struct PenParserTests {
             Issue.record("Expected note kind")
         }
 
-        // Prompt
-        let prompt = doc.children[10]
-        #expect(prompt.id == "prompt1")
-        if case let .prompt(data) = prompt.kind {
-            #expect(data.model == "claude-3")
-        } else {
-            Issue.record("Expected prompt kind")
-        }
-
-        // Context
-        let context = doc.children[11]
-        #expect(context.id == "context1")
-        if case let .context(data) = context.kind {
-            if let value = data.content {
-                #expect(value == .literal("This section displays the speaker name"))
-            } else {
-                Issue.record("Expected plain text content in context")
+        // What was a prompt, and a context: each a note now
+        for (index, id, words) in [(10, "prompt1", nil), (11, "context1", "This section displays the speaker name")] {
+            let node = doc.children[index]
+            #expect(node.id == id)
+            guard case let .note(data) = node.kind else {
+                Issue.record("Expected note kind")
+                continue
             }
-        } else {
-            Issue.record("Expected context kind")
+            if let words {
+                #expect(data.content == .literal(words))
+            }
         }
     }
 
@@ -653,21 +644,21 @@ struct PenParserTests {
         let children = try #require(rootData.children)
         #expect(children.count == 4)
 
-        // Context nodes interspersed with visual nodes
-        if case let .context(ctxData) = children[0].kind {
+        // Former context nodes interspersed with visual nodes
+        if case let .note(ctxData) = children[0].kind {
             if let value = ctxData.content {
                 #expect(value == .literal("Left section: speaker name and title"))
             }
         } else {
-            Issue.record("Expected context at index 0")
+            Issue.record("Expected a note at index 0")
         }
 
         if case .frame = children[1].kind {} else {
             Issue.record("Expected frame at index 1")
         }
 
-        if case .context = children[2].kind {} else {
-            Issue.record("Expected context at index 2")
+        if case .note = children[2].kind {} else {
+            Issue.record("Expected a note at index 2")
         }
 
         if case .frame = children[3].kind {} else {

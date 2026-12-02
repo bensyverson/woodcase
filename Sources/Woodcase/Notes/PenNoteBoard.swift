@@ -5,9 +5,9 @@
 
 import Foundation
 
-/// The notes, comment threads and prompts a document holds, read for listing.
+/// The notes and comment threads a document holds, read for listing.
 ///
-/// What `woodcase notes`, `comments` and `prompts` print, so the decisions behind those
+/// What `woodcase notes` and `comments` print, so the decisions behind those
 /// listings — what a comment is, how replies thread, which threads `--mentions` keeps —
 /// live in the library, and an app or a script gets the same answers. Every metadata
 /// key is read through ``PenMetadata/subscript(woodcase:)``, so old spellings read too.
@@ -15,7 +15,6 @@ import Foundation
 /// - **Notes** are the plain `note` nodes that are not comment messages: post-its.
 /// - **Threads** group the comment notes (`woodcase.type: comment`) by `woodcase.replyTo`
 ///   (``PenCommentThread``).
-/// - **Prompts** are the `prompt` nodes, with where their run stands (decision 14).
 ///
 /// Each row carries the node's revision and, for a note, its settled size, both from the
 /// same settled read `tree` prints, so a listing taken straight after a write reports
@@ -24,7 +23,6 @@ import Foundation
 /// ```swift
 /// let board = try PenNoteBoard(document: document)
 /// let mine = board.threads(PenNoteBoard.CommentQuery(mentions: "claude")) // open ones
-/// let work = board.prompts(PenNoteBoard.PromptQuery(state: .queued))
 /// ```
 public struct PenNoteBoard: Friendly {
     /// The post-its, in document order.
@@ -34,17 +32,13 @@ public struct PenNoteBoard: Friendly {
     /// first message is gone follow, in the order their first reply appears.
     public var threads: [PenCommentThread]
 
-    /// The prompts, in document order.
-    public var prompts: [Prompt]
-
-    /// Reads a document's notes, threads and prompts.
+    /// Reads a document's notes and threads.
     ///
     /// - Parameter document: The document to read; it is laid out once, for the notes'
     ///   settled sizes and every row's revision.
     /// - Throws: Whatever the settled tree read throws.
     public init(document: EditableDocument) throws {
         var notes: [Note] = []
-        var prompts: [Prompt] = []
         var messages: [(message: PenCommentThread.Message, metadata: PenMetadata)] = []
         for row in try TreeView.rows(of: document) {
             guard let node = document.node(id: row.id) else { continue }
@@ -55,36 +49,24 @@ public struct PenNoteBoard: Friendly {
                 }
                 return nil
             }
-            switch node.kind {
-            case let .note(data):
-                let content = data.content.map(Self.text) ?? ""
-                if string(.type) == PenPostIt.NoteType.comment.rawValue {
-                    let markdown = PenNoteMarkdown(content)
-                    messages.append((PenCommentThread.Message(
-                        id: node.id, rev: row.rev, author: string(.author), replyTo: string(.replyTo),
-                        createdAt: string(.createdAt).flatMap { PenComment.date(createdAt: $0) == nil ? nil : $0 },
-                        content: content, firstLine: Self.firstLine(of: markdown), mentions: markdown.mentionedNames
-                    ), metadata))
-                } else {
-                    notes.append(Note(
-                        id: node.id, rev: row.rev, name: node.common.name, author: string(.author),
-                        tint: string(.tint), size: row.rect.map { PenSize(width: $0.width, height: $0.height) },
-                        content: content, firstLine: Self.firstLine(of: PenNoteMarkdown(content))
-                    ))
-                }
-            case let .prompt(data):
-                let content = data.content.map(Self.text) ?? ""
-                prompts.append(Prompt(
-                    id: node.id, rev: row.rev, name: node.common.name, state: string(.state),
-                    requestedBy: string(.requestedBy), author: string(.author), model: data.model,
+            guard case let .note(data) = node.kind else { continue }
+            let content = data.content.map(Self.text) ?? ""
+            if string(.type) == PenPostIt.NoteType.comment.rawValue {
+                let markdown = PenNoteMarkdown(content)
+                messages.append((PenCommentThread.Message(
+                    id: node.id, rev: row.rev, author: string(.author), replyTo: string(.replyTo),
+                    createdAt: string(.createdAt).flatMap { PenComment.date(createdAt: $0) == nil ? nil : $0 },
+                    content: content, firstLine: Self.firstLine(of: markdown), mentions: markdown.mentionedNames
+                ), metadata))
+            } else {
+                notes.append(Note(
+                    id: node.id, rev: row.rev, name: node.common.name, author: string(.author),
+                    tint: string(.tint), size: row.rect.map { PenSize(width: $0.width, height: $0.height) },
                     content: content, firstLine: Self.firstLine(of: PenNoteMarkdown(content))
                 ))
-            default:
-                continue
             }
         }
         self.notes = notes
-        self.prompts = prompts
         threads = Self.threads(of: messages, resolving: document.resolvesCommentAnchor)
     }
 
@@ -116,18 +98,6 @@ public struct PenNoteBoard: Friendly {
             case .open: return thread.state == .open
             case .resolved: return thread.state == .resolved
             }
-        }
-    }
-
-    /// The prompts a query keeps: every filter must hold.
-    ///
-    /// - Parameter query: The filters.
-    /// - Returns: The prompts, in document order.
-    public func prompts(_ query: PromptQuery) -> [Prompt] {
-        prompts.filter { prompt in
-            guard query.requestedBy.map({ prompt.requestedBy == $0 }) ?? true else { return false }
-            guard let state = query.state, state != .all else { return true }
-            return prompt.state == state.rawValue
         }
     }
 

@@ -41,22 +41,4 @@ public extension PenNoteBoard {
             self.threads = threads
         }
     }
-
-    /// What `woodcase prompts --json` prints.
-    struct PromptsReport: Friendly {
-        /// The document's revision the prompts were read at.
-        public var revision: String
-        /// The prompts, in document order.
-        public var prompts: [Prompt]
-
-        /// Creates a report.
-        ///
-        /// - Parameters:
-        ///   - revision: The document's revision.
-        ///   - prompts: The prompts.
-        public init(revision: String, prompts: [Prompt]) {
-            self.revision = revision
-            self.prompts = prompts
-        }
-    }
 }

@@ -58,9 +58,9 @@ struct PenLayoutRawCardTests {
 
     // MARK: - The height
 
-    @Test("A card named raw grows to fit its raw text", arguments: ["note", "prompt", "context"])
-    func rawCardGrows(type: String) throws {
-        let document = try document(type: type)
+    @Test("A note named raw grows to fit its raw text")
+    func rawCardGrows() throws {
+        let document = try document()
         let card = try card(in: document)
         let rawRect = try #require(PenLayoutEngine.layout(document, textMeasurer: measurer, options: Self.raw)["N1"])
         let styled = try #require(PenLayoutEngine.layout(document, textMeasurer: measurer)["N1"])

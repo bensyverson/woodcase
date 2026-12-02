@@ -19,7 +19,7 @@ public extension PenLayoutEngine {
     /// 1.5 × its blur and by its spread (``PenNode/shadowSpread(forEffect:)``, which Pen
     /// neither keeps in the format nor draws, but Woodcase draws), and each enabled layer blur
     /// grows the whole by 1.5 × its radius; a background blur and an inner shadow add
-    /// nothing. A note's or prompt's paper casts its look's shadows
+    /// nothing. A note's paper casts its look's shadows
     /// (``PenPostIt/Style/shadows``) as if they were its effects. Last, the extent goes through the node's own placement
     /// (``placement(of:rect:layoutRects:)``), corner by corner, so a turned node's band
     /// reaches past its bounds at its mitered corners.

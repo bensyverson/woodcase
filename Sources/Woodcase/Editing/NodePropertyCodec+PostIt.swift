@@ -24,7 +24,7 @@ public extension NodePropertyCodec {
     ///   when that key is malformed spans.
     static func checkAuthoredPostIt(_ metadata: AnyCodable, on node: PenNode) throws {
         guard case let .dictionary(object) = metadata else { return }
-        try check(object, comparedTo: node.common.metadata, kind: node.kind, nodeID: node.id)
+        try check(object, comparedTo: node.common.metadata, nodeID: node.id)
     }
 
     /// Refuses a subtree, about to be inserted, holding a post-it that breaks the
@@ -38,9 +38,7 @@ public extension NodePropertyCodec {
     ///   for the first refused key, depth first.
     static func checkAuthoredPostIts(in subtree: PenNode, current: (String) -> PenNode?) throws {
         if let metadata = subtree.common.metadata {
-            try check(
-                metadata.object, comparedTo: current(subtree.id)?.common.metadata, kind: subtree.kind, nodeID: subtree.id
-            )
+            try check(metadata.object, comparedTo: current(subtree.id)?.common.metadata, nodeID: subtree.id)
         }
         for child in ComponentAnalyzer.childNodes(of: subtree) {
             try checkAuthoredPostIts(in: child, current: current)
@@ -62,17 +60,16 @@ public extension NodePropertyCodec {
     ///   or ``EditingError/textSpansRejected(nodeID:reason:)``, as ``checkAuthoredPostIt(_:on:)``.
     static func checkAuthoredOverrideMetadata(_ metadata: AnyCodable, on definition: PenNode?, nodeID: String) throws {
         guard case let .dictionary(object) = metadata else { return }
-        try check(object, comparedTo: definition?.common.metadata, kind: definition?.kind, nodeID: nodeID)
+        try check(object, comparedTo: definition?.common.metadata, nodeID: nodeID)
     }
 
     /// Throws the convention's first refusal of one metadata object.
     private static func check(
         _ object: [String: AnyCodable],
         comparedTo current: PenMetadata?,
-        kind: PenNode.Kind?,
         nodeID: String
     ) throws {
-        guard let violation = PenPostIt.violation(in: object, comparedTo: current, on: kind) else { return }
+        guard let violation = PenPostIt.violation(in: object, comparedTo: current) else { return }
         if let reason = violation.reason {
             throw EditingError.textSpansRejected(nodeID: nodeID, reason: reason)
         }

@@ -51,7 +51,7 @@ public enum SVGExporter {
     ///   - bounds: The canvas region the SVG frames, its `viewBox`; `nil` for everything the
     ///     roots paint, `PenLayoutEngine.canvasPaintedExtent(of:in:layoutRects:)` of them all.
     ///   - imageProvider: Loads the images image fills name; their pixels are embedded.
-    ///   - postIt: The words and identity colors notes, prompts and contexts are drawn with.
+    ///   - postIt: The words and identity colors notes are drawn with.
     /// - Returns: The SVG document's UTF-8 bytes, or `nil` when no root is in the document.
     public static func data(
         _ document: PenDocument,
@@ -77,7 +77,7 @@ public enum SVGExporter {
     ///   - rootNodeIDs: The roots, in the expanded document's spelling.
     ///   - bounds: The canvas region the SVG frames; `nil` for everything the roots paint.
     ///   - imageProvider: Loads the images image fills name.
-    ///   - postIt: The words and identity colors notes, prompts and contexts are drawn with.
+    ///   - postIt: The words and identity colors notes are drawn with.
     /// - Returns: The SVG document, or `nil` when no root is in the document.
     public static func string(
         _ document: PenDocument,
@@ -107,7 +107,7 @@ public enum SVGExporter {
     ///   - rootNodeID: The subtree's root.
     ///   - region: The region of the parent's frame the SVG frames, its `viewBox`.
     ///   - imageProvider: Loads the images image fills name.
-    ///   - postIt: The words and identity colors notes, prompts and contexts are drawn with.
+    ///   - postIt: The words and identity colors notes are drawn with.
     /// - Returns: The SVG document's UTF-8 bytes, or `nil` when the node is not in the document.
     public static func data(
         _ document: PenDocument,

@@ -36,7 +36,7 @@ import Foundation
 /// `lineHeight`, alignment, `href`, a `$variable`, a fill that is not one hex color — is
 /// dropped, and one warning names it. A text whose runs carry no styling gets no spans.
 ///
-/// On a `note`, `prompt` or `context`, and on a `ref`'s descendant override (which names
+/// On any other node, such as a `note`, and on a `ref`'s descendant override (which names
 /// no type), the per-run styling is discarded and reported through the diagnostic
 /// collector: a note's rich text is markdown in its `content`, not spans.
 ///

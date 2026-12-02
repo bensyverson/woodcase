@@ -22,8 +22,6 @@ extension PenNode.PathData: PenLayoutSized {}
 extension PenNode.LineData: PenLayoutSized {}
 extension PenNode.PolygonData: PenLayoutSized {}
 extension PenNode.NoteData: PenLayoutSized {}
-extension PenNode.PromptData: PenLayoutSized {}
-extension PenNode.ContextData: PenLayoutSized {}
 extension PenNode.IconData: PenLayoutSized {}
 extension PenNode.ScriptData: PenLayoutSized {}
 extension PenNode.BrowserData: PenLayoutSized {}

@@ -53,22 +53,17 @@ public extension PenPostIt {
     ///   - metadata: The whole metadata object as it will be written.
     ///   - current: The metadata the node holds now, if any; a key left at its current
     ///     value is not checked.
-    ///   - kind: The kind of the node written to, when known: a prompt's `state` is held
-    ///     to ``RunState`` (``PenMetadata/WoodcaseKey/shape(on:)``). `nil` holds every key
-    ///     to its ``PenMetadata/WoodcaseKey/shape``.
     /// - Returns: The refusal, or `nil` when every Woodcase key the write changes is
     ///   well formed.
     static func violation(
         in metadata: [String: AnyCodable],
-        comparedTo current: PenMetadata?,
-        on kind: PenNode.Kind? = nil
+        comparedTo current: PenMetadata?
     ) -> Violation? {
         let written = PenMetadata(object: metadata)
         for key in PenMetadata.WoodcaseKey.allCases {
             guard let value = written[woodcase: key], value != .null, value != current?[woodcase: key]
             else { continue }
-            let shape = kind.map { key.shape(on: $0) } ?? key.shape
-            if let violation = violation(of: key, shape: shape, value) {
+            if let violation = violation(of: key, shape: key.shape, value) {
                 return violation
             }
         }

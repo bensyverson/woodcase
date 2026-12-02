@@ -7,15 +7,14 @@ import Foundation
 
 /// The ``LintCheck/noteState`` check.
 ///
-/// Only comments are open or resolved, and a prompt's state is where its run stands
-/// (Ben's ruling, 2026-10-11, Penumbra's notes design decision 8). A plain note's `state`
+/// Only comments are open or resolved (Ben's ruling, 2026-10-11, Penumbra's notes design
+/// decision 8). A plain note's `state`
 /// — in either spelling, from Ben's files written before the ruling — is read but drawn
 /// as nothing. `woodcase migrate` does not drop it: the value is the author's, and it may
 /// say the note should have been a comment, so the notice names it instead, as a legacy
 /// `kind` is left as written.
 extension DocumentLinter {
-    /// A note, as the file stores it, that is neither a comment nor a prompt and carries a
-    /// `state`.
+    /// A note, as the file stores it, that is not a comment and carries a `state`.
     ///
     /// A row inside an instance is skipped: its metadata is the component's, reported once
     /// on the component's own node.

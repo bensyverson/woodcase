@@ -59,35 +59,4 @@ public extension PenNoteBoard {
             state ?? (mentions == nil ? .all : .open)
         }
     }
-
-    /// Which prompts to list.
-    struct PromptQuery: Friendly {
-        /// The prompts a state filter keeps.
-        public enum State: String, Friendly, CaseIterable {
-            /// Run pressed, no one has claimed it: work to take.
-            case queued
-            /// Claimed and under way.
-            case running
-            /// Answered.
-            case done
-            /// Every prompt, run or not.
-            case all
-        }
-
-        /// Keep prompts whose run is in this state; `nil` keeps every prompt.
-        public var state: State?
-
-        /// Keep prompts this identity pressed Run on.
-        public var requestedBy: String?
-
-        /// Creates a query.
-        ///
-        /// - Parameters:
-        ///   - state: Keep prompts whose run is in this state.
-        ///   - requestedBy: Keep prompts this identity pressed Run on.
-        public init(state: State? = nil, requestedBy: String? = nil) {
-            self.state = state
-            self.requestedBy = requestedBy
-        }
-    }
 }

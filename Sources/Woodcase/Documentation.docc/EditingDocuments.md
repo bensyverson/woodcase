@@ -504,14 +504,14 @@ index to a fresh one. On Penumbra's 2,464-node perf board a one-node insert now 
 afresh alone took 1.86 ms (2026-10-29, `swift run -c release WoodcaseBench pipeline-run-cost
 <perf-large.pen>`).
 
-**Cards drawn raw.** An editor draws the note, prompt or context being edited raw — its
-markdown as written — and the card grows to fit that text too: its height is the most of
+**Notes drawn raw.** An editor draws the note being edited raw — its
+markdown as written — and the note grows to fit that text too: its height is the most of
 its set height, its styled text's and its raw text's. Every layout entry point takes a
-``PenLayoutOptions`` naming the cards drawn raw (``PenPostIt/DrawingOptions/layoutOptions``
+``PenLayoutOptions`` naming the notes drawn raw (``PenPostIt/DrawingOptions/layoutOptions``
 gives a renderer's); ``PenLayoutState/update(to:invalidation:options:)`` lays out again
-each card that starts or stops being raw, and a host with its own measurement cache
+each note that starts or stops being raw, and a host with its own measurement cache
 merges ``PenLayoutOptions/invalidation(from:)`` into its invalidation.
-`RawCardLayoutEquivalenceTests` holds both to a full layout with the same raw cards.
+`RawCardLayoutEquivalenceTests` holds both to a full layout with the same raw notes.
 
 ```swift
 var state = PenLayoutState(document: resolved)            // once, in full

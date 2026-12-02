@@ -47,22 +47,22 @@ struct PenNoteTextStyleSourceTests {
         #expect(note.noteTextStyleSource(of: .fontFamily) == .default)
     }
 
-    @Test("Every text-style key reports a source, on a prompt and a context too")
+    @Test("Every text-style key reports a source")
     func everyKey() throws {
-        let prompt = try node("""
-        {"id": "P1", "type": "prompt", "content": "go", "fontWeight": "700", "letterSpacing": 1,
+        let styled = try node("""
+        {"id": "P1", "type": "note", "content": "go", "fontWeight": "700", "letterSpacing": 1,
          "fontStyle": "italic", "textAlignVertical": "middle",
          "metadata": {"type": "woodcase", "woodcase": {"fontFamily": "Inter", "fontWeight": 300}}}
         """)
-        #expect(prompt.noteTextStyleSource(of: .fontFamily) == .metadata)
-        #expect(prompt.noteTextStyleSource(of: .fontWeight) == .metadata)
-        #expect(prompt.noteTextStyleSource(of: .fontStyle) == .property)
-        #expect(prompt.noteTextStyleSource(of: .letterSpacing) == .property)
-        #expect(prompt.noteTextStyleSource(of: .textAlignVertical) == .property)
-        #expect(prompt.noteTextStyleSource(of: .textAlign) == .default)
-        let context = try node(#"{"id": "C1", "type": "context", "content": "x"}"#)
+        #expect(styled.noteTextStyleSource(of: .fontFamily) == .metadata)
+        #expect(styled.noteTextStyleSource(of: .fontWeight) == .metadata)
+        #expect(styled.noteTextStyleSource(of: .fontStyle) == .property)
+        #expect(styled.noteTextStyleSource(of: .letterSpacing) == .property)
+        #expect(styled.noteTextStyleSource(of: .textAlignVertical) == .property)
+        #expect(styled.noteTextStyleSource(of: .textAlign) == .default)
+        let plain = try node(#"{"id": "C1", "type": "note", "content": "x"}"#)
         let styleKeys = PenMetadata.WoodcaseKey.allCases.filter { $0.group == .noteTextStyle }
-        #expect(styleKeys.allSatisfy { context.noteTextStyleSource(of: $0) == .default })
+        #expect(styleKeys.allSatisfy { plain.noteTextStyleSource(of: $0) == .default })
     }
 
     @Test("A key that is not a text-style key, or a node that is not a note, has no source")

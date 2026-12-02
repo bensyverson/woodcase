@@ -15,7 +15,7 @@ public extension PenPostItExpansion {
     /// is ``PenPostIt/textFrame(of:width:height:)``, so a layout from
     /// ``PenTextLayout/init(note:size:color:)`` lies exactly over it.
     struct Text: Friendly {
-        /// The string, as displayed: a body's markdown display text, or a label.
+        /// The string, as displayed: a body's markdown display text, or an author's name.
         public var string: String
         /// Its style.
         public var style: PenTextStyle
@@ -26,10 +26,6 @@ public extension PenPostItExpansion {
         public var indents: [PenParagraphIndent]
         /// The glyphs' color where no run sets one.
         public var color: PenHexColor
-        /// The chrome label the string spells, or `nil` for a body, a name or a model: an
-        /// editor that relabels or restyles chrome finds it by this.
-        public var label: PenPostIt.Label?
-
         /// Creates a text part's paint.
         ///
         /// - Parameters:
@@ -38,17 +34,15 @@ public extension PenPostItExpansion {
         ///   - runs: Its styled runs.
         ///   - indents: Its paragraph indents.
         ///   - color: The glyphs' color.
-        ///   - label: The chrome label it spells, if any.
         public init(
             string: String, style: PenTextStyle, runs: [PenTextRun] = [], indents: [PenParagraphIndent] = [],
-            color: PenHexColor, label: PenPostIt.Label? = nil
+            color: PenHexColor
         ) {
             self.string = string
             self.style = style
             self.runs = runs
             self.indents = indents
             self.color = color
-            self.label = label
         }
     }
 }

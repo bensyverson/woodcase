@@ -24,7 +24,7 @@ extension PenParser {
         /// stamped with the model's version, a newer one keeps its own, which is what
         /// makes it read-only.
         case decodeAsIs(PenFormatVersion.Relation)
-        /// The tree is older than the model; run ``PenLegacyMigrator`` over it first, with
+        /// The tree may hold shapes a rule rewrites; run ``PenLegacyMigrator`` over it, with
         /// the rules ``PenLegacyMigrator/rules(upgrading:)`` picks for the declared
         /// version — `nil` for a document that declares none, read as legacy.
         case migrate(PenFormatVersion?)
@@ -98,7 +98,10 @@ extension PenParser {
                     + "\(PenDocument.currentFormatVersion) model, read-only — writes are refused.",
                 stage: .migration
             )
-        case .current, .differentMajor:
+        case .current:
+            // A rule may target past the model (the 2.22 removal of two node types).
+            return .migrate(version)
+        case .differentMajor:
             break
         }
         return .decodeAsIs(relation)

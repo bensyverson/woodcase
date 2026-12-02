@@ -8,7 +8,7 @@ import CoreText
 import Foundation
 
 public extension PenRenderer {
-    /// Draws a note's, prompt's or context's expansion into a context whose origin is the
+    /// Draws a note's expansion into a context whose origin is the
     /// node's top-left, y down.
     ///
     /// Each shape part is drawn as its node (``PenPostItExpansion/Shape/node(id:frame:)``)
@@ -17,7 +17,7 @@ public extension PenRenderer {
     /// renderer draws every note this way, and an editor can call it to draw one alone.
     ///
     /// - Parameters:
-    ///   - expansion: The expansion (``PenPostIt/expansion(of:width:height:style:measure:labels:identityColor:body:)``).
+    ///   - expansion: The expansion (``PenPostIt/expansion(of:width:height:style:measure:identityColor:body:)``).
     ///   - context: The context, flipped to a top-left origin and moved to the node.
     static func draw(_ expansion: PenPostItExpansion, in context: CGContext) {
         for (index, part) in expansion.parts.enumerated() {
@@ -35,7 +35,7 @@ public extension PenRenderer {
 }
 
 extension PenRenderer {
-    /// Draws a note, prompt or context in its placement and opacity; a comment, which has no
+    /// Draws a note in its placement and opacity; a comment, which has no
     /// expansion, draws nothing.
     static func renderPostIt(
         _ ref: NodeRef,

@@ -35,8 +35,7 @@ public extension PenPostIt {
     ///
     /// Only comments have this state (Ben's ruling, 2026-10-11): resolving is how a
     /// conversation ends. A plain note has none — a `state` one still carries is not drawn,
-    /// and `woodcase lint` names it (``LintCheck/noteState``) — and a prompt's is a
-    /// ``RunState``.
+    /// and `woodcase lint` names it (``LintCheck/noteState``).
     enum State: String, Friendly, CaseIterable {
         /// The thread still asks for attention.
         case open

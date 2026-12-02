@@ -30,7 +30,7 @@ public struct PenBoardRenderOptions: Sendable {
     /// The remote-image resolver: whose cache is read and, online, filled.
     public var images: RemoteImageResolver
 
-    /// The words and identity colors notes, prompts and contexts are drawn with.
+    /// The words and identity colors notes are drawn with.
     public var postIt: PenPostIt.DrawingOptions
 
     /// Options for a render.

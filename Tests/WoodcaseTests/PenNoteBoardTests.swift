@@ -21,7 +21,7 @@ struct PenNoteBoardTests {
 
     // MARK: - Notes
 
-    @Test("Notes are the plain notes, not comments or prompts, in document order")
+    @Test("Notes are the plain notes, not comments, in document order")
     func notesAreNotComments() throws {
         let notes = try board().notes
         #expect(notes.map(\.id) == ["Nte01", "Nte02", "Nte03"])
@@ -115,29 +115,9 @@ struct PenNoteBoardTests {
         #expect(board.threads(PenNoteBoard.CommentQuery(author: "claude")).map(\.id) == ["Cm01", "Cm04"])
     }
 
-    // MARK: - Prompts
-
-    @Test("Prompts list with their run state, who requested the run, and the model")
-    func promptColumns() throws {
-        let prompts = try board().prompts
-        try #require(prompts.map(\.id) == ["Pr01", "Pr02", "Pr03", "Pr04"])
-        #expect(prompts.map(\.state) == ["queued", "running", "done", nil])
-        #expect(prompts.map(\.requestedBy) == ["ben", "ana", "ben", nil])
-        #expect(prompts[0].model == "claude-opus")
-        #expect(prompts[0].firstLine == "Make the button primary")
-    }
-
-    @Test("Prompts filter by state and by who requested the run")
-    func promptFilters() throws {
-        let board = try board()
-        #expect(board.prompts(PenNoteBoard.PromptQuery(state: .queued)).map(\.id) == ["Pr01"])
-        #expect(board.prompts(PenNoteBoard.PromptQuery(requestedBy: "ben")).map(\.id) == ["Pr01", "Pr03"])
-        #expect(board.prompts(PenNoteBoard.PromptQuery(state: .all)).count == 4)
-    }
-
     // MARK: - Identities
 
-    @Test("The identities a file names: authors, mentions and requesters, sorted")
+    @Test("The identities a file names: authors and mentions, sorted")
     func identities() throws {
         #expect(try board().identities == ["ana", "ben", "claude"])
     }

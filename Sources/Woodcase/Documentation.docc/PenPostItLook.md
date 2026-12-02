@@ -1,17 +1,17 @@
 # The Post-it Look
 
-How notes, prompts and contexts are drawn: one expansion into parts, which every renderer
+How notes are drawn: one expansion into parts, which every renderer
 paints.
 
 ## Overview
 
 Penumbra's notes design (`../Penumbra/project/2026-10-11-notes-comments-and-spans.md`,
-decisions 12–13) draws post-its, prompts and contexts as artwork, with one renderer and one
+decisions 12–13) draws post-its as artwork, with one renderer and one
 text engine, so `woodcase shot` matches Penumbra and caret editing is the canvas's own.
 Comments are the exception: Penumbra draws them, so a note with `woodcase.type: comment` has
 no expansion and the CG renderer draws nothing for it.
 
-The look is decided once, by ``PenPostIt/expansion(of:width:height:style:measure:labels:identityColor:body:)``. It takes
+The look is decided once, by ``PenPostIt/expansion(of:width:height:style:measure:identityColor:body:)``. It takes
 the node and its laid-out size — grown to fit its text, <doc:NoteMarkdown> — and returns a
 ``PenPostItExpansion``: typed parts in paint order, each with a frame in the node's own
 coordinates. A renderer only paints them:
@@ -25,28 +25,18 @@ coordinates. A renderer only paints them:
   indents, color, top-aligned in the frame.
 
 ``PenRenderer/draw(_:in:)`` is the CG renderer's painter; RapidPro paints the same parts.
-Nothing about the look — a color, a radius, where the author line sits, how wide the model
-chip is, where a mention's pill or a checkbox lies — is decided by a renderer. Chrome labels
-are measured inside the expansion with the layout's text measurer, and cut with an ellipsis
-there when they do not fit.
+Nothing about the look — a color, a radius, where the author line sits, where a mention's
+pill or a checkbox lies — is decided by a renderer. The author's name is measured inside the
+expansion with the layout's text measurer, and cut with an ellipsis there when it does not
+fit.
 
-The caller supplies two things the look cannot know:
-
-- **The words.** The chrome's labels are typed, ``PenPostIt/Label`` — a prompt's and a
-  context's title, Run, Cancel (a queued prompt's button, which takes it off the queue,
-  drawn with no ▶), and the status for each ``PenPostIt/RunState`` — and the expansion
-  takes `labels`, a function that spells each one. Woodcase's CG renderer and CLI pass
-  ``PenPostIt/Label/english``; an editor passes its localized strings, which are what the
-  chrome is measured in. Each chrome text names its label (``PenPostItExpansion/Text/label``).
-  ``PenPostIt/Style`` holds no words.
-- **Chosen colors.** `identityColor` returns the color a person chose, by identity, or `nil`
-  to draw them in their ``ActorColor``.
+The caller supplies the one thing the look cannot know, **chosen colors**: `identityColor`
+returns the color a person chose, by identity, or `nil` to draw them in their ``ActorColor``.
 
 ```swift
 let rect = layoutRects[note.id]!
 if let expansion = PenPostIt.expansion(
-    of: note, width: rect.width, height: rect.height,
-    labels: { localized($0) }, identityColor: { chosenColors[$0] }
+    of: note, width: rect.width, height: rect.height, identityColor: { chosenColors[$0] }
 ) {
     for part in expansion.parts { /* paint part.paint in part.frame */ }
 }
@@ -54,25 +44,16 @@ if let expansion = PenPostIt.expansion(
 
 ### The parts
 
-| Role | Variant | Paint | What it is |
-|---|---|---|---|
-| ``PenPostItExpansion/Role/plate`` | all | shape | The paper: the whole node, filled, with a hairline inside its edge and its shadows |
-| ``PenPostItExpansion/Role/mentionPill`` | all | shape | A mention's pill, behind its text, in the person's identity color; one per line it sits on |
-| ``PenPostItExpansion/Role/bullet`` | all | shape | A list bullet: a 5-point dot in the primary ink |
-| ``PenPostItExpansion/Role/checkbox`` | all | shape | A checklist box, ``PenPostIt/Style/checkboxScale`` (1.17) times the body's cap height square, centered on the capitals; its frame is the hit rect (``PenPostItExpansion/checkboxes``) |
-| ``PenPostItExpansion/Role/checkMark`` | all | shape | The check in a done box, stroked in the paper's color |
-| ``PenPostItExpansion/Role/body`` | all | text | The markdown's display text, runs and indents, in ``PenPostIt/textFrame(of:width:height:style:)`` |
-| ``PenPostItExpansion/Role/identityDot`` | note | shape | The author's dot, bottom left, in their identity color; ringed on dark paper |
-| ``PenPostItExpansion/Role/author`` | note | text | The author's name beside the dot, in the secondary ink |
-| ``PenPostItExpansion/Role/header`` | prompt, context | text | "▶ PROMPT" or "CONTEXT", tracked, in the secondary ink |
-| ``PenPostItExpansion/Role/modelChip`` | prompt | shape | The model chip, a pill at the top right |
-| ``PenPostItExpansion/Role/modelLabel`` | prompt | text | The prompt's `model` in the chip |
-| ``PenPostItExpansion/Role/runButton`` | prompt | shape | The dark Run button, bottom right, sized to its word |
-| ``PenPostItExpansion/Role/runLabel`` | prompt | text | "▶ Run" on it, or "Cancel" while the prompt is queued |
-| ``PenPostItExpansion/Role/statusDot`` | prompt | shape | A dot in the run state's color (``PenPostIt/Style/statusColor(_:)``) |
-| ``PenPostItExpansion/Role/status`` | prompt | text | "Queued · ben": the run state and `requestedBy`; absent before the first Run |
-| ``PenPostItExpansion/Role/infoMark`` | context | shape | The ⓘ ring, top left |
-| ``PenPostItExpansion/Role/infoGlyph`` | context | text | The "i" inside it |
+| Role | Paint | What it is |
+|---|---|---|
+| ``PenPostItExpansion/Role/plate`` | shape | The paper: the whole node, filled, with a hairline inside its edge and its shadows |
+| ``PenPostItExpansion/Role/mentionPill`` | shape | A mention's pill, behind its text, in the person's identity color; one per line it sits on |
+| ``PenPostItExpansion/Role/bullet`` | shape | A list bullet: a 5-point dot in the primary ink |
+| ``PenPostItExpansion/Role/checkbox`` | shape | A checklist box, ``PenPostIt/Style/checkboxScale`` (1.17) times the body's cap height square, centered on the capitals; its frame is the hit rect (``PenPostItExpansion/checkboxes``) |
+| ``PenPostItExpansion/Role/checkMark`` | shape | The check in a done box, stroked in the paper's color |
+| ``PenPostItExpansion/Role/body`` | text | The markdown's display text, runs and indents, in ``PenPostIt/textFrame(of:width:height:style:)`` |
+| ``PenPostItExpansion/Role/identityDot`` | shape | The author's dot, bottom left, in their identity color; ringed on dark paper |
+| ``PenPostItExpansion/Role/author`` | text | The author's name beside the dot, in the secondary ink |
 
 There is no kind mark: the post-it kinds are gone (decision 1).
 
@@ -82,12 +63,12 @@ There is no kind mark: the post-it kinds are gone (decision 1).
 
 - **Paper.** A note is its `woodcase.tint` — absent or malformed is Post-it yellow,
   ``PenPostIt/Tint/default`` — with corner radius 6, a 6% black hairline and two soft shadows
-  (0,1 blur 3 at 10%; 0,4 blur 12 at 8%). A prompt is a white card, a context a quiet
-  off-white card with a 10% hairline and no shadow; both have radius 8 and ignore a tint. The
-  presets of spec §10 are ``PenPostIt/Tint``.
+  (0,1 blur 3 at 10%; 0,4 blur 12 at 8%). The presets of spec §10 are ``PenPostIt/Tint``. A
+  former `prompt` or `context` is a note tinted `#AEDEFF` or `#DBDEE1`
+  (``PenPromptContextMigrationRule``).
 - **Ink.** Only black or only white, at an alpha (``PenPostIt/Ink``): black on paper whose
   relative luminance is above 0.36, white below. The body and a list's bullets take the
-  primary ink (86% black or 92% white); labels, a checkbox's edge and a done box's fill the
+  primary ink (86% black or 92% white); the author line, a checkbox's edge and a done box's fill the
   secondary (55%); a ticked checklist item's words the tertiary (38%), as a fill-only run,
   so it changes no line break.
 - **List marks.** A bullet and a checkbox are drawn shapes, not glyphs. The markdown sets a
@@ -109,14 +90,13 @@ There is no kind mark: the post-it kinds are gone (decision 1).
 - **Scale.** The look's size is the note's own stored factor, `note.scale`
   (``PenNode/noteScale``, absent is 1), independent of its type size (Ben's ruling,
   2026-10-20; Penumbra spec §5): the corner radius, hairline, shadows, the 14-point
-  ``PenPostIt/textInsets``, the author line, and a card's header, chip, run row, status and
-  ⓘ mark all multiply by it. A note set at 26 pt with no `scale` keeps the standard look
+  ``PenPostIt/textInsets`` and the author line all multiply by it. A note set at 26 pt with no `scale` keeps the standard look
   around larger letters, so notes of one size may set different type sizes. The marks set in
   the body's lines — a bullet, a checkbox's edge and corner, a check mark, a mention's pill —
   are sized by the body's letters (a bullet by the type size over 13, a checkbox by the cap
   height), so they follow the type. A proportional scale (``ScaleCapture``) multiplies the
   factor with the box and the type, so a note scaled by 2 draws as the same note at twice the
-  size, every part of it (`ScaleNoteLookTests`), and so do prompts and contexts.
+  size, every part of it (`ScaleNoteLookTests`).
 
   > Revised 2026-10-21 (leaf YPi92I): until Ben's ruling the chrome's text, dots and gaps
   > scaled with the font size over 13, and the radius, hairline, shadows and padding never
@@ -151,9 +131,9 @@ by a fill-only run. A mention that wraps draws a pill per line.
 
 ### Raw while editing
 
-A card shows its markdown styled at rest and raw while it is edited (Penumbra's notes design,
+A note shows its markdown styled at rest and raw while it is edited (Penumbra's notes design,
 decision 6). Given ``PenPostIt/BodyText/raw`` — the expansion's `body:` parameter, or a
-``PenPostIt/DrawingOptions`` whose ``PenPostIt/DrawingOptions/rawBodies`` lists the card —
+``PenPostIt/DrawingOptions`` whose ``PenPostIt/DrawingOptions/rawBodies`` lists the note —
 the body part is the content exactly as written, in ``PenNode/noteTextStyle``, with no runs,
 no paragraph indents and no marks: `**bold**` keeps its asterisks, `- [x] done` its brackets,
 `# Heading` its hash at body size. Mentions stay plain text, so the expansion lists no
@@ -161,33 +141,32 @@ mentions and no checkboxes. An editor sets its draft in the same style in
 ``PenPostIt/textFrame(of:width:height:style:)``, so the draft lies over the drawn body line
 for line, caret included.
 
-Layout grows the card to fit too (Ben's ruling 2026-10-12): pass the same cards to layout
-as ``PenLayoutOptions`` (``PenPostIt/DrawingOptions/layoutOptions``), and a card drawn raw
+Layout grows the note to fit too (Ben's ruling 2026-10-12): pass the same notes to layout
+as ``PenLayoutOptions`` (``PenPostIt/DrawingOptions/layoutOptions``), and a note drawn raw
 is laid out at the most of its set height, its styled text's and its raw text's — so it
-neither jumps when editing starts nor clips its draft. Without the card named, layout is
-unchanged. See <doc:EditingDocuments> for laying out again when a card enters or leaves
+neither jumps when editing starts nor clips its draft. Without the note named, layout is
+unchanged. See <doc:EditingDocuments> for laying out again when a note enters or leaves
 editing.
 
-Only the body changes. The paper, the labels, the author line, the Run button and the body's
-frame are the same parts either way (`PostItRawBodyTests`), so a card does not move when
-editing begins. The box is the caller's, and the layout grows a card by its *styled* text, so a
+Only the body changes. The paper, the author line and the body's frame are the same parts
+either way (`PostItRawBodyTests`), so a note does not move when editing begins. The box is
+the caller's, and the layout grows a note by its *styled* text, so a
 raw body is set in a frame sized for the styled one. Raw text can be shorter — a heading loses
 its larger size and the space after it — leaving room below; or taller, where the written
 markers and link syntax wrap to more lines than the styled text, and then its last lines run
-past the frame's bottom over the author line or the run row, since a text part is not clipped.
+past the frame's bottom over the author line, since a text part is not clipped.
 
 ### Sizes
 
-A note lays out at 200 × 200 when unsized (<doc:PenPostItConvention>); a prompt or context at
-``PenPostIt/cardDefaultWidth`` × ``PenPostIt/cardDefaultHeight``, the mockup's 240 × 160. All
-three grow to fit their text plus their chrome and never shrink. A change to a note's author
-needs layout, since it adds or removes the author line; a change to its state does not.
+A note lays out at 200 × 200 when unsized (<doc:PenPostItConvention>), grows to fit its
+text and never shrinks. A change to a note's author needs layout, since it adds or removes
+the author line; a change to its state does not.
 
 ## Topics
 
 ### Expanding
 
-- ``PenPostIt/expansion(of:width:height:style:measure:labels:identityColor:body:)``
+- ``PenPostIt/expansion(of:width:height:style:measure:identityColor:body:)``
 - ``PenPostIt/expansion(of:width:height:style:measure:options:)``
 - ``PenPostIt/BodyText``
 - ``PenPostItExpansion``
@@ -207,10 +186,8 @@ needs layout, since it adds or removes the author line; a change to its state do
 - ``PenPostIt/Style``
 - ``PenNode/noteScale``
 - ``PenPostIt/scaleConstraint``
-- ``PenPostIt/Label``
 - ``PenPostIt/Ink``
 - ``PenPostIt/Tint``
-- ``PenPostIt/Variant``
 - ``ActorColor``
 - ``PenHexColor/relativeLuminance``
 - ``PenHexColor/mixed(toward:by:)``
@@ -220,5 +197,3 @@ needs layout, since it adds or removes the author line; a change to its state do
 - ``PenRenderer/draw(_:in:)``
 - ``PenPostIt/bodyInsets(of:style:)``
 - ``PenPostIt/textFrame(of:width:height:style:)``
-- ``PenPostIt/cardDefaultWidth``
-- ``PenPostIt/cardDefaultHeight``

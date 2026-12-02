@@ -23,7 +23,7 @@ struct SchemaCommandTests {
     private static let nodeIDs: [PenNode.NodeType: String] = [
         .frame: "NFrme", .group: "NGrup", .rectangle: "NRect", .ellipse: "NElps",
         .path: "NPath", .polygon: "NPoly", .text: "NText", .note: "NNote",
-        .prompt: "NPrmt", .context: "NCtxt", .icon: "NIcon", .script: "NScpt",
+        .icon: "NIcon", .script: "NScpt",
         .ref: "NRefr", .line: "NLine", .browser: "NBrws", .connection: "NConn",
     ]
 

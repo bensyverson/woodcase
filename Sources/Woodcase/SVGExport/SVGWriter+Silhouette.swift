@@ -77,7 +77,7 @@ extension SVGWriter {
     /// of their own, and a post-it, do not.
     private static func castsIntoContainer(_ node: PenNode) -> Bool {
         switch node.kind {
-        case .note, .prompt, .context, .ref, .unknown, .connection: false
+        case .note, .ref, .unknown, .connection: false
         default: true
         }
     }

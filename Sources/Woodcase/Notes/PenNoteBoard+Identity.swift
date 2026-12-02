@@ -15,15 +15,13 @@ public extension PenNoteBoard {
         case unknown(String, known: [String])
     }
 
-    /// Every identity the file names: note, comment and prompt authors, everyone a
-    /// comment mentions, and everyone who requested a run — each once, sorted.
+    /// Every identity the file names: note and comment authors, and everyone a comment
+    /// mentions — each once, sorted.
     var identities: [String] {
         var names: Set<String> = []
         names.formUnion(notes.compactMap(\.author))
         names.formUnion(threads.flatMap(\.authors))
         names.formUnion(threads.flatMap(\.mentions))
-        names.formUnion(prompts.compactMap(\.author))
-        names.formUnion(prompts.compactMap(\.requestedBy))
         return names.sorted()
     }
 

@@ -8,7 +8,7 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// The CG renderer draws a note in the caller's words and the caller's identity colors
+/// The CG renderer draws a note in the caller's identity colors
 /// (``PenPostIt/DrawingOptions``), on every overload and for notes nested in frames.
 struct PenRendererPostItOptionsTests {
     private static let fixtures = URL(fileURLWithPath: #filePath)
@@ -17,7 +17,6 @@ struct PenRendererPostItOptionsTests {
 
     private static let scale: CGFloat = 2
     private static let chosen = PenHexColor(red: 0x12, green: 0x34, blue: 0xEF)
-    private static let longRun = "Run it all now"
 
     init() {
         TestFontRegistration.registerTestFonts()
@@ -37,12 +36,7 @@ struct PenRendererPostItOptionsTests {
     }
 
     private func options() -> PenPostIt.DrawingOptions {
-        PenPostIt.DrawingOptions(
-            // The button's word either way: PiP01 is queued, so its button asks for Cancel
-            // (changed for qoGTON).
-            labels: { [.run, .cancel].contains($0) ? Self.longRun : $0.english },
-            identityColor: { $0 == "ben" ? Self.chosen : nil }
-        )
+        PenPostIt.DrawingOptions(identityColor: { $0 == "ben" ? Self.chosen : nil })
     }
 
     private func render(_ options: PenPostIt.DrawingOptions?) throws -> PixelGrid {
@@ -84,27 +78,7 @@ struct PenRendererPostItOptionsTests {
         #expect(near(center, ActorColor(name: "ben").color), "the default is the hashed color: \(center)")
     }
 
-    @Test("The caller's Run label changes the measured button, and the button is drawn at that size")
-    func runLabel() throws {
-        let (document, rects) = try load()
-        let prompt = try node("PiP01", in: document)
-        let rect = try #require(rects["PiP01"])
-        let english = try #require(
-            PenPostIt.expansion(of: prompt, width: rect.width, height: rect.height)?.part(.runButton)
-        )
-        let long = try #require(
-            PenPostIt.expansion(
-                of: prompt, width: rect.width, height: rect.height, labels: options().labels
-            )?.part(.runButton)
-        )
-        #expect(long.frame.x < english.frame.x - 10)
-        let style = PenPostIt.Style.standard
-        let probe = (x: rect.x + long.frame.x + 3, y: rect.y + long.frame.midY)
-        #expect(try near(pixel(render(options()), probe.x, probe.y), style.runButtonFill, tolerance: 3))
-        #expect(try !near(pixel(render(nil), probe.x, probe.y), style.runButtonFill, tolerance: 3))
-    }
-
-    @Test("A card listed as raw draws its body as written, and no other card changes")
+    @Test("A note listed as raw draws its body as written, and no other note changes")
     func rawBody() throws {
         let (_, rects) = try load()
         let styled = try render(PenPostIt.DrawingOptions())

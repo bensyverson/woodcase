@@ -41,13 +41,13 @@ struct NoteScaleKeyTests {
         }
     }
 
-    @Test("The key is note.scale, a note text-style alias on the three note types, its raw key accepted")
+    @Test("The key is note.scale, a note text-style alias on a note, its raw key accepted")
     func table() {
         let key = PenMetadata.WoodcaseKey.scale
         #expect(key.rawValue == "scale")
         #expect(key.group == .noteTextStyle)
         #expect(key.naturalPath == "note.scale")
-        #expect(key.naturalPathTypes == [.note, .prompt, .context])
+        #expect(key.naturalPathTypes == [.note])
         #expect(key.storagePathRule == .accepted)
         #expect(key.shape == .number)
         #expect(key.oldSpelling == nil)
@@ -108,7 +108,6 @@ struct NoteScaleKeyTests {
         let row = PenSchema.field("note.scale", for: .note)
         #expect(row?.key == .key("metadata.woodcase.scale"))
         #expect(row?.shape.constraint?.summary == "> 0, a scale factor")
-        #expect(PenSchema.field("note.scale", for: .prompt) != nil)
         let entry = SchemaPostItReport().keys.first { $0.key == "note.scale" }
         #expect(entry?.takes == "> 0, a scale factor")
     }

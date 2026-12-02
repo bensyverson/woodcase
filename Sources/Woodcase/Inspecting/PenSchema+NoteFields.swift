@@ -7,7 +7,7 @@ import Foundation
 
 /// The schema rows of the note keys and a note's text style, at their `note.*` aliases.
 ///
-/// A note, a prompt and a context take each one (``PenMetadata/WoodcaseKey/noteTypes``),
+/// A note takes each one (``PenMetadata/WoodcaseKey/noteTypes``),
 /// so the rows join those types' tables and ``PenSchema/woodcaseFields(for:)``. Each row is
 /// read off the key itself — its ``PenMetadata/WoodcaseKey/shape``, ``PenMetadata/WoodcaseKey/spellings``,
 /// ``PenMetadata/WoodcaseKey/constraint`` and ``PenMetadata/WoodcaseKey/summary`` — the same

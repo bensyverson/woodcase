@@ -109,7 +109,7 @@ These degrade, on purpose:
 
 - **Angular and mesh gradients.** SVG has no conic or mesh paint. The paint is embedded as
   the CG renderer's picture of it through the shape, at ``SVGExporter/rasterScale``.
-- **Notes, prompts, contexts, browser placeholders, connections.** Embedded as the CG
+- **Notes, browser placeholders, connections.** Embedded as the CG
   renderer's picture of the node.
 - **Background blur.** SVG cannot read what lies behind an element (`BackgroundImage` was
   never implemented by browsers). The node draws; the backdrop is not blurred.

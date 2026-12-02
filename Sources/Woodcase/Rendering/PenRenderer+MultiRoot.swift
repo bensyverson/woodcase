@@ -31,7 +31,7 @@ public extension PenRenderer {
     ///   - scale: Pixels per point. Defaults to 1; a clipboard PNG is usually 2.
     ///   - colorSpace: The image's color space. Defaults to sRGB.
     ///   - imageProvider: Loads the images image fills name.
-    ///   - postIt: The words and identity colors notes, prompts and contexts are drawn with.
+    ///   - postIt: The words and identity colors notes are drawn with.
     /// - Returns: The image, `bounds` × `scale` pixels rounded up to whole pixels, or `nil`
     ///   when that is empty or the bitmap cannot be made.
     static func render(
@@ -83,7 +83,7 @@ public extension PenRenderer {
     ///   - rootNodeIDs: The roots; ids the document lacks are skipped.
     ///   - context: The context, in canvas coordinates.
     ///   - imageProvider: Loads the images image fills name.
-    ///   - postIt: The words and identity colors notes, prompts and contexts are drawn with.
+    ///   - postIt: The words and identity colors notes are drawn with.
     static func render(
         _ document: PenDocument,
         layoutRects: [String: PenRect],

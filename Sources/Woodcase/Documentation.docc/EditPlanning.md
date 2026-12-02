@@ -422,7 +422,7 @@ plan.unscaled   // [BoundValue(nodeID: "Card", property: "kind.gap", variable: "
   `letterSpacing` and each rich-text run's size; `strokeWidth`, uniform or per side, and
   the dash and its offset; `cornerRadius`, `gap`, `padding`; a shadow's offset, blur and
   spread (the spread's shadow snapshot too, so it stays fresh), a layer blur's and a
-  background blur's radius. A note, prompt or context scales its box and its type size.
+  background blur's radius. A note scales its box and its type size.
 - **What does not**: sizing modes (an `auto` text keeps fitting its words, a
   `fill_container` keeps filling), `lineHeight` (a multiple of the size here), path
   geometry (drawn into the box), rotation, flips, opacity and fills. A value bound to a

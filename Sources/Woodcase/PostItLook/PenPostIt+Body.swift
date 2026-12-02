@@ -23,7 +23,7 @@ extension PenPostIt {
         }
     }
 
-    /// A note's, prompt's or context's body: its markdown's display text, runs and indents
+    /// A note's body: its markdown's display text, runs and indents
     /// in its own style, set in ``textFrame(of:width:height:style:)``, and the marks drawn
     /// as shapes behind it (``bodyMarks(of:text:frame:mentions:ink:paper:chrome:)``) — or,
     /// when ``Drawing/bodyText`` is ``BodyText/raw``, the content as written in the same

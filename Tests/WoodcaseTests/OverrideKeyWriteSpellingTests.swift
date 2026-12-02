@@ -51,7 +51,7 @@ struct OverrideKeyWriteSpellingTests {
     }
 
     private func fill(of id: String, in doc: EditableDocument) throws -> AnyCodable? {
-        var pending = try [#require(doc.expandRef(nodeID: "Use").expandedNode)]
+        var pending = try [doc.expandRef(nodeID: "Use").expandedNode]
         while let next = pending.popLast() {
             if next.id == id {
                 let json = try NodePropertyCodec.encode(next)
@@ -157,7 +157,7 @@ struct OverrideKeyWriteSpellingTests {
 
         let findings = try DocumentLinter.findings(in: doc).filter { $0.check == .overrideTargetNotFound }
         #expect(findings.map(\.nodeID) == ["Use"])
-        let root = try #require(doc.expandRef(nodeID: "Use").expandedNode)
+        let root = try doc.expandRef(nodeID: "Use").expandedNode
         #expect(root.kind.inlineChildren.first?.common.opacity == nil)
         #expect(root.common.opacity == nil)
     }

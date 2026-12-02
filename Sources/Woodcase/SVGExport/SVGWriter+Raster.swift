@@ -7,7 +7,7 @@ import CoreGraphics
 import Foundation
 
 extension SVGWriter {
-    /// A node SVG has no vocabulary for — a note, prompt or context, a browser placeholder —
+    /// A node SVG has no vocabulary for — a note, a browser placeholder —
     /// as the CG renderer's picture of it, embedded at ``SVGExporter/rasterScale`` over
     /// everything it paints, in its parent's coordinates.
     func rasterNode(_ node: PenNode) -> SVGElement? {

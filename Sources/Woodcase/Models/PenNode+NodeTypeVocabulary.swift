@@ -7,8 +7,8 @@ import Foundation
 
 /// What each node type is, in one phrase.
 ///
-/// A list of sixteen bare words teaches nothing — `context` and `note` and `prompt` all
-/// look alike until someone says which of them renders. The phrase is the one piece of
+/// A list of bare words teaches nothing — `note` and `script` look alike until someone
+/// says which of them renders. The phrase is the one piece of
 /// the schema no decoder can produce, so it lives here, beside the type it names, rather
 /// than as prose in whatever happens to print it.
 public extension PenNode.NodeType {
@@ -30,11 +30,7 @@ public extension PenNode.NodeType {
         case .text:
             "a run of text, with its font, growth behavior and alignment"
         case .note:
-            "an authoring note; it is never drawn"
-        case .prompt:
-            "a prompt and the model it is meant for; it is never drawn"
-        case .context:
-            "reference text carried with the design; it is never drawn"
+            "a post-it on the canvas: markdown text on tinted paper"
         case .icon:
             "one glyph from an icon library, painted like a shape"
         case .script:

@@ -199,7 +199,7 @@ extension NodePropertyCodec {
         "strikethrough": booleanOrVariable,
         "href": PenPropertyShape(forms: [.text(.plain)]),
 
-        // Components, icons, scripts, prompts
+        // Components, icons, scripts
         "ref": PenPropertyShape(forms: [.text(.plain)]),
         "descendants": PenPropertyShape(forms: [.open(PenValueForm.OpenShape(
             phrase: "an object mapping a descendant id to its overrides",
@@ -212,7 +212,6 @@ extension NodePropertyCodec {
         "icon": stringOrVariable,
         "library": stringOrVariable,
         "weight": numberOrVariable.constrained(iconWeight),
-        "model": PenPropertyShape(forms: [.text(.plain)]),
         "scriptUri": PenPropertyShape(forms: [.text(.plain)]),
         "inputs": PenPropertyShape(
             forms: [.open(PenValueForm.OpenShape(

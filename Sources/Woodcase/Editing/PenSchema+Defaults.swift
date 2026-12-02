@@ -30,7 +30,7 @@ extension PenSchema {
             return common
         }
         guard let type else { return nil }
-        if postItTypes.contains(type), let postIt = postItDefaults(of: path, on: type) {
+        if type == .note, let postIt = postItDefaults(of: path) {
             return postIt
         }
         if path == widthPath || path == heightPath {
@@ -46,9 +46,6 @@ extension PenSchema {
 
     /// The sizing spelling that hugs content, as the `width` shape spells it.
     private static let fitContent = "fit_content"
-
-    /// The types a note's text style and size defaults apply to.
-    private static let postItTypes: Set<PenNode.NodeType> = [.note, .prompt, .context]
 
     /// The types whose unset width and height lay out as `fit_content`
     /// (`PenLayoutEngine.extractLeafWidth`, and a frame's own sizing).
@@ -106,16 +103,14 @@ extension PenSchema {
         "kind.strikethrough": .boolean(false),
     ]
 
-    /// A note's, prompt's or context's own defaults (`PenNode.noteTextStyle`,
-    /// `PenPostIt.layoutSizing`), or `nil` where it takes the shared one.
-    private static func postItDefaults(of path: String, on type: PenNode.NodeType) -> PenPropertyDefault? {
-        let isNote = type == .note
+    /// A note's own defaults (`PenNode.noteTextStyle`, `PenPostIt.layoutSizing`), or `nil`
+    /// where it takes the shared one.
+    private static func postItDefaults(of path: String) -> PenPropertyDefault? {
         switch path {
-        case "kind.fontSize": return .number(PenPostIt.defaultFontSize)
-        case "kind.lineHeight": return .number(PenPostIt.defaultLineHeight)
-        case widthPath: return .number(isNote ? PenPostIt.defaultSize : PenPostIt.cardDefaultWidth)
-        case heightPath: return .number(isNote ? PenPostIt.defaultSize : PenPostIt.cardDefaultHeight)
-        default: return nil
+        case "kind.fontSize": .number(PenPostIt.defaultFontSize)
+        case "kind.lineHeight": .number(PenPostIt.defaultLineHeight)
+        case widthPath, heightPath: .number(PenPostIt.defaultSize)
+        default: nil
         }
     }
 }

@@ -7,12 +7,12 @@ import ArgumentParser
 import Foundation
 import Woodcase
 
-/// What `notes`, `comments` and `prompts` share: read the board under a shared lock,
+/// What `notes` and `comments` share: read the board under a shared lock,
 /// check the identity filters, print the listing, and exit 1 when it is empty.
 ///
 /// The verbs differ only in which rows they keep and how those print, so each passes
 /// a closure that filters the board and renders it; this owns the read, the refusals
-/// and the exit code, so the three cannot drift.
+/// and the exit code, so the two cannot drift.
 enum NoteBoardRead {
     /// The rows a listing kept, ready to print.
     struct Listing {

@@ -15,11 +15,11 @@ public extension PenPostIt {
     /// (``textFrame(of:width:height:style:)``), so the two agree on where the text ends.
     static let textInsets = PenPadding.Edges(top: 14, right: 14, bottom: 14, left: 14)
 
-    /// The size a note's, prompt's or context's text is set at when nothing sets one: 13
+    /// The size a note's text is set at when nothing sets one: 13
     /// points, as the rev 2 mockup sets a post-it.
     static let defaultFontSize: Double = 13
 
-    /// The line height a note's, prompt's or context's text takes when nothing sets one: 1.35
+    /// The line height a note's text takes when nothing sets one: 1.35
     /// times its size, as the rev 2 mockup sets a post-it.
     static let defaultLineHeight = 1.35
 }

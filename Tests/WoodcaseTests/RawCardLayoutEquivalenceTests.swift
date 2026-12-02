@@ -9,7 +9,7 @@ import Testing
 
 /// Proves that drawing a card raw, editing it while raw and drawing it styled again lays
 /// out exactly what a full layout with the same raw cards gives, on every fixture that
-/// places a note, prompt or context (leaf `WfbzYQ`).
+/// places a note (leaf `WfbzYQ`).
 ///
 /// Two incremental paths are held to it: a host's own pipeline, which passes the
 /// rawness change as an invalidation (``PenLayoutOptions/invalidation(from:)``) with its
@@ -48,8 +48,8 @@ struct RawCardLayoutEquivalenceTests {
             guard let parsed = try? PenParser.parse(Data(contentsOf: url)) else { continue }
             let document = PenFileTransaction.editableDocument(from: parsed, at: url, fonts: nil)
             let cards = FixtureFlatStore.documentOrder(of: document).filter { id in
-                document.nodes[id].flatMap { PenPostIt.Variant($0.kind) } != nil
-                    && !FixtureFlatStore.isInsideDefinition(id, in: document)
+                guard let node = document.nodes[id], case .note = node.kind else { return false }
+                return !FixtureFlatStore.isInsideDefinition(id, in: document)
             }
             guard let card = cards.first else { continue }
             let raw = PenLayoutOptions(rawBodies: [card])

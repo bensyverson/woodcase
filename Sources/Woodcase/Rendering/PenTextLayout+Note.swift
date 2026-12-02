@@ -8,7 +8,7 @@
     import Foundation
 
     public extension PenTextLayout {
-        /// Sets a note's, prompt's or context's markdown — its display text, runs and list
+        /// Sets a note's markdown — its display text, runs and list
         /// indents (``PenNode/noteMarkdown``) — in its style (``PenNode/noteTextStyle``), in
         /// the box its ``PenPostIt/bodyInsets(of:style:)`` leave.
         ///

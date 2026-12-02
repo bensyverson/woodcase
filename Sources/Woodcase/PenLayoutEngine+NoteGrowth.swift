@@ -6,12 +6,12 @@
 import Foundation
 
 extension PenLayoutEngine {
-    /// What a note's, prompt's or context's text measures as: its markdown's display text, runs and indents
+    /// What a note's text measures as: its markdown's display text, runs and indents
     /// (``PenNode/noteMarkdown``) in its style (``PenNode/noteTextStyle``).
     ///
     /// - Parameter node: Any node.
-    /// - Returns: The request, unwrapped, or `nil` for a node that is not a note, prompt or
-    ///   context, or has no literal content.
+    /// - Returns: The request, unwrapped, or `nil` for a node that is not a note, or has
+    ///   no literal content.
     static func noteTextRequest(_ node: PenNode) -> PenTextMeasureRequest? {
         guard let markdown = node.noteMarkdown, var request = noteRawTextRequest(node) else { return nil }
         request.text = markdown.displayText
@@ -20,13 +20,13 @@ extension PenLayoutEngine {
         return request
     }
 
-    /// What a note's, prompt's or context's raw text measures as: its markdown source
+    /// What a note's raw text measures as: its markdown source
     /// verbatim in its style (``PenNode/noteTextStyle``), with no runs and no indents —
     /// the body an editor draws while the card is edited (``PenPostIt/BodyText/raw``).
     ///
     /// - Parameter node: Any node.
-    /// - Returns: The request, unwrapped, or `nil` for a node that is not a note, prompt or
-    ///   context, or has no literal content.
+    /// - Returns: The request, unwrapped, or `nil` for a node that is not a note, or has
+    ///   no literal content.
     static func noteRawTextRequest(_ node: PenNode) -> PenTextMeasureRequest? {
         guard let source = node.noteSource, let style = node.noteTextStyle else { return nil }
         let weight = style.fontWeight
@@ -42,8 +42,8 @@ extension PenLayoutEngine {
     }
 
     /// A note's laid-out height: its set height, or its text's height at its width plus
-    /// its insets — ``PenPostIt/bodyInsets(of:style:)``, its chrome included — whichever
-    /// is more. Prompts and contexts grow the same way.
+    /// its insets — ``PenPostIt/bodyInsets(of:style:)``, its author line included — whichever
+    /// is more.
     ///
     /// A note grows to fit and never shrinks (Penumbra's notes design, decision 4): the
     /// height is the layout's, so `tree`, hit testing and every renderer read the grown

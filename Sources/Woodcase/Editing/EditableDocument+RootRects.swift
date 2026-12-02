@@ -82,10 +82,12 @@ extension EditableDocument {
     ///
     /// - Parameter root: A variable-resolved root node, children stripped or not.
     /// - Returns: Its width and height, or `nil` when either depends on layout — as a
-    ///   note's, prompt's or context's height always does: it grows to fit its text.
+    ///   note's height always does: it grows to fit its text.
     private static func declaredSize(of root: PenNode) -> (width: Double, height: Double)? {
-        guard PenPostIt.Variant(root.kind) == nil,
-              case let .fixed(width) = PenLayoutEngine.widthSizing(of: root),
+        if case .note = root.kind {
+            return nil
+        }
+        guard case let .fixed(width) = PenLayoutEngine.widthSizing(of: root),
               case let .fixed(height) = PenLayoutEngine.heightSizing(of: root)
         else { return nil }
         return (width, height)

@@ -39,14 +39,19 @@ public enum PenFileMigrator {
         /// A caller that only wants to touch out-of-date files skips these; the
         /// bytes are still produced, so `--force`-style rewriting costs nothing extra.
         public var wasAlreadyCurrent: Bool {
-            declaredVersion.flatMap(PenFormatVersion.init)?.relation() == .current
+            !holdsRemovedNodes && declaredVersion.flatMap(PenFormatVersion.init)?.relation() == .current
         }
 
         /// The `version` the rewritten bytes declare.
         public let writtenVersion: String
 
+        /// Whether the source held `prompt` or `context` nodes under a version that had
+        /// them, so it needs rewriting whatever version it declares.
+        public let holdsRemovedNodes: Bool
+
         /// Creates an outcome.
-        public init(data: Data, declaredVersion: String?, writtenVersion: String) {
+        public init(data: Data, declaredVersion: String?, writtenVersion: String, holdsRemovedNodes: Bool = false) {
+            self.holdsRemovedNodes = holdsRemovedNodes
             self.data = data
             self.declaredVersion = declaredVersion
             self.writtenVersion = writtenVersion
@@ -74,10 +79,12 @@ public enum PenFileMigrator {
     ) throws -> Outcome {
         let document = try PenParser.parse(data, from: url, diagnostics: diagnostics)
         try document.requireWritableFormat(at: url)
+        let declared = declaredVersion(in: data)
         return try Outcome(
             data: PenParser.encodeForFile(document),
-            declaredVersion: declaredVersion(in: data),
-            writtenVersion: document.version
+            declaredVersion: declared,
+            writtenVersion: document.version,
+            holdsRemovedNodes: PenPromptContextMigrationRule().rewrites(data, declaring: declared)
         )
     }
 

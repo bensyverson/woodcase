@@ -42,7 +42,7 @@ public extension PenMetadata.WoodcaseKey {
         case .spans: "kind.spans"
         case .routing, .startArrowhead, .endArrowhead: "kind.\(rawValue)"
         case .props, .role, .states, .action, .scroll: "\(NodePropertyCodec.codegenPrefix)\(rawValue)"
-        case .type, .state, .author, .leaf, .stage, .tint, .copiedFrom, .anchor, .replyTo, .requestedBy, .createdAt,
+        case .type, .state, .author, .leaf, .stage, .tint, .copiedFrom, .anchor, .replyTo, .createdAt,
              .fontFamily, .fontSize, .fontWeight, .fontStyle, .letterSpacing, .lineHeight, .textAlign,
              .textAlignVertical, .scale:
             "\(NodePropertyCodec.notePrefix)\(rawValue)"
@@ -55,7 +55,7 @@ public extension PenMetadata.WoodcaseKey {
     /// Every type takes a lock and the code-generation keys; the drawn shapes, text, icons and the two containers a blend
     /// (``PenNode/blendedTypes``); every type whose stroke follows one outline a dash, and
     /// every one of those but a line, which has no corners, a miter limit; a text its spans
-    /// and the default-text-style mark; a note, a prompt and a context the note keys and a
+    /// and the default-text-style mark; a note the note keys and a
     /// note's text style; a connection its routing and arrowheads.
     var naturalPathTypes: Set<PenNode.NodeType> {
         switch self {
@@ -65,7 +65,7 @@ public extension PenMetadata.WoodcaseKey {
         case .locked, .props, .role, .states, .action, .scroll: Set(PenNode.NodeType.allCases)
         case .defaultTextStyle, .spans: [.text]
         case .routing, .startArrowhead, .endArrowhead: [.connection]
-        case .type, .state, .author, .leaf, .stage, .tint, .copiedFrom, .anchor, .replyTo, .requestedBy, .createdAt,
+        case .type, .state, .author, .leaf, .stage, .tint, .copiedFrom, .anchor, .replyTo, .createdAt,
              .fontFamily, .fontSize, .fontWeight, .fontStyle, .letterSpacing, .lineHeight, .textAlign,
              .textAlignVertical, .scale:
             Self.noteTypes
@@ -152,8 +152,8 @@ public extension PenMetadata.WoodcaseKey {
         naturalPath.flatMap(NodePropertyCodec.fieldName(of:))
     }
 
-    /// The three note types: a note, a prompt and a context.
-    static let noteTypes: Set<PenNode.NodeType> = [.note, .prompt, .context]
+    /// The types that take the note keys and a note's text style: a note.
+    static let noteTypes: Set<PenNode.NodeType> = [.note]
 
     /// The types whose stroke follows one outline the dashes can flow around.
     private static let dashedTypes: Set<PenNode.NodeType> = [.frame, .rectangle, .ellipse, .polygon, .path, .line]

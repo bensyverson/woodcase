@@ -116,8 +116,6 @@ extension NodePropertyCodec {
         case let .line(data): try singleValue(forKey: key, in: data)
         case let .polygon(data): try singleValue(forKey: key, in: data)
         case let .note(data): try singleValue(forKey: key, in: data)
-        case let .prompt(data): try singleValue(forKey: key, in: data)
-        case let .context(data): try singleValue(forKey: key, in: data)
         case let .icon(data): try singleValue(forKey: key, in: data)
         case let .script(data): try singleValue(forKey: key, in: data)
         case let .browser(data): try singleValue(forKey: key, in: data)

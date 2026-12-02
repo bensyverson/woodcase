@@ -127,8 +127,6 @@ extension NodePropertyCodec {
         case let .line(data): try overlaying(data, patch: patch).map(PenNode.Kind.line)
         case let .polygon(data): try overlaying(data, patch: patch).map(PenNode.Kind.polygon)
         case let .note(data): try overlaying(data, patch: patch).map(PenNode.Kind.note)
-        case let .prompt(data): try overlaying(data, patch: patch).map(PenNode.Kind.prompt)
-        case let .context(data): try overlaying(data, patch: patch).map(PenNode.Kind.context)
         case let .icon(data): try overlaying(data, patch: patch).map(PenNode.Kind.icon)
         case let .script(data): try overlaying(data, patch: patch).map(PenNode.Kind.script)
         case let .browser(data): try overlaying(data, patch: patch).map(PenNode.Kind.browser)

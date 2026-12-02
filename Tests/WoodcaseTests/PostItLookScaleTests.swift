@@ -98,37 +98,4 @@ struct PostItLookScaleTests {
         }
         #expect(effects == expected)
     }
-
-    // MARK: - Cards
-
-    @Test("A prompt's radius, padding, chip and run row scale with its scale, not its type size")
-    func promptScales() throws {
-        let json = { (woodcase: String) in
-            #"{"id": "P1", "type": "prompt", "content": "x", "model": "opus", "metadata": {"type": "woodcase", "woodcase": {"state": "queued"\#(woodcase)}}}"#
-        }
-        let plain = try expansion(json(""), width: 240, height: 400)
-        let scaled = try expansion(json(#", "scale": 2"#), width: 240, height: 400)
-        let typed = try expansion(json(#", "fontSize": 26"#), width: 240, height: 400)
-        #expect(try Self.plateShape(scaled).form == .roundedRect(cornerRadius: 2 * Self.style.cardCornerRadius))
-        #expect(try #require(scaled.part(.modelChip)).frame.height == 2 * #require(plain.part(.modelChip)).frame.height)
-        #expect(try #require(scaled.part(.runButton)).frame.height == 2 * #require(plain.part(.runButton)).frame.height)
-        #expect(scaled.part(.statusDot)?.frame.width == 2 * Self.style.statusDotDiameter)
-        #expect(scaled.part(.header)?.frame.x == 2 * PenPostIt.textInsets.left)
-        #expect(typed.part(.modelChip) == plain.part(.modelChip))
-        #expect(typed.part(.runButton) == plain.part(.runButton))
-        #expect(typed.part(.body)?.frame == plain.part(.body)?.frame)
-    }
-
-    @Test("A context's ⓘ mark and header scale with its scale")
-    func contextScales() throws {
-        let json = { (woodcase: String) in
-            #"{"id": "C1", "type": "context", "content": "x", "metadata": {"type": "woodcase", "woodcase": {\#(woodcase)}}}"#
-        }
-        let scaled = try expansion(json(#""scale": 2"#), width: 240, height: 400)
-        #expect(scaled.part(.infoMark)?.frame.width == 2 * Self.style.infoMarkDiameter)
-        #expect(scaled.part(.infoMark)?.frame.x == 2 * PenPostIt.textInsets.left)
-        #expect(try Self.plateShape(scaled).hairline?.width == 2 * Self.style.hairlineWidth)
-        let typed = try expansion(json(#""fontSize": 26"#), width: 240, height: 400)
-        #expect(typed.part(.infoMark)?.frame.width == Self.style.infoMarkDiameter)
-    }
 }

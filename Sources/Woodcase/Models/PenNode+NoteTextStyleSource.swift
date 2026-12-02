@@ -34,7 +34,7 @@ public extension PenNode {
     ///
     /// - Parameter key: A text-style key (``PenMetadata/WoodcaseKey/Group/noteTextStyle``).
     /// - Returns: The source, or `nil` for a key outside that group or a node that is not
-    ///   a note, prompt or context.
+    ///   a note.
     func noteTextStyleSource(of key: PenMetadata.WoodcaseKey) -> NoteTextStyleSource? {
         guard key.group == .noteTextStyle, let reading = noteTextStyleReading else { return nil }
         if reading.metadataSupplies(key) {
@@ -112,16 +112,10 @@ extension PenNode {
         }
     }
 
-    /// The reading of a note's, prompt's or context's text style, or `nil` for any other
+    /// The reading of a note's text style, or `nil` for any other
     /// node.
     var noteTextStyleReading: NoteTextStyleReading? {
-        let data: any PenTextStyleProperties
-        switch kind {
-        case let .note(note): data = note
-        case let .prompt(prompt): data = prompt
-        case let .context(context): data = context
-        default: return nil
-        }
+        guard case let .note(data) = kind else { return nil }
         return NoteTextStyleReading(metadata: common.metadata ?? PenMetadata(type: nil), data: data)
     }
 }

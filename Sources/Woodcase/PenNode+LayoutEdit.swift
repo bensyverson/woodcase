@@ -56,8 +56,6 @@ extension PenNode.Kind {
         case var .line(data): Self.set(&data, width, height); self = .line(data)
         case var .polygon(data): Self.set(&data, width, height); self = .polygon(data)
         case var .note(data): Self.set(&data, width, height); self = .note(data)
-        case var .prompt(data): Self.set(&data, width, height); self = .prompt(data)
-        case var .context(data): Self.set(&data, width, height); self = .context(data)
         case var .icon(data): Self.set(&data, width, height); self = .icon(data)
         case var .script(data): Self.set(&data, width, height); self = .script(data)
         case var .browser(data): Self.set(&data, width, height); self = .browser(data)

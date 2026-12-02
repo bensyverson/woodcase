@@ -98,8 +98,8 @@ public struct PenTextStyle: Friendly {
 
     /// The style a node carrying the format's TextStyle keys sets its content in.
     ///
-    /// A `text`, `note`, `prompt` or `context` all carry the same keys
-    /// (``PenTextStyleProperties``), so all four resolve through the same defaults here.
+    /// A `text` and a `note` carry the same keys
+    /// (``PenTextStyleProperties``), so both resolve through the same defaults here.
     /// Only literal values count: a property still holding an unresolved `$variable`
     /// takes its default, as the renderer has always drawn it.
     ///

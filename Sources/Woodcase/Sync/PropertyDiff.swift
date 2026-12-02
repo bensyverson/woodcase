@@ -102,10 +102,6 @@ public enum PropertyDiff {
             return diffRef(old: oldD, new: newD)
         case let (.note(oldD), .note(newD)):
             return diffNote(old: oldD, new: newD)
-        case let (.prompt(oldD), .prompt(newD)):
-            return diffPrompt(old: oldD, new: newD)
-        case let (.context(oldD), .context(newD)):
-            return diffContext(old: oldD, new: newD)
         case let (.icon(oldD), .icon(newD)):
             return diffIcon(old: oldD, new: newD)
         case let (.script(oldD), .script(newD)):
@@ -419,39 +415,6 @@ public enum PropertyDiff {
         return changed
     }
 
-    private static func diffPrompt(old: PenNode.PromptData, new: PenNode.PromptData) -> Set<String> {
-        var changed = Set<String>()
-        if old.width != new.width {
-            changed.insert("kind.width")
-        }
-        if old.height != new.height {
-            changed.insert("kind.height")
-        }
-        if old.content != new.content {
-            changed.insert("kind.content")
-        }
-        if old.model != new.model {
-            changed.insert("kind.model")
-        }
-        diffTextStyle(old: old, new: new, into: &changed)
-        return changed
-    }
-
-    private static func diffContext(old: PenNode.ContextData, new: PenNode.ContextData) -> Set<String> {
-        var changed = Set<String>()
-        if old.width != new.width {
-            changed.insert("kind.width")
-        }
-        if old.height != new.height {
-            changed.insert("kind.height")
-        }
-        if old.content != new.content {
-            changed.insert("kind.content")
-        }
-        diffTextStyle(old: old, new: new, into: &changed)
-        return changed
-    }
-
     private static func diffIcon(old: PenNode.IconData, new: PenNode.IconData) -> Set<String> {
         var changed = Set<String>()
         if old.icon != new.icon {
@@ -543,7 +506,7 @@ public enum PropertyDiff {
         return changed
     }
 
-    /// The paths of Pen's eleven TextStyle keys, which `text`, `note`, `prompt` and
+    /// The paths of Pen's eleven TextStyle keys, which `text` and `note`
     /// `context` all take — see ``PenTextStyleProperties``.
     static let textStyleKeys: Set<String> = [
         "kind.fontFamily", "kind.fontSize", "kind.fontWeight", "kind.fontStyle",
@@ -632,10 +595,8 @@ public enum PropertyDiff {
                  "kind.effects"])
         case .ref:
             Set(["kind.ref", "kind.descendants", "kind.rootOverrides"])
-        case .note, .context:
+        case .note:
             Set(["kind.width", "kind.height", "kind.content"]).union(textStyleKeys)
-        case .prompt:
-            Set(["kind.width", "kind.height", "kind.content", "kind.model"]).union(textStyleKeys)
         case .icon:
             Set(["kind.icon", "kind.library", "kind.weight",
                  "kind.width", "kind.height", "kind.fills", "kind.effects"])

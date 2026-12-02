@@ -146,7 +146,7 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// still read. A notice: nothing is wrong, and `woodcase migrate` moves them in.
     case metadataOldStyle = "metadata-old-style"
 
-    /// A plain note — not a comment, not a prompt — that still carries a `state`. Only
+    /// A plain note — not a comment — that still carries a `state`. Only
     /// comments are open or resolved (Ben's ruling, 2026-10-11), so a note's state draws
     /// nothing. A notice: the value is the author's, so it is named rather than dropped,
     /// as a legacy `kind` is left as written.

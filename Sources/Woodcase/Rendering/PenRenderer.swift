@@ -35,7 +35,7 @@ public enum PenRenderer {
     ///     top-level connection whose two anchors fall inside the image, drawn over them.
     ///   - overrides: Per-node property overrides for animation.
     ///   - imageProvider: Callback to load images for image fills.
-    ///   - postIt: The words and identity colors notes, prompts and contexts are drawn with.
+    ///   - postIt: The words and identity colors notes are drawn with.
     ///     Defaults to English and each identity's ``ActorColor``.
     /// - Returns: A rendered `CGImage`, or `nil` if context creation fails.
     public static func render(
@@ -104,7 +104,7 @@ public enum PenRenderer {
     /// coordinates, and every top-level connection whose two anchors fall inside the
     /// context's clip bounds is drawn over it.
     ///
-    /// - Parameter postIt: The words and identity colors notes, prompts and contexts are
+    /// - Parameter postIt: The words and identity colors notes are
     ///   drawn with.
     public static func render(
         _ document: PenDocument,
@@ -264,7 +264,7 @@ public enum PenRenderer {
         // Skip non-visual node types; a connection has no box, and is drawn from where
         // its endpoints are.
         switch ref.node.kind {
-        case .note, .prompt, .context:
+        case .note:
             renderPostIt(ref, layoutRects: layoutRects, overrides: nodeOverrides, in: context, options: postIt)
             return
         case .ref, .unknown:

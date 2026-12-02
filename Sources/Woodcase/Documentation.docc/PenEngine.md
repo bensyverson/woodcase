@@ -46,8 +46,6 @@ The document model supports 16 node types via ``PenNode/Kind``:
 | `polygon` | ``PenNode/PolygonData`` | Regular polygon with N sides |
 | `ref` | ``PenNode/RefData`` | Reference to a reusable component |
 | `note` | ``PenNode/NoteData`` | A post-it: sized, with the TextStyle keys; an unsized or 0×0 note lays out at 200×200 — see <doc:PenPostItConvention>; drawn in the rev 2 look (<doc:PenPostItLook>) |
-| `prompt` | ``PenNode/PromptData`` | AI prompt node, sized, with the TextStyle keys; drawn as a card (<doc:PenPostItLook>) |
-| `context` | ``PenNode/ContextData`` | Guidance for an agent, sized, with the TextStyle keys; drawn as a card (<doc:PenPostItLook>) |
 | `icon` | ``PenNode/IconData`` | Icon font glyph |
 | `script` | ``PenNode/ScriptData`` | Sized placeholder for a user-authored script; never executed — see <doc:PenRendering> |
 | `browser` | ``PenNode/BrowserData`` | An embedded web page (Pen 2.19): laid out like a rectangle, drawn as a placeholder, never loaded — see <doc:PenRendering> |
@@ -195,6 +193,18 @@ inner shadow, and its `spread` — which only a hand edit could put there — is
 extra like any other key the model does not claim.
 
 > Corrected 2026-10-15 (leaf `zRp9CO`): until then `spread` was deleted with a warning.
+
+### Prompt and context nodes before 2.22
+
+Format 2.22 removed the `prompt` and `context` node types, and
+``PenPromptContextMigrationRule`` turns each into a note on read, the way Pen 0.3.22 does:
+`metadata.woodcase.tint` is `#AEDEFF` for a prompt and `#DBDEE1` for a context, and a
+prompt's `model` and the Run queue's `woodcase.state` and `woodcase.requestedBy` are
+dropped, each named in a diagnostic. Everything else on the node is kept, its text style and
+any key Woodcase does not know included; a `ref`'s overrides of such a node lose the same
+keys. The rule targets 2.22, past the model, so a 2.21 file is routed through it too. A file
+declaring 2.22 or later should hold neither type: one that does keeps the node as an unknown
+one, every key as written, which Pen refuses to open.
 
 ### Image modes before 2.20
 
@@ -643,7 +653,7 @@ let image = PenRenderer.render(expanded, layoutRects: rects, size: CGSize(width:
 
 **Key behaviors:**
 
-- **Tree walk:** Traverses the document tree, drawing each node at its layout position. Disabled nodes and non-visual types (ref, unknown) are skipped; a note, prompt or context is drawn from its expansion (<doc:PenPostItLook>), and a comment message is left to the editor.
+- **Tree walk:** Traverses the document tree, drawing each node at its layout position. Disabled nodes and non-visual types (ref, unknown) are skipped; a note is drawn from its expansion (<doc:PenPostItLook>), and a comment message is left to the editor.
 - **Shapes:** Rectangles, ellipses, polygons, lines, and SVG paths are outlined by `PenShapeGeometry` (SVG paths parsed into ``PenPath``) and drawn with fills and strokes.
 - **Fills:** Solid colors, linear/radial/angular gradients. Each fill respects enabled state, blend mode, and opacity. Colors are parsed from hex strings by ``PenColorParser``.
 - **Text:** Rendered via Core Text. Supports horizontal alignment (left/center/right/justify), vertical alignment (top/middle/bottom), letter spacing, line height, underline and strikethrough. Style is node-level: 2.17 has no styled runs.

@@ -5,10 +5,10 @@
 
 import Foundation
 
-/// A note, prompt or context expanded into the parts every renderer draws: the single
+/// A note expanded into the parts every renderer draws: the single
 /// source of the rev 2 look.
 ///
-/// ``PenPostIt/expansion(of:width:height:style:measure:labels:identityColor:body:)`` makes one from a node and its
+/// ``PenPostIt/expansion(of:width:height:style:measure:identityColor:body:)`` makes one from a node and its
 /// laid-out size. Woodcase's CG renderer draws it, and RapidPro draws the same parts, so
 /// the look is decided once, here, and a renderer only paints: shapes through their node
 /// (``Shape/node(id:frame:)``), which every renderer already draws, and text through
@@ -22,8 +22,6 @@ import Foundation
 /// (``checkboxes``), so a click can toggle it. The identity colors are already in the parts —
 /// the caller's, or ``ActorColor``'s hash.
 public struct PenPostItExpansion: Friendly {
-    /// Which card this is.
-    public var variant: PenPostIt.Variant
     /// The node's laid-out width.
     public var width: Double
     /// The node's laid-out height, grown to fit its text.
@@ -44,7 +42,6 @@ public struct PenPostItExpansion: Friendly {
     /// Creates an expansion.
     ///
     /// - Parameters:
-    ///   - variant: Which card it is.
     ///   - width: The node's laid-out width.
     ///   - height: The node's laid-out height.
     ///   - ink: The inks its text is written in.
@@ -53,10 +50,9 @@ public struct PenPostItExpansion: Friendly {
     ///   - identity: The author drawn, if any.
     ///   - checkboxes: The checklist boxes drawn.
     public init(
-        variant: PenPostIt.Variant, width: Double, height: Double, ink: PenPostIt.Ink,
+        width: Double, height: Double, ink: PenPostIt.Ink,
         parts: [Part], mentions: [Mention] = [], identity: Identity? = nil, checkboxes: [Checkbox] = []
     ) {
-        self.variant = variant
         self.width = width
         self.height = height
         self.ink = ink
@@ -132,24 +128,6 @@ public struct PenPostItExpansion: Friendly {
         case identityDot
         /// The author's name, beside the dot.
         case author
-        /// A card's header: "▶ PROMPT" or "CONTEXT".
-        case header
-        /// A context's ⓘ ring.
-        case infoMark
-        /// The "i" inside the ring.
-        case infoGlyph
-        /// A prompt's model chip.
-        case modelChip
-        /// The model's name in the chip.
-        case modelLabel
-        /// The dot colored by a prompt's run state.
-        case statusDot
-        /// A prompt's run state and who requested it.
-        case status
-        /// A prompt's Run button.
-        case runButton
-        /// "▶ Run" on the button.
-        case runLabel
     }
 
     /// One mention in the body, drawn as a ``Role/mentionPill`` part per line it sits on

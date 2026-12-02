@@ -53,8 +53,10 @@ struct PenFormat221Tests {
         #expect(doc.version == "2.21")
         #expect(diagnostics.diagnostics.isEmpty, "\(diagnostics.diagnostics)")
         let rules = PenLegacyMigrator.rules(upgrading: PenFormatVersion(major: 2, minor: 20))
-        #expect(rules.count == 1)
+        // The 2.22 rule targets past the model, and finds nothing to rewrite here.
+        #expect(rules.count == 2)
         #expect(rules.first is PenVersionMigrationRule)
+        #expect(rules.last is PenPromptContextMigrationRule)
     }
 
     @Test("A 2.20 file is written back as 2.21 with nothing else changed")

@@ -19,11 +19,10 @@ struct PostItRawBodyTests {
     private static let markdown = "### Plan\\n**Bold** and *soft*, @ben\\n- item\\n- [x] done\\n- [ ] open"
     private static let written = "### Plan\n**Bold** and *soft*, @ben\n- item\n- [x] done\n- [ ] open"
 
-    /// A note, a prompt and a context, each with every chrome part it can draw.
+    /// Notes with and without an author line.
     private static let cards = [
         ##"{"id": "N1", "type": "note", "content": "\##(markdown)", "metadata": {"type": "woodcase", "woodcase": {"author": "ben", "tint": "#37474F"}}}"##,
-        #"{"id": "P1", "type": "prompt", "model": "opus", "content": "\#(markdown)", "metadata": {"type": "woodcase", "woodcase": {"state": "running", "requestedBy": "ben"}}}"#,
-        #"{"id": "X1", "type": "context", "content": "\#(markdown)"}"#,
+        #"{"id": "N2", "type": "note", "content": "\#(markdown)"}"#,
     ]
 
     private static let marks: Set<PenPostItExpansion.Role> = [.mentionPill, .bullet, .checkbox, .checkMark]
@@ -69,7 +68,6 @@ struct PostItRawBodyTests {
         #expect(raw.height == styled.height)
         #expect(raw.ink == styled.ink)
         #expect(raw.identity == styled.identity)
-        #expect(raw.variant == styled.variant)
     }
 
     @Test("A raw body of whitespace and markers is still drawn, as written")
@@ -95,17 +93,10 @@ struct PostItRawBodyTests {
         #expect(other.text(.body)?.string != Self.written)
     }
 
-    @Test("The options overload passes the caller's labels and identity colors through")
+    @Test("The options overload passes the caller's identity colors through")
     func optionsPassThrough() throws {
         let chosen = PenHexColor(red: 0x12, green: 0x34, blue: 0xEF)
-        let options = PenPostIt.DrawingOptions(
-            labels: { $0 == .run ? "Go" : $0.english }, identityColor: { $0 == "ben" ? chosen : nil }
-        )
-        let prompt = try #require(PenPostIt.expansion(
-            of: PostItExpansionTests.node(Self.cards[1]), width: 220, height: 260, measure: Self.measure,
-            options: options
-        ))
-        #expect(prompt.text(.runLabel)?.string.hasSuffix("Go") == true)
+        let options = PenPostIt.DrawingOptions(identityColor: { $0 == "ben" ? chosen : nil })
         let note = try #require(PenPostIt.expansion(
             of: PostItExpansionTests.node(Self.cards[0]), width: 220, height: 260, measure: Self.measure,
             options: options

@@ -113,8 +113,6 @@ extension PenLayoutEngine {
         case let .script(d): d.width ?? .fitContent(fallback: nil)
         case let .browser(d): d.width ?? .fitContent(fallback: nil)
         case let .note(d): PenPostIt.layoutSizing(d.width)
-        case let .prompt(d): PenPostIt.layoutSizing(d.width, default: PenPostIt.cardDefaultWidth)
-        case let .context(d): PenPostIt.layoutSizing(d.width, default: PenPostIt.cardDefaultWidth)
         case let .unknown(_, properties): PenSizing(declared: properties["width"]) ?? .fitContent(fallback: nil)
         default: .fitContent(fallback: nil)
         }
@@ -132,8 +130,6 @@ extension PenLayoutEngine {
         case let .script(d): d.height ?? .fitContent(fallback: nil)
         case let .browser(d): d.height ?? .fitContent(fallback: nil)
         case let .note(d): PenPostIt.layoutSizing(d.height)
-        case let .prompt(d): PenPostIt.layoutSizing(d.height, default: PenPostIt.cardDefaultHeight)
-        case let .context(d): PenPostIt.layoutSizing(d.height, default: PenPostIt.cardDefaultHeight)
         case let .unknown(_, properties): PenSizing(declared: properties["height"]) ?? .fitContent(fallback: nil)
         default: .fitContent(fallback: nil)
         }

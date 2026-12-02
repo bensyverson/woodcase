@@ -53,10 +53,6 @@ struct KindEnvelope: Friendly {
                 kind = try .ref(PenNode.RefData(from: decoder))
             case .note:
                 kind = try .note(PenNode.NoteData(from: decoder))
-            case .prompt:
-                kind = try .prompt(PenNode.PromptData(from: decoder))
-            case .context:
-                kind = try .context(PenNode.ContextData(from: decoder))
             case .icon:
                 kind = try .icon(PenNode.IconData(from: decoder))
             case .script:
@@ -109,12 +105,6 @@ struct KindEnvelope: Friendly {
             try data.encode(to: encoder)
         case let .note(data):
             try container.encode(PenNode.NodeType.note, forKey: .type)
-            try data.encode(to: encoder)
-        case let .prompt(data):
-            try container.encode(PenNode.NodeType.prompt, forKey: .type)
-            try data.encode(to: encoder)
-        case let .context(data):
-            try container.encode(PenNode.NodeType.context, forKey: .type)
             try data.encode(to: encoder)
         case let .icon(data):
             try container.encode(PenNode.NodeType.icon, forKey: .type)

@@ -8,8 +8,11 @@ and a text style.
 A `note` is a sticky note on the canvas. Pen's schema declares
 `Note extends Entity, Size, TextStyle`, so a note carries a `width`, a `height` and the
 eleven TextStyle keys (``PenTextStyleProperties``) beside its `content`, and nothing paintable —
-no fill, no stroke. `prompt` and `context` take the same keys; all three are drawn in the rev 2
-look (<doc:PenPostItLook>).
+no fill, no stroke. It is drawn in the rev 2 look (<doc:PenPostItLook>).
+
+> Revised 2026-12-02 (leaf l7AagF): format 2.22 removed the `prompt` and `context` node
+> types, and the Run queue went with them (Ben's ruling). Reading an older file turns each
+> into a note tinted `#AEDEFF` or `#DBDEE1` (``PenPromptContextMigrationRule``).
 
 ### Size
 
@@ -46,7 +49,7 @@ under the Woodcase namespace, `metadata.woodcase`, rather than in properties of 
 | Key | Takes | Holds |
 |---|---|---|
 | `type` | `postit`, `comment` | What the note is (``PenPostIt/NoteType``); absent is a post-it |
-| `state` | on a comment `open`, `resolved`; on a prompt `queued`, `running`, `done` | Whether a comment thread still asks for attention (``PenPostIt/State``); on a prompt, where its run stands (``PenPostIt/RunState``). A plain note has none |
+| `state` | `open`, `resolved` | Whether a comment thread still asks for attention (``PenPostIt/State``). A plain note has none |
 | `author` | any string | Who wrote it |
 | `leaf` | any string | The task it belongs to, such as a `job` id |
 | `stage` | any string | The part of the work, or the board lane, it sits in |
@@ -54,14 +57,13 @@ under the Woodcase namespace, `metadata.woodcase`, rather than in properties of 
 | `copiedFrom` | any string | On a copy, the original author, until the copier first edits it |
 | `anchor` | any JSON | On a comment's first message, the node and point it is about (``PenCommentThread/Anchor``) |
 | `replyTo` | any string | On a comment reply, the id of the thread's first message |
-| `requestedBy` | any string | On a prompt, who pressed Run |
 | `createdAt` | `YYYY-MM-DDTHH:MM:SSZ` | On a comment message, when it was written: ISO 8601 in UTC, to the second (``PenComment/createdAt(_:)``) |
 | `fontFamily`, `fontWeight`, `fontStyle` | any string | The note's text style |
 | `fontSize` | > 0, in points (as `kind.fontSize`) | The note's type size |
 | `lineHeight` | > 0 and ≤ 10, a multiple of fontSize (as `kind.lineHeight`) | The note's line height |
 | `letterSpacing` | any number, in points | The note's letter spacing |
 | `textAlign`, `textAlignVertical` | as on a text node | The note's text alignment |
-| `scale` | > 0, a scale factor | The size of the note's look — radius, padding, shadows, author line, a card's chrome — independent of its type size; absent is 1 (``PenNode/noteScale``) |
+| `scale` | > 0, a scale factor | The size of the note's look — radius, padding, shadows, author line — independent of its type size; absent is 1 (``PenNode/noteScale``) |
 
 ```json
 { "type": "note", "name": "Device check", "content": "Does the scanner …",
@@ -85,7 +87,7 @@ on a write and drawn as 1 from a file.
 type size, or a line height written in points, with ``EditRefusal/Code/outOfRange`` and
 `note.fontSize` as the property — exactly as it refuses
 `kind.fontSize: 0` on a text. An `add` or `replace` subtree is held to the same range
-through ``PenPostIt/violation(in:comparedTo:on:)``. A file already holding one still
+through ``PenPostIt/violation(in:comparedTo:)``. A file already holding one still
 opens, and a write that leaves it unchanged passes.
 
 **Where a note's style came from.** A note draws each text-style key from
@@ -107,13 +109,6 @@ as written and read by nothing.
 identity and clears `copiedFrom` (Ben's ruling of 2026-10-04 on R10's "whoever edited it
 after copying"). The convention types and validates both keys; performing the rewrite on
 copy and edit belongs to the editing session, not to this convention.
-
-**Prompts** queue work in the file (Penumbra's notes design rev 2, decision 14): Run sets
-`state: queued` and `requestedBy`; a watching agent claims it (`running`), answers in a comment
-thread anchored to the prompt, and marks it `done`. A prompt's state is held to those three
-spellings (``PenMetadata/WoodcaseKey/shape(on:)``), a comment's to `open` and `resolved`, and
-``PenPostIt/Metadata`` reads a prompt's as ``PenPostIt/Metadata/runState``. The card draws the
-state with who requested it.
 
 **Comments** are notes too, one per message, at the document root: `woodcase.type:
 comment`, every message carrying `author` and `createdAt`, the first message `anchor` and
@@ -154,8 +149,8 @@ treated the same way, minus the notice: left as written, read by nothing.
 
 ### Listing
 
-``PenNoteBoard`` reads a document's post-its, comment threads and prompts for listing —
-what `woodcase notes`, `comments` and `prompts` print (<doc:WoodcaseCLI>). A thread
+``PenNoteBoard`` reads a document's post-its and comment threads for listing —
+what `woodcase notes` and `comments` print (<doc:WoodcaseCLI>). A thread
 (``PenCommentThread``) is a first message and every reply naming it in `replyTo`, in
 `createdAt` order (a reply with no time stays after the one before it in the file); its
 state is typed (``PenPostIt/State``, a misspelling reading as open and kept in
@@ -172,7 +167,6 @@ let board = try PenNoteBoard(document: document)
 for thread in board.threads(PenNoteBoard.CommentQuery(mentions: "claude")) {
     print(thread.anchor?.node ?? "-", thread.messages.map(\.firstLine))
 }
-let work = board.prompts(PenNoteBoard.PromptQuery(state: .queued))
 ```
 
 ### Reading
@@ -197,7 +191,7 @@ if let postIt = PenPostIt.Metadata(node) {
 **Each key has a `note.*` alias, and the raw key stays the published format** (leaf
 DPY8DH; `project/2026-10-20-natural-paths-for-woodcase-properties.md`). Woodcase's own
 tools write and print `note.state`, `note.tint`, `note.fontSize` — `woodcase set board.pen
-Nte01 note.state=resolved` — on a note, a prompt or a context
+Nte01 note.state=resolved` — on a note
 (``NodePropertyCodec/naturalNotePaths``). The convention is meant to be legible without
 Woodcase, for example to an agent editing the file through Pen's own tools, so the raw
 `common.metadata.woodcase.state` is written the same key and stays accepted
@@ -235,14 +229,12 @@ is not Woodcase's, and is never checked.
 - ``PenPostIt/keys``
 - ``PenPostIt/NoteType``
 - ``PenPostIt/State``
-- ``PenPostIt/RunState``
-- ``PenPostIt/Variant``
 - ``PenPostIt/Tint``
 - ``PenPostIt/Violation``
 - ``PenTextStyleProperties``
 - ``SchemaPostItReport``
 
-### Listing notes, comments and prompts
+### Listing notes and comments
 
 - ``PenNoteBoard``
 - ``PenCommentThread``

@@ -74,7 +74,7 @@ public struct PenBoardScene {
     /// Loads the images image fills name.
     public var imageProvider: PenRenderer.ImageProvider
 
-    /// The words and identity colors notes, prompts and contexts are drawn with.
+    /// The words and identity colors notes are drawn with.
     public var postIt: PenPostIt.DrawingOptions
 
     /// The boards to draw, in order.

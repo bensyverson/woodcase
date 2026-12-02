@@ -126,10 +126,6 @@ public enum ChangeCategory: Friendly {
             return .renderOnly
         case let (.note(old), .note(new)):
             return categorizeGrowing(old: old, new: new, width: \.width, height: \.height, content: \.content)
-        case let (.prompt(old), .prompt(new)):
-            return categorizeGrowing(old: old, new: new, width: \.width, height: \.height, content: \.content)
-        case let (.context(old), .context(new)):
-            return categorizeGrowing(old: old, new: new, width: \.width, height: \.height, content: \.content)
         default:
             // ref, unknown — conservatively layout
             return .layout
@@ -180,7 +176,7 @@ public enum ChangeCategory: Friendly {
         return .renderOnly
     }
 
-    /// A note, prompt or context: it grows to fit its text, so its size, its text and the
+    /// A note: it grows to fit its text, so its size, its text and the
     /// TextStyle keys that measure it all need layout.
     ///
     /// - Parameters:

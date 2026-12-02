@@ -6,8 +6,7 @@
 import Foundation
 
 public extension PenNode {
-    /// The style a note's text is set in, or `nil` for a node that is not a note, prompt
-    /// or context.
+    /// The style a note's text is set in, or `nil` for a node that is not a note.
     ///
     /// Pen strips a note's own text style when it loads a file, so the style lives in
     /// `metadata.woodcase` (``PenMetadata/WoodcaseKey/Group/noteTextStyle``). Each key is
@@ -15,9 +14,8 @@ public extension PenNode {
     /// loaded may still carry one), then takes the default: ``PenPostIt/defaultFontSize``
     /// at ``PenPostIt/defaultLineHeight`` — the rev 2 look's 13 points at 1.35 — and
     /// ``PenTextStyle``'s default for every other key. A metadata value of the wrong JSON
-    /// type, or a misspelled alignment, is skipped as if absent. Comments are notes, and
-    /// prompts and contexts are drawn as cards in the same family, so all of them read
-    /// the same way. ``noteTextStyleSource(of:)`` says which of the three supplied a key.
+    /// type, or a misspelled alignment, is skipped as if absent. Comments are notes, so they
+    /// read the same way. ``noteTextStyleSource(of:)`` says which of the three supplied a key.
     var noteTextStyle: PenTextStyle? {
         guard let reading = noteTextStyleReading else { return nil }
         let own = PenTextStyle(reading.data)
@@ -36,7 +34,7 @@ public extension PenNode {
         )
     }
 
-    /// A note's, prompt's or context's `content` parsed as markdown at its font size, or
+    /// A note's `content` parsed as markdown at its font size, or
     /// `nil` for another node, or one whose content is absent or an unresolved `$variable`.
     ///
     /// Derived on every read and never stored: the file keeps only the markdown.
@@ -45,15 +43,10 @@ public extension PenNode {
         return PenNoteMarkdown(source, fontSize: style.fontSize)
     }
 
-    /// A note's, prompt's or context's `content` as written — its markdown source — or
+    /// A note's `content` as written — its markdown source — or
     /// `nil` for another node, or one whose content is absent or an unresolved `$variable`.
     internal var noteSource: String? {
-        let content: PenValue<String>? = switch kind {
-        case let .note(data): data.content
-        case let .prompt(data): data.content
-        case let .context(data): data.content
-        default: nil
-        }
-        return content?.literalValue
+        guard case let .note(data) = kind else { return nil }
+        return data.content?.literalValue
     }
 }

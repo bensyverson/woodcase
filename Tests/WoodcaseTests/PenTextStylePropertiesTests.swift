@@ -7,8 +7,8 @@ import Foundation
 import Testing
 import Woodcase
 
-/// A note, prompt or context resolves its TextStyle keys through ``PenTextStyle`` with the
-/// same defaults a text node gets, because all four carry the format's one key set.
+/// A note resolves its TextStyle keys through ``PenTextStyle`` with the same defaults a
+/// text node gets, because both carry the format's one key set.
 struct PenTextStylePropertiesTests {
     @Test("A note's PenTextStyle equals a text node's with the same keys")
     func noteMatchesText() {
@@ -27,10 +27,8 @@ struct PenTextStylePropertiesTests {
         #expect(PenTextStyle(note).fontSize == 20)
     }
 
-    @Test("An unstyled prompt and context take the same defaults as an unstyled text")
+    @Test("An unstyled note takes the same defaults as an unstyled text")
     func defaultsMatch() {
-        let text = PenTextStyle(PenNode.TextData())
-        #expect(PenTextStyle(PenNode.PromptData()) == text)
-        #expect(PenTextStyle(PenNode.ContextData()) == text)
+        #expect(PenTextStyle(PenNode.NoteData()) == PenTextStyle(PenNode.TextData()))
     }
 }

@@ -115,8 +115,6 @@ extension NodePropertyCodec {
         case let .line(data): try .line(patchingPayload(data, field: field, value: value))
         case let .polygon(data): try .polygon(patchingPayload(data, field: field, value: value))
         case let .note(data): try .note(patchingPayload(data, field: field, value: value))
-        case let .prompt(data): try .prompt(patchingPayload(data, field: field, value: value))
-        case let .context(data): try .context(patchingPayload(data, field: field, value: value))
         case let .icon(data): try .icon(patchingPayload(data, field: field, value: value))
         case let .script(data): try .script(patchingPayload(data, field: field, value: value))
         case let .browser(data): try .browser(patchingPayload(data, field: field, value: value))

@@ -106,37 +106,6 @@ struct NoteGrowTests {
         #expect(abs(rect.height - plain.height - (insets.bottom - PenPostIt.textInsets.bottom)) < 0.001)
     }
 
-    @Test("An unsized prompt and context lay out at the card size")
-    func unsizedCards() throws {
-        let json = """
-        {"version": "2.17", "children": [
-          {"id": "Prm01", "type": "prompt", "x": 0, "y": 0, "content": "Go"},
-          {"id": "Ctx01", "type": "context", "x": 0, "y": 300, "content": "Stay", "width": 0, "height": 0}
-        ]}
-        """
-        let rects = try PenLayoutEngine.layout(PenParser.parse(json))
-        for id in ["Prm01", "Ctx01"] {
-            let rect = try #require(rects[id])
-            #expect(rect.width == PenPostIt.cardDefaultWidth && rect.height == PenPostIt.cardDefaultHeight, "\(id): \(rect)")
-        }
-    }
-
-    @Test("A long prompt grows to fit its text between its header and its run row")
-    func promptGrows() throws {
-        let encoded = try #require(try String(data: JSONEncoder().encode(Self.long + Self.long), encoding: .utf8))
-        let json = """
-        {"version": "2.17", "children": [{"id": "Prm01", "type": "prompt", "x": 0, "y": 0, "content": \(encoded), "model": "m"}]}
-        """
-        let document = try PenParser.parse(json)
-        let node = try #require(document.children.first)
-        let rect = try #require(PenLayoutEngine.layout(document)["Prm01"])
-        let insets = try #require(PenPostIt.bodyInsets(of: node))
-        let layout = try #require(PenTextLayout(note: node, size: CGSize(width: rect.width, height: rect.height)))
-        #expect(rect.height > PenPostIt.cardDefaultHeight)
-        #expect(abs(rect.height - (Double(layout.blockHeight) + insets.vertical)) < 0.001)
-        #expect(layout.blockHeight <= layout.box.height, "the grown prompt still clips its text")
-    }
-
     // MARK: - Invalidation
 
     @Test("A change to a note's author needs layout, since the footer moves its height; its state does not")
@@ -151,17 +120,6 @@ struct NoteGrowTests {
         }
         #expect(ChangeCategory.categorize(oldCommon: before.common, newCommon: with(.author, .string("ben"))) == .layout)
         #expect(ChangeCategory.categorize(oldCommon: before.common, newCommon: with(.state, .string("resolved"))) == .renderOnly)
-        #expect(ChangeCategory.categorize(oldCommon: before.common, newCommon: with(.requestedBy, .string("ben"))) == .renderOnly)
-    }
-
-    @Test("A prompt's text needs layout, since it grows to fit it")
-    func promptTextNeedsLayout() {
-        let old = PenNode.Kind.prompt(PenNode.PromptData(content: .literal("a")))
-        let new = PenNode.Kind.prompt(PenNode.PromptData(content: .literal("a longer text")))
-        #expect(ChangeCategory.categorize(oldKind: old, newKind: new) == .layout)
-        let context = PenNode.Kind.context(PenNode.ContextData(content: .literal("a")))
-        let restyled = PenNode.Kind.context(PenNode.ContextData(content: .literal("a"), fontSize: .literal(30)))
-        #expect(ChangeCategory.categorize(oldKind: context, newKind: restyled) == .layout)
     }
 
     @Test("A note's text or text style change needs layout, since its height follows them")

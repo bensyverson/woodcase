@@ -50,8 +50,8 @@ public extension PenMetadata {
 
         /// What the note is: a post-it, or one message of a comment thread.
         case type
-        /// Whether a comment thread still asks for attention (open or resolved), or where a
-        /// prompt's run stands. A plain note has no state.
+        /// Whether a comment thread still asks for attention (open or resolved). A plain
+        /// note has no state.
         case state
         /// Who wrote the note: its creator, or whoever first edited a copy of it.
         case author
@@ -68,8 +68,6 @@ public extension PenMetadata {
         case anchor
         /// On a comment reply, the id of the thread's first message.
         case replyTo
-        /// On a prompt, who pressed Run: the identity that queued its work.
-        case requestedBy
         /// On a comment message, when it was written: ISO 8601 in UTC, to the second
         /// (`2026-10-11T20:41:07Z`). An edit to the text never changes it.
         case createdAt
@@ -93,7 +91,7 @@ public extension PenMetadata {
         /// The vertical alignment of the note's text.
         case textAlignVertical
         /// The size of the note's look — its corner radius, padding, hairline, shadows, author
-        /// line and a card's chrome — as a factor of the standard look; absent is 1. It is
+        /// line — as a factor of the standard look; absent is 1. It is
         /// independent of the type size: a scale multiplies both (<doc:PenPostItLook>).
         case scale
 
@@ -214,7 +212,7 @@ public extension PenMetadata {
         public var group: Group {
             switch self {
             case .props, .role, .states, .action, .scroll: .codegen
-            case .type, .state, .author, .leaf, .stage, .tint, .copiedFrom, .anchor, .replyTo, .requestedBy, .createdAt:
+            case .type, .state, .author, .leaf, .stage, .tint, .copiedFrom, .anchor, .replyTo, .createdAt:
                 .note
             case .fontFamily, .fontSize, .fontWeight, .fontStyle, .letterSpacing, .lineHeight, .textAlign,
                  .textAlignVertical, .scale: .noteTextStyle
@@ -237,7 +235,7 @@ public extension PenMetadata {
             switch self {
             case .props, .role, .states, .action, .scroll: "_\(rawValue)"
             case .type, .state, .author, .leaf, .stage, .tint, .copiedFrom: rawValue
-            case .anchor, .replyTo, .requestedBy, .createdAt, .fontFamily, .fontSize, .fontWeight, .fontStyle, .letterSpacing,
+            case .anchor, .replyTo, .createdAt, .fontFamily, .fontSize, .fontWeight, .fontStyle, .letterSpacing,
                  .lineHeight, .textAlign, .textAlignVertical, .scale, .spans, .textDecoration, .strokeDash, .strokeDashOffset,
                  .strokeMiterLimit, .shadowSpread, .blendMode, .locked, .defaultTextStyle, .routing, .startArrowhead,
                  .endArrowhead: nil
@@ -254,7 +252,7 @@ public extension PenMetadata {
             case .textAlignVertical: .oneOf(PenTextAlignVertical.allCases.map(\.rawValue))
             case .tint: .hexColor
             // Any string, as `kind.blendMode` takes: a mode Woodcase does not know is kept.
-            case .author, .leaf, .stage, .copiedFrom, .replyTo, .requestedBy, .fontFamily, .fontWeight, .fontStyle,
+            case .author, .leaf, .stage, .copiedFrom, .replyTo, .fontFamily, .fontWeight, .fontStyle,
                  .blendMode:
                 .string
             case .fontSize, .letterSpacing, .lineHeight, .scale, .strokeDashOffset, .strokeMiterLimit: .number
@@ -267,17 +265,6 @@ public extension PenMetadata {
             case .routing: .oneOf(PenNode.ConnectionData.Routing.allCases.map(\.rawValue))
             case .startArrowhead, .endArrowhead: .oneOf(PenNode.ConnectionData.Arrowhead.allCases.map(\.rawValue))
             }
-        }
-
-        /// What an authored value must be on a node of `kind`: ``shape``, except that a
-        /// prompt's ``state`` is a run state (``PenPostIt/RunState``) — Run queues work in
-        /// the file — where every other node's is ``PenPostIt/State``, a comment's.
-        ///
-        /// - Parameter kind: The kind of the node the value is written to.
-        /// - Returns: The shape the value is held to.
-        func shape(on kind: PenNode.Kind) -> Shape {
-            guard self == .state, case .prompt = kind else { return shape }
-            return .oneOf(PenPostIt.RunState.allCases.map(\.rawValue))
         }
 
         /// The values the key takes, spelled as the file writes them; empty for a key
@@ -304,7 +291,7 @@ public extension PenMetadata {
             case .action: "The action an interactive node fires in generated code."
             case .scroll: "The axis a clipping frame scrolls along."
             case .type: "What the note is: a post-it, or a comment message."
-            case .state: "A comment thread's: open or resolved. A prompt's: queued, running or done. A plain note has none."
+            case .state: "A comment thread's: open or resolved. A plain note has none."
             case .author: "Who wrote it: the creator, or whoever first edited a copy."
             case .leaf: "The task it belongs to, such as a job id."
             case .stage: "The part of the work, or the board lane, it sits in."
@@ -312,7 +299,6 @@ public extension PenMetadata {
             case .copiedFrom: "On a copy, the original author, until the copier first edits it."
             case .anchor: "On a comment's first message, the node and point it is about."
             case .replyTo: "On a comment reply, the id of the thread's first message."
-            case .requestedBy: "On a prompt, who pressed Run."
             case .createdAt: "On a comment message, when it was written: ISO 8601 UTC, to the second."
             case .fontFamily: "The note's font family."
             case .fontSize: "The note's font size, in points."
@@ -322,7 +308,7 @@ public extension PenMetadata {
             case .lineHeight: "The line height, as a multiple of the font size."
             case .textAlign: "The horizontal alignment of the note's lines."
             case .textAlignVertical: "The vertical alignment of the note's text."
-            case .scale: "The size of the note's look (radius, padding, shadows, author line, chrome), as a factor; absent is 1."
+            case .scale: "The size of the note's look (radius, padding, shadows, author line), as a factor; absent is 1."
             case .spans: "A text node's styled runs, and the content they were made for."
             case .textDecoration: "A text's underline and strikethrough, kept from Pen, and the content they were made for."
             case .strokeDash: "The stroke's alternating dash and gap lengths, in points; absent or empty is solid."

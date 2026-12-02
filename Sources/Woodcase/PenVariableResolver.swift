@@ -375,10 +375,6 @@ public enum PenVariableResolver {
             .polygon(resolvePolygonData(data, from: table))
         case let .note(data):
             .note(resolveNoteData(data, from: table, definedNames: definedNames))
-        case let .prompt(data):
-            .prompt(resolvePromptData(data, from: table, definedNames: definedNames))
-        case let .context(data):
-            .context(resolveContextData(data, from: table, definedNames: definedNames))
         case let .icon(data):
             .icon(resolveIconData(data, from: table))
         case let .script(data):
@@ -646,32 +642,6 @@ public enum PenVariableResolver {
         from table: [String: AnyCodable],
         definedNames: Set<String>
     ) -> PenNode.NoteData {
-        var result = data
-        result.width = resolveSizing(data.width, from: table)
-        result.height = resolveSizing(data.height, from: table)
-        result.content = resolveTextContent(data.content, from: table, definedNames: definedNames)
-        resolveTextStyle(&result, from: table)
-        return result
-    }
-
-    private static func resolvePromptData(
-        _ data: PenNode.PromptData,
-        from table: [String: AnyCodable],
-        definedNames: Set<String>
-    ) -> PenNode.PromptData {
-        var result = data
-        result.width = resolveSizing(data.width, from: table)
-        result.height = resolveSizing(data.height, from: table)
-        result.content = resolveTextContent(data.content, from: table, definedNames: definedNames)
-        resolveTextStyle(&result, from: table)
-        return result
-    }
-
-    private static func resolveContextData(
-        _ data: PenNode.ContextData,
-        from table: [String: AnyCodable],
-        definedNames: Set<String>
-    ) -> PenNode.ContextData {
         var result = data
         result.width = resolveSizing(data.width, from: table)
         result.height = resolveSizing(data.height, from: table)

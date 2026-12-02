@@ -67,7 +67,6 @@ return are listed here, so a script knows what it must branch on.
 | `lint` | read | What is wrong with the file, from its settled layout | 0 1 2 3 4 |
 | `notes` | read | The post-its: author, tint, settled size and first line | 0 1 2 3 4 |
 | `comments` | read | Comment threads with replies, anchor and state; `--mentions` finds yours | 0 1 2 3 4 |
-| `prompts` | read | The Run queue: each prompt's run state and who requested it | 0 1 2 3 4 |
 | `vars` | read | The variables and theme axes the document defines | 0 2 3 4 |
 | `imports` | read | The component libraries the document imports | 0 2 3 4 |
 | `themes` | read | The theme axes and their options | 0 4 |
@@ -416,7 +415,7 @@ woodcase lint design.pen Dashboard/Header --theme "mode=dark" --json
 
 ### `notes`
 
-List the post-its: plain notes that are not comment messages or prompts. A note has
+List the post-its: plain notes that are not comment messages. A note has
 no state and no kind; each row is its author, its tint (`-` is Post-it yellow), the size
 it lays out at — it grows to fit its text — the first line of its markdown, and its id.
 The header carries the document revision; `--json` carries each note's rev and whole
@@ -534,27 +533,6 @@ threads there are; a node that does not resolve, with its near misses.
 | `--as` | all three | The author (required for `comment` and `reply`) |
 | `--json` | all three | `{"action","thread","message","createdAt","unchanged","dryRun","rev","documentRevision"}` |
 
-### `prompts`
-
-List the prompts and where each run stands. Run queues work in the file (decision 14):
-pressing it sets `woodcase.state: queued` and `woodcase.requestedBy`; an agent claims the
-work by writing `running`, answers in a comment thread anchored to the prompt, and writes
-`done`. Each row is the state (`-` for a prompt never run), who requested it, the model it
-names, its first line and its id. To claim, quote the prompt's rev, so a second agent's
-claim fails with exit 3 instead of both taking it:
-
-```bash
-woodcase prompts design.pen --state queued --json
-woodcase set design.pen Pr01 common.metadata.woodcase.state=running --rev <rev> --as claude
-```
-
-**Options:**
-
-| Option | Default | Description |
-|--------|---------|-------------|
-| `--state` | all | `queued`, `running`, `done` or `all` |
-| `--requested-by` | — | Prompts this identity pressed Run on; a misspelling is refused |
-| `--json` | `false` | `{"revision":…,"prompts":[…]}`, each with its `rev` and whole `content` |
 
 ### `activity`
 
@@ -1553,7 +1531,8 @@ document older than 2.20 — turning a pre-2.19 inner shadow into an outer one a
 under the file's lock. A rewrite adds one `migrate` row to the activity log; the
 document's revision does not change, so `undo` passes over it.
 Directories are searched recursively; a file already at the current version is left
-alone unless `--force` is given. A file of a newer minor or another major is read-only,
+alone unless `--force` is given (a 2.21 file that still holds a `prompt` or `context`
+node is rewritten without it). A file of a newer minor or another major is read-only,
 `--force` or not: it counts as a failure, and is left untouched. Every migration diagnostic goes to stderr, prefixed
 with the file's path, so discarded legacy data (a `miterAngle` naming a variable, a `dashPattern` no target can draw,
 per-run text styling) is visible rather than silent.

@@ -9,7 +9,7 @@ import Testing
 @testable import Woodcase
 
 /// The CG renderer draws notes, prompts and contexts from their expansion
-/// (``PenPostIt/expansion(of:width:height:style:measure:labels:identityColor:body:)``) in the rev 2 look, and leaves
+/// (``PenPostIt/expansion(of:width:height:style:measure:identityColor:body:)``) in the rev 2 look, and leaves
 /// comments to Penumbra.
 ///
 /// There is no Pen reference: Pen draws notes its own way and cannot draw rich text
@@ -96,13 +96,11 @@ struct PenPostItRenderTests {
         #expect(pixel(grid, 242, 500) != pixel(grid, 140, 500), "the paper runs past its 200 points")
     }
 
-    @Test("A note casts a soft shadow below it; a context casts none")
+    @Test("A note casts a soft shadow below it")
     func shadows() throws {
         let grid = try #require(PixelGrid(render()))
         let belowNote = pixel(grid, 140, 602)
         #expect(belowNote.r < Self.board.r - 2, "no shadow below the empty note: \(belowNote)")
-        // PiX01: 1280,40 240×160 — 2 points below its bottom.
-        #expect(pixel(grid, 1400, 202) == Self.board)
     }
 
     @Test("The author's identity dot is drawn in their ActorColor")
@@ -147,19 +145,16 @@ struct PenPostItRenderTests {
         #expect(near(pixel(grid, rect.x + rect.width - 4, rect.y + rect.height - 4), paper, tolerance: 3))
     }
 
-    @Test("A prompt draws its dark Run button, and a context its quiet paper")
-    func cards() throws {
+    @Test("What was a prompt and a context draw as notes on their migrated paper")
+    func formerCards() throws {
         let grid = try #require(PixelGrid(render()))
-        let style = PenPostIt.Style.standard
-        let (document, rects) = try load()
-        guard case let .frame(frame) = document.children.first?.kind,
-              let prompt = frame.children?.first(where: { $0.id == "PiP01" }),
-              let rect = rects["PiP01"],
-              let button = PenPostIt.expansion(of: prompt, width: rect.width, height: rect.height)?.part(.runButton)
-        else { throw CocoaError(.coderInvalidValue) }
-        #expect(near(pixel(grid, rect.x + button.frame.x + 3, rect.y + button.frame.midY), style.runButtonFill))
-        #expect(near(pixel(grid, 1300, 190), style.contextPaper))
-        #expect(near(pixel(grid, 1236, 120), style.promptPaper))
+        let (_, rects) = try load()
+        for (id, tint) in [("PiP01", PenPromptContextMigrationRule.promptTint), ("PiX01", PenPromptContextMigrationRule.contextTint)] {
+            let rect = try #require(rects[id])
+            let paper = try #require(PenHexColor(tint))
+            let corner = pixel(grid, rect.x + rect.width - 6, rect.y + 6)
+            #expect(near(corner, paper, tolerance: 3), "\(id): \(corner)")
+        }
     }
 
     @Test("A comment is not drawn: the board shows through")

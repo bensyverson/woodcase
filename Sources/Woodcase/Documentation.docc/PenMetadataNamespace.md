@@ -6,7 +6,7 @@ spellings from before it are still read, and both merges resolve it key by key.
 ## Overview
 
 Pen keeps every `metadata` key on every node it draws, nested values included (on notes,
-prompts, contexts and text, probed with the headless engine 0.3.11, format 2.21 —
+prompts, contexts (both since removed from the format) and text, probed with the headless engine 0.3.11, format 2.21 —
 `project/2026-10-11-what-pen-keeps-on-a-note.md`). It does **not** keep the `metadata`
 of a `ref` node, nor `metadata` inside a `descendants` override (pen CLI 0.3.11,
 2026-10-20, leaf 9Sw8C0): see *Natural paths* below. Woodcase stores what it owns there
@@ -51,7 +51,7 @@ node types it again.
 | Group | Keys | Read by |
 |---|---|---|
 | code generation | `props`, `role`, `states`, `action`, `scroll` | ``ComponentAnalyzer``, ``PageAnalyzer``, ``EditableDocument/parameters(ofComponent:)``, the `codegen-*` and `clipped` lints |
-| notes | `type`, `state`, `author`, `leaf`, `stage`, `tint`, `copiedFrom`, `anchor`, `replyTo`, `requestedBy`, `createdAt` | ``PenPostIt/Metadata``; see <doc:PenPostItConvention> |
+| notes | `type`, `state`, `author`, `leaf`, `stage`, `tint`, `copiedFrom`, `anchor`, `replyTo`, `createdAt` | ``PenPostIt/Metadata``; see <doc:PenPostItConvention> |
 | a note's text style | `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `letterSpacing`, `lineHeight`, `textAlign`, `textAlignVertical`, `scale` | the note's look; Pen strips a note's own text style on load, so it lives here. `scale` is the size of the look itself — radius, padding, shadows, author line, a card's chrome — as a factor, independent of the type size (``PenNode/noteScale``; <doc:PenPostItLook>, *Scale*) |
 | a text's protected decoration | `textDecoration` | ``PenTextDecoration`` and ``PenNode/protectingTextDecoration()``: ``PenParser`` keeps a text's native `underline` and `strikethrough` and this key in step on every read and write, so Pen — which strips the native keys — cannot lose them; see <doc:PenRichText>, *Underline and strikethrough survive Pen* |
 | a text's rich text | `spans` | ``PenMetadata/textSpans`` and ``PenNode/appliedRuns``: the layout, the renderer and the `spans-stale` lint; see <doc:PenRichText> |
@@ -83,7 +83,7 @@ names each:
 | `kind.defaultTextStyle`, `kind.spans` | `metadata.woodcase.defaultTextStyle`, `.spans` | text |
 | `kind.routing`, `kind.startArrowhead`, `kind.endArrowhead` | `metadata.woodcase.routing`, `.startArrowhead`, `.endArrowhead` | connection |
 | `codegen.props`, `codegen.role`, `codegen.states`, `codegen.action`, `codegen.scroll` | `metadata.woodcase.props`, `.role`, `.states`, `.action`, `.scroll` | every type (``NodePropertyCodec/naturalCodegenPaths``) |
-| `note.type`, `note.state`, … `note.createdAt`, and `note.fontFamily` … `note.textAlignVertical` — aliases | `metadata.woodcase.type`, `.state`, …, the same keys, whose raw paths stay accepted | note, prompt, context (``NodePropertyCodec/naturalNotePaths``) |
+| `note.type`, `note.state`, … `note.createdAt`, and `note.fontFamily` … `note.textAlignVertical` — aliases | `metadata.woodcase.type`, `.state`, …, the same keys, whose raw paths stay accepted | note (``NodePropertyCodec/naturalNotePaths``) |
 | `spread` on a shadow in `kind.effects` | `metadata.woodcase.shadowSpread`, one entry per spread shadow, by its place among the effects | every type that takes effects |
 
 The codec converts at the door (``NodePropertyCodec/storingNaturalPaths(_:on:)``): a
@@ -112,7 +112,7 @@ without Woodcase (<doc:PenPostItConvention>), so `common.metadata.woodcase.state
 refused: it and `note.state` write the same key
 (``PenMetadata/WoodcaseKey/storagePathRule`` is ``PenMetadata/WoodcaseKey/StoragePathRule/accepted``).
 `get`, `tree --props`, `woodcase schema` (the note types' tables and `schema postit`) and
-refusals print `note.*`. Only a note, a prompt and a context take the aliases.
+refusals print `note.*`. Only a note takes the aliases.
 
 **The code-generation keys have a namespace of their own, `codegen.*`** (leaf tRzkPS; the
 ruling's rule 4, widened the same day). Only Woodcase reads them, so the storage path is
@@ -224,7 +224,7 @@ stage's "no backward compatibility", because Ben has internal files that use the
 Where both spellings are written, `woodcase.*` wins. A post-it's legacy `kind`
 (`question`, `answer`, `reference`) is no longer part of the convention: it is left as
 written and nothing reads it. A plain note's `state` is no longer drawn either — only
-comments and prompts have one (Ben's ruling, 2026-10-11) — but `state` is still a live key,
+comments have one (Ben's ruling, 2026-10-11) — but `state` is still a live key,
 so a bare one still moves into the namespace like any other; the `note-state` lint
 (<doc:WoodcaseLint>) names one on a plain note, and nothing drops it.
 

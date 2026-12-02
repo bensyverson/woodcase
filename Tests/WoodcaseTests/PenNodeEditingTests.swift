@@ -120,8 +120,6 @@ struct PenNodeEditingTests {
             .polygon(PenNode.PolygonData()),
             .ref(PenNode.RefData(ref: "someRef")),
             .note(PenNode.NoteData()),
-            .prompt(PenNode.PromptData()),
-            .context(PenNode.ContextData()),
             .icon(PenNode.IconData()),
             .unknown(typeName: "custom", properties: [:]),
         ]

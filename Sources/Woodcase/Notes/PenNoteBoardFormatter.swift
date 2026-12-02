@@ -83,30 +83,12 @@ public enum PenNoteBoardFormatter {
         return count + "\n" + AlignedTable.text(table)
     }
 
-    /// The prompts as an aligned listing: run state, who requested it, model, first
-    /// line, id. A prompt never run shows `-` for its state.
-    ///
-    /// - Parameters:
-    ///   - prompts: The prompts to list.
-    ///   - revision: The document's revision.
-    /// - Returns: The header line and the listing, with no trailing newline.
-    public static func text(prompts: [PenNoteBoard.Prompt], revision: String) -> String {
-        var table = [["state", "requestedBy", "model", "text", "id"]]
-        for prompt in prompts {
-            table.append([
-                cell(prompt.state), cell(prompt.requestedBy), cell(prompt.model),
-                TreeFormatter.oneLine(prompt.firstLine), prompt.id,
-            ])
-        }
-        return header(revision, count: prompts.count, noun: "prompt") + "\n" + AlignedTable.text(table)
-    }
-
     // MARK: - JSON
 
     /// Renders a report as pretty-printed JSON with sorted keys.
     ///
-    /// - Parameter report: A ``PenNoteBoard/NotesReport``,
-    ///   ``PenNoteBoard/CommentsReport`` or ``PenNoteBoard/PromptsReport``.
+    /// - Parameter report: A ``PenNoteBoard/NotesReport`` or
+    ///   ``PenNoteBoard/CommentsReport``.
     /// - Returns: The JSON text.
     /// - Throws: Whatever `JSONEncoder` throws.
     public static func json(_ report: some Encodable) throws -> String {

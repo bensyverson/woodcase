@@ -6,74 +6,66 @@
 import Foundation
 
 public extension PenPostIt {
-    /// A note, prompt or context expanded into the parts of the rev 2 look.
+    /// A note expanded into the parts of the rev 2 look.
     ///
     /// A note is tinted paper — `woodcase.tint`, absent or malformed is Post-it yellow —
     /// with its markdown body and, when it names an author, the author's identity dot and
     /// name at the bottom. A note has no state: a `state` it still carries draws nothing
-    /// (only comments are open or resolved). A prompt is a white card with its model chip,
-    /// ▶ Run and its run's status; a context is a quiet card with an ⓘ mark. No note
-    /// carries a kind mark. See <doc:PenPostItLook>.
+    /// (only comments are open or resolved). No note carries a kind mark. See
+    /// <doc:PenPostItLook>.
     ///
     /// - Parameters:
     ///   - node: The node.
     ///   - width: Its laid-out width.
     ///   - height: Its laid-out height, grown to fit its text.
     ///   - style: The look.
-    ///   - measure: The text measurer the chrome's labels are measured with; the layout's.
-    ///   - labels: The words for the chrome's labels; English by default. The labels are
-    ///     measured as this spells them, so a localized label is fitted, not the English.
+    ///   - measure: The text measurer the author line is measured with; the layout's.
     ///   - identityColor: The color a person chose, by identity, or `nil` to draw them in
     ///     their ``ActorColor``. Their dot and their mention pills take it.
     ///   - body: How the body is drawn: styled from its markdown, or raw, as written, for
     ///     a card being edited (``BodyText``). The chrome and the box are the same either
     ///     way.
-    /// - Returns: The expansion, or `nil` for a node that is not a note, prompt or context,
-    ///   and for a comment message (`woodcase.type: comment`), which Penumbra draws.
+    /// - Returns: The expansion, or `nil` for a node that is not a note, and for a comment
+    ///   message (`woodcase.type: comment`), which Penumbra draws.
     static func expansion(
         of node: PenNode,
         width: Double,
         height: Double,
         style: Style = .standard,
         measure: @escaping TextMeasurer = PenLayoutEngine.defaultTextMeasurer,
-        labels: @escaping (Label) -> String = { $0.english },
         identityColor: @escaping (String) -> PenHexColor? = { _ in nil },
         body: BodyText = .styled
     ) -> PenPostItExpansion? {
-        guard let variant = Variant(node.kind), let chrome = Chrome(of: node, style: style) else { return nil }
+        guard let chrome = Chrome(of: node, style: style) else { return nil }
         let metadata = Metadata(node)
         if metadata?.type == .valid(.comment) {
             return nil
         }
         let drawing = Drawing(
-            chrome: chrome, measure: measure, labels: labels,
+            chrome: chrome, measure: measure,
             identityColors: identityColor, bodyText: body
         )
         let box = (width: width, height: height)
-        return switch variant {
-        case .note: noteExpansion(node, metadata: metadata, box: box, drawing: drawing)
-        case .prompt: promptExpansion(node, metadata: metadata, box: box, drawing: drawing)
-        case .context: contextExpansion(node, box: box, drawing: drawing)
-        }
+        return noteExpansion(node, metadata: metadata, box: box, drawing: drawing)
     }
 
-    /// A note, prompt or context expanded with a caller's drawing options: its words for
-    /// the labels, its identity colors, and whether this node's body is drawn raw
+    /// A note expanded with a caller's drawing options: its identity colors, and whether
+    /// this node's body is drawn raw
     /// (``DrawingOptions/bodyText(for:)``).
     ///
     /// The one call a renderer makes, so a new option reaches every renderer through the
     /// value it already passes. See
-    /// ``expansion(of:width:height:style:measure:labels:identityColor:body:)``.
+    /// ``expansion(of:width:height:style:measure:identityColor:body:)``.
     ///
     /// - Parameters:
     ///   - node: The node.
     ///   - width: Its laid-out width.
     ///   - height: Its laid-out height, grown to fit its text.
     ///   - style: The look.
-    ///   - measure: The text measurer the chrome's labels are measured with; the layout's.
+    ///   - measure: The text measurer the author line is measured with; the layout's.
     ///   - options: The caller's drawing options.
-    /// - Returns: The expansion, or `nil` for a node that is not a note, prompt or context,
-    ///   and for a comment message.
+    /// - Returns: The expansion, or `nil` for a node that is not a note, and for a comment
+    ///   message.
     static func expansion(
         of node: PenNode,
         width: Double,
@@ -83,7 +75,7 @@ public extension PenPostIt {
         options: DrawingOptions
     ) -> PenPostItExpansion? {
         expansion(
-            of: node, width: width, height: height, style: style, measure: measure, labels: options.labels,
+            of: node, width: width, height: height, style: style, measure: measure,
             identityColor: options.identityColor, body: options.bodyText(for: node.id)
         )
     }
@@ -111,7 +103,7 @@ extension PenPostIt {
             identity = footer.identity
         }
         return PenPostItExpansion(
-            variant: .note, width: box.width, height: box.height, ink: ink,
+            width: box.width, height: box.height, ink: ink,
             parts: parts, mentions: content.mentions, identity: identity, checkboxes: content.checkboxes
         )
     }
@@ -146,17 +138,16 @@ extension PenPostIt {
         return ([dot, name], PenPostItExpansion.Identity(author: author, color: color))
     }
 
-    /// The shadows a node's paper casts, as effects, for its painted extent: a note's or a
-    /// prompt's ``Style/shadows`` at its look scale (``PenNode/noteScale``); none for a
-    /// context or a comment.
+    /// The shadows a node's paper casts, as effects, for its painted extent: a note's
+    /// ``Style/shadows`` at its look scale (``PenNode/noteScale``); none for a comment.
     ///
     /// - Parameters:
     ///   - node: Any node.
     ///   - style: The look.
-    /// - Returns: The effects, or `nil` for a node that is not a note, prompt or context.
+    /// - Returns: The effects, or `nil` for a node that is not a note.
     static func paperEffects(of node: PenNode, style: Style = .standard) -> [PenEffect]? {
-        guard let variant = Variant(node.kind) else { return nil }
-        if variant == .context || Metadata(node)?.type == .valid(.comment) {
+        guard case .note = node.kind else { return nil }
+        if Metadata(node)?.type == .valid(.comment) {
             return []
         }
         let scale = node.noteScale ?? 1

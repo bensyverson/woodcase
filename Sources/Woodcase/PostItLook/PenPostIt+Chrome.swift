@@ -11,8 +11,8 @@ extension PenPostIt {
     /// type size over ``PenPostIt/defaultFontSize``.
     ///
     /// The look's size is the note's own stored factor, independent of its type size
-    /// (Ben's ruling of 2026-10-20): the paper's radius, hairline and shadows, the padding,
-    /// the author line and a card's chrome take ``scale``. A bullet and a checkbox's edge sit
+    /// (Ben's ruling of 2026-10-20): the paper's radius, hairline and shadows, the padding
+    /// and the author line take ``scale``. A bullet and a checkbox's edge sit
     /// in the body's lines, sized to its letters as a checkbox's side is to their cap height,
     /// so they take ``typeScale``; a scale multiplies both.
     struct Chrome: Friendly {
@@ -30,7 +30,7 @@ extension PenPostIt {
             typeScale = fontSize > 0 ? fontSize / PenPostIt.defaultFontSize : 1
         }
 
-        /// Measures the look of a note, prompt or context, or `nil` for any other node.
+        /// Measures the look of a note, or `nil` for any other node.
         init?(of node: PenNode, style: Style) {
             guard let scale = node.noteScale, let text = node.noteTextStyle else { return nil }
             self.init(style: style, scale: scale, fontSize: text.fontSize)
@@ -68,31 +68,6 @@ extension PenPostIt {
         /// The space between the body and the author line.
         var footerGap: Double {
             style.footerGap * scale
-        }
-
-        /// The space between a card's sections.
-        var sectionGap: Double {
-            style.sectionGap * scale
-        }
-
-        /// A prompt's header row: as tall as its model chip.
-        var chipHeight: Double {
-            labelLine + 2 * style.chipPaddingY * scale
-        }
-
-        /// A context's header row: as tall as its ⓘ mark or its label, whichever is more.
-        var contextHeader: Double {
-            max(style.infoMarkDiameter * scale, labelLine)
-        }
-
-        /// The Run label's size.
-        var runSize: Double {
-            style.runFontSize * scale
-        }
-
-        /// A prompt's run row: as tall as its button.
-        var runRow: Double {
-            runSize * style.labelLineHeight + 2 * style.runPaddingY * scale
         }
 
         /// The style a chrome label is set in.

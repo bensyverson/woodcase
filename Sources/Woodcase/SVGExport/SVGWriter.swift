@@ -24,7 +24,7 @@ final class SVGWriter {
     let bounds: PenRect
     /// Loads the images image fills name.
     let imageProvider: PenRenderer.ImageProvider
-    /// How notes, prompts and contexts are drawn, for their embedded pictures.
+    /// How notes are drawn, for their embedded pictures.
     let postIt: PenPostIt.DrawingOptions
 
     /// The definitions written so far, in order.
@@ -41,7 +41,7 @@ final class SVGWriter {
     ///   - layoutRects: The settled rects.
     ///   - bounds: The region the SVG frames.
     ///   - imageProvider: Loads image fills' images.
-    ///   - postIt: How notes, prompts and contexts are drawn.
+    ///   - postIt: How notes are drawn.
     init(
         document: PenDocument,
         layoutRects: [String: PenRect],
@@ -114,7 +114,7 @@ final class SVGWriter {
     func node(_ node: PenNode) -> SVGElement? {
         guard PenRenderer.isEnabled(node, overrides: nil) else { return nil }
         switch node.kind {
-        case .note, .prompt, .context, .browser:
+        case .note, .browser:
             return rasterNode(node)
         case .connection:
             return rasterConnection(node)

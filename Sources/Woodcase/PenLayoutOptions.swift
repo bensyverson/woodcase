@@ -5,8 +5,8 @@
 
 import Foundation
 
-/// What a caller lays a document out with beyond the document itself: the notes,
-/// prompts and contexts it draws raw.
+/// What a caller lays a document out with beyond the document itself: the notes it
+/// draws raw.
 ///
 /// An editor draws the card being edited raw — its markdown as written, in the card's
 /// text style (``PenPostIt/BodyText/raw``) — and the card grows to fit that text too:
@@ -22,7 +22,7 @@ import Foundation
 /// (``invalidation(from:)``) — and drawing options hold the caller's functions, which
 /// cannot be compared.
 public struct PenLayoutOptions: Friendly {
-    /// The ids of the notes, prompts and contexts drawn raw, by expanded id — the ids
+    /// The ids of the notes drawn raw, by expanded id — the ids
     /// ``PenPostIt/DrawingOptions/rawBodies`` names. An id that names another kind of
     /// node, or nothing, changes nothing.
     public var rawBodies: Set<String>

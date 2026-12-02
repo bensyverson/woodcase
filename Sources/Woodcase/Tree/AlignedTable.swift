@@ -9,7 +9,7 @@ import Foundation
 /// columns joined by two spaces, and no line ending in a space, so the bytes are stable.
 ///
 /// The one layout every row listing shares — ``TreeFormatter`` and
-/// ``PenNoteBoardFormatter`` — so `tree`, `notes`, `comments` and `prompts` read alike.
+/// ``PenNoteBoardFormatter`` — so `tree`, `notes` and `comments` read alike.
 ///
 /// ```swift
 /// AlignedTable.text([["name", "id"], ["Card", "Card1"]])

@@ -34,8 +34,6 @@ extension PenNode.Kind {
         case .polygon: try decoded(PenNode.PolygonData.self, as: polygon, from: decoder)
         case .ref: try decoded(PenNode.RefData.self, as: ref, from: decoder)
         case .note: try decoded(PenNode.NoteData.self, as: note, from: decoder)
-        case .prompt: try decoded(PenNode.PromptData.self, as: prompt, from: decoder)
-        case .context: try decoded(PenNode.ContextData.self, as: context, from: decoder)
         case .icon: try decoded(PenNode.IconData.self, as: icon, from: decoder)
         case .script: try decoded(PenNode.ScriptData.self, as: script, from: decoder)
         case .browser: try decoded(PenNode.BrowserData.self, as: browser, from: decoder)
@@ -56,8 +54,6 @@ extension PenNode.Kind {
         case let .polygon(data): data
         case let .ref(data): data
         case let .note(data): data
-        case let .prompt(data): data
-        case let .context(data): data
         case let .icon(data): data
         case let .script(data): data
         case let .browser(data): data

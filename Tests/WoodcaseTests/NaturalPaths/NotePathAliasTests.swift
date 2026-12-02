@@ -23,8 +23,8 @@ struct NotePathAliasTests {
           "id": "Brd01", "name": "Board", "type": "frame", "x": 0, "y": 0,
           "width": 1000, "height": 1000, "layout": "none",
           "children": [
-            { "id": "Prm01", "name": "Ask", "type": "prompt", "content": "Tighten the copy", "model": "claude-opus-5-5",
-              "metadata": { "type": "woodcase", "woodcase": { "state": "queued", "requestedBy": "ben" } } },
+            { "id": "Cmt01", "name": "Ask", "type": "note", "content": "Tighten the copy",
+              "metadata": { "type": "woodcase", "woodcase": { "type": "comment", "state": "open", "author": "ben" } } },
             { "id": "Nte01", "name": "Sticky", "type": "note", "content": "hi",
               "metadata": { "type": "woodcase", "woodcase": { "tint": "#A5D6A7", "fontSize": 18 } } },
             { "id": "Rct01", "name": "Box", "type": "rectangle", "width": 10, "height": 10 }
@@ -51,12 +51,12 @@ struct NotePathAliasTests {
 
     // MARK: - The table
 
-    @Test("Each note key's alias is note.<key>, on the three note types, and its raw write stays accepted")
+    @Test("Each note key's alias is note.<key>, on a note, and its raw write stays accepted")
     func table() {
-        #expect(Self.noteKeys.count == 20)
+        #expect(Self.noteKeys.count == 19)
         for key in Self.noteKeys {
             #expect(key.naturalPath == "note.\(key.rawValue)")
-            #expect(key.naturalPathTypes == [.note, .prompt, .context])
+            #expect(key.naturalPathTypes == [.note])
             #expect(key.storagePathRule == .accepted)
         }
         #expect(PenMetadata.WoodcaseKey.strokeDash.storagePathRule == .refused)
@@ -66,21 +66,21 @@ struct NotePathAliasTests {
 
     // MARK: - Writing
 
-    @Test("note.state=done writes the same key a raw write does, and both spellings are accepted")
+    @Test("note.state=resolved writes the same key a raw write does, and both spellings are accepted")
     func bothSpellingsWriteOneKey() throws {
         let aliased = try document()
-        try set(["note.state": "done"], on: "Prm01", in: aliased)
+        try set(["note.state": "resolved"], on: "Cmt01", in: aliased)
         let raw = try document()
-        try set(["common.metadata.woodcase.state": "done"], on: "Prm01", in: raw)
-        let viaAlias = try #require(aliased.node(id: "Prm01")?.common.metadata)
-        #expect(viaAlias[woodcase: .state] == "done")
-        #expect(viaAlias[woodcase: .requestedBy] == "ben")
-        #expect(viaAlias == raw.node(id: "Prm01")?.common.metadata)
+        try set(["common.metadata.woodcase.state": "resolved"], on: "Cmt01", in: raw)
+        let viaAlias = try #require(aliased.node(id: "Cmt01")?.common.metadata)
+        #expect(viaAlias[woodcase: .state] == "resolved")
+        #expect(viaAlias[woodcase: .author] == "ben")
+        #expect(viaAlias == raw.node(id: "Cmt01")?.common.metadata)
     }
 
     @Test("A note.* value is held to the key's form, and the refusal names note.*")
     func formIsHeld() throws {
-        let refusal = try #require(PlannerFixture.refusal(.set(["note.state": "resolved"]), at: "#Prm01", in: document()))
+        let refusal = try #require(PlannerFixture.refusal(.set(["note.state": "queued"]), at: "#Cmt01", in: document()))
         #expect(refusal.property == "note.state")
         #expect(refusal.code == .invalidForm, "refused as \(refusal.code), not for its form")
     }
@@ -88,7 +88,7 @@ struct NotePathAliasTests {
     @Test("A refusal keeps the caller's spelling: the alias for an alias write, the raw path for a raw one")
     func refusalKeepsSpelling() throws {
         let raw = try #require(PlannerFixture.refusal(
-            .set(["common.metadata.woodcase.state": "resolved"]), at: "#Prm01", in: document()
+            .set(["common.metadata.woodcase.state": "queued"]), at: "#Cmt01", in: document()
         ))
         #expect(raw.property == "common.metadata.woodcase.state")
         let size = try #require(PlannerFixture.refusal(.set(["note.fontSize": 0]), at: "#Nte01", in: document()))
@@ -116,7 +116,7 @@ struct NotePathAliasTests {
         #expect(report.properties?["note.tint"] == "#A5D6A7")
         #expect(report.properties?["note.fontSize"] == 18)
         let rows = try TreeView.rows(of: document, root: "Board/Ask", properties: ["note.state"])
-        #expect(rows.first?.properties?["note.state"] == "queued")
+        #expect(rows.first?.properties?["note.state"] == "open")
     }
 
     @Test("The schema lists each note key at its note.* path, with the metadata key the file stores it under")

@@ -7,8 +7,8 @@ import Foundation
 
 /// A node payload that carries Pen's `TextStyle` keys.
 ///
-/// The .pen schema gives `text`, `note`, `prompt` and `context` the same eleven
-/// TextStyle keys (`Text|Note|Prompt|Context extends … TextStyle`), so every one of
+/// The .pen schema gives `text` and `note` the same eleven
+/// TextStyle keys (`Text|Note extends … TextStyle`), so every one of
 /// those payloads declares them under the same names and Swift types. This protocol is
 /// how the variable resolver, the property diff and ``PenTextStyle/init(_:)`` address
 /// them once rather than four times.

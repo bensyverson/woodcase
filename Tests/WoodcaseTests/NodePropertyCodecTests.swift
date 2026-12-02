@@ -294,8 +294,6 @@ struct NodePropertyCodecTests {
             .polygon(PenNode.PolygonData(width: .fixed(10))),
             .ref(PenNode.RefData(ref: "Button")),
             .note(PenNode.NoteData(content: .literal("note"))),
-            .prompt(PenNode.PromptData(content: .literal("prompt"), model: "m")),
-            .context(PenNode.ContextData(content: .literal("ctx"))),
             .icon(PenNode.IconData(icon: .literal("star"))),
             .script(PenNode.ScriptData(scriptUri: "s.js")),
             .browser(PenNode.BrowserData(url: "example.com")),

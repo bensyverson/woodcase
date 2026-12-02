@@ -21,7 +21,7 @@ public extension PDFExporter.Page {
     ///   - document: The resolved, ref-expanded document.
     ///   - layoutRects: The document's layout, from ``PenLayoutEngine/layout(_:textMeasurer:options:)``.
     ///   - imageProvider: Loads the images that image fills name.
-    ///   - postIt: The words and identity colors notes, prompts and contexts are drawn with.
+    ///   - postIt: The words and identity colors notes are drawn with.
     ///     Defaults to English and each identity's ``ActorColor``.
     /// - Returns: `nil` when the layout has no rect for `nodeID`.
     init?(

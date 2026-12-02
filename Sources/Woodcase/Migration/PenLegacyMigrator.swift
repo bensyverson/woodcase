@@ -20,11 +20,12 @@ import Foundation
 /// let migrated = PenLegacyMigrator.migrate(tree, diagnostics: diagnostics)
 /// ```
 ///
-/// ``PenParser`` runs this automatically for any document older than the model, with
-/// the rules ``rules(upgrading:)`` picks for its declared version: those whose
+/// ``PenParser`` runs this automatically for any document a rule targets a newer version
+/// than, with the rules ``rules(upgrading:)`` picks for its declared version: those whose
 /// ``PenMigrationRule/target`` is newer than it. A legacy (2.8 – 2.10) document gets
-/// every rule; a 2.17 one the 2.19 shadow rule and then the 2.20 image-mode rule; a 2.19
-/// one only the image-mode rule. Call it directly only to migrate a file on disk.
+/// every rule; a 2.17 one the 2.19 shadow rule, the 2.20 image-mode rule and the 2.22
+/// prompt-and-context rule; a 2.21 one only the last. Call it directly only to migrate a
+/// file on disk.
 ///
 /// ## Adding a rule
 ///
@@ -45,6 +46,7 @@ public enum PenLegacyMigrator {
         PenShadowMigrationRule(),
         PenImageModeMigrationRule(),
         PenVersionMigrationRule(),
+        PenPromptContextMigrationRule(),
     ])
 
     /// The rules a document declaring `version` needs to reach the model's shape.
@@ -52,8 +54,8 @@ public enum PenLegacyMigrator {
     /// - Parameter version: The declared version, or `nil` for a document that declares
     ///   none, which is read as legacy.
     /// - Returns: The rules in ``rules`` whose target is newer than `version`, in the
-    ///   order they run — every rule for a legacy document, and none for the model's
-    ///   version or newer.
+    ///   order they run — every rule for a legacy document, and none for a version at or
+    ///   past the newest target.
     public static func rules(upgrading version: PenFormatVersion?) -> [any PenMigrationRule] {
         guard let version else { return rules }
         return rules.filter { $0.target > version }

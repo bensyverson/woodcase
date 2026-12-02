@@ -8,7 +8,7 @@ import Foundation
 import Woodcase
 
 /// `woodcase notes <file>` — a read verb listing the post-its: plain notes, not comment
-/// messages or prompts.
+/// messages.
 ///
 /// ```bash
 /// woodcase notes board.pen
@@ -22,7 +22,7 @@ struct Notes: AsyncParsableCommand {
         A read verb: it takes a shared lock and writes nothing.
 
         A post-it is a plain `note`: one that is not a comment message (those are \
-        `woodcase comments`) and not a prompt (`woodcase prompts`). A note has no state \
+        `woodcase comments`). A note has no state \
         and no kind; what tells notes apart is who wrote them, their paper and their \
         words. Each row is the author, the tint (`-` is Post-it yellow), the size the \
         note lays out at — it grows to fit its text — the first line of its markdown, \

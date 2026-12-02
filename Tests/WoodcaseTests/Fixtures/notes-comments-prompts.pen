@@ -196,61 +196,6 @@
       "width": 200,
       "x": 720,
       "y": 400
-    },
-    {
-      "content": "Make the button **primary**",
-      "id": "Pr01",
-      "metadata": {
-        "type": "woodcase",
-        "woodcase": {
-          "author": "ben",
-          "requestedBy": "ben",
-          "state": "queued"
-        }
-      },
-      "model": "claude-opus",
-      "name": "Primary",
-      "type": "prompt",
-      "x": 0,
-      "y": 800
-    },
-    {
-      "content": "Tighten the card's padding",
-      "id": "Pr02",
-      "metadata": {
-        "type": "woodcase",
-        "woodcase": {
-          "author": "ana",
-          "requestedBy": "ana",
-          "state": "running"
-        }
-      },
-      "model": "claude-sonnet",
-      "type": "prompt",
-      "x": 280,
-      "y": 800
-    },
-    {
-      "content": "Rename the card",
-      "id": "Pr03",
-      "metadata": {
-        "type": "woodcase",
-        "woodcase": {
-          "author": "ben",
-          "requestedBy": "ben",
-          "state": "done"
-        }
-      },
-      "type": "prompt",
-      "x": 560,
-      "y": 800
-    },
-    {
-      "content": "Draft a dark theme",
-      "id": "Pr04",
-      "type": "prompt",
-      "x": 840,
-      "y": 800
     }
   ],
   "version": "2.20"

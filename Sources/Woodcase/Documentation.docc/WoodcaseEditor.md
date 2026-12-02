@@ -43,7 +43,7 @@ revision.
 $ woodcase tree banking.pen --depth 1
 rev 7cf8d84e7b6b9b23  25 rows
 name                    type    rect              id
-#j4hLC                  prompt  3053,-288 0×0     j4hLC
+#j4hLC                  note    3053,-288 200×200 j4hLC
 *banking-home           frame   3053,-10 402×874  nSNTs
   status-bar +2         frame   0,0 402×33        DLRXo
   header +2             frame   0,33 402×72       6m90O
