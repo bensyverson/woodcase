@@ -1,4 +1,4 @@
-<!-- agents:begin delegation@437480 -->
+<!-- agents:begin delegation@b5df12 -->
 # Delegating to subagents
 
 Every rule here was paid for. Five hold even if you read nothing else:
@@ -45,14 +45,14 @@ Every rule here was paid for. Five hold even if you read nothing else:
 
 ## Workflow
 
-1. **Settle ambiguity with the user before dispatching**, and record each decision as a `job note` on the target leaf. An agent that returns with a flagged question instead of a guess is working correctly.
+1. **Settle ambiguity before dispatching**, yourself unless it's a major fork (core ▸ *A session*), and record each decision as a `job note` on the target leaf. An agent that returns with a flagged question instead of a guess is working correctly; you answer it.
 2. **Commit before dispatching.** A harness-made worktree branches from **local HEAD at dispatch**; a hand-made one branches from whatever you name in `git worktree add` — that is `main`, not `origin/main`. Either way the stale base is exactly your uncommitted work. (A remote agent clones from `origin` instead — see `project/agents/harness.md`.)
-3. **One worktree per parallel agent**, so one agent's red tests can't break another's build. Run them in the background; the carve above, not the worktree, decides which of them run at the same time. To make one by hand: `git worktree add .claude/worktrees/<name> -b wt/<name> main`; to remove it after integration: `git worktree remove --force .claude/worktrees/<name>` and `git branch -D wt/<name>`.
+3. **One worktree per parallel agent**, so one agent's red tests can't break another's build. Run them in the background; the carve above, not the worktree, decides which of them run at the same time. To make one by hand: `git worktree add .claude/worktrees/<name> -b wt/<name> main`; to remove it once step 8's check passes: `git worktree remove --force .claude/worktrees/<name>` and `git branch -D wt/<name>`. `--force` deletes untracked files without asking, so the check comes first.
 4. **Book the work in `job` before you dispatch, and give each agent a unique `--as` and an absolute `--db`.** See `project/agents/jobs.md` for the identity rules, what an agent may and may not run, and the container-plus-work-leaves a fan-out mints.
 5. **Agents don't commit; the integrator makes every commit that reaches `main`.** They return a summary, the worktree path and branch, **every new file listed by path** (`git diff` omits untracked files), and a **proposed commit message** for the integrator to edit — the agent knows what changed and why; the work itself travels back as a branch (step 7), so the report needs no pasted diff. Run `git -C <worktree> status --porcelain | grep '^??'` yourself; trust neither alone.
 6. **Send small findings back before you integrate.** Read the report's loose ends first; each small one in or near the agent's files goes back to that agent to fix on its branch — a message restarts a finished agent, and its worktree must still exist. File a new leaf only for another surface or a decision for the user, with `--found-in` naming the agent's leaf; widen a running agent's leaf rather than minting a sibling.
 7. **Integrate by squash-merging the agent's branch.** Snapshot its worktree as a bare commit object, which runs no hook and moves no branch — `git -C <worktree> add -A`, then `git -C <worktree> write-tree`, then `git -C <worktree> commit-tree <that tree> -p HEAD -m wip` — then on main `git merge --squash <the printed commit>` and resolve conflicts properly. (A `-c core.hooksPath=/dev/null` commit reads as a safety bypass and is refused; a commit through the hook reruns, in the worktree, tests the agent just ran.) Read the whole staged diff before committing: that reading *is* the code review, and it is the only place an agent's work gets one. Then commit through the hooks with a real message, starting from the agent's proposed one; the squash keeps `main` linear, and the snapshot is an unreferenced object that git collects. Commit each squash before starting the next — git refuses a second merge over a staged one. Where the repo's hook runs a slow suite, several squashes whose files don't overlap can defer it to the batch's last commit, if the repo offers a switch for that (its `AGENTS.md` head names it); that last commit then tests the combined tree.
-8. **Then run the full suite once over the combined result (the pre-commit hook, where the repo has one), push, remove the worktrees and their branches, and close the leaves.** Verify load-bearing claims independently — agent reports and numbers can be subtly wrong. Weigh an agent's pushback rather than adopting it: telling an agent its brief is probably wrong primes it to manufacture criticism, and an agent without the full picture sometimes needs to be told to revise or redo the work.
+8. **Then run the full suite once over the combined result (the pre-commit hook, where the repo has one), push, remove each worktree once `git -C <worktree> status --porcelain` lists nothing you have not integrated or chosen to discard (a reviewer's probes and fixes included), remove its branch, and close the leaves.** Verify load-bearing claims independently — agent reports and numbers can be subtly wrong. Weigh an agent's pushback rather than adopting it: telling an agent its brief is probably wrong primes it to manufacture criticism, and an agent without the full picture sometimes needs to be told to revise or redo the work.
 
 ## Traps
 
@@ -61,7 +61,7 @@ Every rule here was paid for. Five hold even if you read nothing else:
 - **Gitignored files don't exist in a worktree** — `.jobs.db`, `local/`, dev databases. Pass every such path absolute, and never "fix" a missing one by re-initializing it.
 - **Parallel agents share one scratch directory.** Prefix every scratch file with your leaf id (`kdrp5-commitmsg.txt`), and read back any file before you pass it to `-F`; a generic name is clobbered without warning.
 - **Restate anything the agent cannot proceed without.** A leaf description the agent can't read is not a brief; load-bearing instructions go in the prompt or a committed file.
-- **Keep the sync preamble in every prompt** (`git merge --ff-only main`, falling back to `git rebase main`); it makes a missed commit survivable. A clean base report may only describe state *after* syncing, so it isn't evidence of a clean spawn.
+- **Keep the sync step in every agent's start** (`git merge --ff-only main`, falling back to `git rebase main`; `subagent.md` ▸ Start carries it); it makes a missed commit survivable. A clean base report may only describe state *after* syncing, so it isn't evidence of a clean spawn.
 - **Don't take the work back with `git apply`.** It is atomic and prints per-file "Applied cleanly" right up to the moment it discards everything, and a partial `-3` leaves a half-applied tree; merge the branch instead (step 7).
 - **Parallel migrations use placeholder numbers** (`900_`, `901_`), renumbered sequentially at integration with the placeholder comment stripped. Never let a placeholder reach a persistent dev DB. Safe only where the migration runner records one row per version rather than a high-water mark; check before relying on it.
 - **The pre-commit hook must never recurse into `.claude/worktrees/`** — a running agent's half-written file will fail the main thread's unrelated commit. If you add a check to the hook, check whether it recurses; skipping dot-directories is what the Go toolchain itself does.
@@ -70,35 +70,21 @@ Every rule here was paid for. Five hold even if you read nothing else:
 
 ## Briefing template
 
-Every prompt carries this boilerplate; each line was paid for.
+The rules every subagent follows (sync, `job` identity, harness, TDD, the report's shape) live in `project/agents/subagent.md`, which the agent reads first. A brief carries only what changes per agent, plus the lines that are irreversible to break or that bring back the most, so they can't be skipped. Each line was paid for.
 
 ```
-You are working in worktree <abs path> on leaves <id>, <id>, … in this order. Identity: --as <name>.
-Sync first: git merge --ff-only main (if it fails, git rebase main) — as separate calls.
-Jobs DB: always pass --db <main checkout's abs path>/.jobs.db — never the worktree's copy.
-Claim each for longer than your builds and test runs take: job claim <id> 2h --as <name>.
-Release your claims when you report: job release <id> --as <name>.
-HARNESS: read project/agents/harness.md — sandbox, $TMPDIR and worktree isolation.
-Split compound commands into plain calls and use the Write tool for file bodies.
-Do not cd into the main checkout. Do not commit. Do not run job done.
-Never git stash: every worktree shares one stash stack.
-Never change product behavior or appearance to make a test, probe or capture pass;
-report the conflict instead.
-A duration that spans a machine sleep is not a hang: check whether the machine
-slept before reporting anything as slow.
+You are <name>, on leaves <id>, <id>, … in this order, in worktree <abs path>.
+Identity: --as <name>. Jobs DB: <main checkout's abs path>/.jobs.db.
+First read project/agents/subagent.md; its rules bind you.
+Never commit, run job done, git stash, cd into the main checkout, or change
+product behavior to make a test pass.
 
 TASK: <goal, in one paragraph>
 VERIFIED FACTS: <real counts, timestamps, invariants that must hold — not just the goal>
 DO NOT BUILD: <explicit exclusions>; <files owned by other agents>
-TDD: red first; if a new test is green on first run, say so — that is a claim about rigor.
 
-Your report must include:
-1. Per leaf: what changed and why, and whether its criteria pass — not the diff; the branch carries it.
-2. Every new file, by path.
-3. Whether the suite passed and which command you ran.
-4. The worktree path and its branch name.
-5. A proposed commit message: a subject completing "This commit…" (present-tense verb first), a body that says why.
-6. DEVIATIONS from this brief, and why.
-7. WHAT IN THIS BRIEF IS WRONG? Answer explicitly. Briefs contain errors at a rate that makes this the cheapest check available; if a seam does not work the way this describes, say so rather than working around it. Fix minor bugs as you encounter them, and report the major ones.
+End your report with DEVIATIONS and WHAT IN THIS BRIEF IS WRONG?
 ```
+
+Add a line only for what this agent needs beyond `subagent.md`: an integration note you want back, a TDD exception, a protocol or schema rule the work must respect.
 <!-- agents:end delegation -->

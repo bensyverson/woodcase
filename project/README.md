@@ -45,6 +45,8 @@ Findings about Pen's own behavior, measured through the `pen` CLI. Read the one 
 - [2026-09-28-geometry-model.md](2026-09-28-geometry-model.md) and [2026-08-29-absolute-fit-content-and-the-group-anchor.md](2026-08-29-absolute-fit-content-and-the-group-anchor.md) — read before changing node rects, groups or `fit_content`.
 - Paints and effects: [fill clip and domain](2026-09-26-fill-clip-and-domain.md), [gradient geometry and per-side strokes](2026-09-26-gradient-geometry-and-per-side-strokes.md), [stroke paints](2026-09-26-stroke-paints.md), [text and stroke fills](2026-09-26-text-and-stroke-fills.md), [mesh gradients](2026-09-26-mesh-gradients.md), [missing-image checkerboard](2026-09-27-pen-missing-image-checkerboard.md).
 - Files: [what Pen drops from a file](2026-09-26-what-pen-drops-from-a-file.md), [canonical form](2026-08-29-pen-canonical-form.md), [import resolution](2026-09-26-pen-import-resolution.md), [slot override keys](2026-09-26-slot-override-keys.md), [what Pen keeps on a note](2026-10-11-what-pen-keeps-on-a-note.md), [font faces](2026-09-28-pen-font-faces.md).
+- [2026-12-02-pen-2.0-support-plan.md](2026-12-02-pen-2.0-support-plan.md) — the current plan and rulings for format 2.26; read before any 2.26 work.
+- [2026-12-02-pen-2.0-format-2.26.md](2026-12-02-pen-2.0-format-2.26.md) — read before touching pages, variants, connections or the format version: Pen 2.0's changes and what its migration does, first pass.
 - **Format versions** — `YYYY-MM-DD-pen-<app version>-*.md` (such as `2026-10-03-pen-1.2.15-format-2.20.md` and `2026-09-26-pen-1.2.14-compatibility.md`) and [the 2.17 migration](2026-08-29-pen-2.17-migration.md): what each Pen release changed and how Woodcase followed.
 - [2026-03-23-pencil-rendering-quirks.md](2026-03-23-pencil-rendering-quirks.md) — where Pen's renderer departs from SVG and CSS, as first found.
 - [2026-08-29-pen-cli.md](2026-08-29-pen-cli.md) and [2026-08-29-pen-mcp-tire-kick.md](2026-08-29-pen-mcp-tire-kick.md) — the `pen` CLI and Pen's MCP, first tried.
@@ -77,7 +79,7 @@ None of these is listed one by one; find them by name.
 
 ## Reference material outside `project/`
 
-- `../local/` (gitignored, so absent from a worktree; use the main checkout's): the .pen spec `Pen-Format.md`, Pen's published schemas — `Pen-Schema-2.21.md` (current), `Pen-Schema-2.17.md` (with a section on what Pen writes beyond the schema, still true), `Pen-Schema.js` (2.10) and `Pen-Schema-v2.js` (2.17 dev docs) — and `swiftui-docs/`, Apple's API docs offline (`scripts/swiftui-api`; see [scripts/README.md](../scripts/README.md)).
+- `../local/` (gitignored, so absent from a worktree; use the main checkout's): the .pen spec `Pen-Format.md`, Pen's published schemas — `Pen-Schema-2.26.md` (Pen's current), `Pen-Schema-2.21.md` (what Woodcase models), `Pen-Schema-2.17.md` (with a section on what Pen writes beyond the schema, still true), `Pen-Schema.js` (2.10) and `Pen-Schema-v2.js` (2.17 dev docs) — and `swiftui-docs/`, Apple's API docs offline (`scripts/swiftui-api`; see [scripts/README.md](../scripts/README.md)).
 - [Penumbra's project index](../../Penumbra/project/README.md) and [RapidPro's](../../RapidPro/project/README.md) — the sibling repos' docs.
 
 ## Early history
