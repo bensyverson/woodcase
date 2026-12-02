@@ -207,6 +207,20 @@ struct PenPromptContextMigrationTests {
         #expect(object(children.first).flatMap(woodcase)?["tint"] == "#DBDEE1")
     }
 
+    @Test("A patch whose id another node of a kept type also carries is left as written")
+    func ambiguousPatchTarget() throws {
+        let document = try parse(Self.component + """
+        , {"id": "Other", "type": "frame", "reusable": true, "children": [{"id": "S1", "type": "text", "content": "t"}]},
+        {"id": "Rf", "type": "ref", "ref": "Fr", "descendants": {
+            "Slot": {"children": [{"id": "S1", "type": "context", "content": "s"}]}}},
+        {"id": "Ro", "type": "ref", "ref": "Other", "descendants": {
+            "S1": {"model": "r", "metadata": {"type": "woodcase", "woodcase": {"state": "done"}}}}}
+        """)
+        let patch = try #require(try object(object(written(document).last?["descendants"])?["S1"]))
+        #expect(patch["model"] == "r")
+        #expect(woodcase(patch) == ["state": "done"])
+    }
+
     // MARK: - Diagnostics
 
     @Test("What is dropped is named, with the node it came from")

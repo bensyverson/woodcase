@@ -17,7 +17,8 @@ import Foundation
 ///
 /// A `ref`'s property patch for one of these nodes loses the same keys, and metadata it
 /// replaces keeps the tint; a replacement object or slot child of either type converts
-/// like any other node.
+/// like any other node. A patch names its node only by id, so one whose id a node of a
+/// kept type also carries is left as written.
 ///
 /// A file declaring 2.22 or later is left alone: it should hold neither type, and a node
 /// that does is kept as an unknown one rather than rewritten.
@@ -89,7 +90,10 @@ public struct PenPromptContextMigrationRule: PenMigrationRule {
     /// type of their own.
     public func apply(toDocument document: inout [String: AnyCodable], diagnostics: PenDiagnosticCollector?) {
         var removed: [String: RemovedType] = [:]
-        Self.collect(.dictionary(document), into: &removed)
+        var kept: Set<String> = []
+        Self.collect(.dictionary(document), into: &removed, kept: &kept)
+        // Which node such an id means is unknown, and rewriting the wrong one loses data.
+        removed = removed.filter { !kept.contains($0.key) }
         guard !removed.isEmpty, let children = document[Key.children] else { return }
         document[Key.children] = patched(children, removed: removed, diagnostics: diagnostics)
     }
@@ -197,23 +201,30 @@ public struct PenPromptContextMigrationRule: PenMigrationRule {
         )
     }
 
-    /// The ids of every node of either type, wherever it sits.
-    private static func collect(_ value: AnyCodable, into removed: inout [String: RemovedType]) {
+    /// The ids of every node of either type, and of every other node, wherever it sits.
+    private static func collect(
+        _ value: AnyCodable, into removed: inout [String: RemovedType], kept: inout Set<String>
+    ) {
         switch value {
         case let .array(items):
             for item in items {
-                collect(item, into: &removed)
+                collect(item, into: &removed, kept: &kept)
             }
         case let .dictionary(object):
-            if let type = removedType(of: object), case let .string(id)? = object[Key.id] {
-                removed[id] = type
+            // An object with no type is the root or a property patch, not a node.
+            if object[Key.type] != nil, case let .string(id)? = object[Key.id] {
+                if let type = removedType(of: object) {
+                    removed[id] = type
+                } else {
+                    kept.insert(id)
+                }
             }
             if let children = object[Key.children] {
-                collect(children, into: &removed)
+                collect(children, into: &removed, kept: &kept)
             }
             if case let .dictionary(descendants)? = object[Key.descendants] {
                 for override in descendants.values {
-                    collect(override, into: &removed)
+                    collect(override, into: &removed, kept: &kept)
                 }
             }
         default:
