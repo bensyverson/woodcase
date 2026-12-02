@@ -21,7 +21,8 @@ extension PenParser {
     enum Route {
         /// The tree is already current-shaped; decode the original bytes. The version
         /// the decoded document reports follows from `relation`: an older minor is
-        /// stamped with the model's version, a newer one keeps its own.
+        /// stamped with the model's version, a newer one keeps its own, which is what
+        /// makes it read-only.
         case decodeAsIs(PenFormatVersion.Relation)
         /// The tree is older than the model; run ``PenLegacyMigrator`` over it first, with
         /// the rules ``PenLegacyMigrator/rules(upgrading:)`` picks for the declared
@@ -94,7 +95,7 @@ extension PenParser {
             diagnostics?.notice(
                 "Format version \(versionString) is newer than this build's "
                     + "\(PenDocument.currentFormatVersion); reading it with the "
-                    + "\(PenDocument.currentFormatVersion) model, and it is written back as \(versionString).",
+                    + "\(PenDocument.currentFormatVersion) model, read-only — writes are refused.",
                 stage: .migration
             )
         case .current, .differentMajor:

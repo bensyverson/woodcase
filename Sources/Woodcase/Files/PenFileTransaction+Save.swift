@@ -95,8 +95,8 @@ public extension PenFileTransaction {
     /// - Throws: ``SessionError/fileStateUnknown`` for a snapshot of a session that never
     ///   knew its file's contents; ``PenFileError`` if the file cannot be opened, locked
     ///   or written, or the log appended to; ``PenParserError`` if the file is not a
-    ///   readable .pen document; ``PenFormatWriteRefusal`` if it declares another major
-    ///   version.
+    ///   readable .pen document; ``PenFormatWriteRefusal`` if it, or the snapshot,
+    ///   declares a version this build may only read.
     @discardableResult
     @concurrent
     static func save(

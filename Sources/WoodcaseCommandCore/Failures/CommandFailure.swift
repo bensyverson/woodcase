@@ -48,7 +48,7 @@ import Woodcase
 /// | ``PenFileError/lockTimeout(url:timeout:)`` on the .pen file | 3 |
 /// | any ``PenFileError`` naming a *different* file — the activity log | 5 |
 /// | ``PenParserError`` — the bytes are not a .pen document this build can read, rendered by ``ParserFailureMessage`` | 4 |
-/// | ``PenFormatWriteRefusal`` — a write to a file of another major version, which is read-only, rendered by ``ReadOnlyFormatMessage`` | 4 |
+/// | ``PenFormatWriteRefusal`` — a write to a file of a newer minor or another major version, which is read-only, rendered by ``ReadOnlyFormatMessage`` | 4 |
 /// | ``EditingError/revisionConflict(nodeID:expected:actual:)``, ``BatchError/documentRevisionConflict(expected:actual:)`` | 3 |
 /// | ``BatchError/guardConflict(node:address:expected:actual:writer:)``, ``BatchError/guardNodeMissing(node:)`` — a premise moved | 3 |
 /// | every other ``EditingError`` and ``BatchError`` | 2 |

@@ -6,8 +6,8 @@
 import Foundation
 
 public extension PenFileTransaction {
-    /// Rewrites a .pen file in the current format — or, for a file a newer Pen wrote, in
-    /// its own — under the file's lock, and records the rewrite in the activity log.
+    /// Rewrites a .pen file in the current format under the file's lock, and records the
+    /// rewrite in the activity log.
     ///
     /// This is `woodcase migrate`'s write. It differs from ``run(at:identity:log:timeout:effect:isolation:_:)``
     /// in what it compares: a migration happens as a file is *read*, so the document an
@@ -33,14 +33,15 @@ public extension PenFileTransaction {
     ///   - log: Where the event goes. `nil` resolves the file's own log.
     ///   - timeout: How long to wait for another holder to release the file's lock.
     ///   - effect: ``WriteEffect/dryRun`` does everything but the rename and the append.
-    ///   - force: Whether to rewrite a file that already declares the model's version, or
-    ///     a newer minor — `--force`. Without it such a file is left alone.
+    ///   - force: Whether to rewrite a file that already declares the model's version —
+    ///     `--force`. Without it such a file is left alone.
     ///   - diagnostics: A collector for what the parse and the migration report.
     /// - Returns: ``PenFileMigrator``'s outcome, and how the transaction ended:
     ///   ``Commit/unchanged`` when there was nothing to rewrite.
     /// - Throws: ``PenFileError`` if the file cannot be opened, locked or written,
     ///   ``PenParserError`` if it is not a readable .pen document, and
-    ///   ``PenFormatWriteRefusal`` for another major version, which is never rewritten.
+    ///   ``PenFormatWriteRefusal`` for a newer minor or another major version, which is
+    ///   never rewritten.
     @discardableResult
     static func migrate(
         at url: URL,

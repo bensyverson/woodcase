@@ -35,7 +35,8 @@ public extension PenBundle {
     ///   reference whose file was missing.
     /// - Throws: ``PenBundleError`` when `bundle` is not a bundle or `<name>.pen` or a
     ///   history file exists in `folder`; ``PenFileError`` or ``PenParserError`` when the bundle cannot be
-    ///   read or the folder written.
+    ///   read or the folder written; ``PenFormatWriteRefusal``, with nothing made, when
+    ///   the document declares a version this build may only read.
     @discardableResult
     static func export(
         _ bundle: URL,
@@ -80,10 +81,9 @@ extension PenBundle {
             throw PenBundleError.destinationExists(taken)
         }
 
-        let document = try await droppingAppleMadeFonts(
-            prepare(PenFileTransaction.read(at: location.document) { $0.materialize() }.value),
-            relativeTo: location.document
-        )
+        let source = try await PenFileTransaction.read(at: location.document) { $0.materialize() }.value
+        try source.requireWritableFormat(at: location.document)
+        let document = droppingAppleMadeFonts(prepare(source), relativeTo: location.document)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         } catch {

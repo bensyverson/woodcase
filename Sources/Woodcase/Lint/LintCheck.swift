@@ -165,6 +165,10 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// draws, so it draws straight or bare instead (``PenNode/connectionStyle``).
     case connectionStyleIgnored = "connection-style-ignored"
 
+    /// A `connection` node, which Pen deletes when it saves the file: `connection` is not
+    /// in the published .pen schema.
+    case penDeletesConnection = "pen-deletes-connection"
+
     /// A node whose `metadata.woodcase.shadowSpread` holds an entry made for a shadow the
     /// node no longer has at that place, so the shadow casts without its spread
     /// (``PenNode/hasStaleShadowSpread``).
@@ -218,6 +222,7 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// ``shaderNotDrawn`` is a warning on the same reading from the other side: the file
     /// is well formed and Pen draws it as written; only Woodcase's render and code differ.
     /// So is ``paintBlendLowest``: the file is well formed, and only Pen draws it otherwise.
+    /// ``penDeletesConnection`` is a warning because a save through Pen loses the whole node.
     /// ``perSideStrokeOnShape`` is a warning because the node draws, Pen and Woodcase alike,
     /// only not with the widths the file writes. ``spansStale`` is a warning on the same
     /// reading: the text draws, but plain, not as its styling says. ``noteUnsized`` is a notice: nothing is
@@ -234,7 +239,7 @@ public enum LintCheck: String, Friendly, CaseIterable {
              .artboardOverlap, .duplicateName, .textOverflow, .codegenUnmappedOverride, .collapsedText,
              .collapsedAbsoluteFrame, .meshGradientDistorted, .textStyleStripped, .importNotFollowed,
              .shaderNotDrawn, .perSideStrokeOnShape, .spansStale, .strokeDashIgnored, .connectionStyleIgnored,
-             .shadowSpreadStale, .paintBlendLowest:
+             .shadowSpreadStale, .paintBlendLowest, .penDeletesConnection:
             .warning
         case .brokenRef, .importNotFound, .importUnreadable, .unresolvedVariable, .unknownIcon, .unknownIconLibrary,
              .overrideValueRejected, .overrideTargetNotFound, .overrideKeyUnread,
@@ -318,6 +323,8 @@ public enum LintCheck: String, Friendly, CaseIterable {
             "A shadow spread made for a shadow the node no longer has there, so it casts without it."
         case .paintBlendLowest:
             "A blended paint lowest in its node's stack, which blends with nothing here but with what lies behind the node in Pen."
+        case .penDeletesConnection:
+            "A connection node, which Pen deletes when it saves the file."
         case .penDropsOverride:
             "An instance overriding a Woodcase-owned key (a dash, a lock, a blend), which Pen drops when it saves the file."
         case .componentLoop:

@@ -132,10 +132,11 @@ import Foundation
 ///
 /// ## Newer and foreign versions
 ///
-/// A file from a newer Pen of the same major is written back declaring its own version,
-/// never the model's. A file of another major is read-only: ``read(at:timeout:diagnostics:fonts:isolation:_:)``
-/// works, and every `run` throws ``PenFormatWriteRefusal`` before its body runs — a dry
-/// run too, since the write it rehearses would be refused. See <doc:PenEngine>.
+/// A file of a newer minor than the model, or of another major, is read-only:
+/// ``read(at:timeout:diagnostics:fonts:isolation:_:)`` works, and every `run` throws
+/// ``PenFormatWriteRefusal`` before its body runs — a dry run too, since the write it
+/// rehearses would be refused. The same refusal meets a body, a save or a create whose
+/// document declares such a version. See <doc:PenEngine>.
 public enum PenFileTransaction {
     /// How a transaction ended: whether the file changed, and why not when it did not.
     ///
@@ -240,7 +241,7 @@ public enum PenFileTransaction {
     /// - Returns: The body's value and how the transaction ended.
     /// - Throws: ``PenFileError`` if the file cannot be opened, locked or written,
     ///   ``PenParserError`` if its contents are not a readable .pen document,
-    ///   ``PenFormatWriteRefusal`` if they declare another major version;
+    ///   ``PenFormatWriteRefusal`` if they declare a version this build may only read;
     ///   anything the body throws, unchanged.
     @discardableResult
     public static func run<Value: Sendable>(
@@ -295,7 +296,7 @@ public enum PenFileTransaction {
     /// - Returns: The body's value and how the transaction ended.
     /// - Throws: ``PenFileError`` if the file cannot be opened, locked or written,
     ///   ``PenParserError`` if its contents are not a readable .pen document,
-    ///   ``PenFormatWriteRefusal`` if they declare another major version;
+    ///   ``PenFormatWriteRefusal`` if they declare a version this build may only read;
     ///   anything the body throws, unchanged. A failure to append to the log is
     ///   also a ``PenFileError``, naming the *log* file — the edit itself is on disk by
     ///   then, and the error says which file could not be written.
@@ -426,7 +427,12 @@ public enum PenFileTransaction {
     }
 
     /// Encodes a document in the canonical on-disk form.
+    ///
+    /// - Throws: ``PenFormatWriteRefusal`` naming `url` for a document this build may
+    ///   only read; ``PenFileError/writeFailed(url:reason:)`` when encoding fails.
     static func encode(_ document: PenDocument, for url: URL) throws -> Data {
+        // Checked here so the refusal names the file, and is not wrapped below.
+        try document.requireWritableFormat(at: url)
         do {
             return try PenParser.encodeForFile(document)
         } catch {

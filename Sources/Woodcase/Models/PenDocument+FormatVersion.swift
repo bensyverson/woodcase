@@ -23,8 +23,9 @@ public extension PenDocument {
     /// Refuses a write to a document whose format this build may only read.
     ///
     /// Every writer calls this before it writes: ``PenFileTransaction`` before running
-    /// a write body, ``PenFileMigrator`` before rewriting bytes. An editor that saves an
-    /// ``EditableDocument`` itself should do the same.
+    /// a write body and again on what it is about to write, ``PenFileMigrator`` before
+    /// rewriting bytes, ``PenParser/encodeForFile(_:)`` for anyone who writes the bytes
+    /// themselves. An editor asks it, or ``formatRelation``, to open a document view-only.
     ///
     /// - Parameter url: The file the write would replace, for the error; `nil` for
     ///   bytes with no file behind them.

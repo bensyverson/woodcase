@@ -23,7 +23,8 @@ public extension PenBundle {
     ///   any reference whose file was missing or unreadable.
     /// - Throws: ``PenBundleError`` when `file` is already in a bundle or the bundle's
     ///   path is taken; ``PenFileError`` or ``PenParserError`` when the original cannot
-    ///   be read, or the bundle written.
+    ///   be read, or the bundle written; ``PenFormatWriteRefusal``, with nothing made,
+    ///   when the original declares a version this build may only read.
     @discardableResult
     static func convert(_ file: URL, identity: String?) async throws -> Report {
         let bundle = file.deletingPathExtension().appendingPathExtension(PenLocation.bundleExtension)
@@ -56,7 +57,8 @@ public extension PenBundle {
     ///   any reference whose file was missing or unreadable.
     /// - Throws: ``PenBundleError`` when `file` is already in a bundle, `bundle` is not a
     ///   `.umbra` path, or its path is taken; ``PenFileError`` or ``PenParserError`` when
-    ///   the original cannot be read, or the bundle written.
+    ///   the original cannot be read, or the bundle written; ``PenFormatWriteRefusal``,
+    ///   with nothing made, when the original declares a version this build may only read.
     @discardableResult
     static func convert(_ file: URL, to bundle: URL, identity: String?) async throws -> Report {
         try await convert(file, to: bundle, identity: identity, removingOriginal: false)
@@ -83,6 +85,7 @@ public extension PenBundle {
         )
         defer { lock.release() }
         let original = try PenFileTransaction.parse(lock)
+        try original.requireWritableFormat(at: file)
         let originalRevision = EditableDocument(from: original).documentRevision
 
         do {

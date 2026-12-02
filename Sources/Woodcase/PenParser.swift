@@ -19,14 +19,14 @@ import Foundation
 /// | 2.11 – 2.19 | the rules ``PenLegacyMigrator/rules(upgrading:)`` picks rewrite the tree (2.19 shadows for a pre-2.19 file, then 2.20 image modes), then the current decoder; a warning for a version never observed in the wild |
 /// | 2.20 | current decoder; no rule, since 2.21 only adds the shader effect |
 /// | 2.21 | current decoder |
-/// | newer 2.x | current decoder, with a notice; the declared version is kept |
+/// | newer 2.x | read-only: current decoder, with a notice; the declared version is kept |
 /// | any other major | read-only if it passes the structural probe, with a warning; otherwise ``PenParserError/differentMajor(url:version:reason:)`` |
 /// | unparsable | ``PenParserError/unsupportedVersion(url:version:)`` |
 /// | absent | migrated as legacy, with a warning |
 ///
 /// A document older than the model reports ``PenDocument/currentFormatVersion``; one
-/// newer or of another major reports the version it declared, so ``encode(_:)`` never
-/// downgrades it. There is one in-memory model either way. See <doc:PenEngine>.
+/// newer or of another major reports the version it declared, so no writer mistakes it
+/// for a file it may rewrite. There is one in-memory model either way. See <doc:PenEngine>.
 ///
 /// ```swift
 /// let diagnostics = PenDiagnosticCollector()
@@ -180,6 +180,9 @@ public enum PenParser {
 
     /// Encodes a ``PenDocument`` to JSON data.
     ///
+    /// This is for comparing and passing documents around, and checks no version: never
+    /// write its output over a .pen file. ``encodeForFile(_:)`` makes a file's bytes.
+    ///
     /// Every text's underline and strikethrough are written protected from Pen
     /// (``PenDocument/protectingTextDecoration()``), as every parse reads them.
     ///
@@ -200,21 +203,39 @@ public enum PenParser {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// Encodes a value the way a .pen file is written on disk: sorted keys, two-space
+    /// Encodes the bytes of a .pen file: ``encodeCanonical(_:)``, refused for a document
+    /// this build may only read.
+    ///
+    /// Every writer of a file goes through here — ``PenFileTransaction``,
+    /// ``PenFileMigrator``, and an app that writes the bytes itself, such as an
+    /// `NSDocument` making a copy.
+    ///
+    /// - Parameter value: The document to write. A value that is not a ``PenDocument``
+    ///   declares no version, and is encoded as it is.
+    /// - Returns: UTF-8 encoded JSON data, ending in a newline.
+    /// - Throws: ``PenFormatWriteRefusal``, naming no file, for a ``PenDocument`` of a
+    ///   newer minor or another major version; whatever `JSONEncoder` throws.
+    public static func encodeForFile(_ value: some Encodable) throws -> Data {
+        try (value as? PenDocument)?.requireWritableFormat(at: nil)
+        return try encodeCanonical(value)
+    }
+
+    /// Encodes a value the way a .pen file is laid out on disk: sorted keys, two-space
     /// indentation, unescaped slashes in URLs, and a trailing newline.
     ///
     /// ``encode(_:)`` stays compact — it is what round-trip comparisons and the
-    /// editing layer want. This is what ``PenFileMigrator`` writes, so a migrated
-    /// fixture reads and diffs like the hand-written ones it replaces.
+    /// editing layer want. This form reads and diffs like a hand-written file.
     ///
-    /// A whole ``PenDocument`` is the usual argument, but anything `Encodable` is
-    /// accepted so that a fragment of one — a single ``PenNode`` printed by
-    /// `woodcase get`, say — comes out in the same canonical form as the file it was
-    /// read from, rather than in a second, subtly different one.
+    /// A fragment of a document — a single ``PenNode`` printed by `woodcase get`, say —
+    /// comes out in the same canonical form as the file it was read from, rather than
+    /// in a second, subtly different one. So does a whole document of any version,
+    /// which is why this is for printing: to write a file, use ``encodeForFile(_:)``,
+    /// which checks the version.
     ///
     /// - Parameter value: The document, or the fragment of one, to encode.
     /// - Returns: UTF-8 encoded JSON data, ending in a newline.
-    public static func encodeForFile(_ value: some Encodable) throws -> Data {
+    /// - Throws: Whatever `JSONEncoder` throws.
+    public static func encodeCanonical(_ value: some Encodable) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
         // A whole document's text decoration is protected from Pen on the way out, as

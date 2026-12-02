@@ -33,7 +33,9 @@ public extension PenBundle {
     /// - Returns: The document, its new revision, how many files were downloaded, and any
     ///   reference or family that could not be.
     /// - Throws: ``PenBundleError/notABundle(_:)`` for a bare `.pen`; ``PenFileError``
-    ///   or ``PenParserError`` when the bundle cannot be read or written.
+    ///   or ``PenParserError`` when the bundle cannot be read or written;
+    ///   ``PenFormatWriteRefusal``, with nothing downloaded, when the document declares a
+    ///   version this build may only read.
     @discardableResult
     static func embed(
         _ bundle: URL,
@@ -44,6 +46,8 @@ public extension PenBundle {
         let location = PenLocation(bundle)
         guard location.kind == .bundle else { throw PenBundleError.notABundle(bundle) }
         let document = try await PenFileTransaction.read(at: location.document) { $0.materialize() }.value
+        // Asked before the downloads, which write into the bundle.
+        try document.requireWritableFormat(at: location.document)
 
         var downloads = EmbeddedDownloads(bundle: location.resourceDirectory)
         for reference in try PenAssetReferences.collect(from: document)

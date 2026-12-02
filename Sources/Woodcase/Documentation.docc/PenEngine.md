@@ -88,8 +88,9 @@ position, and `tree` and `find` rows name its two ends (``TreeRow/Connection``).
 Beyond Pen's keys, a connection takes a **routing** and two **arrowheads**, Woodcase's own
 format extension (Penumbra ruling R11) stored in `metadata.woodcase` and written at
 `kind.routing`, `kind.startArrowhead` and `kind.endArrowhead` (``PenNode/connectionStyle``;
-<doc:PenMetadataNamespace>). Pen drops a connection entirely when it opens a file, so no
-choice of storage survives Pen; the metadata keys were chosen so the connection keeps exactly
+<doc:PenMetadataNamespace>). Pen drops a connection entirely when it opens a file, which
+lint reports as `pen-deletes-connection` (<doc:WoodcaseLint>), so no choice of storage
+inside the node survives Pen; the metadata keys were chosen so the connection keeps exactly
 the keys Pen's validator accepts, and so the keys get the namespace's authoring check,
 schema rows and lint for free. ``PenNode/ConnectionData/Routing`` is `straight` or `elbow`;
 ``PenNode/ConnectionData/Arrowhead`` is `none`, `triangle`, `chevron` or `circle`. A file
@@ -117,7 +118,7 @@ option), and dispatches:
 | 2.11 – 2.19 | the rules ``PenLegacyMigrator/rules(upgrading:)`` picks rewrite the tree (the 2.19 shadow change for a pre-2.19 file, then the 2.20 image-mode change, both below), then the current decoder; a warning unless it is 2.17 or 2.19, the ones Pen has been seen to write | the model's version |
 | 2.20 | current decoder, silently; no rule, as Pen 1.2.16 rewrites only the version | the model's version |
 | 2.21 | current decoder | 2.21 |
-| newer 2.x | current decoder, with one **notice** | **the declared version, unchanged** |
+| newer 2.x | current decoder, with one **notice**; read-only | never — writes are refused |
 | another major | the structural probe below; read-only, with a warning | never — writes are refused |
 | unparsable | throws ``PenParserError/unsupportedVersion(url:version:)`` | — |
 | absent | migrated as legacy, with a warning | the model's version |
@@ -125,30 +126,43 @@ option), and dispatches:
 Each row follows from one fact, ``PenFormatVersion/Relation``: where the declared
 version stands against the one Woodcase models (``PenDocument/formatRelation``).
 
-**An older file is upgraded; a newer one is never downgraded.** A document older than
-the model reports ``PenDocument/currentFormatVersion`` once parsed, and the first
-write stamps it — its tree *is* a current tree by then. A document from a newer Pen of
-the same major keeps its declared ``PenDocument/version`` through every edit, and
-``PenParser/encode(_:)`` writes it back unchanged. Stamping the older model's version
-over it would be a lie with consequences: a newer Pen migrates what it believes is an
-older file, and Pen 1.2.14 turns every pre-2.19 inner shadow into an outer one on load.
-The newer minor still decodes with the current model, so what that model does not
-represent is not preserved yet. The notice is ``PenDiagnostic/Severity/notice``, which
-ranks below a warning: `woodcase lint` shows it only with `--severity notice` and never
-exits 1 for it, and `render --strict` does not fail on it — a newer Pen is not a
-problem with the design.
+**An older file is upgraded.** A document older than the model reports
+``PenDocument/currentFormatVersion`` once parsed, and the first write stamps it — its
+tree *is* a current tree by then.
 
-**Another major is read-only.** It is not refused on its number alone — a 3.0 that kept
+**A newer minor is read-only.** A newer Pen of the same major wrote it, and the model is
+only a subset of what it may hold: a write would drop or misplace whatever this build does
+not model. It decodes with the current model and keeps its declared
+``PenDocument/version``, so every read works, and every write is refused. The parse says so
+with a ``PenDiagnostic/Severity/notice``, which ranks below a warning: `woodcase lint`
+shows it only with `--severity notice` and never exits 1 for it, and `render --strict` does
+not fail on it — a newer Pen is not a problem with the design.
+
+**Another major is read-only too.** It is not refused on its number alone — a 3.0 that kept
 2.x's shape reads perfectly well. The structural probe reads it when the root has a
 `children` array, every node at every depth is an object with a string `id` and `type`,
 at least one node is of a type this build models, and the whole document decodes with
 the current decoder. Then every read works, with a warning at
-``PenDiagnostic/Stage/migration``, and every write is refused:
-``PenFileTransaction`` throws ``PenFormatWriteRefusal`` before running a write body
-(a dry run included), and ``PenFileMigrator`` throws it rather than rewrite the bytes.
-A document that fails the probe throws ``PenParserError/differentMajor(url:version:reason:)``,
-whose reason names the first key path that did not read. An editor that saves an
-``EditableDocument`` itself asks ``PenDocument/requireWritableFormat(at:)`` first.
+``PenDiagnostic/Stage/migration``. A document that fails the probe throws
+``PenParserError/differentMajor(url:version:reason:)``, whose reason names the first key
+path that did not read.
+
+**Where a write is refused.** Each of these throws ``PenFormatWriteRefusal``, which names
+both versions, and leaves what is on disk as it was:
+
+| Writer | Refused |
+|--------|---------|
+| ``PenFileTransaction`` `run` | before the write body runs, a dry run included; and again if the body raised the declared version past the model's |
+| ``PenFileTransaction/save(_:changes:to:log:timeout:)`` | when the file on disk, or the snapshot being saved, declares such a version |
+| ``PenFileTransaction`` `create` and `migrate`, ``PenFileMigrator`` | before anything is written, `--force` or not |
+| ``PenBundle`` `convert`, `export` and `embed` | before any folder is made or file downloaded |
+| ``PenParser/encodeForFile(_:)`` | for such a ``PenDocument``, so an app that writes the bytes itself is refused too |
+
+``PenBundle/copy(_:to:history:)`` is allowed: it copies `document.pen` byte for byte.
+``PenParser/encode(_:)`` and ``PenParser/encodeCanonical(_:)`` encode any document, for
+printing and comparing; never write their output over a .pen file. An app that wants to
+open such a document view-only asks ``PenDocument/formatRelation`` and its
+``PenFormatVersion/Relation/isReadOnly``, or ``PenDocument/requireWritableFormat(at:)``.
 
 Nothing downstream — layout, rendering, code generation, editing — ever sees a
 legacy shape.

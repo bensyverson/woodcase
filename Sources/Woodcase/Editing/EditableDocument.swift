@@ -70,7 +70,7 @@ public final class EditableDocument {
     public internal(set) var rootOrder: [String]
 
     /// The .pen format version string, as ``PenDocument/version`` reported it: a
-    /// newer minor's declared version survives every edit, and is written back.
+    /// newer minor's declared version survives every edit, and no writer accepts it.
     public var version: String
 
     /// Theme dimensions. Each key is a theme axis, value is an array of options.

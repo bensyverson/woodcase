@@ -60,7 +60,7 @@ enum PenAssetReferences {
         _ document: PenDocument,
         _ transform: (Kind, String) throws -> String?
     ) throws -> PenDocument {
-        let data = try PenParser.encodeForFile(document)
+        let data = try PenParser.encodeCanonical(document)
         let tree = try JSONDecoder().decode(AnyCodable.self, from: data)
         guard case var .dictionary(root) = tree else { return document }
 

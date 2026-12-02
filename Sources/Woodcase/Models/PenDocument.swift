@@ -21,7 +21,7 @@ import Foundation
 ///
 /// Woodcase models exactly one format version. A document parsed by ``PenParser``
 /// from an older file reports ``currentFormatVersion`` — older files are rewritten by
-/// ``PenLegacyMigrator`` on the way in — while one from a newer Pen keeps the
+/// ``PenLegacyMigrator`` on the way in — while one from a newer Pen, read-only, keeps the
 /// ``version`` it declared, so writing it back never downgrades it. See
 /// ``formatRelation``.
 public struct PenDocument: Friendly {

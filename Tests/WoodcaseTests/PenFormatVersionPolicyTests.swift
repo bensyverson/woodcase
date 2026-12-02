@@ -7,12 +7,13 @@ import Foundation
 import Testing
 import Woodcase
 
-/// The version policy past the gate: a newer minor is written back as it was declared,
-/// a different major is read-only, and a notice ranks below a warning.
+/// The version policy past the gate: a newer minor and a different major are read-only,
+/// an older file is written in the model's version, and a notice ranks below a warning.
 ///
 /// ``PenVersionGateTests`` covers what the parser decides; this suite covers what every
 /// *writer* does with that decision — ``PenFileTransaction`` and ``PenFileMigrator`` —
 /// plus the ``PenFormatVersion/Relation`` fact they both ask.
+/// ``NewerMinorWriteRefusalTests`` walks every other writer.
 struct PenFormatVersionPolicyTests {
     // MARK: - Helpers
 
@@ -64,12 +65,12 @@ struct PenFormatVersionPolicyTests {
         #expect(parsed.relation(to: PenFormatVersion(major: 2, minor: 17)) == expected)
     }
 
-    @Test("Only a different major is read-only")
-    func onlyADifferentMajorIsReadOnly() {
+    @Test("A newer minor and a different major are read-only")
+    func newerVersionsAreReadOnly() {
         #expect(PenFormatVersion.Relation.differentMajor.isReadOnly)
+        #expect(PenFormatVersion.Relation.newerMinor.isReadOnly)
         #expect(!PenFormatVersion.Relation.older.isReadOnly)
         #expect(!PenFormatVersion.Relation.current.isReadOnly)
-        #expect(!PenFormatVersion.Relation.newerMinor.isReadOnly)
     }
 
     @Test("A document reports the relation of the version it declares")
@@ -106,17 +107,6 @@ struct PenFormatVersionPolicyTests {
     }
 
     // MARK: - Transactions
-
-    @Test("An edit to a newer-minor file writes its declared version back")
-    func transactionKeepsANewerMinor() async throws {
-        try await withDocument(version: "2.22") { url in
-            let outcome = try await PenFileTransaction.run(at: url) { document in
-                try Self.rename(document)
-            }
-            #expect(outcome.didWrite)
-            #expect(try Self.declaredVersion(at: url) == "2.22")
-        }
-    }
 
     @Test("An edit to an older 2.x file writes the model's version")
     func transactionUpgradesAnOlderMinor() async throws {
@@ -172,12 +162,10 @@ struct PenFormatVersionPolicyTests {
 
     // MARK: - Migration
 
-    @Test("Migrating a newer minor leaves it at its own version, as already current")
-    func migratorLeavesANewerMinor() throws {
-        let outcome = try PenFileMigrator.migrate(Self.document(version: "2.22"))
+    @Test("Migrating a file at the model's version reports it as already current")
+    func migratorReportsACurrentFile() throws {
+        let outcome = try PenFileMigrator.migrate(Self.document(version: PenDocument.currentFormatVersion))
         #expect(outcome.wasAlreadyCurrent)
-        #expect(outcome.writtenVersion == "2.22")
-        #expect(try PenParser.parse(outcome.data).version == "2.22")
     }
 
     @Test("Migrating an older file reports the version it writes")

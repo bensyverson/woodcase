@@ -7,8 +7,7 @@
 
 import Foundation
 
-/// Rewrites one .pen file's bytes in the current format version — or, for a file a
-/// newer Pen wrote, in its own.
+/// Rewrites one .pen file's bytes in the current format version.
 ///
 /// This is the reusable half of `woodcase migrate`: parse the bytes through
 /// ``PenParser`` — which routes them past the version gate and, for a legacy
@@ -34,15 +33,13 @@ public enum PenFileMigrator {
         /// declared something that was not a string.
         public let declaredVersion: String?
 
-        /// Whether the source already declared ``PenDocument/currentFormatVersion``, or
-        /// a newer minor of the same major — either way there is nothing to migrate.
+        /// Whether the source already declared ``PenDocument/currentFormatVersion``, so
+        /// there is nothing to migrate.
         ///
         /// A caller that only wants to touch out-of-date files skips these; the
         /// bytes are still produced, so `--force`-style rewriting costs nothing extra.
-        /// A newer minor rewritten with `--force` keeps its own version.
         public var wasAlreadyCurrent: Bool {
-            guard let declared = declaredVersion.flatMap(PenFormatVersion.init) else { return false }
-            return [.current, .newerMinor].contains(declared.relation())
+            declaredVersion.flatMap(PenFormatVersion.init)?.relation() == .current
         }
 
         /// The `version` the rewritten bytes declare.
@@ -67,8 +64,8 @@ public enum PenFileMigrator {
     /// - Returns: The rewritten bytes together with the version the source declared
     ///   and the version they now declare.
     /// - Throws: The errors ``PenParser/parse(_:diagnostics:)-(Data,_)`` throws;
-    ///   ``PenFormatWriteRefusal`` for a different major version, which may be read
-    ///   but never rewritten; or ``PenParserError/decodingFailed(url:underlying:)`` if
+    ///   ``PenFormatWriteRefusal`` for a newer minor or a different major version,
+    ///   which may be read but never rewritten; or ``PenParserError/decodingFailed(url:underlying:)`` if
     ///   the document cannot be re-encoded.
     public static func migrate(
         _ data: Data,

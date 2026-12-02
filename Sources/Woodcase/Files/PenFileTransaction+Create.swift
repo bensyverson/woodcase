@@ -42,7 +42,8 @@ public extension PenFileTransaction {
     ///   transaction ended.
     /// - Throws: ``PenFileError/cannotOpen(url:reason:)`` when something already exists
     ///   at `url`, ``PenFileError/writeFailed(url:reason:)`` when the file cannot be
-    ///   written, and ``PenFormatWriteRefusal`` for a document of another major version.
+    ///   written, and ``PenFormatWriteRefusal`` for a document this build may only
+    ///   read.
     @discardableResult
     static func create(
         at url: URL,

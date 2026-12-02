@@ -94,6 +94,7 @@ struct LintFormatterTests {
             "override-target-not-found",
             "override-value-rejected",
             "paint-blend-lowest",
+            "pen-deletes-connection",
             "pen-drops-override",
             "per-side-stroke-on-shape",
             "pipeline",

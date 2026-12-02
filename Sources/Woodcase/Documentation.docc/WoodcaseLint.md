@@ -88,6 +88,7 @@ no document, so accepting any of those would be accepting an argument it ignores
 | `note-state` | notice | A plain note — not a comment, not a prompt — carries a `state`, in either spelling. Only comments are open or resolved, so it draws nothing; remove it, or make the note a comment |
 | `spans-stale` | warning | A text whose `metadata.woodcase.spans` were made for other words than its content, so its runs over part of the text are ignored |
 | `stroke-dash-ignored` | warning | A `metadata.woodcase.strokeDash` every target draws solid: on a per-side `strokeWidth`, or one that is not an array of at most 16 non-negative lengths, not all zero |
+| `pen-deletes-connection` | warning | A `connection` node, which Pen deletes when it saves the file: it is not in the published .pen schema |
 | `connection-style-ignored` | warning | A connection whose `metadata.woodcase` routing or arrowhead is not a spelling Woodcase draws, so it draws straight or with no arrowhead there |
 | `shadow-spread-stale` | warning | A `metadata.woodcase.shadowSpread` entry made for a shadow the node no longer has at its place — Pen changed, moved or removed it — so the shadow casts without its spread |
 | `paint-blend-lowest` | warning | A node's lowest drawn paint — its first enabled fill, or its first stroke paint when it has no fill — has a blend mode. A paint blends only with the paints beneath it on its node, so this one blends with nothing and draws as normal; Pen blends it with what lies behind the node. The fix moves the blend to the node |
@@ -542,6 +543,15 @@ another tool can still hold one.
 
 ```text
 warning stroke-dash-ignored  Board/Card (Rct01)  has a dash on a per-side strokeWidth, so its stroke draws solid: dashes flow round the whole outline, which per-side bands are not. Write one strokeWidth, or remove kind.strokeDash.
+```
+
+`pen-deletes-connection` is a warning, one finding per `connection` node. Woodcase draws
+and edits connectors, but `connection` is not in the published .pen schema, and Pen's CLI
+deletes the node when it saves the file, so a round trip through Pen loses the line. A file
+that Pen will never save can leave the check out with `--exclude pen-deletes-connection`.
+
+```text
+warning pen-deletes-connection  Board/Step (Cnn01)  is a connection, which Pen deletes when it saves the file. It draws in Woodcase; keep Pen from saving this file, or draw the line as a path if it must survive.
 ```
 
 `connection-style-ignored` is a warning, one finding per key: a connection whose

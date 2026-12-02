@@ -144,16 +144,22 @@ $ woodcase tree broken.pen
 Cannot read /w/broken.pen: not a .pen document — children[0].id should be a string — check the file's JSON with `python3 -m json.tool /w/broken.pen`.
 ```
 
-A document whose `version` is not a `major.minor` string says so instead. A file from
-a newer Pen of the same major — 2.22 while this build models 2.21 — reads and writes
-normally: every read verb prints one `notice: [migration]` line on stderr, and every
-write keeps the file's declared version. A file of another major is **read-only**:
-when it still reads as a 2.x document, the read verbs work and print a warning, and
-every write verb (and `migrate`) refuses with exit 4:
+A document whose `version` is not a `major.minor` string says so instead. A file from a newer Pen of the same major — 2.26 while this build models 2.21 — is
+**read-only**: the read verbs work, each printing one `notice: [migration]` line on
+stderr, and every write verb (`migrate`, `bundle`, `unbundle` and `embed` included)
+refuses with exit 4, changing nothing:
+
+```
+$ woodcase set newer.pen Card/Title kind.content=Hi
+Cannot write /w/newer.pen: it declares .pen format 2.26, a newer minor version than the 2.21 this build models, so it is read-only — the read verbs (`woodcase tree`, `get`, `lint`, `render`, `shot`) still work; to edit it, update Woodcase to a build that writes 2.26, or edit it in Pen.
+```
+
+A file of another major is read-only the same way, when it still reads as a 2.x document;
+its read verbs print a warning:
 
 ```
 $ woodcase set future.pen Card/Title kind.content=Hi
-Cannot write /w/future.pen: it declares .pen format 3.0, a different major version from the 2.20 this build models, so it is read-only — the read verbs (`woodcase tree`, `get`, `lint`, `render`, `shot`) still work; to edit it, update Woodcase to a build that writes 3.x, or edit it in Pen.
+Cannot write /w/future.pen: it declares .pen format 3.0, a different major version from the 2.21 this build models, so it is read-only — the read verbs (`woodcase tree`, `get`, `lint`, `render`, `shot`) still work; to edit it, update Woodcase to a build that writes 3.x, or edit it in Pen.
 ```
 
 When it does not read as a 2.x document, every verb says which key path failed and
@@ -1546,10 +1552,9 @@ document older than 2.20 — turning a pre-2.19 inner shadow into an outer one a
 `spread` into `metadata.woodcase.shadowSpread`, and renaming a pre-2.20 image mode, as Pen does — and written back with sorted keys and two-space indentation,
 under the file's lock. A rewrite adds one `migrate` row to the activity log; the
 document's revision does not change, so `undo` passes over it.
-Directories are searched recursively; a file already at the current version — or at
-a newer 2.x minor, which a newer Pen wrote — is left alone unless `--force` is given,
-and `--force` keeps a newer minor's own version. A file of another major is read-only:
-it counts as a failure, and is left untouched. Every migration diagnostic goes to stderr, prefixed
+Directories are searched recursively; a file already at the current version is left
+alone unless `--force` is given. A file of a newer minor or another major is read-only,
+`--force` or not: it counts as a failure, and is left untouched. Every migration diagnostic goes to stderr, prefixed
 with the file's path, so discarded legacy data (a `miterAngle` naming a variable, a `dashPattern` no target can draw,
 per-run text styling) is visible rather than silent.
 

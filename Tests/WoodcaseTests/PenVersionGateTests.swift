@@ -94,7 +94,7 @@ struct PenVersionGateTests {
 
     // MARK: - Newer minor
 
-    @Test("A newer 2.x minor decodes with one notice and keeps its declared version", arguments: ["2.22", "2.23", "2.99"])
+    @Test("A newer 2.x minor decodes with one notice saying it is read-only, and keeps its declared version", arguments: ["2.22", "2.23", "2.99"])
     func newerMinorIsANotice(version: String) throws {
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: version, children: rectangle), diagnostics: diagnostics)
@@ -105,7 +105,8 @@ struct PenVersionGateTests {
         #expect(diagnostic.severity == .notice)
         #expect(diagnostic.stage == .migration)
         #expect(diagnostic.message.contains(version))
-        #expect(diagnostic.message.contains("written back as \(version)"))
+        #expect(diagnostic.message.contains(PenDocument.currentFormatVersion))
+        #expect(diagnostic.message.contains("read-only"))
     }
 
     @Test("A newer minor re-encodes with its declared version, never the model's")

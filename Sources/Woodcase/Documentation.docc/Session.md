@@ -179,6 +179,12 @@ this Mac's computer name unless the app names one. The save
 touches only values, so it runs off the main actor. Around it, the app keeps this
 contract:
 
+0. **Open a newer file view-only.** A document of a newer minor or another major version
+   (``PenDocument/formatRelation``, ``PenFormatVersion/Relation/isReadOnly``) can be read
+   and drawn, never written: the save, ``PenFileTransaction`` `create` and
+   ``PenParser/encodeForFile(_:)`` all throw ``PenFormatWriteRefusal``
+   (<doc:PenEngine>, *The version gate*). Refuse before removing or copying anything a
+   failed write would leave behind.
 1. **Keep the unsaved changes.** Append every ``CommittedChange`` the session returns —
    local, undo, redo, file merges; only local, undo and redo carry rows — to a list, and
    drop those with a ``CommittedChange/sequence`` at most a saved snapshot's once its

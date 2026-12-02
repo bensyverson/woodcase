@@ -16,7 +16,7 @@ public extension PenFormatVersion {
     /// | --- | --- | --- |
     /// | ``older`` | migrated or decoded, as the gate routes it | the model's version |
     /// | ``current`` | decoded | the model's version |
-    /// | ``newerMinor`` | decoded with the model, with one notice | the declared version, unchanged |
+    /// | ``newerMinor`` | decoded with the model, with one notice | never: writes are refused |
     /// | ``differentMajor`` | decoded after a structural probe, with a warning | never: writes are refused |
     enum Relation: String, Friendly, CaseIterable {
         /// The same major, an older minor.
@@ -34,11 +34,14 @@ public extension PenFormatVersion {
 
         /// Whether a document in this relation may be read but never written.
         ///
-        /// Only a different major is: writing it would stamp a 2.x model over a file
-        /// whose schema this build does not know (ruling 3 in
-        /// `project/2026-09-26-pen-1.2.14-compatibility.md`).
+        /// A newer minor and a different major are: the file may hold what this build's
+        /// model does not, so writing it would drop or reshape part of it
+        /// (`project/2026-12-02-pen-2.0-support-plan.md`, Rulings).
         public var isReadOnly: Bool {
-            self == .differentMajor
+            switch self {
+            case .older, .current: false
+            case .newerMinor, .differentMajor: true
+            }
         }
     }
 

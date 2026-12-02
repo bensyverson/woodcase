@@ -8,7 +8,8 @@ import Foundation
 public extension PenBundle {
     /// Copies a bundle to a new bundle — an app's Save As, Duplicate and Save To.
     ///
-    /// The copy is the same design: `document.pen` byte for byte (so the same revision),
+    /// The copy is the same design: `document.pen` byte for byte (so the same revision,
+    /// and allowed for a document this build may only read),
     /// every file in `images/` and `fonts/`, and anything else a person put at the
     /// bundle's root. With `history` ``HistoryInclusion/included`` it also takes every
     /// writer's file from `history/`, so the copy carries on the one shared history;

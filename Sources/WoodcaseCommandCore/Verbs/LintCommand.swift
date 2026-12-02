@@ -63,10 +63,10 @@ struct Lint: AsyncParsableCommand {
 
             woodcase lint design.pen --severity error
 
-        A file written by a newer Pen of the same major (2.22 while this build models \
+        A file written by a newer Pen of the same major (2.26 while this build models \
         2.21) reads with a notice, which only --severity notice shows and which never \
-        makes lint exit 1. A file of another major reads with a warning, and is \
-        read-only: every write verb refuses it.
+        makes lint exit 1. A file of another major reads with a warning. Both are \
+        read-only: every write verb refuses them.
 
         Example:
 

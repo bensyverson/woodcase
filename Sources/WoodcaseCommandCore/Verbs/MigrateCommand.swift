@@ -10,10 +10,9 @@ struct Migrate: AsyncParsableCommand {
         Each file is parsed through the version gate — which migrates a 2.8–2.10 \
         document — and written back with sorted keys and two-space indentation. \
         Every diagnostic the migration emits is printed to stderr, prefixed with the \
-        file's path. Files already at \(PenDocument.currentFormatVersion) — or at a \
-        newer 2.x minor, which a newer Pen wrote — are left alone unless --force is \
-        given, and --force keeps a newer minor's own version. A file of another major \
-        version is read-only: it is reported as a failure and left untouched.
+        file's path. Files already at \(PenDocument.currentFormatVersion) are left alone \
+        unless --force is given. A file of a newer minor or another major version is \
+        read-only, --force or not: it is reported as a failure and left untouched.
 
         Each file is rewritten under its lock, like any other write, and gains one \
         `migrate` row in the activity log, attributed to --as. A migration changes the \
