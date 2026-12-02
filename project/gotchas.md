@@ -53,3 +53,11 @@ With several agents building (load 90–200) the same suites fail in full runs a
 **This checkout had no `local/` at all**: no `Pen-Format.md`, no older schemas, no `pen-0.3.22-survey/`. The 2.26 schema regenerates with `pen interactive --out <scratch>.pen`, then `read_skill({ path: "pen-schema.md" })` (done 2026-12-02, headless, CLI 0.3.22). The survey scripts and probes the 2.0 plan cites must be copied from the machine that made them or rebuilt.
 
 rule: `delegation.md` ▸ Briefing template tells every subagent to read `project/agents/subagent.md`, which `agents` did not render into this repo (2026-12-02). Briefs must carry the subagent rules inline until it exists.
+
+## 2026-12-02 — New machine (macOS 27.2): known suite failures and setup
+
+**A full `swift test --quiet` ends with 449 issues in 28 tests with no change at all**: WebView tests ("This host renders at 1×"), 7 `RenderOutputDigestTests` (pdf), `PenTextOpticalSizeTests`. Compare names, not the exit code (issue ynFRdA). (confirmed 2026-12-02)
+
+**"plugin for module 'TestingMacros' not found" or `ld` search-path warnings** mean `xcode-select` points at CommandLineTools; point it at Xcode.app. Penumbra also needs the Metal Toolchain (`xcodebuild -downloadComponent MetalToolchain`) and the WWDR G3 intermediate certificate.
+
+**A Penumbra worktree set also needs a `pencilcase` symlink** beside Woodcase, RapidPro and PixelPeeper. Pin Woodcase and RapidPro in the set (detached worktrees) if main will change while an agent builds.
