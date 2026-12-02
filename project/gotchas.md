@@ -47,3 +47,9 @@ With several agents building (load 90–200) the same suites fail in full runs a
 ## 2026-10-22 — `swift test --scratch-path` fails every binary-driven command test
 
 **`CommandFixture` looks for `woodcase` only in the toolchain's directory and `.build/debug`/`.build/release`, so a run with `--scratch-path <dir>` (a clean build in a scratch folder, as `../Penumbra/scripts/build-warnings` does) records ~1000 "Could not find the built `woodcase` binary" issues in `WoodcaseCommandTests`** (leaf nnawnR). Set `WOODCASE_BINARY=<dir>/out/Products/Debug/woodcase` (Swift Build's layout) for that run.
+
+## 2026-12-02 — `local/` is gitignored, so a new checkout lacks the Pen docs and surveys
+
+**This checkout had no `local/` at all**: no `Pen-Format.md`, no older schemas, no `pen-0.3.22-survey/`. The 2.26 schema regenerates with `pen interactive --out <scratch>.pen`, then `read_skill({ path: "pen-schema.md" })` (done 2026-12-02, headless, CLI 0.3.22). The survey scripts and probes the 2.0 plan cites must be copied from the machine that made them or rebuilt.
+
+rule: `delegation.md` ▸ Briefing template tells every subagent to read `project/agents/subagent.md`, which `agents` did not render into this repo (2026-12-02). Briefs must carry the subagent rules inline until it exists.
