@@ -62,7 +62,9 @@ extension OpSequencer {
     /// Deletes every topmost node the merge removes. Subtrees holding no component go
     /// first, then each one whose components no remaining subtree still uses; a set
     /// that use each other's components is deleted detaching what it strands, which the
-    /// next delete then removes.
+    /// next delete then removes. The rest replay a delete already made, so they refuse
+    /// only for instances the document draws
+    /// (``EditOperation/DeleteNode/Instances/refuseDrawn``).
     mutating func deleteRemoved() {
         var pending = resolution.removed.filter { id in ours.parents[id].map { !resolution.removed.contains($0) } ?? true }
             .sorted()
@@ -86,7 +88,7 @@ extension OpSequencer {
                 return pending.allSatisfy { other in other == id || subtrees[other]?.refs.isDisjoint(with: components) ?? true }
             }
             let id = pending.remove(at: index ?? 0)
-            let instances: EditOperation.DeleteNode.Instances = index == nil ? .detach : .refuse
+            let instances: EditOperation.DeleteNode.Instances = index == nil ? .detach : .refuseDrawn
             operations.append(.deleteNode(EditOperation.DeleteNode(nodeID: id, instances: instances)))
             detach(id)
         }

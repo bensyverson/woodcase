@@ -872,6 +872,22 @@ A measurement, not a budget: no ceiling is enforced. The same runs at load 260â€
 18.1, 7.3 and 1.6 ms, and in the full suite 103.8, 25.2 and 2.2 ms: the shared machine,
 not the code, sets the spread.
 
+### Reading instances nested in slot fills
+
+Walking what one instance chain injects reads the walks of the chains around it several times
+over, so an ``EditableDocument`` keeps each walk, beside its override-key resolvers, until the
+next edit. `swift run -c release WoodcaseBench nested-fill-read 8` reads an instance with
+instances nested in its slot fill, each of a different component
+(``TreeView/rows(of:root:depth:expandInstances:theme:properties:)``, median of three,
+2026-12-02, load average 4â€“11); the rows' checksum is the same with and without the memo.
+
+| Depth | Walked again at every use | Kept between edits |
+|---|---|---|
+| 1 | 0.13 ms | 0.15 ms |
+| 3 | 4.3 ms | 0.35 ms |
+| 5 | 290 ms | 0.69 ms |
+| 8 | not run | 2.1 ms |
+
 ## What the budgets do not cover
 
 **Font downloads.** `shot` calls

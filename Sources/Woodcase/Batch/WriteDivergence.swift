@@ -97,6 +97,10 @@ public struct WriteDivergence: Friendly {
         /// than as a `descendants` key Pen would drop. ``WriteDivergence/applied`` is the
         /// slot's name path.
         case slotFillRewrite
+
+        /// A swap moved slot content onto a `descendants` key the instance already
+        /// stored values under, and replaced them. ``WriteDivergence/target`` is the key.
+        case overwrittenOverride
     }
 
     /// How loudly a report says it.

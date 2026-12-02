@@ -133,6 +133,21 @@ detaching delete and by slot writes, which succeed beside it; a refusing delete 
 an instance it writes. A stored instance that is itself detached goes whole, dropped entries
 included.
 
+## Nodes an alias writes (leaf `TnQVl2` session)
+
+An alias component (`Ali`, a reusable `ref` to `Slot`) that fills `Slot`'s `Hole` with a slot
+frame `Xx` gives `Xx` a key: Pen draws and keeps `{"Xx": …}` written on an instance of `Ali`,
+stored or inside another instance's fill.
+
+```
+scripts/pen-oracle Tests/WoodcaseTests/Fixtures/slot-override-alias.pen --scale 1 --accept-invalid --no-layout --out <scratch dir>
+```
+
+Woodcase drew both and judged the key dropped for deletes, so `rm --detach` of a component
+written there left a `ref` naming nothing, and one of its holder detached it unreported. The
+applicability test now reads the component the expansion clones
+(`EditableDocument.aliasKeyResolver(ofRef:)`).
+
 ## What Woodcase does now
 
 - `PenOverrideKeyResolver` holds one key per node and answers nothing else.
@@ -160,6 +175,12 @@ included.
   is the option to take if real files turn out to hold many.
 
 ## Left open
+
+- **A `ref` repoint written from outside.** An outer instance that repoints a nested `ref` by
+  writing `ref` (Woodcase only: Pen strips it, below) changes which keys of that `ref`'s own
+  `descendants` apply. A delete judges them against the authored `ref`, so `rm --detach`, of
+  the component or of its holder, leaves a fill that only Woodcase's repointed drawing shows,
+  naming a component that is gone. Pen draws nothing there.
 
 - No verb removes a stale entry: the write guard refuses its key, so an `--unset` cannot name it.
 - **Two override *properties* Pen drops, which Woodcase still applies.** Pen 0.3.22 strips `ref`

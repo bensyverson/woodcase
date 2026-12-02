@@ -102,9 +102,14 @@ extension EditableDocument {
             return true
         }
         // The key list holds one path per node. A node it leaves out — content written
-        // as a nested `ref`'s own `children` — is the component's to place.
+        // as a nested `ref`'s own `children` — is the component's to place, as is one
+        // an alias writes into the component it names.
         guard let componentID = componentRoot(ofInstanceChain: [refNodeID]) else { return false }
-        return overrideKeyResolver(ofComponent: componentID)?.target(of: key) != nil
+        if overrideKeyResolver(ofComponent: componentID)?.target(of: key) != nil {
+            return true
+        }
+        guard case let .ref(data)? = nodes[refNodeID]?.kind else { return false }
+        return aliasKeyResolver(ofRef: data.ref)?.target(of: key) != nil
     }
 
     /// What Pen calls the node a key it drops was evidently meant for.

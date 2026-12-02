@@ -112,6 +112,11 @@ public enum EditOperation: Friendly {
             case refuse
             /// Detach every stranded instance into independent nodes, then delete.
             case detach
+            /// Refuse the delete for the stranded instances the document draws, leaving
+            /// one written under a `descendants` spelling Pen drops where it is. The
+            /// rule of a replayed or inverse delete, which has to repeat or take back an
+            /// edit whose own detaches already left such an entry as written.
+            case refuseDrawn
         }
 
         /// Creates a delete for one node and its descendants.

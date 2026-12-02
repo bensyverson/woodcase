@@ -62,7 +62,9 @@ extension EditableDocument {
     /// component and a `ref` to that component survives outside the subtree — a stored
     /// one, or one a surviving instance writes into a slot fill. Under
     /// ``EditOperation/DeleteNode/Instances/refuse`` that is an error naming both kinds,
-    /// a fill's by expanded address; under ``EditOperation/DeleteNode/Instances/detach``
+    /// a fill's by expanded address;
+    /// ``EditOperation/DeleteNode/Instances/refuseDrawn`` leaves out the fills under a
+    /// spelling Pen drops; under ``EditOperation/DeleteNode/Instances/detach``
     /// the stored survivors come back so the caller can detach them before the delete
     /// lands, and the fills are rewritten by ``fillDetaches(deleting:besides:)``.
     ///
@@ -75,14 +77,19 @@ extension EditableDocument {
         var stranded: [String] = []
         for componentID in doomedComponents(in: doomed, target: op.nodeID) {
             let survivors = instanceIDs(ofComponent: componentID).filter { !doomed.contains($0) }
-            guard op.instances == .detach else {
-                let stranded = survivors + instanceIDsInFills(of: [componentID], outside: doomed)
-                guard stranded.isEmpty else {
-                    throw EditingError.componentHasInstances(componentID: componentID, instanceIDs: stranded)
-                }
+            let refusing: [String]
+            switch op.instances {
+            case .detach:
+                stranded.append(contentsOf: survivors)
                 continue
+            case .refuse:
+                refusing = survivors + instanceIDsInFills(of: [componentID], outside: doomed)
+            case .refuseDrawn:
+                refusing = survivors + appliedInstanceIDsInFills(of: [componentID], outside: doomed)
             }
-            stranded.append(contentsOf: survivors)
+            guard refusing.isEmpty else {
+                throw EditingError.componentHasInstances(componentID: componentID, instanceIDs: refusing)
+            }
         }
         return stranded
     }

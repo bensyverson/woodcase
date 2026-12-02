@@ -1,0 +1,14 @@
+{"version": "2.21", "children": [
+  {"id": "Held", "type": "frame", "reusable": true, "x": 500, "y": 0, "width": 20, "height": 20, "fill": "#ff0000"},
+  {"id": "Box", "type": "frame", "reusable": true, "x": 500, "y": 100, "width": 90, "height": 35, "layout": "none", "children": [
+    {"id": "Bh", "type": "frame", "slot": [], "width": 90, "height": 35, "layout": "none"}]},
+  {"id": "Slot", "type": "frame", "reusable": true, "x": 500, "y": 200, "width": 90, "height": 35, "layout": "none", "children": [
+    {"id": "Hole", "type": "frame", "slot": [], "width": 90, "height": 35, "layout": "none"}]},
+  {"id": "Ali", "type": "ref", "ref": "Slot", "x": 0, "y": 0, "reusable": true, "descendants": {"Hole": {"children": [
+    {"id": "Xx", "type": "frame", "slot": [], "width": 40, "height": 30, "layout": "none", "fill": "#0000ff"}]}}},
+  {"id": "Bd1", "name": "aliasStored", "type": "frame", "x": 0, "y": 0, "width": 100, "height": 50, "fill": "#ffffff", "layout": "none", "children": [
+    {"id": "Use1", "type": "ref", "x": 0, "y": 0, "ref": "Ali", "descendants": {"Xx": {"children": [{"id": "Kin1", "type": "ref", "ref": "Held", "x": 60, "y": 0}]}}}]},
+  {"id": "Bd2", "name": "aliasInFill", "type": "frame", "x": 0, "y": 100, "width": 100, "height": 50, "fill": "#ffffff", "layout": "none", "children": [
+    {"id": "Use2", "type": "ref", "x": 0, "y": 0, "ref": "Box", "descendants": {"Bh": {"children": [
+      {"id": "Wr", "type": "ref", "ref": "Ali", "descendants": {"Xx": {"children": [{"id": "Kin2", "type": "ref", "ref": "Held", "x": 60, "y": 0}]}}}]}}}]}
+]}

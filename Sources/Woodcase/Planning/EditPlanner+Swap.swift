@@ -15,7 +15,9 @@ public extension EditPlanner {
     /// lacks is dropped, its name in ``SwapPlan/droppedSlots`` for the swap's notice ("The
     /// content of slot *Actions* was removed"). Figma drops slot content on a variant
     /// switch; this is the answer to that complaint. The instance's other overrides are
-    /// left as they are.
+    /// left as they are, except where a moved fill lands on a key the instance already
+    /// stores values under — one the old component dropped, say: the fill replaces them,
+    /// and ``SwapPlan/divergences`` names the key.
     ///
     /// An instance placed in another instance's slot swaps inside that fill, as one
     /// `children` override of the slot, the default content copied into a fill first when
@@ -56,7 +58,10 @@ public extension EditPlanner {
                 data.descendants = swap.entries.isEmpty ? nil : swap.entries.mapValues { PenDescendantOverride(properties: $0) }
                 let operations: [EditOperation] = [.updateKind(EditOperation.UpdateKind(nodeID: id, kind: .ref(data)))]
                 try validating(operations, address: instanceID, in: document)
-                return SwapPlan(operations: operations, keptSlots: swap.kept, droppedSlots: swap.dropped)
+                return SwapPlan(
+                    operations: operations, keptSlots: swap.kept, droppedSlots: swap.dropped,
+                    divergences: swap.divergences
+                )
 
             case let .inInstance(refID, key):
                 return try swapInFill(key, of: refID, to: componentID, in: session, address: instanceID)
@@ -76,6 +81,9 @@ extension EditPlanner {
 
         /// The names of the slots whose fills were dropped.
         var dropped: [String] = []
+
+        /// The stored values moved fills replaced.
+        var divergences: [WriteDivergence] = []
     }
 
     /// The id an instance is walked under when it is not one the document stores.
@@ -103,7 +111,7 @@ extension EditPlanner {
         let after = document.slotMap(ofInstance: probe(PenNode.RefData(ref: componentID)))
         let targets = (after?.sites ?? []).filter(\.location.hops.isEmpty)
         var used: Set<String> = []
-        var moved: [(key: String, entry: [String: AnyCodable])] = []
+        var moved: [(key: String, slot: String, entry: [String: AnyCodable])] = []
         for site in before.sites where site.location.hops.isEmpty {
             let key = site.location.key
             guard let entry = swap.entries[key], entry[SlotJSON.childrenKey] != nil else { continue }
@@ -114,14 +122,18 @@ extension EditPlanner {
                 !used.contains($0.location.key) && slotPath($0, in: after) == path
             }) {
                 used.insert(match.location.key)
-                moved.append((match.location.key, entry))
+                moved.append((match.location.key, name, entry))
                 swap.kept.append(name)
             } else {
                 swap.dropped.append(name)
             }
         }
-        for (key, entry) in moved {
-            swap.entries[key] = (swap.entries[key] ?? [:]).merging(entry) { _, fill in fill }
+        for (key, slot, entry) in moved {
+            let stored = swap.entries[key] ?? [:]
+            if let overwrite = overwriting(stored, with: entry, under: key, slot: slot, to: componentID) {
+                swap.divergences.append(overwrite)
+            }
+            swap.entries[key] = stored.merging(entry) { _, fill in fill }
         }
         return swap
     }
@@ -167,7 +179,9 @@ extension EditPlanner {
         session.setFill(list, of: site)
         let operations = session.writeOperations()
         try validating(operations, address: address, in: session.document)
-        return SwapPlan(operations: operations, keptSlots: swap.kept, droppedSlots: swap.dropped)
+        return SwapPlan(
+            operations: operations, keptSlots: swap.kept, droppedSlots: swap.dropped, divergences: swap.divergences
+        )
     }
 
     /// The refusal for a swap of a node that is not an instance.

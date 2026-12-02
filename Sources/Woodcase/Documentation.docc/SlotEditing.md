@@ -79,7 +79,9 @@ default content with the instance's overrides folded in.
   ``EditPlanner/planResetSlot(slotID:in:)`` removes the fill.
 - ``EditPlanner/planSwap(instanceID:to:in:)`` swaps an instance's component, each fill moving
   to the new component's slot of the same name and the rest dropped and reported
-  (``SwapPlan``).
+  (``SwapPlan``). A fill landing on a key the instance already stores values under, such
+  as an entry the old component dropped, replaces them, and ``SwapPlan/divergences`` names
+  the key (``WriteDivergence/Kind/overwrittenOverride``).
 - ``EditPlanner/planMakeSlot(frameID:in:)``, ``EditPlanner/planSuggestedComponents(_:frameID:in:)``
   and ``EditPlanner/planRemoveSlot(frameID:in:)`` author slots in a component;
   ``SlotRemovalPlan`` names the instances whose fills Remove Slot clears.

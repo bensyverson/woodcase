@@ -88,9 +88,11 @@ extension EditableDocument {
         ))]
     }
 
-    /// Inverse of insert: delete the inserted node.
+    /// Inverse of insert: delete the inserted node. Replayed as the redo of a delete,
+    /// it follows an edit that left instances under dropped spellings as written, so it
+    /// refuses only for those the document draws.
     private func prepareInverseInsert(_ op: EditOperation.InsertNode) -> EditOperation {
-        .deleteNode(EditOperation.DeleteNode(nodeID: op.node.id))
+        .deleteNode(EditOperation.DeleteNode(nodeID: op.node.id, instances: .refuseDrawn))
     }
 
     /// Inverse of delete: re-insert the full subtree at its current position.

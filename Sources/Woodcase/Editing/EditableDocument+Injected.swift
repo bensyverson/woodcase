@@ -96,10 +96,12 @@ public extension EditableDocument {
     /// - Returns: Injected node id → the node and its name-path segments. Empty for a
     ///   chain that names no component, and for one that injects nothing.
     func injectedNodes(insideInstances chain: [String]) -> [String: InjectedNode] {
-        guard let componentID = componentRoot(ofInstanceChain: chain) else { return [:] }
-        var result: [String: InjectedNode] = [:]
-        collectInjected(below: componentID, of: componentID, chain: chain, into: &result)
-        return result
+        _overrideKeys.injectedNodes(insideInstances: chain) {
+            guard let componentID = componentRoot(ofInstanceChain: chain) else { return [:] }
+            var result: [String: InjectedNode] = [:]
+            collectInjected(below: componentID, of: componentID, chain: chain, into: &result)
+            return result
+        }
     }
 
     /// The component root the innermost `ref` of a chain places.

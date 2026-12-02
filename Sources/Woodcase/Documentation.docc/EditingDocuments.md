@@ -706,7 +706,9 @@ editable.namePath(ofDescendant: "Note0", in: "Inst0") // "Page/Filled/Body/Note"
 **Through an alias.** A reusable component may itself be a `ref` to another component —
 an "Icon Button" that is a `ref` to "Button" with a few overrides. ``PenRefExpander``
 follows that chain and clones its **far end**, so an instance of the alias holds the
-last component's nodes under the instance's own id, with no step for the alias. The
+last component's nodes under the instance's own id, with no step for the alias. A node the
+alias writes into a slot of that component is keyed by its bare id, and a detaching delete
+counts and detaches what an instance writes there. The
 resolver, the override guard and the name path follow the same chain, through
 ``EditableDocument/componentRoot(ofInstanceChain:)``, so `Inst2/Lbl04` is an address and
 `Inst2/IconC/Lbl04` is not — the key the expander would apply is the short one.
@@ -991,6 +993,11 @@ An entry under a spelling Pen drops draws nothing, so a detaching delete leaves 
 byte, any instance it writes included; a refusing delete still counts that instance, and
 `lint` reports the entry. (A stored instance that is itself detached goes as a whole, its
 dropped entries with it: the expansion that replaces it has nowhere to hold them.)
+
+A delete that repeats or takes back an edit — the redo of a detaching delete, the delete
+closing a collaborative one, a ``DocumentMerge`` operation — runs under
+``EditOperation/DeleteNode/Instances/refuseDrawn``: it still refuses for every instance the
+document draws, and gets past the dropped entry its own detaches left as written.
 
 ```swift
 // Refused, naming the instances:

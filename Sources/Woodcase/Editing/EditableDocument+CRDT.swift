@@ -185,7 +185,9 @@ public extension EditableDocument {
     /// then goes through `applyLocalDetachRef`, the same planned path
     /// a plain detach uses, so both peers see the same ids — the ones
     /// ``prepareInverse(of:)`` named. The component then goes through an ordinary
-    /// delete, which by then strands nothing — and would throw if it somehow still did.
+    /// delete, which by then strands nothing the document draws — and would throw if it
+    /// somehow still did. A fill under a spelling Pen drops stays as written
+    /// (``EditOperation/DeleteNode/Instances/refuseDrawn``).
     private func applyLocalDetachingDelete(
         _ op: EditOperation.DeleteNode,
         fills: [PlannedFillDetach],
@@ -203,7 +205,7 @@ public extension EditableDocument {
             try ops.append(contentsOf: applyLocalDetachRef(plan))
         }
         var plainDelete = op
-        plainDelete.instances = .refuse
+        plainDelete.instances = .refuseDrawn
         try ops.append(contentsOf: applyLocal(.deleteNode(plainDelete)))
         return ops
     }

@@ -36,22 +36,22 @@ struct DroppedKeyDeleteReplayTests {
         ).operations
     }
 
-    @Test(
-        "A collaborative detaching delete beside a dropped fill lands whole",
-        .disabled("Issue 03EICo: refuses after detaching the stored instance")
-    )
+    @Test("A collaborative detaching delete beside a dropped fill lands whole")
     func collaborativeDirectDelete() throws {
         let doc = try EditableDocument(from: parsed(), peerID: author.peerID)
 
-        _ = try doc.applyLocal(.deleteNode(.init(nodeID: "Kay", instances: .detach)))
+        let operations = try doc.applyLocal(.deleteNode(.init(nodeID: "Kay", instances: .detach)))
 
         #expect(doc.nodes["Kay"] == nil)
+        #expect(try descendants(of: "Use", in: doc) == descendants(of: "Use", in: EditableDocument(from: parsed())))
+
+        let peer = try EditableDocument(from: parsed(), peerID: PeerID(rawValue: "peer-bo"))
+        #expect(peer.applyRemote(operations).isEmpty)
+        #expect(peer.nodes["Kay"] == nil)
+        #expect(descendants(of: "Use", in: peer) == descendants(of: "Use", in: doc))
     }
 
-    @Test(
-        "A merge folds in a detaching delete made beside a dropped fill",
-        .disabled("Issue TnQVl2: the replayed delete refuses")
-    )
+    @Test("A merge folds in a detaching delete made beside a dropped fill")
     func mergeReplay() throws {
         let base = try EditableDocument(from: parsed())
         let ours = try EditableDocument(from: parsed())
@@ -67,11 +67,7 @@ struct DroppedKeyDeleteReplayTests {
         #expect(ours.nodes["Kay"] == nil)
     }
 
-    @Test(
-        "Redo repeats a detaching delete made beside a dropped fill",
-        .disabled("Issue TnQVl2: redo's delete refuses"),
-        arguments: [false, true]
-    )
+    @Test("Redo repeats a detaching delete made beside a dropped fill", arguments: [false, true])
     func redo(collaborative: Bool) throws {
         let session = try DocumentSession(document: parsed(), author: author, collaborative: collaborative)
         _ = try session.submit(.local(LocalEdit(operations: removal(in: session.document))))
@@ -80,5 +76,70 @@ struct DroppedKeyDeleteReplayTests {
         _ = try session.submit(.redo)
 
         #expect(session.document.nodes["Kay"] == nil)
+        #expect(try descendants(of: "Use", in: session.document) == descendants(of: "Use", in: EditableDocument(from: parsed())))
+    }
+
+    /// An instance someone adds after the delete was made, as a stored `ref` or as a
+    /// fill under Pen's key.
+    private static let lateInstances = [
+        #"{"id": "Late", "type": "ref", "ref": "Kay"}"#,
+        #"{"id": "Late", "type": "ref", "ref": "Outer", "descendants": {"Mid/Hole": {"children": [{"id": "Kit", "type": "ref", "ref": "Kay"}]}}}"#,
+    ]
+
+    private func insertion(_ json: String) throws -> EditOperation {
+        let node = try JSONDecoder().decode(PenNode.self, from: Data(json.utf8))
+        return .insertNode(.init(node: node))
+    }
+
+    @Test("A merged delete still refuses for an instance the document draws", arguments: lateInstances)
+    func mergeReplayRefusesDrawnInstance(late: String) throws {
+        let base = try EditableDocument(from: parsed())
+        let ours = try EditableDocument(from: parsed())
+        let theirs = try EditableDocument(from: parsed())
+        for operation in try removal(in: theirs) {
+            try theirs.apply(operation)
+        }
+        let operations = DocumentMerge.merge(base: base, ours: ours, theirs: theirs).operations
+        try ours.apply(insertion(late))
+
+        #expect {
+            for operation in operations {
+                try ours.apply(operation)
+            }
+        } throws: { namesOnlyLate($0) }
+        #expect(ours.nodes["Kay"] != nil)
+    }
+
+    @Test("Redo still refuses for an instance someone else added since the undo", arguments: lateInstances)
+    func redoRefusesDrawnInstance(late: String) throws {
+        let session = try DocumentSession(document: parsed(), author: author, collaborative: false)
+        _ = try session.submit(.local(LocalEdit(operations: removal(in: session.document))))
+        _ = try session.submit(.undo)
+        try session.document.apply(insertion(late))
+
+        #expect { try session.submit(.redo) } throws: { namesOnlyLate($0) }
+        #expect(session.document.nodes["Kay"] != nil)
+        #expect(session.document.nodes["Late"] != nil)
+    }
+
+    @Test("A replayed delete's rule survives the activity log's encoding")
+    func replayedDeleteRoundTrips() throws {
+        let doc = try EditableDocument(from: parsed())
+        let inverse = try doc.prepareInverse(of: insertion(Self.lateInstances[0]))
+
+        let decoded = try JSONDecoder().decode([EditOperation].self, from: JSONEncoder().encode(inverse))
+
+        #expect(decoded == [.deleteNode(.init(nodeID: "Late", instances: .refuseDrawn))])
+    }
+
+    /// Whether an error refuses for the late instance alone, not the dropped one.
+    private func namesOnlyLate(_ error: any Error) -> Bool {
+        let refusal = String(describing: error)
+        return refusal.contains("Late") && !refusal.contains("Nope")
+    }
+
+    private func descendants(of refID: String, in document: EditableDocument) -> [String: PenDescendantOverride] {
+        guard case let .ref(data)? = document.nodes[refID]?.kind else { return [:] }
+        return data.descendants ?? [:]
     }
 }
