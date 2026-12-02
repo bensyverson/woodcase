@@ -96,7 +96,8 @@ public extension EditableDocument {
     /// - Returns: Injected node id → the node and its name-path segments. Empty for a
     ///   chain that names no component, and for one that injects nothing.
     func injectedNodes(insideInstances chain: [String]) -> [String: InjectedNode] {
-        _overrideKeys.injectedNodes(insideInstances: chain) {
+        observeWalkInputs()
+        return _overrideKeys.injectedNodes(insideInstances: chain) {
             guard let componentID = componentRoot(ofInstanceChain: chain) else { return [:] }
             var result: [String: InjectedNode] = [:]
             collectInjected(below: componentID, of: componentID, chain: chain, into: &result)
@@ -174,6 +175,17 @@ public extension EditableDocument {
 // MARK: - Walking
 
 extension EditableDocument {
+    /// Registers what an injected-node walk reads with whoever is observing: a walk
+    /// answered from the memo reads none of it, and its reader must still hear of edits.
+    private func observeWalkInputs() {
+        access(keyPath: \.nodes)
+        access(keyPath: \.children)
+        access(keyPath: \.parents)
+        access(keyPath: \.componentRegistry)
+        access(keyPath: \.imports)
+        access(keyPath: \._readContext)
+    }
+
     /// The `ref` payload of a chain element, injected or stored.
     ///
     /// ``effectiveRefData(of:insideInstances:)`` reads the flat store, which has no

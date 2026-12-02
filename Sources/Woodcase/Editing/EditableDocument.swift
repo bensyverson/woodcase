@@ -77,7 +77,10 @@ public final class EditableDocument {
     public var themes: [String: [String]]?
 
     /// Import aliases mapping to file paths or URLs.
-    public var imports: [String: String]?
+    public var imports: [String: String]? {
+        // Assigned directly, no operation runs to drop what was read through them.
+        didSet { _overrideKeys.removeAll() }
+    }
 
     /// Variable definitions, keyed by variable name.
     public var variables: [String: PenVariable]?
