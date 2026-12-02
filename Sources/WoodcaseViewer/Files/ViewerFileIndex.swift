@@ -89,8 +89,7 @@ public actor ViewerFileIndex {
     public func adopt(_ url: URL) -> ViewerFile? {
         guard !wasGivenFiles else { return nil }
         let file = ViewerFile(url: url)
-        guard byID[file.id] == nil else { return nil }
-        guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+        guard byID[file.id] == nil, FileManager.default.fileExists(atPath: file.path) else { return nil }
         insert(file)
         return file
     }

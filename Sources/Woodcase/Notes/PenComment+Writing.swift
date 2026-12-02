@@ -134,7 +134,9 @@ public extension PenComment {
         guard let node = document.node(id: messageID), isComment(node) else {
             throw WriteError.notAComment(id: messageID, threads: threadIDs(in: document))
         }
-        if case let .string(target)? = node.common.metadata?[woodcase: .replyTo] { return target }
+        if case let .string(target)? = node.common.metadata?[woodcase: .replyTo] {
+            return target
+        }
         return messageID
     }
 

@@ -53,7 +53,9 @@ enum SwiftUIAPIScanner {
                 }
                 let isConstant = name.count > 2 && name.hasPrefix("k") && name.dropFirst().first!.isUppercase
                 let isCalled = (end < chars.count && chars[end] == "(") || (closures && hasTrailingClosure(chars, after: end - 1))
-                if !name.first!.isUppercase, !isConstant, !isCalled { continue }
+                if !name.first!.isUppercase, !isConstant, !isCalled {
+                    continue
+                }
             } else if name == "self" || name == "Type" || (access == .macro || access == .attribute) && !name.first!.isUppercase {
                 // `\.self`, `T.Type`; `#available`, `@escaping`: the language's, not an API.
                 continue
@@ -70,7 +72,9 @@ enum SwiftUIAPIScanner {
                 use.labels = []
                 use.trailingClosures = 1
             }
-            if callsOnly, use.labels == nil { continue }
+            if callsOnly, use.labels == nil {
+                continue
+            }
             uses.append(use)
         }
         return uses
@@ -87,9 +91,15 @@ enum SwiftUIAPIScanner {
         case ".":
             guard index > 1 else { return .implicit }
             let before = chars[index - 2]
-            if before.isNumber { return nil }
-            if before == "\\" { return .keyPath }
-            if isIdentifierBody(before) || ")]?!".contains(before) { return .qualified }
+            if before.isNumber {
+                return nil
+            }
+            if before == "\\" {
+                return .keyPath
+            }
+            if isIdentifierBody(before) || ")]?!".contains(before) {
+                return .qualified
+            }
             // A modifier on its own line continues the chain above it.
             var previous = index - 2
             var crossedLine = false
@@ -153,7 +163,9 @@ enum SwiftUIAPIScanner {
             end -= 1
         }
         guard end > 0 else { return "" }
-        if end > 1, chars[end - 2] == "-", chars[end - 1] == ">" { return "->" }
+        if end > 1, chars[end - 2] == "-", chars[end - 1] == ">" {
+            return "->"
+        }
         guard isIdentifierBody(chars[end - 1]) else { return String(chars[end - 1]) }
         var start = end
         while start > 0, isIdentifierBody(chars[start - 1]) {
@@ -173,10 +185,14 @@ enum SwiftUIAPIScanner {
             let c = chars[index]
             if "([{".contains(c) {
                 depth += 1
-                if depth > 1 { segment.append(c) }
+                if depth > 1 {
+                    segment.append(c)
+                }
             } else if ")]}".contains(c) {
                 depth -= 1
-                if depth == 0 { break }
+                if depth == 0 {
+                    break
+                }
                 segment.append(c)
             } else if c == ",", depth == 1 {
                 segments.append(segment)

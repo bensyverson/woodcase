@@ -191,7 +191,9 @@ extension EditableDocument {
     /// - Returns: The refs' source ids.
     func layoutInstancesDrawing(_ drawn: [String]) -> Set<String> {
         revisionDependents(of: drawn).filter { id in
-            if case .ref = nodes[id]?.kind { return true }
+            if case .ref = nodes[id]?.kind {
+                return true
+            }
             return false
         }
     }

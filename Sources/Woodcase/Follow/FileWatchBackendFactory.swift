@@ -23,7 +23,9 @@ enum FileWatchBackendFactory {
             #if canImport(Darwin)
                 return DarwinFileWatchBackend(onEvent: onEvent)
             #elseif canImport(Glibc)
-                if let backend = InotifyFileWatchBackend(onEvent: onEvent) { return backend }
+                if let backend = InotifyFileWatchBackend(onEvent: onEvent) {
+                    return backend
+                }
                 return PollingFileWatchBackend(onEvent: onEvent)
             #else
                 return PollingFileWatchBackend(onEvent: onEvent)

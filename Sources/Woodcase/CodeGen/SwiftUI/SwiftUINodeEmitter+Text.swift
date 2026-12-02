@@ -107,7 +107,9 @@ extension SwiftUINodeEmitter {
         arguments.append("size: \(size.code)")
         if let weight = data.fontWeight?.literalValue {
             let css = PenFontWeight.cssWeight(weight)
-            if css != 400 { arguments.append("weight: \(SwiftUILiteral.number(css))") }
+            if css != 400 {
+                arguments.append("weight: \(SwiftUILiteral.number(css))")
+            }
         }
         if data.fontStyle?.literalValue?.lowercased() == "italic" {
             arguments.append("italic: true")

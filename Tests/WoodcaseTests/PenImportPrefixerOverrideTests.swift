@@ -166,9 +166,13 @@ struct PenImportPrefixerOverrideTests {
             }
             switch node.kind {
             case let .frame(data):
-                if let children = data.children { refs.append(contentsOf: countRefs(in: children)) }
+                if let children = data.children {
+                    refs.append(contentsOf: countRefs(in: children))
+                }
             case let .group(data):
-                if let children = data.children { refs.append(contentsOf: countRefs(in: children)) }
+                if let children = data.children {
+                    refs.append(contentsOf: countRefs(in: children))
+                }
             default: break
             }
         }

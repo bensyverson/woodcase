@@ -34,7 +34,9 @@ extension CGPath {
 
         func segment(to end: CGPoint, startTangent: CGPoint, endTangent: CGPoint) {
             join(lastTangent, startTangent)
-            if firstTangent == nil { firstTangent = startTangent }
+            if firstTangent == nil {
+                firstTangent = startTangent
+            }
             lastTangent = endTangent
             current = end
         }

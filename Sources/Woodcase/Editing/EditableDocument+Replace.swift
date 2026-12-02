@@ -156,8 +156,7 @@ extension EditableDocument {
         replacedBy replacement: PenNode,
         freed: Set<String>
     ) throws {
-        guard existing.common.reusable == true else { return }
-        guard existing.kind.typeName != replacement.kind.typeName else { return }
+        guard existing.common.reusable == true, existing.kind.typeName != replacement.kind.typeName else { return }
         let instances = instanceIDs(ofComponent: existing.id).filter { !freed.contains($0) }
             + instanceIDsInFills(of: [existing.id], outside: freed)
         guard instances.isEmpty else {

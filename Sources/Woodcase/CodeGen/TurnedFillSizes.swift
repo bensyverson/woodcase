@@ -80,11 +80,21 @@ struct TurnedFillSizes: Friendly {
         }
         guard !turned.isEmpty else { return }
 
-        let padding: PenPadding.Edges? = if let declared = container.padding { declared.resolve() } else { .zero }
-        let gap: Double? = if let declared = container.gap { declared.literalValue } else { 0 }
+        let padding: PenPadding.Edges? = if let declared = container.padding {
+            declared.resolve()
+        } else {
+            .zero
+        }
+        let gap: Double? = if let declared = container.gap {
+            declared.literalValue
+        } else {
+            0
+        }
         let crossInner: Double? = if let padding, case let .fixed(size) = axes.cross(container) {
             max(0, size - (axes.horizontal ? padding.vertical : padding.horizontal))
-        } else { nil }
+        } else {
+            nil
+        }
         let share = Self.share(of: flow, axes: axes, container: container, padding: padding, gap: gap, crossInner: crossInner)
 
         var sharesPinned = false
@@ -98,7 +108,11 @@ struct TurnedFillSizes: Friendly {
                     reason = reason ?? (isMain ? .share : .crossSize)
                     continue
                 }
-                if axes.horizontal == isMain { box.width = value } else { box.height = value }
+                if axes.horizontal == isMain {
+                    box.width = value
+                } else {
+                    box.height = value
+                }
             }
             if reason == nil, Self.turn(of: child) == nil || !axes.otherAxesFixed(child) {
                 reason = .ownSize
@@ -120,8 +134,12 @@ struct TurnedFillSizes: Friendly {
     func sized(_ node: PenNode) -> PenNode {
         guard let box = boxes[node.id] else { return node }
         var properties: [String: AnyCodable] = [:]
-        if let width = box.width { properties["width"] = .double(width) }
-        if let height = box.height { properties["height"] = .double(height) }
+        if let width = box.width {
+            properties["width"] = .double(width)
+        }
+        if let height = box.height {
+            properties["height"] = .double(height)
+        }
         return PenNodePatcher.patchNode(node, with: properties)
     }
 
@@ -153,7 +171,9 @@ struct TurnedFillSizes: Friendly {
     private static func mainExtent(of child: PenNode, axes: Axes, crossInner: Double?) -> Double? {
         guard let turn = turn(of: child) else { return nil }
         let main = axes.main(child).fixedValue
-        if turn == .straight { return main }
+        if turn == .straight {
+            return main
+        }
         let cross = axes.cross(child).isFill ? crossInner : axes.cross(child).fixedValue
         guard let main, let cross else { return nil }
         let width = axes.horizontal ? main : cross
@@ -179,7 +199,9 @@ struct TurnedFillSizes: Friendly {
 
         /// The angle, zero for none.
         var degrees: Double {
-            if case let .degrees(value) = self { return value }
+            if case let .degrees(value) = self {
+                return value
+            }
             return 0
         }
     }
@@ -219,7 +241,9 @@ struct TurnedFillSizes: Friendly {
 private extension PenSizing {
     /// Whether this is `fill_container`.
     var isFill: Bool {
-        if case .fillContainer = self { return true }
+        if case .fillContainer = self {
+            return true
+        }
         return false
     }
 }

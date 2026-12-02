@@ -105,7 +105,11 @@ struct ScriptWriteTests {
             over: document
         )
         let members: [ScriptWriteMember] = run.events.compactMap { event in
-            if case let .write(member, _) = event { member } else { nil }
+            if case let .write(member, _) = event {
+                member
+            } else {
+                nil
+            }
         }
         #expect(members == [.set, .cp, .varsSet, .varsRemove, .rm])
     }
@@ -121,7 +125,9 @@ struct ScriptWriteTests {
             )],
             over: document
         ) { event in
-            if case let .write(_, report) = event, let path = report.path { paths.append(path) }
+            if case let .write(_, report) = event, let path = report.path {
+                paths.append(path)
+            }
         }
         #expect(run.error == nil)
         #expect(paths == ["Canvas/Title", "Canvas/Cards/First"])

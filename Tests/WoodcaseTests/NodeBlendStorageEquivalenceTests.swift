@@ -44,8 +44,16 @@
                 guard object["id"] != nil, object["type"] != nil, let blend = object.removeValue(forKey: "blendMode") else {
                     return .dictionary(object)
                 }
-                var metadata: [String: AnyCodable] = if case let .dictionary(existing)? = object["metadata"] { existing } else { [:] }
-                var keys: [String: AnyCodable] = if case let .dictionary(existing)? = metadata["woodcase"] { existing } else { [:] }
+                var metadata: [String: AnyCodable] = if case let .dictionary(existing)? = object["metadata"] {
+                    existing
+                } else {
+                    [:]
+                }
+                var keys: [String: AnyCodable] = if case let .dictionary(existing)? = metadata["woodcase"] {
+                    existing
+                } else {
+                    [:]
+                }
                 keys["blendMode"] = blend
                 metadata["woodcase"] = .dictionary(keys)
                 metadata["type"] = metadata["type"] ?? .string("woodcase")

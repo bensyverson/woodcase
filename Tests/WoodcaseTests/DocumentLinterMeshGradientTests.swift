@@ -32,11 +32,21 @@ struct DocumentLinterMeshGradientTests {
         -> String
     {
         var keys = [#""type": "mesh_gradient""#]
-        if let columns { keys.append(#""columns": \#(columns)"#) }
-        if let rows { keys.append(#""rows": \#(rows)"#) }
-        if let colors { keys.append(#""colors": \#(colors)"#) }
-        if let points { keys.append(#""points": \#(points)"#) }
-        if !extra.isEmpty { keys.append(extra) }
+        if let columns {
+            keys.append(#""columns": \#(columns)"#)
+        }
+        if let rows {
+            keys.append(#""rows": \#(rows)"#)
+        }
+        if let colors {
+            keys.append(#""colors": \#(colors)"#)
+        }
+        if let points {
+            keys.append(#""points": \#(points)"#)
+        }
+        if !extra.isEmpty {
+            keys.append(extra)
+        }
         return "{" + keys.joined(separator: ", ") + "}"
     }
 

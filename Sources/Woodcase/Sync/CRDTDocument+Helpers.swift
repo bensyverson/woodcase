@@ -36,8 +36,12 @@ extension CRDTDocument {
         }
 
         for child in children {
-            if child.id == childID { return root.id }
-            if let found = findParentInSubtree(of: childID, in: child) { return found }
+            if child.id == childID {
+                return root.id
+            }
+            if let found = findParentInSubtree(of: childID, in: child) {
+                return found
+            }
         }
         return nil
     }

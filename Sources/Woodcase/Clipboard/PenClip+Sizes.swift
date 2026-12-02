@@ -69,7 +69,9 @@ extension PenClip {
                 if laidOut, let recorded = dimension.of(origin) {
                     root.node = setting(recorded, on: dimension, of: root.node)
                 } else if !laidOut, case .fillContainer? = sizing(on: dimension, of: root.node) {
-                    if sizes == nil { sizes = drawn() }
+                    if sizes == nil {
+                        sizes = drawn()
+                    }
                     guard let size = sizes?[index] else { continue }
                     root.node = setting(.fixed(dimension.of(size)), on: dimension, of: root.node)
                 }

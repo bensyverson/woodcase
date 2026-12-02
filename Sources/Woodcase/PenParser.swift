@@ -249,7 +249,9 @@ public enum PenParser {
             } else {
                 output.append(contentsOf: bytes[lineStart ..< lineEnd])
             }
-            if lineEnd < bytes.count { output.append(UInt8(ascii: "\n")) }
+            if lineEnd < bytes.count {
+                output.append(UInt8(ascii: "\n"))
+            }
             lineStart = lineEnd + 1
         }
         return String(decoding: output, as: UTF8.self)

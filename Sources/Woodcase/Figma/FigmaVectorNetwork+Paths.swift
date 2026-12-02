@@ -68,8 +68,12 @@ public extension FigmaVectorNetwork {
     private func command(_ segment: Segment, reversed: Bool) -> FigmaPathCommand {
         var from = (vertex: vertices[segment.start].position, tangent: segment.tangentStart)
         var to = (vertex: vertices[segment.end].position, tangent: segment.tangentEnd)
-        if reversed { swap(&from, &to) }
-        if segment.isStraight { return .line(to: to.vertex) }
+        if reversed {
+            swap(&from, &to)
+        }
+        if segment.isStraight {
+            return .line(to: to.vertex)
+        }
         return .cubic(control1: from.vertex + from.tangent, control2: to.vertex + to.tangent, to: to.vertex)
     }
 }

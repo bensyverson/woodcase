@@ -46,10 +46,14 @@ struct FileWatcherTests {
     ) async -> Bool {
         let deadline = ContinuousClock.now + .seconds(60)
         while ContinuousClock.now < deadline {
-            if await collector.count > baseline { return true }
+            if await collector.count > baseline {
+                return true
+            }
             try? await Task.sleep(for: .milliseconds(25))
         }
-        if await collector.count > baseline { return true }
+        if await collector.count > baseline {
+            return true
+        }
         Issue.record("timed out waiting for \(what)")
         return false
     }

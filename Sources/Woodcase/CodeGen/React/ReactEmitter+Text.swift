@@ -49,8 +49,12 @@ extension ReactEmitter {
 
         // Text decorations
         var decorations: [String] = []
-        if case .literal(true) = data.underline { decorations.append("underline") }
-        if case .literal(true) = data.strikethrough { decorations.append("line-through") }
+        if case .literal(true) = data.underline {
+            decorations.append("underline")
+        }
+        if case .literal(true) = data.strikethrough {
+            decorations.append("line-through")
+        }
         if !decorations.isEmpty {
             styles.append(("textDecoration", "\"\(decorations.joined(separator: " "))\""))
         }
@@ -62,10 +66,8 @@ extension ReactEmitter {
             }
             styles.append(("overflowWrap", "\"break-word\""))
         }
-        if let textGrowth = data.textGrowth, textGrowth == .fixedWidthHeight {
-            if let height = data.height, let cssHeight = emitSizing(height) {
-                styles.append(("height", cssHeight))
-            }
+        if let textGrowth = data.textGrowth, textGrowth == .fixedWidthHeight, let height = data.height, let cssHeight = emitSizing(height) {
+            styles.append(("height", cssHeight))
         }
 
         // Flex-shrink for fixed-size children
@@ -95,7 +97,11 @@ extension ReactEmitter {
 
         // Determine element tag
         let tag: String = data.href != nil ? "a" : "p"
-        let hrefAttr = if let href = data.href { " href=\"\(href)\"" } else { "" }
+        let hrefAttr = if let href = data.href {
+            " href=\"\(href)\""
+        } else {
+            ""
+        }
 
         // Empty text: reserve space matching font metrics
         let textContent = extractTextContent(data, theme: ctx.theme) ?? ""

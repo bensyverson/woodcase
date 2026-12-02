@@ -55,7 +55,9 @@ public struct KiwiByteReader: Friendly {
             let byte = bytes[offset]
             offset += 1
             value |= UInt64(byte & 0x7F) << (7 * UInt64(index))
-            if byte & 0x80 == 0 { return UInt32(truncatingIfNeeded: value) }
+            if byte & 0x80 == 0 {
+                return UInt32(truncatingIfNeeded: value)
+            }
         }
         offset = start
         throw .malformedVarint(offset: start)
@@ -80,7 +82,9 @@ public struct KiwiByteReader: Friendly {
                 return value | UInt64(byte) << 56
             }
             value |= UInt64(byte & 0x7F) << (7 * UInt64(index))
-            if byte & 0x80 == 0 { return value }
+            if byte & 0x80 == 0 {
+                return value
+            }
         }
         return value
     }

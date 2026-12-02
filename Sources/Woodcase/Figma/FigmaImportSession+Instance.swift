@@ -29,8 +29,12 @@ extension FigmaImportSession {
         let instanceSize = size(of: record)
         if let master = tree.records[symbol] {
             let masterSize = size(of: master)
-            if instanceSize.width != masterSize.width { root["width"] = .double(instanceSize.width) }
-            if instanceSize.height != masterSize.height { root["height"] = .double(instanceSize.height) }
+            if instanceSize.width != masterSize.width {
+                root["width"] = .double(instanceSize.width)
+            }
+            if instanceSize.height != masterSize.height {
+                root["height"] = .double(instanceSize.height)
+            }
         }
         for value in record["symbolData"]?["symbolOverrides"]?.arrayValue ?? [] {
             guard let override = value.recordValue else { continue }
@@ -38,8 +42,12 @@ extension FigmaImportSession {
             let isRoot = path.isEmpty || path == [symbol]
             var properties = overrideProperties(override, on: record)
             if isRoot {
-                if let enabled = properties.removeValue(forKey: "enabled") { common.enabled = enabled == .bool(false) ? .literal(false) : nil }
-                if case let .double(opacity)? = properties.removeValue(forKey: "opacity") { common.opacity = .literal(opacity) }
+                if let enabled = properties.removeValue(forKey: "enabled") {
+                    common.enabled = enabled == .bool(false) ? .literal(false) : nil
+                }
+                if case let .double(opacity)? = properties.removeValue(forKey: "opacity") {
+                    common.opacity = .literal(opacity)
+                }
                 root.merge(properties) { $1 }
             } else if !properties.isEmpty {
                 descendants[path.map(\.penID).joined(separator: "/"), default: [:]].merge(properties) { $1 }

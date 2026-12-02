@@ -51,9 +51,13 @@ extension JSONLinesFile {
                 case .replaced:
                     raced = true
                 }
-                if raced { break }
+                if raced {
+                    break
+                }
             }
-            if !raced { return .start }
+            if !raced {
+                return .start
+            }
         }
         return .start
     }
@@ -113,7 +117,9 @@ extension JSONLinesFile {
                 merged.cursor = page.cursor
                 merged.nextOffset = page.nextOffset
             }
-            if !raced { return merged }
+            if !raced {
+                return merged
+            }
         }
         return try read(after: cursor, matching: keep)
     }
@@ -168,7 +174,9 @@ extension JSONLinesFile {
         do {
             handle = try FileHandle(forReadingFrom: file.url)
         } catch {
-            if !FileManager.default.fileExists(atPath: file.url.path) { return .replaced }
+            if !FileManager.default.fileExists(atPath: file.url.path) {
+                return .replaced
+            }
             throw PenFileError.cannotOpen(url: file.url, reason: PenFileError.oneLineReason(error))
         }
         defer { try? handle.close() }

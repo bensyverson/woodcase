@@ -79,8 +79,7 @@ public enum ComponentAnalyzer {
             var discoveredVariantIDs: [String: String] = [:]
 
             for sibling in scanSiblings {
-                guard let siblingName = sibling.common.name else { continue }
-                guard let colonIndex = siblingName.lastIndex(of: ":") else { continue }
+                guard let siblingName = sibling.common.name, let colonIndex = siblingName.lastIndex(of: ":") else { continue }
 
                 let prefix = String(siblingName[siblingName.startIndex ..< colonIndex])
                 let stateSuffix = String(siblingName[siblingName.index(after: colonIndex)...])

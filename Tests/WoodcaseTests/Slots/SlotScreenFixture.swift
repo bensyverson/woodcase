@@ -119,8 +119,12 @@ enum SlotScreenFixture {
     static func expandedChildren(of id: String, in document: EditableDocument) -> [String]? {
         func find(_ nodes: [PenNode]) -> PenNode? {
             for node in nodes {
-                if node.id == id { return node }
-                if let hit = find(node.kind.inlineChildren) { return hit }
+                if node.id == id {
+                    return node
+                }
+                if let hit = find(node.kind.inlineChildren) {
+                    return hit
+                }
             }
             return nil
         }

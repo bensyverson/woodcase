@@ -57,7 +57,11 @@ struct SwiftUIProp: Friendly {
         name = SwiftUIProp.identifier(definition.name)
         self.kind = kind
         self.definition = definition
-        let spelling: String? = if case let .string(value)? = definition.defaultValue { value } else { nil }
+        let spelling: String? = if case let .string(value)? = definition.defaultValue {
+            value
+        } else {
+            nil
+        }
         switch kind {
         case .text:
             defaultValue = SwiftUILiteral.string(spelling ?? "")

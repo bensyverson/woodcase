@@ -44,9 +44,15 @@ public struct PenFontEmbedding: Friendly {
     /// restrictive applies, as the spec says: editable, then preview and print, then
     /// restricted; none is installable.
     public var permission: Permission {
-        if fsType & Self.editableBit != 0 { return .editable }
-        if fsType & Self.previewAndPrintBit != 0 { return .previewAndPrint }
-        if fsType & Self.restrictedBit != 0 { return .restricted }
+        if fsType & Self.editableBit != 0 {
+            return .editable
+        }
+        if fsType & Self.previewAndPrintBit != 0 {
+            return .previewAndPrint
+        }
+        if fsType & Self.restrictedBit != 0 {
+            return .restricted
+        }
         return .installable
     }
 

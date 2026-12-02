@@ -22,41 +22,73 @@ public extension KiwiValue {
 
     /// The elements of an array, or `nil` for any other value.
     var arrayValue: [KiwiValue]? {
-        if case let .array(values) = self { values } else { nil }
+        if case let .array(values) = self {
+            values
+        } else {
+            nil
+        }
     }
 
     /// The bytes of a `byte[]`, or `nil` for any other value.
     var bytesValue: Data? {
-        if case let .bytes(data) = self { data } else { nil }
+        if case let .bytes(data) = self {
+            data
+        } else {
+            nil
+        }
     }
 
     /// The string, or `nil` for any other value.
     var stringValue: String? {
-        if case let .string(string) = self { string } else { nil }
+        if case let .string(string) = self {
+            string
+        } else {
+            nil
+        }
     }
 
     /// The enum case name, or `nil` for any other value.
     var enumName: String? {
-        if case let .enumeration(name) = self { name } else { nil }
+        if case let .enumeration(name) = self {
+            name
+        } else {
+            nil
+        }
     }
 
     /// The bool, or `nil` for any other value.
     var boolValue: Bool? {
-        if case let .bool(value) = self { value } else { nil }
+        if case let .bool(value) = self {
+            value
+        } else {
+            nil
+        }
     }
 
     /// The float, or `nil` for any other value.
     var floatValue: Float? {
-        if case let .float(value) = self { value } else { nil }
+        if case let .float(value) = self {
+            value
+        } else {
+            nil
+        }
     }
 
     /// The `uint`, or `nil` for any other value.
     var uintValue: UInt32? {
-        if case let .uint(value) = self { value } else { nil }
+        if case let .uint(value) = self {
+            value
+        } else {
+            nil
+        }
     }
 
     /// The `int`, or `nil` for any other value.
     var intValue: Int32? {
-        if case let .int(value) = self { value } else { nil }
+        if case let .int(value) = self {
+            value
+        } else {
+            nil
+        }
     }
 }

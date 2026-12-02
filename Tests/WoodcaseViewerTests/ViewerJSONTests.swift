@@ -43,7 +43,7 @@ struct ViewerJSONTests {
         struct Payload: Encodable { let path: String; let name: String }
         let json = try ViewerJSON.text(Payload(path: "/tmp/a.pen", name: "a"))
         #expect(json.contains("\"/tmp/a.pen\""))
-        #expect(try #require(json.range(of: "\"name\"")?.lowerBound) < json.range(of: "\"path\"")!.lowerBound)
+        #expect(try #require(json.range(of: "\"name\"")?.lowerBound) < #require(json.range(of: "\"path\"")?.lowerBound))
     }
 
     @Test("A time that is not the log's form fails with a message naming the value")

@@ -58,7 +58,11 @@ public extension ActivityLog {
         /// Whether every row in the log belongs to one document — a bundle's — so a
         /// reader asking about that document takes every row, whatever path it names.
         public var holdsOneDocument: Bool {
-            if case .bundle = self { true } else { false }
+            if case .bundle = self {
+                true
+            } else {
+                false
+            }
         }
     }
 }

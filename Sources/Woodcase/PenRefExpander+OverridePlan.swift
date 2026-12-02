@@ -114,7 +114,9 @@ extension PenRefExpander {
             component: PenNode,
             registry: [String: PenNode]
         ) -> PenOverrideKeyResolver {
-            if let cached = resolvers[ref] { return cached }
+            if let cached = resolvers[ref] {
+                return cached
+            }
             let built = PenOverrideKeyResolver(component: component, registry: registry, loops: loops)
             resolvers[ref] = built
             return built

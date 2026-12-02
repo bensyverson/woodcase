@@ -111,7 +111,9 @@ extension EditPlanner {
     private static func shownNode(_ id: String, in roots: [PenNode]) -> PenNode? {
         var pending = roots
         while let node = pending.popLast() {
-            if node.id == id { return node }
+            if node.id == id {
+                return node
+            }
             pending += node.kind.inlineChildren
         }
         return nil

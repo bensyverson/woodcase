@@ -154,8 +154,12 @@ public enum NodeLookup {
     /// The first node in pre-order that satisfies a predicate.
     private static func first(in nodes: [PenNode], where match: (PenNode) -> Bool) -> PenNode? {
         for node in nodes {
-            if match(node) { return node }
-            if let hit = first(in: node.kind.inlineChildren, where: match) { return hit }
+            if match(node) {
+                return node
+            }
+            if let hit = first(in: node.kind.inlineChildren, where: match) {
+                return hit
+            }
         }
         return nil
     }

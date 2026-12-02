@@ -44,7 +44,9 @@
                 scratch = try ViewerFixtures.scratch()
                 file = try ViewerFixtures.copy(fixture, into: scratch)
                 log = ActivityLog(home: scratch)
-                if let prepare { try await prepare(file, log) }
+                if let prepare {
+                    try await prepare(file, log)
+                }
                 server = ViewerServer(pages: { _ in ViewerPages.routes() })
                 port = try await server.start(files: [file], port: 0, log: log)
                 host = PageHost(options: LoadOptions(
@@ -77,7 +79,9 @@
             ) async {
                 let deadline = ContinuousClock.now + bound
                 while ContinuousClock.now < deadline {
-                    if await ask(body) == "true" { return }
+                    if await ask(body) == "true" {
+                        return
+                    }
                     try? await Task.sleep(for: .milliseconds(100))
                 }
                 Issue.record("timed out waiting for \(description)")

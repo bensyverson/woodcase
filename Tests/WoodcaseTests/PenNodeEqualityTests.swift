@@ -36,7 +36,9 @@ struct PenNodeEqualityTests {
         )
         let empty = PenNode(id: "empty", common: PenNodeCommon(), kind: .frame(PenNode.FrameData(children: emptyChildren)))
         var siblings = [deep, empty]
-        if swapSiblings { siblings.reverse() }
+        if swapSiblings {
+            siblings.reverse()
+        }
         if extraSibling {
             siblings.append(PenNode(id: "more", common: PenNodeCommon(), kind: .ellipse(PenNode.EllipseData())))
         }

@@ -83,7 +83,9 @@ extension DocumentLinter {
 
     /// A value as a `set` command takes it: a bare string, or single-quoted compact JSON.
     private static func commandValue(_ value: AnyCodable) -> String {
-        if case let .string(text) = value { return text }
+        if case let .string(text) = value {
+            return text
+        }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         guard let data = try? encoder.encode(value), let json = String(data: data, encoding: .utf8) else { return "…" }

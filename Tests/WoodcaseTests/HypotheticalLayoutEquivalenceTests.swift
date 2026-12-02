@@ -29,7 +29,9 @@ struct HypotheticalLayoutEquivalenceTests {
         for url in try FixtureFlatStore.fixtureURLs() {
             guard let parsed = try? PenParser.parse(Data(contentsOf: url)) else { continue }
             let document = PenFileTransaction.editableDocument(from: parsed, at: url, fonts: nil)
-            if try compare(edit, in: document, label: url.lastPathComponent) { compared += 1 }
+            if try compare(edit, in: document, label: url.lastPathComponent) {
+                compared += 1
+            }
         }
         #expect(compared > 50, "\(edit) was compared on only \(compared) fixtures.")
     }

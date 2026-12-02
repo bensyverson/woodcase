@@ -75,7 +75,9 @@ struct EditableDocumentCRDTTests {
         let ops = try editable.applyLocal(.updateCommon(EditOperation.UpdateCommon(nodeID: "r1", common: newCommon)))
 
         let propertyPaths = ops.compactMap { op -> String? in
-            if case let .setProperty(p) = op.payload { return p.property }
+            if case let .setProperty(p) = op.payload {
+                return p.property
+            }
             return nil
         }
         #expect(propertyPaths.contains("common.name"))
@@ -88,7 +90,11 @@ struct EditableDocumentCRDTTests {
         let editable = EditableDocument(from: makeDoc(), peerID: peerA)
         let ops = try editable.applyLocal(.deleteNode(EditOperation.DeleteNode(nodeID: "r1")))
 
-        let hasDelete = ops.contains { if case .deleteNode = $0.payload { return true }; return false }
+        let hasDelete = ops.contains {
+            if case .deleteNode = $0.payload {
+                return true
+            }; return false
+        }
         #expect(hasDelete)
         #expect(editable.nodes["r1"] == nil)
     }

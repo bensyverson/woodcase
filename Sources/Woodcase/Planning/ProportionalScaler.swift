@@ -77,7 +77,9 @@ struct ProportionalScaler {
 
     /// A number as the codec writes one: a whole number as `.int`.
     static func number(_ value: Double) -> AnyCodable {
-        if value == value.rounded(), abs(value) < Double(Int.max) { return .int(Int(value)) }
+        if value == value.rounded(), abs(value) < Double(Int.max) {
+            return .int(Int(value))
+        }
         return .double(value)
     }
 
@@ -152,9 +154,13 @@ struct ProportionalScaler {
                 }
                 object["offset"] = .dictionary(offset)
             }
-            if let blur = object["blur"] { object["blur"] = length(blur) }
+            if let blur = object["blur"] {
+                object["blur"] = length(blur)
+            }
         case "blur", "background_blur":
-            if let radius = object["radius"] { object["radius"] = length(radius) }
+            if let radius = object["radius"] {
+                object["radius"] = length(radius)
+            }
         default:
             break
         }
@@ -168,8 +174,12 @@ struct ProportionalScaler {
         guard case let .array(entries) = value else { return value }
         return .array(entries.map { entry in
             guard case var .dictionary(object) = entry else { return entry }
-            if let spread = object["spread"] { object["spread"] = length(spread) }
-            if let shadow = object["shadow"] { object["shadow"] = effect(shadow) }
+            if let spread = object["spread"] {
+                object["spread"] = length(spread)
+            }
+            if let shadow = object["shadow"] {
+                object["shadow"] = effect(shadow)
+            }
             return .dictionary(object)
         })
     }

@@ -155,7 +155,9 @@ private enum AddressFixture {
 private extension EditingError {
     /// Whether this is ``EditingError/addressNotFound(address:nearMisses:)``.
     var isAddressNotFound: Bool {
-        if case .addressNotFound = self { return true }
+        if case .addressNotFound = self {
+            return true
+        }
         return false
     }
 }

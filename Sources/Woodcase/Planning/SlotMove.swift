@@ -269,9 +269,15 @@ struct SlotMove {
         var pending = layout.document.children.reversed().map { (node: $0, parity: (x: false, y: false)) }
         while let (node, parent) = pending.popLast() {
             var parity = parent
-            if node.common.flipX?.literalValue == true { parity.x.toggle() }
-            if node.common.flipY?.literalValue == true { parity.y.toggle() }
-            if node.id == id { return parity }
+            if node.common.flipX?.literalValue == true {
+                parity.x.toggle()
+            }
+            if node.common.flipY?.literalValue == true {
+                parity.y.toggle()
+            }
+            if node.id == id {
+                return parity
+            }
             pending.append(contentsOf: node.kind.inlineChildren.reversed().map { (node: $0, parity: parity) })
         }
         return (false, false)
@@ -288,7 +294,9 @@ struct SlotMove {
     /// Copies the default content of every slot the move touches into a fill.
     private func copyTouchedDefaults(_ origins: [SlotOrigin]) {
         var touched: [(refID: String, slotKey: String)] = []
-        if case let .slot(refID, slotKey, _) = destination { touched.append((refID, slotKey)) }
+        if case let .slot(refID, slotKey, _) = destination {
+            touched.append((refID, slotKey))
+        }
         for case let .content(refID, key) in origins {
             guard let map = session.map(of: refID), let site = map.nodes[key]?.siteIndex else { continue }
             touched.append((refID, map.sites[site].slotKey))

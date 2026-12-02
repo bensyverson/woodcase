@@ -114,7 +114,9 @@ extension PenRenderer {
     private static func blendModes(of node: PenNode) -> [PenBlendMode] {
         let paints = (fills(for: node)?.all ?? []) + (strokePaints(for: node)?.all ?? [])
         let shadows: [PenBlendMode] = effects(for: node)?.all.compactMap {
-            if case let .shadow(shadow) = $0 { return shadow.blendMode }
+            if case let .shadow(shadow) = $0 {
+                return shadow.blendMode
+            }
             return nil
         } ?? []
         return [blendMode(for: node)].compactMap(\.self) + paints.compactMap(\.blendMode) + shadows

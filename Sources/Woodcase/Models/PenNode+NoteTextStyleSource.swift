@@ -37,7 +37,9 @@ public extension PenNode {
     ///   a note, prompt or context.
     func noteTextStyleSource(of key: PenMetadata.WoodcaseKey) -> NoteTextStyleSource? {
         guard key.group == .noteTextStyle, let reading = noteTextStyleReading else { return nil }
-        if reading.metadataSupplies(key) { return .metadata }
+        if reading.metadataSupplies(key) {
+            return .metadata
+        }
         return reading.propertySupplies(key) ? .property : .default
     }
 }

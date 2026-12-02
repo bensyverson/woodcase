@@ -141,7 +141,9 @@ struct PenTextPaintRouteTests {
         for py in 0 ..< pixels.height {
             for px in 0 ..< pixels.width {
                 let p = pixels.pixel(px, py)
-                if p.a == 255, !(p.g == 255 && p.r == 0 && p.b == 0) { ink.append(p) }
+                if p.a == 255, !(p.g == 255 && p.r == 0 && p.b == 0) {
+                    ink.append(p)
+                }
             }
         }
         return ink

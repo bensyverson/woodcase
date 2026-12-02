@@ -60,7 +60,9 @@ public struct ProxyEnvironment: Friendly {
     public init(environment: [String: String]) {
         func value(_ name: String) -> String? {
             for spelling in [name.lowercased(), name.uppercased()] {
-                if let value = environment[spelling], !value.isEmpty { return value }
+                if let value = environment[spelling], !value.isEmpty {
+                    return value
+                }
             }
             return nil
         }

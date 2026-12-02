@@ -37,7 +37,9 @@ public enum PenScaleRounding {
     /// - Returns: The scaled length.
     public static func length(_ length: Double, by factor: Double) -> Double {
         let rounded = (length * factor * lengthPrecision).rounded() / lengthPrecision
-        if rounded == 0, length != 0 { return length > 0 ? 1 / lengthPrecision : -1 / lengthPrecision }
+        if rounded == 0, length != 0 {
+            return length > 0 ? 1 / lengthPrecision : -1 / lengthPrecision
+        }
         return rounded
     }
 

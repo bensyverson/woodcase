@@ -9,7 +9,9 @@ extension EditableDocument {
     /// Applies an ``EditOperation/AddVariable`` operation.
     func applyAddVariable(_ op: EditOperation.AddVariable) throws {
         try requireNoVariable(op.name)
-        if variables == nil { variables = [:] }
+        if variables == nil {
+            variables = [:]
+        }
         variables?[op.name] = op.variable
         _layoutCache?.invalidateAll()
     }
@@ -25,7 +27,9 @@ extension EditableDocument {
     func applyRemoveVariable(_ op: EditOperation.RemoveVariable) throws {
         try requireVariable(op.name)
         variables?[op.name] = nil
-        if variables?.isEmpty == true { variables = nil }
+        if variables?.isEmpty == true {
+            variables = nil
+        }
         _layoutCache?.invalidateAll()
     }
 }

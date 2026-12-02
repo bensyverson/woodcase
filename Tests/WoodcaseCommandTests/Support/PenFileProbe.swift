@@ -74,8 +74,7 @@ struct PenFileProbe {
 extension PenNode {
     /// The literal text of a `text` node, for an assertion that reads like the file.
     var textContent: String? {
-        guard case let .text(data) = kind, let content = data.content else { return nil }
-        guard case let .literal(value) = content else { return nil }
+        guard case let .text(data) = kind, let content = data.content, case let .literal(value) = content else { return nil }
         return value
     }
 

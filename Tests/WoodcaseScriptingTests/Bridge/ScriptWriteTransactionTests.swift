@@ -102,7 +102,9 @@ struct ScriptWriteTransactionTests {
                     recorder: recorder
                 )
                 commit = run.commit
-                if let error = run.error { throw ScriptDidNotFinish(message: error.message) }
+                if let error = run.error {
+                    throw ScriptDidNotFinish(message: error.message)
+                }
             }
         }
 

@@ -50,15 +50,23 @@ public final class EditorBoard {
 
     /// Every text node's id under `node`, depth first, `node` included.
     private static func texts(in node: PenNode) -> [String] {
-        let own: [String] = if case .text = node.kind { [node.id] } else { [] }
+        let own: [String] = if case .text = node.kind {
+            [node.id]
+        } else {
+            []
+        }
         return own + node.kind.inlineChildren.flatMap(texts(in:))
     }
 
     /// The first node named `name`, depth first.
     private static func find(_ name: String, in nodes: [PenNode]) -> PenNode? {
         for node in nodes {
-            if node.common.name == name { return node }
-            if let found = find(name, in: node.kind.inlineChildren) { return found }
+            if node.common.name == name {
+                return node
+            }
+            if let found = find(name, in: node.kind.inlineChildren) {
+                return found
+            }
         }
         return nil
     }

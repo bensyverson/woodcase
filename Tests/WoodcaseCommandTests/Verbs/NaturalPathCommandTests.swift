@@ -20,10 +20,14 @@ struct NaturalPathCommandTests {
     private static func rawObject(id: String, in file: URL) throws -> [String: Any]? {
         func find(_ value: Any) -> [String: Any]? {
             if let object = value as? [String: Any] {
-                if object["id"] as? String == id { return object }
+                if object["id"] as? String == id {
+                    return object
+                }
                 return object.values.lazy.compactMap(find).first
             }
-            if let array = value as? [Any] { return array.lazy.compactMap(find).first }
+            if let array = value as? [Any] {
+                return array.lazy.compactMap(find).first
+            }
             return nil
         }
         return try find(JSONSerialization.jsonObject(with: Data(contentsOf: file)))

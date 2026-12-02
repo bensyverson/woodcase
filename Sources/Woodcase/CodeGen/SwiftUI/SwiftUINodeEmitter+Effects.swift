@@ -64,21 +64,22 @@ extension SwiftUINodeEmitter {
         for effect in effects?.all ?? [] {
             switch effect {
             case let .shadow(shadow):
-                guard shadow.enabled?.literalValue != false else { continue }
-                guard let parsed = self.shadow(shadow, unemitted: &result.unemitted) else { continue }
+                guard shadow.enabled?.literalValue != false, let parsed = self.shadow(shadow, unemitted: &result.unemitted) else { continue }
                 if shadow.shadowType == .inner {
                     result.inner.append(parsed)
                 } else {
                     result.outer.append(parsed)
                 }
             case let .blur(blur):
-                guard blur.enabled?.literalValue != false else { continue }
-                guard let radius = number(blur.radius, unemitted: &result.unemitted) else { continue }
-                if !radius.isZero { result.blurs.append(radius.halved) }
+                guard blur.enabled?.literalValue != false, let radius = number(blur.radius, unemitted: &result.unemitted) else { continue }
+                if !radius.isZero {
+                    result.blurs.append(radius.halved)
+                }
             case let .backgroundBlur(blur):
-                guard blur.enabled?.literalValue != false else { continue }
-                guard let radius = number(blur.radius, unemitted: &result.unemitted) else { continue }
-                if !radius.isZero { result.backgroundBlurs.append(radius) }
+                guard blur.enabled?.literalValue != false, let radius = number(blur.radius, unemitted: &result.unemitted) else { continue }
+                if !radius.isZero {
+                    result.backgroundBlurs.append(radius)
+                }
             case let .shader(shader):
                 // No shader runtime: the node is drawn unprocessed, and says so.
                 guard shader.enabled?.literalValue != false else { continue }
@@ -139,7 +140,9 @@ extension SwiftUINodeEmitter {
     /// Whether a shape node is drawn rather than a placeholder: a plain ellipse, or a
     /// geometry whose outline exists.
     private func shapeDrawn(_ node: PenNode) -> Bool {
-        if case let .ellipse(data) = node.kind, !isArc(data) { return true }
+        if case let .ellipse(data) = node.kind, !isArc(data) {
+            return true
+        }
         return geometryOutline(node) != nil
     }
 

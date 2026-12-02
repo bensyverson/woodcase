@@ -129,9 +129,15 @@ struct SwiftUIControl: Friendly {
         case .disabled: return "state.contains(.disabled)"
         case .focused: return "state.contains(.focused)"
         case .attribute:
-            if kind == .toggle, state.name == "on" { return "configuration.isOn" }
-            if kind == .toggle, state.name == "off" { return "!configuration.isOn" }
-            if kind == .textField, state.name == "filled" { return "!\(member("text")).isEmpty" }
+            if kind == .toggle, state.name == "on" {
+                return "configuration.isOn"
+            }
+            if kind == .toggle, state.name == "off" {
+                return "!configuration.isOn"
+            }
+            if kind == .textField, state.name == "filled" {
+                return "!\(member("text")).isEmpty"
+            }
             return "\(member(enumProperty)) == .\(SwiftUIProp.identifier(state.name))"
         }
     }
@@ -152,13 +158,19 @@ struct SwiftUIControl: Friendly {
     /// cannot swap it.
     private static func dropsFocus(_ state: StateDefinition, kind: Kind) -> Bool {
         guard kind == .textField else { return false }
-        if case .focused = state.trigger { return true }
+        if case .focused = state.trigger {
+            return true
+        }
         return state.name == "filled"
     }
 
     /// Whether `trigger` is an attribute the caller sets, rather than an interaction.
     private static func isAttribute(_ trigger: StateTrigger) -> Bool {
-        if case .attribute = trigger { true } else { false }
+        if case .attribute = trigger {
+            true
+        } else {
+            false
+        }
     }
 
     /// The order faces are tried in: disabled wins over a press, a press over a hover, a

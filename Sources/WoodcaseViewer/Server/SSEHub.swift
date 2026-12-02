@@ -104,7 +104,9 @@ public actor SSEHub {
     /// - Parameter id: The client's id.
     public func remove(_ id: Int) {
         clients.removeValue(forKey: id)
-        if clients.isEmpty { stopHeartbeat() }
+        if clients.isEmpty {
+            stopHeartbeat()
+        }
     }
 
     /// Sends an event to every client, dropping any whose write fails.
@@ -150,7 +152,9 @@ public actor SSEHub {
                 clients.removeValue(forKey: id)
             }
         }
-        if clients.isEmpty { stopHeartbeat() }
+        if clients.isEmpty {
+            stopHeartbeat()
+        }
     }
 
     /// Starts the heartbeat loop if it is not already running.

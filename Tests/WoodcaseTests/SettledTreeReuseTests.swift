@@ -248,8 +248,12 @@ struct SettledTreeReuseTests {
             let first = resettle(document, reusing: nil, textSizes: sizes)
             #expect(first.laidOut == ["Page1", "Page2"])
             let again = resettle(document, reusing: first.tree, textSizes: sizes).laidOut
-            if again.count < fewest?.count ?? .max { fewest = again }
-            if again.isEmpty { break }
+            if again.count < fewest?.count ?? .max {
+                fewest = again
+            }
+            if again.isEmpty {
+                break
+            }
         }
         return fewest ?? []
     }

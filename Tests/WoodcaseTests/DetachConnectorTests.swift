@@ -53,7 +53,9 @@ struct DetachConnectorTests {
     /// instance by its own path, which its expanded root extends by the component root's
     /// id.
     private func name(at path: String, in doc: EditableDocument) -> String? {
-        if let stored = doc.nodes[path] { return stored.common.name }
+        if let stored = doc.nodes[path] {
+            return stored.common.name
+        }
         guard let first = path.split(separator: "/").first.map(String.init),
               let expanded = try? doc.expandRef(nodeID: first).expandedNode
         else { return nil }
@@ -62,8 +64,12 @@ struct DetachConnectorTests {
         }
         var pending: [(node: PenNode, parent: String?)] = [(expanded, nil)]
         while let (node, parent) = pending.popLast() {
-            if node.id == path { return node.common.name }
-            if owner(node.id) == path, parent.flatMap(owner) != path { return node.common.name }
+            if node.id == path {
+                return node.common.name
+            }
+            if owner(node.id) == path, parent.flatMap(owner) != path {
+                return node.common.name
+            }
             pending.append(contentsOf: node.kind.inlineChildren.map { ($0, node.id) })
         }
         return nil

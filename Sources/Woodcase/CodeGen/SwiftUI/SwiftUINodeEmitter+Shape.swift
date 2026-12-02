@@ -215,8 +215,12 @@ extension SwiftUINodeEmitter {
         /// The negative padding that grows the stroke's box by the reach on each flat axis.
         var padding: String {
             let n = SwiftUILiteral.number
-            if dx > 0, dy > 0, dx == dy { return ".padding(\(n(-dx)))" }
-            if dx > 0, dy > 0 { return ".padding(.horizontal, \(n(-dx))).padding(.vertical, \(n(-dy)))" }
+            if dx > 0, dy > 0, dx == dy {
+                return ".padding(\(n(-dx)))"
+            }
+            if dx > 0, dy > 0 {
+                return ".padding(.horizontal, \(n(-dx))).padding(.vertical, \(n(-dy)))"
+            }
             return dx > 0 ? ".padding(.horizontal, \(n(-dx)))" : ".padding(.vertical, \(n(-dy)))"
         }
     }

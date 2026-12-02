@@ -74,7 +74,9 @@ enum ConnectionElbowRouter {
         let out = source.maxX + margin
         if facing.x < 0 {
             // Facing: the route arrives moving toward +x.
-            if dx > 0, dy == 0 { return [start, end] }
+            if dx > 0, dy == 0 {
+                return [start, end]
+            }
             if dx > 0, target.minX > source.maxX {
                 let middle = (source.maxX + target.minX) / 2
                 return [start, PenPoint(x: middle, y: 0), PenPoint(x: middle, y: dy), end]
@@ -102,7 +104,9 @@ enum ConnectionElbowRouter {
             return [start, PenPoint(x: beyond, y: 0), PenPoint(x: beyond, y: dy), end]
         }
         // Perpendicular, the target's side facing down: the route arrives moving up.
-        if dx > 0, dy < 0 { return [start, PenPoint(x: dx, y: 0), end] }
+        if dx > 0, dy < 0 {
+            return [start, PenPoint(x: dx, y: 0), end]
+        }
         if dx > 0, target.minX > source.maxX {
             let step = (source.maxX + target.minX) / 2
             let under = max(target.maxY, dy) + margin
@@ -121,8 +125,12 @@ enum ConnectionElbowRouter {
     /// overlap vertically, or a margin past whichever side of both is nearer `near` —
     /// below, on a tie.
     private static func detour(clearing one: Box, and other: Box, near: Double, margin: Double) -> Double {
-        if one.maxY < other.minY { return (one.maxY + other.minY) / 2 }
-        if other.maxY < one.minY { return (other.maxY + one.minY) / 2 }
+        if one.maxY < other.minY {
+            return (one.maxY + other.minY) / 2
+        }
+        if other.maxY < one.minY {
+            return (other.maxY + one.minY) / 2
+        }
         let above = min(one.minY, other.minY) - margin
         let below = max(one.maxY, other.maxY) + margin
         return abs(above - near) < abs(below - near) ? above : below
@@ -142,7 +150,9 @@ enum ConnectionElbowRouter {
     /// between them — horizontal on a tie, +x when they coincide.
     private static func axis(toward point: PenPoint, from origin: PenPoint) -> PenPoint {
         let (dx, dy) = (point.x - origin.x, point.y - origin.y)
-        if abs(dx) >= abs(dy) { return PenPoint(x: dx < 0 ? -1 : 1, y: 0) }
+        if abs(dx) >= abs(dy) {
+            return PenPoint(x: dx < 0 ? -1 : 1, y: 0)
+        }
         return PenPoint(x: 0, y: dy < 0 ? -1 : 1)
     }
 
@@ -157,7 +167,9 @@ enum ConnectionElbowRouter {
                 let second = PenPoint(x: point.x - middle.x, y: point.y - middle.y)
                 let cross = first.x * second.y - first.y * second.x
                 let dot = first.x * second.x + first.y * second.y
-                if cross == 0, dot > 0 { kept.removeLast() }
+                if cross == 0, dot > 0 {
+                    kept.removeLast()
+                }
             }
             kept.append(point)
         }

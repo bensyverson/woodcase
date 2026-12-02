@@ -130,7 +130,9 @@ actor HTTPServer {
 
     /// Stops listening and closes every connection still open.
     func stop() {
-        if let listener { discard(listener) }
+        if let listener {
+            discard(listener)
+        }
         port = nil
 
         let open = connections.values
@@ -151,7 +153,9 @@ actor HTTPServer {
         listener.stateUpdateHandler = nil
         listener.newConnectionHandler = nil
         listener.cancel()
-        if self.listener === listener { self.listener = nil }
+        if self.listener === listener {
+            self.listener = nil
+        }
     }
 
     /// Tracks an accepted connection.

@@ -72,7 +72,9 @@ public enum DeepDocuments {
     public static func node(endingIn suffix: String, in root: PenNode) -> PenNode? {
         var pending = [root]
         while let next = pending.popLast() {
-            if next.id.hasSuffix("/\(suffix)") { return next }
+            if next.id.hasSuffix("/\(suffix)") {
+                return next
+            }
             pending.append(contentsOf: next.kind.inlineChildren)
         }
         return nil

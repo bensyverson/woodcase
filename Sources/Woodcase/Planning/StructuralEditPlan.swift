@@ -82,7 +82,9 @@ public struct StructuralEditPlan: Friendly {
     /// - Parameter id: An expanded id from before the edit.
     /// - Returns: The id the same node answers to after it.
     public func renamed(_ id: String) -> String {
-        if let exact = renamedIDs[id] { return exact }
+        if let exact = renamedIDs[id] {
+            return exact
+        }
         let separator = String(NodeAddress.separator)
         var steps = id.split(separator: NodeAddress.separator).map(String.init)
         var tail: [String] = []

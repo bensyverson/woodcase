@@ -201,7 +201,9 @@ extension PenBrowserRenderTests {
                 var x = xs.lowerBound
                 while x <= xs.upperBound {
                     let color = rgb(x: x, y: y)
-                    if color.red < darkest.red { darkest = color }
+                    if color.red < darkest.red {
+                        darkest = color
+                    }
                     x += 0.5
                 }
                 y += 0.5

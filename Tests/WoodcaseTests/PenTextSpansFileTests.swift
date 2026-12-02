@@ -22,7 +22,9 @@ struct PenTextSpansFileTests {
     /// The settled document, with `strip`'s metadata removed first.
     private static func document(stripping strip: String? = nil) throws -> PenDocument {
         var json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
-        if let strip { json = removingMetadata(of: strip, from: json) }
+        if let strip {
+            json = removingMetadata(of: strip, from: json)
+        }
         let parsed = try PenParser.parse(JSONSerialization.data(withJSONObject: json))
         return PenVariableResolver.resolve(PenRefExpander.expand(parsed))
     }
@@ -30,7 +32,9 @@ struct PenTextSpansFileTests {
     /// A JSON node tree with one node's `metadata` taken out.
     private static func removingMetadata(of id: String, from node: [String: Any]) -> [String: Any] {
         var node = node
-        if node["id"] as? String == id { node["metadata"] = nil }
+        if node["id"] as? String == id {
+            node["metadata"] = nil
+        }
         if let children = node["children"] as? [[String: Any]] {
             node["children"] = children.map { removingMetadata(of: id, from: $0) }
         }
@@ -43,7 +47,9 @@ struct PenTextSpansFileTests {
         var stack = document.children
         while let node = stack.popLast() {
             found[node.id] = node
-            if case let .frame(data) = node.kind { stack += data.children ?? [] }
+            if case let .frame(data) = node.kind {
+                stack += data.children ?? []
+            }
         }
         return found
     }

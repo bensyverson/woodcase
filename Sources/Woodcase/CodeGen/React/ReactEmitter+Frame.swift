@@ -102,17 +102,13 @@ extension ReactEmitter {
         styles.append(contentsOf: fill.styles)
 
         // Corner radius
-        if let cornerRadius = data.cornerRadius {
-            if let cr = emitCornerRadius(cornerRadius) {
-                styles.append(("borderRadius", cr))
-            }
+        if let cornerRadius = data.cornerRadius, let cr = emitCornerRadius(cornerRadius) {
+            styles.append(("borderRadius", cr))
         }
 
         // Padding
-        if let padding = data.padding {
-            if let pad = emitPadding(padding) {
-                styles.append(("padding", pad))
-            }
+        if let padding = data.padding, let pad = emitPadding(padding) {
+            styles.append(("padding", pad))
         }
 
         // Gap (variable)
@@ -292,8 +288,12 @@ extension ReactEmitter {
             var closing: [String] = []
             if wrapped {
                 var posStyles = [("position", "\"absolute\"")]
-                if let x = child.common.x { posStyles.append(("left", emitPenValue(x))) }
-                if let y = child.common.y { posStyles.append(("top", emitPenValue(y))) }
+                if let x = child.common.x {
+                    posStyles.append(("left", emitPenValue(x)))
+                }
+                if let y = child.common.y {
+                    posStyles.append(("top", emitPenValue(y)))
+                }
                 opening.append("\(childPad)<div")
                 opening.append("\(childPad)  style={{")
                 for (key, value) in posStyles {
@@ -305,7 +305,9 @@ extension ReactEmitter {
             }
             steps.append(.then {
                 prepare()
-                if let childPath { ctx.currentNodePath = childPath }
+                if let childPath {
+                    ctx.currentNodePath = childPath
+                }
                 ctx.lines.append(contentsOf: opening)
             })
             steps.append(.node(

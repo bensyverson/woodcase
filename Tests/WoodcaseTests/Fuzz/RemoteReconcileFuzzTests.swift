@@ -103,7 +103,9 @@ struct RemoteReconcileFuzzTests {
     @discardableResult
     private func expansions(of document: EditableDocument) -> [String: ExpandedRef] {
         document.nodes.reduce(into: [:]) { result, entry in
-            if case .ref = entry.value.kind { result[entry.key] = try? document.expandRef(nodeID: entry.key) }
+            if case .ref = entry.value.kind {
+                result[entry.key] = try? document.expandRef(nodeID: entry.key)
+            }
         }
     }
 

@@ -61,7 +61,9 @@ public extension PenFileFollower {
                     await arm()
                 }
                 await poll()
-                if !ready.isEmpty { continue }
+                if !ready.isEmpty {
+                    continue
+                }
                 do {
                     try await Task.sleep(for: follower.pollInterval)
                 } catch {

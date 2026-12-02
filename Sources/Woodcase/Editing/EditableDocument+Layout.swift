@@ -171,7 +171,9 @@ public extension EditableDocument {
 extension EditableDocument {
     /// The document's layout cache, made on first use.
     var layoutCache: LayoutCache {
-        if let cache = _layoutCache { return cache }
+        if let cache = _layoutCache {
+            return cache
+        }
         let cache = LayoutCache()
         _layoutCache = cache
         return cache

@@ -28,7 +28,9 @@ enum EmittedSource {
         for match in source.matches(of: /export function \w+\(\{([^}]*)\}/) {
             for name in String(match.output.1).split(separator: ",") {
                 let trimmed = name.trimmingCharacters(in: .whitespaces)
-                if !trimmed.isEmpty { bound.insert(trimmed) }
+                if !trimmed.isEmpty {
+                    bound.insert(trimmed)
+                }
             }
         }
         return bound

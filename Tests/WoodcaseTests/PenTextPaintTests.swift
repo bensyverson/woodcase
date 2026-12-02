@@ -202,7 +202,9 @@ struct PenTextPaintTests {
         for py in top ..< bottom {
             for px in 2 ..< pixels.width - 2 {
                 let covered = (-2 ... 2).allSatisfy { dy in (-2 ... 2).allSatisfy { dx in inked(px + dx, py + dy) } }
-                if covered { interior.append((px, py)) }
+                if covered {
+                    interior.append((px, py))
+                }
             }
         }
         try #require(interior.count > 5000, "only \(interior.count) interior glyph pixels")

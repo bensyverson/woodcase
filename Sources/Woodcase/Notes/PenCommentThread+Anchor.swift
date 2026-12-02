@@ -70,9 +70,15 @@ public extension PenCommentThread {
                 value.rounded() == value && abs(value) < 1e15 ? .int(Int(value)) : .double(value)
             }
             var object: [String: AnyCodable] = [:]
-            if let node { object["node"] = .string(node) }
-            if let x { object["x"] = number(x) }
-            if let y { object["y"] = number(y) }
+            if let node {
+                object["node"] = .string(node)
+            }
+            if let x {
+                object["x"] = number(x)
+            }
+            if let y {
+                object["y"] = number(y)
+            }
             return .dictionary(object)
         }
     }

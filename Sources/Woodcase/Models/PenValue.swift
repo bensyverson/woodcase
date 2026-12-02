@@ -43,13 +43,17 @@ public enum PenValue<T: Friendly>: Sendable, Equatable, Hashable, Codable {
 public extension PenValue {
     /// Returns the literal value if this is a `.literal`, otherwise nil.
     var literalValue: T? {
-        if case let .literal(value) = self { return value }
+        if case let .literal(value) = self {
+            return value
+        }
         return nil
     }
 
     /// Returns the variable name (without `$` prefix) if this is a `.variable`, otherwise nil.
     var variableName: String? {
-        if case let .variable(name) = self { return name }
+        if case let .variable(name) = self {
+            return name
+        }
         return nil
     }
 }

@@ -61,9 +61,15 @@ struct ImportedComponentStore: Friendly {
         nodes[node.id] = PenNode(
             id: node.id, common: node.common, kind: node.kind.withEmptyChildren(), extras: node.extras
         )
-        if node.common.reusable == true { reusables[node.id] = nodes[node.id] }
-        if let parentID { parents[node.id] = parentID }
-        if let declared = node.kind.declaredChildIDs { children[node.id] = declared }
+        if node.common.reusable == true {
+            reusables[node.id] = nodes[node.id]
+        }
+        if let parentID {
+            parents[node.id] = parentID
+        }
+        if let declared = node.kind.declaredChildIDs {
+            children[node.id] = declared
+        }
         for child in node.kind.inlineChildren {
             flatten(child, parentID: node.id)
         }

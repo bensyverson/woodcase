@@ -55,7 +55,9 @@ final class SlotEditSession {
 
     /// The map of an instance as the session has rewritten it.
     func map(of refID: String) -> SlotMap? {
-        if let cached = maps[refID] { return cached }
+        if let cached = maps[refID] {
+            return cached
+        }
         let found = document.slotMap(of: refID, descendants: entries[refID])
         maps[refID] = found
         return found
@@ -65,7 +67,9 @@ final class SlotEditSession {
     ///
     /// - Throws: ``EditRefusal`` with ``EditRefusal/Code/addressNotFound``.
     func place(of id: String) throws(EditRefusal) -> Place {
-        if document.node(id: id) != nil { return .stored(id) }
+        if document.node(id: id) != nil {
+            return .stored(id)
+        }
         let separator = NodeAddress.separator
         if let first = id.split(separator: separator).first.map(String.init),
            case .ref? = document.node(id: first)?.kind,
@@ -112,7 +116,9 @@ final class SlotEditSession {
 
     /// One instance's `descendants` as the session has rewritten them.
     func currentEntries(of refID: String) -> SlotFillLocation.Entries {
-        if let rewritten = entries[refID] { return rewritten }
+        if let rewritten = entries[refID] {
+            return rewritten
+        }
         let stored = Self.storedEntries(of: refID, in: document)
         original[refID] = stored
         return stored
@@ -127,7 +133,9 @@ final class SlotEditSession {
     func ensureFill(slotKey: String, in refID: String) -> (site: SlotMap.Site, fill: [AnyCodable])? {
         guard let map = map(of: refID), let index = map.site(slotKey: slotKey) else { return nil }
         let site = map.sites[index]
-        if let fill = fill(of: site) { return (site, fill) }
+        if let fill = fill(of: site) {
+            return (site, fill)
+        }
         materialize(site, in: map)
         guard let after = self.map(of: refID), let again = after.site(slotKey: slotKey) else { return nil }
         return (after.sites[again], fill(of: after.sites[again]) ?? [])

@@ -132,7 +132,9 @@ public struct HistoryWriter: Friendly {
         var pendingDash = false
         for scalar in plain.unicodeScalars {
             if isAllowed(scalar) {
-                if pendingDash, !folded.isEmpty { folded.append("-") }
+                if pendingDash, !folded.isEmpty {
+                    folded.append("-")
+                }
                 pendingDash = false
                 folded.unicodeScalars.append(scalar)
             } else {

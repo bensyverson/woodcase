@@ -15,7 +15,9 @@ enum SlotOrigin: Equatable {
 
     /// Whether the node is stored.
     var isStored: Bool {
-        if case .document = self { return true }
+        if case .document = self {
+            return true
+        }
         return false
     }
 

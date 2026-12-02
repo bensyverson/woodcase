@@ -52,8 +52,12 @@ struct PenTextSpansRenderTests {
             for x in range {
                 let pixel = pixels.pixel(x, y)
                 guard pixel.a > 200 else { continue }
-                if pixel.r > 200, pixel.g < 60, pixel.b < 60 { red += 1 }
-                if pixel.r < 60, pixel.g < 60, pixel.b < 60 { dark += 1 }
+                if pixel.r > 200, pixel.g < 60, pixel.b < 60 {
+                    red += 1
+                }
+                if pixel.r < 60, pixel.g < 60, pixel.b < 60 {
+                    dark += 1
+                }
             }
         }
         return (red, dark)
@@ -123,7 +127,9 @@ struct PenTextSpansRenderTests {
                 let pixel = pixels.pixel(x, y)
                 guard pixel.a > 200 else { continue }
                 restInk += 1
-                if pixel.r > 200, pixel.g < 60, pixel.b < 60 { restRed += 1 }
+                if pixel.r > 200, pixel.g < 60, pixel.b < 60 {
+                    restRed += 1
+                }
             }
         }
         #expect(restInk > 50)
@@ -137,7 +143,11 @@ struct PenTextSpansRenderTests {
         var underRun = 0, underRed = 0
         for y in 0 ..< plain.height {
             for x in 0 ..< plain.width where plain.pixel(x, y) != underlined.pixel(x, y) {
-                if x < Self.runEnd { underRed += 1 } else { underRun += 1 }
+                if x < Self.runEnd {
+                    underRed += 1
+                } else {
+                    underRun += 1
+                }
             }
         }
         #expect(underRun > 50)

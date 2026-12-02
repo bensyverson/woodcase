@@ -64,10 +64,14 @@ struct ComponentDeleteSlotFillTests {
                 if case let .string(id)? = node["id"], case let .string(ref)? = node["ref"] {
                     result[id] = ref
                 }
-                if case let .array(children)? = node["children"] { walk(children) }
+                if case let .array(children)? = node["children"] {
+                    walk(children)
+                }
                 if case let .dictionary(map)? = node["descendants"] {
                     for case let .dictionary(entry) in map.values {
-                        if case let .array(fill)? = entry["children"] { walk(fill) }
+                        if case let .array(fill)? = entry["children"] {
+                            walk(fill)
+                        }
                     }
                 }
             }
@@ -75,7 +79,9 @@ struct ComponentDeleteSlotFillTests {
         for node in editable.nodes.values {
             guard case let .ref(data) = node.kind else { continue }
             for entry in (data.descendants ?? [:]).values {
-                if case let .array(fill)? = entry.properties["children"] { walk(fill) }
+                if case let .array(fill)? = entry.properties["children"] {
+                    walk(fill)
+                }
             }
         }
         return result
@@ -220,7 +226,9 @@ struct ComponentDeleteSlotFillTests {
         for node in editable.nodes.values {
             guard case let .ref(data) = node.kind else { continue }
             for entry in (data.descendants ?? [:]).values {
-                if case let .array(fill)? = entry.properties["children"] { ids += SlotJSON.allIDs(in: fill) }
+                if case let .array(fill)? = entry.properties["children"] {
+                    ids += SlotJSON.allIDs(in: fill)
+                }
             }
         }
         #expect(Set(ids).count == ids.count)

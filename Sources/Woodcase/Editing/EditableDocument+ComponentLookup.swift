@@ -30,7 +30,9 @@ extension EditableDocument {
     /// - Parameter id: The node id.
     /// - Returns: Its children's ids, or an empty array.
     func componentChildIDs(of id: String) -> [String] {
-        if nodes[id] != nil { return children[id] ?? [] }
+        if nodes[id] != nil {
+            return children[id] ?? []
+        }
         return importedStore.children[id] ?? []
     }
 
@@ -39,7 +41,9 @@ extension EditableDocument {
     /// - Parameter id: The node id.
     /// - Returns: Its parent's id, or `nil` for a root or an imported component root.
     func componentParentID(of id: String) -> String? {
-        if nodes[id] != nil { return parents[id] }
+        if nodes[id] != nil {
+            return parents[id]
+        }
         return importedStore.parents[id]
     }
 

@@ -39,7 +39,9 @@ public extension EditableDocument {
         }
         let rootName = componentNode(root.nodeID).map(pathSegment(of:)) ?? NodeAddress.marker(forID: root.nodeID)
         let named = joinedAddress([rootName] + rest)
-        if (try? resolve(named)) == resolved { return named }
+        if (try? resolve(named)) == resolved {
+            return named
+        }
         let anchored = joinedAddress([NodeAddress.marker(forID: root.nodeID)] + rest)
         return (try? resolve(anchored)) == resolved ? anchored : idAddress(of: resolved)
     }
@@ -73,7 +75,9 @@ private extension EditableDocument {
     ) -> [AddressCursor]? {
         for child in steps(from: cursor) where !child.skippedContainers {
             let resolved = child.resolved
-            if resolved == target { return [child] }
+            if resolved == target {
+                return [child]
+            }
             guard seen.insert(resolved).inserted else { continue }
             if isInstanceRoot(child), let childKey = resolved.descendantKey,
                !key.hasPrefix(childKey + String(NodeAddress.separator))

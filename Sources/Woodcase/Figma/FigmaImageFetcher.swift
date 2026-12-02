@@ -108,7 +108,9 @@ public final class FigmaImageFetcher: Sendable {
         case let .failure(error as RemoteFetchError):
             return .failure(.fetchFailed(error))
         case let .failure(error):
-            if Task.isCancelled { return .failure(.cancelled) }
+            if Task.isCancelled {
+                return .failure(.cancelled)
+            }
             let failure = NetworkFailure(classifying: error, trustEvaluationCode: nil, proxy: nil)
             return .failure(.fetchFailed(.unreachable(failure)))
         }

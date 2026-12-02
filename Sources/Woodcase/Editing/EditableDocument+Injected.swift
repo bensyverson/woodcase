@@ -183,7 +183,9 @@ extension EditableDocument {
     /// places can have a slot of its own, filled by the injected node's own
     /// `descendants` map.
     func refData(of nodeID: String, insideInstances chain: [String]) -> PenNode.RefData? {
-        if let stored = effectiveRefData(of: nodeID, insideInstances: chain) { return stored }
+        if let stored = effectiveRefData(of: nodeID, insideInstances: chain) {
+            return stored
+        }
         guard case let .ref(data)? = injectedNodes(insideInstances: chain)[nodeID]?.node.kind
         else { return nil }
         return data
@@ -273,7 +275,9 @@ extension EditableDocument {
                 result[node.id] = InjectedNode(node: node, segments: segments)
                 // A `ref` holds nothing here — the nodes of the component it places sit
                 // one chain step deeper, under a longer key.
-                if case .ref = node.kind { continue }
+                if case .ref = node.kind {
+                    continue
+                }
                 let children = injectedChildren(of: node.id, insideInstances: chain) ?? node.kind.inlineChildren
                 if !children.isEmpty {
                     stack.append(.injected(items: children, index: 0, base: segments, chain: chain))

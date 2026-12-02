@@ -73,7 +73,9 @@ struct RandomEditGenerator {
     /// The ids among `nodeIDs` whose node is a `ref`.
     func refs(in doc: EditableDocument, among nodeIDs: [String]) -> [String] {
         nodeIDs.filter { id in
-            if case .ref = doc.nodes[id]?.kind { return true }
+            if case .ref = doc.nodes[id]?.kind {
+                return true
+            }
             return false
         }
     }

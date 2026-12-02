@@ -39,12 +39,7 @@ extension Shot {
         report(diagnostics)
 
         let rects = PenLayoutEngine.layout(document)
-        guard let rect = rects[selection.nodeID] else {
-            throw ShotTargets.missingRectFailure(
-                address: selection.nodeID, requested: request.node ?? selection.nodeID, editing: url
-            )
-        }
-        guard let node = PenLayoutEngine.node(id: selection.nodeID, in: document.children) else {
+        guard let rect = rects[selection.nodeID], let node = PenLayoutEngine.node(id: selection.nodeID, in: document.children) else {
             throw ShotTargets.missingRectFailure(
                 address: selection.nodeID, requested: request.node ?? selection.nodeID, editing: url
             )

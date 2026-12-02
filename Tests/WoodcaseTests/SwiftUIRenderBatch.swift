@@ -228,7 +228,11 @@
 
             /// The exit status, or `nil` when the process was killed for taking too long.
             var status: Int32? {
-                if case let .exited(status, _, _) = self { status } else { nil }
+                if case let .exited(status, _, _) = self {
+                    status
+                } else {
+                    nil
+                }
             }
 
             /// Whether the process exited with status 0. Never true for a timeout.
@@ -302,14 +306,18 @@
                                 try process.run()
                                 // A cancel between the check above and the launch found no
                                 // process to terminate.
-                                if Task.isCancelled { process.terminate() }
+                                if Task.isCancelled {
+                                    process.terminate()
+                                }
                             } catch {
                                 process.terminationHandler = nil
                                 continuation.resume(throwing: error)
                             }
                         }
                     } onCancel: {
-                        if process.isRunning { process.terminate() }
+                        if process.isRunning {
+                            process.terminate()
+                        }
                     }
                 }
                 let output = (try? String(contentsOf: log, encoding: .utf8)) ?? ""

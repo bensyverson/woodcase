@@ -50,7 +50,9 @@ public struct PenNoteBoard: Friendly {
             guard let node = document.node(id: row.id) else { continue }
             let metadata = node.common.metadata ?? PenMetadata(type: nil)
             func string(_ key: PenMetadata.WoodcaseKey) -> String? {
-                if case let .string(text)? = metadata[woodcase: key] { return text }
+                if case let .string(text)? = metadata[woodcase: key] {
+                    return text
+                }
                 return nil
             }
             switch node.kind {

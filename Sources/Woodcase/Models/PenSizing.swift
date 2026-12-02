@@ -26,13 +26,17 @@ public enum PenSizing: Friendly {
 
     /// Whether this sizing mode sizes to content.
     public var isFitContent: Bool {
-        if case .fitContent = self { return true }
+        if case .fitContent = self {
+            return true
+        }
         return false
     }
 
     /// The fixed pixel value, or `nil` if this is not a fixed sizing.
     public var fixedValue: Double? {
-        if case let .fixed(v) = self { return v }
+        if case let .fixed(v) = self {
+            return v
+        }
         return nil
     }
 }

@@ -155,6 +155,8 @@ enum BudgetsBench {
                 print("TARGET | \(entry.budget.name)\n\(note)")
             }
         }
-        if !failed.isEmpty { throw Failed(names: failed) }
+        if !failed.isEmpty {
+            throw Failed(names: failed)
+        }
     }
 }

@@ -29,9 +29,15 @@ extension EditableDocument {
             fonts = patched.fonts
             _layoutCache?.invalidateAll()
         }
-        if patched.version != version { version = patched.version }
-        if patched.fileToken != fileToken { fileToken = patched.fileToken }
-        if patched.extras != extras { extras = patched.extras }
+        if patched.version != version {
+            version = patched.version
+        }
+        if patched.fileToken != fileToken {
+            fileToken = patched.fileToken
+        }
+        if patched.extras != extras {
+            extras = patched.extras
+        }
         declareTables(patched.declaredTables)
     }
 
@@ -39,9 +45,15 @@ extension EditableDocument {
     /// refused leaving out a table that holds entries, so only empty tables go.
     private func declareTables(_ declared: Set<DocumentChangeKey.Table>) {
         let isDeclared = declared.contains
-        if isDeclared(.variables) != (variables != nil) { variables = isDeclared(.variables) ? [:] : nil }
-        if isDeclared(.imports) != (imports != nil) { imports = isDeclared(.imports) ? [:] : nil }
-        if isDeclared(.themes) != (themes != nil) { themes = isDeclared(.themes) ? [:] : nil }
+        if isDeclared(.variables) != (variables != nil) {
+            variables = isDeclared(.variables) ? [:] : nil
+        }
+        if isDeclared(.imports) != (imports != nil) {
+            imports = isDeclared(.imports) ? [:] : nil
+        }
+        if isDeclared(.themes) != (themes != nil) {
+            themes = isDeclared(.themes) ? [:] : nil
+        }
     }
 
     /// The inverse of a document patch: the same keys, each with the value it has now.

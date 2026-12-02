@@ -82,7 +82,9 @@ struct PenPaintedExtentsTests {
         var families: Set<String> = []
         var pending = document.children
         while let node = pending.popLast() {
-            if case let .text(text) = node.kind { families.insert(PenTextStyle(text).fontFamily) }
+            if case let .text(text) = node.kind {
+                families.insert(PenTextStyle(text).fontFamily)
+            }
             pending.append(contentsOf: node.kind.inlineChildren)
         }
         families.remove(PenTextStyle.defaultFontFamily)

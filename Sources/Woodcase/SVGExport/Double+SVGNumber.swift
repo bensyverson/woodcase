@@ -26,12 +26,16 @@ extension Double {
         guard isFinite else { return "0" }
         let scale = pow(10, Double(places))
         let rounded = (self * scale).rounded() / scale
-        if rounded == 0 { return "0" }
+        if rounded == 0 {
+            return "0"
+        }
         var text = String(format: "%.\(places)f", rounded)
         while text.hasSuffix("0") {
             text.removeLast()
         }
-        if text.hasSuffix(".") { text.removeLast() }
+        if text.hasSuffix(".") {
+            text.removeLast()
+        }
         return text
     }
 }

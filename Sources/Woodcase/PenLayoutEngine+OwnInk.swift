@@ -34,7 +34,9 @@ public extension PenLayoutEngine {
     ///   - box: Its box, in its own coordinates (``unturnedBox(of:rect:layoutRects:)``).
     /// - Returns: The extent, or `nil` for a group.
     static func ownInk(of node: PenNode, box: PenRect) -> PenRect? {
-        if case .group = node.kind { return nil }
+        if case .group = node.kind {
+            return nil
+        }
         let geometry = fillBounds(of: node, box: box)
         guard let band = strokeBand(of: node, box: box, geometry: geometry) else { return geometry }
         return geometry.union(band)

@@ -165,7 +165,9 @@ extension GoogleFontResolver {
         let directory = sourceURL?.deletingLastPathComponent()
         let isRelative = !declaration.url.hasPrefix("/")
             && declaration.url.prefixMatch(of: #/[A-Za-z][A-Za-z0-9+.\-]*:\/\//#) == nil
-        if isRelative, directory == nil { return .unresolvable }
+        if isRelative, directory == nil {
+            return .unresolvable
+        }
         guard let url = declaration.resolvedURL(relativeTo: directory ?? URL(fileURLWithPath: "/")) else {
             return .unresolvable
         }

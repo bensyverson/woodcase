@@ -39,7 +39,9 @@ func descriptor(_ url: URL) -> CTFontDescriptor {
 /// The advance of `text` set in `font`, kerned as Core Text sets a line.
 func width(_ text: String, _ font: CTFont, letterSpacing: Double) -> Double {
     var attributes: [NSAttributedString.Key: Any] = [.init(kCTFontAttributeName as String): font]
-    if letterSpacing != 0 { attributes[.init(kCTKernAttributeName as String)] = letterSpacing }
+    if letterSpacing != 0 {
+        attributes[.init(kCTKernAttributeName as String)] = letterSpacing
+    }
     let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
     return CTLineGetTypographicBounds(line, nil, nil, nil)
 }
@@ -66,7 +68,9 @@ for name in names {
     let document = try JSONSerialization.jsonObject(with: Data(contentsOf: fixtures.appendingPathComponent("\(stem).pen"))) as! [String: Any]
     var texts: [[String: Any]] = []
     func walk(_ node: [String: Any]) {
-        if node["type"] as? String == "text", node["width"] == nil, node["textGrowth"] == nil { texts.append(node) }
+        if node["type"] as? String == "text", node["width"] == nil, node["textGrowth"] == nil {
+            texts.append(node)
+        }
         for child in node["children"] as? [[String: Any]] ?? [] {
             walk(child)
         }
@@ -88,8 +92,12 @@ for name in names {
             staticWidth = width(content, font, letterSpacing: spacing)
         }
         total += 1
-        if variableWidth.rounded(.up) == penWidth { variableHits += 1 }
-        if staticWidth.rounded(.up) == penWidth { staticHits += 1 }
+        if variableWidth.rounded(.up) == penWidth {
+            variableHits += 1
+        }
+        if staticWidth.rounded(.up) == penWidth {
+            staticHits += 1
+        }
         print("\(stem)\t\(id)\t\(w)\t\(size)\t\(content)\t\(penWidth)\t\(String(format: "%.3f", variableWidth))\t\(String(format: "%.3f", staticWidth))")
     }
 }

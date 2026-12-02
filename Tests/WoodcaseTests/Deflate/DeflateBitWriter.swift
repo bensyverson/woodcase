@@ -53,7 +53,9 @@ struct DeflateBitWriter {
     /// The bytes written so far, the last one padded with zero bits.
     var data: Data {
         var result = bytes
-        if count > 0 { result.append(UInt8(buffer)) }
+        if count > 0 {
+            result.append(UInt8(buffer))
+        }
         return Data(result)
     }
 

@@ -132,7 +132,9 @@ extension PenLayoutEngine {
                         next += 1
                         size = nil
                     }
-                    if let child = nextMeasuringCall() { return .call(child) }
+                    if let child = nextMeasuringCall() {
+                        return .call(child)
+                    }
                     beginFilling()
 
                 case .filling:
@@ -141,7 +143,9 @@ extension PenLayoutEngine {
                         next += 1
                         size = nil
                     }
-                    if let child = nextFillingCall() { return .call(child) }
+                    if let child = nextFillingCall() {
+                        return .call(child)
+                    }
                     // Container arrangement can skip every child that does not fill
                     // the cross axis: its descendants' rects are right from measuring.
                     stores[call.target].merge(stores[scratch]) { _, new in new }
@@ -153,7 +157,9 @@ extension PenLayoutEngine {
                         next += 1
                         size = nil
                     }
-                    if let child = nextArrangingCall(stores: &stores) { return .call(child) }
+                    if let child = nextArrangingCall(stores: &stores) {
+                        return .call(child)
+                    }
                     phase = .placingAbsolute
                     next = 0
 
@@ -170,7 +176,9 @@ extension PenLayoutEngine {
                         next += 1
                         size = nil
                     }
-                    if let child = nextAbsoluteCall(stores: &stores) { return .call(child) }
+                    if let child = nextAbsoluteCall(stores: &stores) {
+                        return .call(child)
+                    }
                     return .done(
                         width: isHorizontal ? ownMain : ownCross,
                         height: isHorizontal ? ownCross : ownMain

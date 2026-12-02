@@ -51,7 +51,9 @@
                 try emitted.page.content.write(to: sources.appendingPathComponent("\(type).swift"), atomically: true, encoding: .utf8)
                 let scale = try board.referenceScale()
                 entries.append("        (\"\(board.id)\", \(scale), AnyView(\(type)())),")
-                if support.isEmpty { support = emitted.support }
+                if support.isEmpty {
+                    support = emitted.support
+                }
                 for file in emitted.theme {
                     let name = URL(fileURLWithPath: file.path).lastPathComponent
                     try file.content.write(to: sources.appendingPathComponent(name), atomically: true, encoding: .utf8)

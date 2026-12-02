@@ -67,7 +67,9 @@ struct PenArcDonutTests {
         ))
         var subpaths = 0
         path.applyWithBlock { element in
-            if element.pointee.type == .moveToPoint { subpaths += 1 }
+            if element.pointee.type == .moveToPoint {
+                subpaths += 1
+            }
         }
         #expect(subpaths == 1)
         // The start cut runs along the center row from the inner (x 150) to the outer (x 200)

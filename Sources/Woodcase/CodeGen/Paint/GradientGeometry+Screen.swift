@@ -56,7 +56,9 @@ extension GradientGeometry {
         let dx = width * (m.a * x + m.c * y)
         let dy = height * (m.b * x + m.d * y)
         var degrees = (atan2(dy, dx) * 180 / .pi + 90).truncatingRemainder(dividingBy: 360)
-        if degrees < 0 { degrees += 360 }
+        if degrees < 0 {
+            degrees += 360
+        }
         return degrees > 360 - 1e-9 ? 0 : degrees
     }
 

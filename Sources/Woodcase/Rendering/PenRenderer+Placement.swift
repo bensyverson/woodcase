@@ -4,7 +4,9 @@ extension PenRenderer {
     /// Whether a node is drawn at all: an animation override of `enabled` wins over the
     /// node's own value.
     static func isEnabled(_ node: PenNode, overrides: NodeOverrides?) -> Bool {
-        if let enabled = overrides?.enabled { return enabled }
+        if let enabled = overrides?.enabled {
+            return enabled
+        }
         return node.common.enabled?.literalValue != false
     }
 

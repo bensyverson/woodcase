@@ -58,7 +58,9 @@ extension SwiftUINodeEmitter {
             }
             return .fill
         case let .fitContent(fallback):
-            if empty { return .fixed(fallback ?? 0) }
+            if empty {
+                return .fixed(fallback ?? 0)
+            }
             return fallback.map { .minimum($0) } ?? .fit
         case .variable:
             return .fit

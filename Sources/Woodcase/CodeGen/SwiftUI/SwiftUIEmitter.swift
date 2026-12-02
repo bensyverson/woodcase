@@ -115,7 +115,11 @@ public enum SwiftUIEmitter {
         let body = emitter.view(for: page.sourceNode, in: .root)
             ?? SwiftUIViewCode(head: "EmptyView()")
         let rootName = page.sourceNode.common.name ?? page.sourceNode.id
-        let kind = if case .ref = page.sourceNode.kind { "instance" } else { page.sourceNode.kind.typeName }
+        let kind = if case .ref = page.sourceNode.kind {
+            "instance"
+        } else {
+            page.sourceNode.kind.typeName
+        }
         var lines = header(type, source: "the \(SwiftUILiteral.string(rootName)) \(kind)")
         lines += [
             "public struct \(type): View {",

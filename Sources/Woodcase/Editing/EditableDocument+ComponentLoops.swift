@@ -26,7 +26,9 @@ extension EditableDocument {
         if _expansionCache == nil {
             _expansionCache = ExpansionCache()
         }
-        if let cached = _expansionCache?.componentLoops { return cached }
+        if let cached = _expansionCache?.componentLoops {
+            return cached
+        }
         let ids = Set(componentRegistry.keys).union(importedStore.reusables.keys)
         var edges: [String: [String]] = [:]
         for id in ids {
@@ -45,7 +47,9 @@ extension EditableDocument {
     ///   - chain: The component ids on the expansion chain.
     /// - Returns: `true` when the `ref` is left as written.
     func closesComponentLoop(entering target: String, onChain chain: Set<String>) -> Bool {
-        if chain.contains(target) { return true }
+        if chain.contains(target) {
+            return true
+        }
         guard !chain.isEmpty else { return false }
         return componentLoopIndex.closesLoop(entering: target, onChain: chain)
     }

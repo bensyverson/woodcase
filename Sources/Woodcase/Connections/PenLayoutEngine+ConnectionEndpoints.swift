@@ -30,7 +30,9 @@ public extension PenLayoutEngine {
     ) -> [String: PenRect] {
         var rects = canvasRects(in: document, layoutRects: layoutRects)
         for (path, rootID) in instancePaths(in: document) where rects[path] == nil {
-            if let rect = rects[rootID] { rects[path] = rect }
+            if let rect = rects[rootID] {
+                rects[path] = rect
+            }
         }
         return rects
     }

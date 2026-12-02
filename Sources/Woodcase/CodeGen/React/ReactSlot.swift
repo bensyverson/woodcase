@@ -26,12 +26,20 @@ struct ReactSlot: Friendly {
 
     /// The frame's layout, which places the content a caller passes.
     var layout: PenLayoutDirection {
-        if case let .frame(data) = frame.kind { data.layout ?? .horizontal } else { .none }
+        if case let .frame(data) = frame.kind {
+            data.layout ?? .horizontal
+        } else {
+            .none
+        }
     }
 
     /// The frame's data, whose box and padding the content a caller passes is laid out in.
     var frameData: PenNode.FrameData? {
-        if case let .frame(data) = frame.kind { data } else { nil }
+        if case let .frame(data) = frame.kind {
+            data
+        } else {
+            nil
+        }
     }
 
     /// The slots of `component`, in document order.

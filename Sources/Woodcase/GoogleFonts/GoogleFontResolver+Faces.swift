@@ -47,7 +47,9 @@ extension GoogleFontResolver {
         guard !pending.isEmpty else { return [] }
         defer { state.withLock { $0.attemptedFaces.formUnion(pending) } }
 
-        if PenTextMeasurer.availableFaces(pending) == pending || Self.isSystemFamily(family) { return [] }
+        if PenTextMeasurer.availableFaces(pending) == pending || Self.isSystemFamily(family) {
+            return []
+        }
         var files = registerCachedFiles(family: family)
         let missing = pending.subtracting(PenTextMeasurer.availableFaces(pending))
         guard !missing.isEmpty else { return files }
@@ -132,7 +134,9 @@ extension GoogleFontResolver {
     /// The cache's copy of one of `family`'s files, on disk or in memory.
     private func cachedFile(family: String, named filename: String) -> CachedFontFile? {
         let url = cache.fontFileURL(family: family, filename: filename)
-        if FileManager.default.fileExists(atPath: url.path) { return .disk(url) }
+        if FileManager.default.fileExists(atPath: url.path) {
+            return .disk(url)
+        }
         let memory = GoogleFontMemoryFallback.files(rootDirectory: cache.rootDirectory, family: family)
         return memory[filename].map { .memory(name: filename, data: $0) }
     }

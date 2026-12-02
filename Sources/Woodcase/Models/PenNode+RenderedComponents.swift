@@ -24,11 +24,15 @@ extension PenNode {
         guard case let .ref(refData) = kind else { return [] }
         var named: Set<String> = []
         var pending: [AnyCodable] = (refData.descendants ?? [:]).values.map { .dictionary($0.properties) }
-        if let rootOverrides = refData.rootOverrides { pending.append(.dictionary(rootOverrides)) }
+        if let rootOverrides = refData.rootOverrides {
+            pending.append(.dictionary(rootOverrides))
+        }
         while let value = pending.popLast() {
             switch value {
             case let .dictionary(fields):
-                if case let .string(target)? = fields["ref"] { named.insert(target) }
+                if case let .string(target)? = fields["ref"] {
+                    named.insert(target)
+                }
                 pending.append(contentsOf: fields.values)
             case let .array(items):
                 pending.append(contentsOf: items)

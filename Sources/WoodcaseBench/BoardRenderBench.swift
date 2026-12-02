@@ -46,7 +46,13 @@ enum BoardRenderBench {
         )
 
         var source = try await PenBoardSource.read(at: url)
-        let boardCount = source.document.children.count { if case .frame = $0.kind { true } else { false } }
+        let boardCount = source.document.children.count {
+            if case .frame = $0.kind {
+                true
+            } else {
+                false
+            }
+        }
         print("PROBE board-render file \(url.lastPathComponent) boards \(boardCount)")
 
         try await BenchClock.measureAsync("board-render read", runs: 5) {

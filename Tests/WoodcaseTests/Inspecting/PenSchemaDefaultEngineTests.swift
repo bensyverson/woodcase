@@ -276,9 +276,17 @@ private extension AnyCodable {
     /// This object with the value at `keyPath` set, or removed for `nil`.
     private func setting(keyPath: [String], to value: AnyCodable?) -> AnyCodable {
         guard let head = keyPath.first else { return value ?? .null }
-        var entries: [String: AnyCodable] = if case let .dictionary(existing) = self { existing } else { [:] }
+        var entries: [String: AnyCodable] = if case let .dictionary(existing) = self {
+            existing
+        } else {
+            [:]
+        }
         if keyPath.count == 1 {
-            if let value { entries[head] = value } else { entries.removeValue(forKey: head) }
+            if let value {
+                entries[head] = value
+            } else {
+                entries.removeValue(forKey: head)
+            }
         } else {
             entries[head] = (entries[head] ?? .dictionary([:])).setting(keyPath: Array(keyPath.dropFirst()), to: value)
         }

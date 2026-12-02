@@ -198,7 +198,9 @@ extension CRDTDocument {
         timestamps: inout [String: Timestamp],
         mutation: DocumentMutation
     ) -> [DocumentMutation]? {
-        if let existing = timestamps[key], existing >= timestamp { return nil }
+        if let existing = timestamps[key], existing >= timestamp {
+            return nil
+        }
         timestamps[key] = timestamp
         return [mutation]
     }

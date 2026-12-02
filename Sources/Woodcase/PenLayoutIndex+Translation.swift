@@ -28,7 +28,9 @@ public extension PenLayoutIndex {
     /// - Returns: Every expanded node to lay out afresh — the set a measurement cache
     ///   forgets and the dirty set the layout engine reads.
     func expandedIDs(for invalidation: PenLayoutInvalidation) -> Set<String> {
-        if invalidation.everything { return Set(entries.keys) }
+        if invalidation.everything {
+            return Set(entries.keys)
+        }
         var ids: Set<String> = []
         for id in invalidation.nodes {
             if entries[id] != nil {

@@ -43,7 +43,9 @@ public struct PresenceTracker: Friendly {
     /// - Parameter view: The read, from a ``ViewReader`` or a ``PenFileFollower``.
     public mutating func record(_ view: ViewEvent) {
         let index = touch(view.identity, file: view.file, at: view.time)
-        if let latest = identities[index].latestView, latest.time > view.time { return }
+        if let latest = identities[index].latestView, latest.time > view.time {
+            return
+        }
         identities[index].latestView = Presence.NodeMark(
             nodes: view.nodes, paths: [], revision: view.revision, time: view.time, verb: view.verb
         )
@@ -123,7 +125,9 @@ public struct PresenceTracker: Friendly {
             }
             mark.revision = event.revision
             mark.time = max(mark.time, event.time)
-            if mark.op != event.op { mark.op = nil }
+            if mark.op != event.op {
+                mark.op = nil
+            }
             identities[index].latestChange = mark
         } else {
             identities[index].latestChange = Presence.NodeMark(

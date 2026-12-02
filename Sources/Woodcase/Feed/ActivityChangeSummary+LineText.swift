@@ -82,15 +82,27 @@ extension ActivityChangeSummary {
         /// `Home at 2` from a moved node's `{parent, index}`.
         private static func `where`(_ value: AnyCodable?) -> String {
             guard case let .dictionary(place) = value else { return "?" }
-            let parent = if case let .string(name) = place["parent"] { name } else { "the document" }
-            let index = if case let .int(index) = place["index"] { " at \(index)" } else { "" }
+            let parent = if case let .string(name) = place["parent"] {
+                name
+            } else {
+                "the document"
+            }
+            let index = if case let .int(index) = place["index"] {
+                " at \(index)"
+            } else {
+                ""
+            }
             return parent + index
         }
 
         /// `text "Warmer, please"`: a node's type and its text, else its name.
         private static func label(of node: AnyCodable?) -> String {
             guard case let .dictionary(object) = node else { return "node" }
-            let type = if case let .string(type) = object["type"] { type } else { "node" }
+            let type = if case let .string(type) = object["type"] {
+                type
+            } else {
+                "node"
+            }
             for key in ["content", "name"] {
                 if case let .string(text) = object[key], let quoted = value(.string(text)) {
                     return "\(type) \(quoted)"

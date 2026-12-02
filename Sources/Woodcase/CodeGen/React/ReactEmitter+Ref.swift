@@ -300,8 +300,12 @@ extension ReactEmitter {
         case let .int(v):
             return String(v)
         case let .string(s):
-            if s == "fill_container" { return "\"100%\"" }
-            if s == "fit_content" { return "\"fit-content\"" }
+            if s == "fill_container" {
+                return "\"100%\""
+            }
+            if s == "fit_content" {
+                return "\"fit-content\""
+            }
             if s.hasPrefix("$") {
                 return "\"var(--\(s.dropFirst()))\""
             }

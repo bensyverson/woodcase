@@ -94,7 +94,9 @@ extension EditableDocument {
     ///   injected is its marker alone, so an unresolved key still prints something
     ///   readable.
     func componentSegments(to nodeID: String, insideInstances chain: [String]) -> [String] {
-        if let injected = injectedNodes(insideInstances: chain)[nodeID] { return injected.segments }
+        if let injected = injectedNodes(insideInstances: chain)[nodeID] {
+            return injected.segments
+        }
         guard componentNode(nodeID) != nil else { return [NodeAddress.marker(forID: nodeID)] }
         let inside = componentAncestors(of: nodeID).prefix { reusableComponent($0) == nil }
         return (inside.reversed() + [nodeID]).map(pathSegment(for:))

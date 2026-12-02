@@ -69,7 +69,9 @@
         /// - Returns: The tree, from the cache, brought up to date, or freshly built.
         func tree(for theme: [String: String], of document: EditableDocument) -> SettledTree {
             let key = Self.key(for: theme)
-            if let cached = trees[key], !stale.contains(key) { return cached }
+            if let cached = trees[key], !stale.contains(key) {
+                return cached
+            }
             let settled = SettledTree(
                 document: document, theme: theme, textSizes: textSizes, reusing: trees[key]
             )

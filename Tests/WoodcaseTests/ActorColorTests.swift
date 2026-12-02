@@ -53,7 +53,9 @@ struct ActorColorTests {
     func moreNamesMatchJobs(name: String, css: String, hex: String?) {
         let color = ActorColor(name: name)
         #expect(color.css == css)
-        if let hex { #expect(color.hex == hex) }
+        if let hex {
+            #expect(color.hex == hex)
+        }
     }
 
     @Test("The color as a PenHexColor is the hex, opaque")

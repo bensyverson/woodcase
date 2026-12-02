@@ -22,7 +22,9 @@ extension ReactEmitter {
         /// Whether the layer is a `stroke` attribute on a copy of the shape, which can also
         /// carry the shape's fill.
         var isServer: Bool {
-            if case .server = paint { return true }
+            if case .server = paint {
+                return true
+            }
             return false
         }
     }

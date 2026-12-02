@@ -88,7 +88,9 @@ extension PenPostIt.Chrome {
             kept.removeLast()
             let candidate = String(kept).trimmingCharacters(in: .whitespaces) + "…"
             let width = width(of: candidate, style: style, measure: measure)
-            if width <= maxWidth { return (candidate, width) }
+            if width <= maxWidth {
+                return (candidate, width)
+            }
         }
         return ("…", width(of: "…", style: style, measure: measure))
     }

@@ -37,8 +37,12 @@ extension PenTextMeasurer {
         for family: String,
         isAvailable: (String) -> Bool = fontFamilyAvailable
     ) -> FamilySource {
-        if isAvailable(family) { return .family(family) }
-        if family != defaultFontFamily, isAvailable(defaultFontFamily) { return .family(defaultFontFamily) }
+        if isAvailable(family) {
+            return .family(family)
+        }
+        if family != defaultFontFamily, isAvailable(defaultFontFamily) {
+            return .family(defaultFontFamily)
+        }
         return .systemFont
     }
 

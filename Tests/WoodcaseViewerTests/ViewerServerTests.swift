@@ -237,7 +237,9 @@ struct ViewerServerTests {
                 let warm = await renders.isRendered(
                     artboard: artboard, of: file, longestSide: ArtboardMap.thumbnailEdge
                 )
-                if !warm { return false }
+                if !warm {
+                    return false
+                }
             }
             return true
         }

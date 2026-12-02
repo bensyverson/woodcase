@@ -55,8 +55,12 @@ struct OverrideValueTests {
 
     private func firstText(in nodes: [PenNode]) -> String? {
         for node in nodes {
-            if case let .text(data) = node.kind { return data.content?.literalValue }
-            if let found = firstText(in: node.kind.inlineChildren) { return found }
+            if case let .text(data) = node.kind {
+                return data.content?.literalValue
+            }
+            if let found = firstText(in: node.kind.inlineChildren) {
+                return found
+            }
         }
         return nil
     }

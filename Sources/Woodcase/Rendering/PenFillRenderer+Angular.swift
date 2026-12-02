@@ -62,7 +62,9 @@ extension PenFillRenderer {
                 // Zero points straight up; y grows downward, so increasing angle is clockwise.
                 var angle = atan2(q.y, q.x) + .pi / 2
                 angle = angle.truncatingRemainder(dividingBy: fullTurn)
-                if angle < 0 { angle += fullTurn }
+                if angle < 0 {
+                    angle += fullTurn
+                }
 
                 let (r, g, b, a) = interpolateRGBA(at: angle / fullTurn, stops: stopData)
 
@@ -101,8 +103,12 @@ extension PenFillRenderer {
     ) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
         let first = stops[0]
         let last = stops[stops.count - 1]
-        if t <= first.pos { return (first.r, first.g, first.b, first.a) }
-        if t >= last.pos { return (last.r, last.g, last.b, last.a) }
+        if t <= first.pos {
+            return (first.r, first.g, first.b, first.a)
+        }
+        if t >= last.pos {
+            return (last.r, last.g, last.b, last.a)
+        }
 
         var lower = first
         var upper = last

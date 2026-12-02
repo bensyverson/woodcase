@@ -33,8 +33,20 @@ struct EditorBoardTests {
         let document = SyntheticPenDocument.makeEditorBoard(nodeCount: 2000)
         let all = Self.flatten(document.children)
         #expect(all.contains { $0.common.reusable == true })
-        #expect(all.contains { if case .ref = $0.kind { true } else { false } })
-        #expect(all.contains { if case let .text(data) = $0.kind { data.textGrowth == .fixedWidth } else { false } })
+        #expect(all.contains {
+            if case .ref = $0.kind {
+                true
+            } else {
+                false
+            }
+        })
+        #expect(all.contains {
+            if case let .text(data) = $0.kind {
+                data.textGrowth == .fixedWidth
+            } else {
+                false
+            }
+        })
         let list = all.first { $0.common.name == SyntheticPenDocument.editorBoardListName }
         #expect(list?.kind.inlineChildren.count == SyntheticPenDocument.editorBoardListRows)
     }
@@ -58,7 +70,11 @@ struct EditorBoardTests {
         let environment = ProcessInfo.processInfo.environment[Self.outputEnvironmentVariable]
         let url = try environment.map { URL(fileURLWithPath: $0) }
             ?? PerformanceFixture.scratchFile(named: "editor-board-2000.pen")
-        defer { if environment == nil { PerformanceFixture.discard(url) } }
+        defer {
+            if environment == nil {
+                PerformanceFixture.discard(url)
+            }
+        }
         try PenParser.encodeForFile(SyntheticPenDocument.makeEditorBoard(nodeCount: 2000)).write(to: url)
 
         let loaded = try PenParser.parse(contentsOf: url)

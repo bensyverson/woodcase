@@ -165,13 +165,15 @@ struct CRDTConcurrentMoveTests {
         b.applyRemote(opsA + opsC)
         c.applyRemote(opsA + opsB)
 
-        /// Verify no cycles exist
+        // Verify no cycles exist
         func hasCycle(_ doc: EditableDocument) -> Bool {
             for nodeID in doc.nodes.keys {
                 var visited = Set<String>()
                 var current: String? = nodeID
                 while let id = current {
-                    if visited.contains(id) { return true }
+                    if visited.contains(id) {
+                        return true
+                    }
                     visited.insert(id)
                     current = doc.parents[id]
                 }

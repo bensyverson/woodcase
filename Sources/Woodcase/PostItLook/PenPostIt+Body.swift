@@ -47,7 +47,9 @@ extension PenPostIt {
         drawing: Drawing
     ) -> Body {
         let frame = textFrame(of: node, width: box.width, height: box.height, style: drawing.style)
-        if drawing.bodyText == .raw { return rawBody(of: node, frame: frame, color: color) }
+        if drawing.bodyText == .raw {
+            return rawBody(of: node, frame: frame, color: color)
+        }
         guard let markdown = node.noteMarkdown, let textStyle = node.noteTextStyle, !markdown.displayText.isEmpty
         else { return Body() }
         let mentions = markdown.runs.compactMap { run in

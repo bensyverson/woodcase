@@ -29,7 +29,13 @@ public enum PageAnalyzer {
         let reusableNames: Set<String> = Set(reusable.compactMap(\.common.name))
         let variantIDs: Set<String> = Set(reusable.flatMap { node -> [String] in
             guard case let .dictionary(states)? = node.common.metadata?[woodcase: .states] else { return [] }
-            return states.values.compactMap { if case let .string(id) = $0 { id } else { nil } }
+            return states.values.compactMap {
+                if case let .string(id) = $0 {
+                    id
+                } else {
+                    nil
+                }
+            }
         })
 
         let frames = document.children.filter { node in

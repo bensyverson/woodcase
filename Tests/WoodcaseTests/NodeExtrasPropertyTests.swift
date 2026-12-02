@@ -148,10 +148,18 @@ struct NodeExtrasPropertyTests {
 
         let ops = try a.applyLocal(setProperties("Board", ["extras.added": .string("x"), "kind.width": 120]))
         #expect(ops.contains { op in
-            if case let .setProperty(p) = op.payload { p.property == CRDTDocument.extrasProperty } else { false }
+            if case let .setProperty(p) = op.payload {
+                p.property == CRDTDocument.extrasProperty
+            } else {
+                false
+            }
         })
         #expect(!ops.contains { op in
-            if case let .setProperty(p) = op.payload { p.property.hasPrefix("extras.") } else { false }
+            if case let .setProperty(p) = op.payload {
+                p.property.hasPrefix("extras.")
+            } else {
+                false
+            }
         })
 
         let wire = try JSONDecoder().decode([CRDTOperation].self, from: JSONEncoder().encode(ops))

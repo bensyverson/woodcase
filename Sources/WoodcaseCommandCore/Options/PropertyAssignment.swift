@@ -147,8 +147,12 @@ struct PropertyAssignment: Friendly {
             return try json(raw, for: key)
         }
         if let first = raw.first, first.isNumber || first == "-" || first == "+" || first == "." {
-            if let integer = Int(raw) { return .int(integer) }
-            if let number = Double(raw), number.isFinite { return .double(number) }
+            if let integer = Int(raw) {
+                return .int(integer)
+            }
+            if let number = Double(raw), number.isFinite {
+                return .double(number)
+            }
         }
         return .string(raw)
     }

@@ -19,7 +19,9 @@ struct ImportedLibraryCommandTests {
     /// `app.pen` with its library beside it.
     static func fixture(withLibrary: Bool = true) throws -> CommandFixture {
         let fixture = try CommandFixture(fixture: "imports/app.pen")
-        if withLibrary { try fixture.copy(fixture: "imports/kit.lib.pen") }
+        if withLibrary {
+            try fixture.copy(fixture: "imports/kit.lib.pen")
+        }
         return fixture
     }
 

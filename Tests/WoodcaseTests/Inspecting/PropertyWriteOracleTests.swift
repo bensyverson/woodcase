@@ -158,7 +158,13 @@ struct PropertyWriteOracleTests {
     func fixturesCoverEveryType() {
         let nodes = Self.fixtureFiles.flatMap(Self.nodes(in:))
         #expect(Set(nodes.compactMap(\.kind.nodeType)) == Set(PenNode.NodeType.allCases))
-        #expect(nodes.contains { if case .unknown = $0.kind { true } else { false } })
+        #expect(nodes.contains {
+            if case .unknown = $0.kind {
+                true
+            } else {
+                false
+            }
+        })
         #expect(Self.pool.count > 60)
     }
 
@@ -169,7 +175,9 @@ struct PropertyWriteOracleTests {
             for (pathIndex, path) in (NodePropertyCodec.paths(for: node) + Self.strayPaths).enumerated() {
                 let pooled = Self.pool[path] ?? []
                 var values: [AnyCodable] = [.null, (try? NodePropertyCodec.value(at: path, of: node)) ?? .null]
-                if !pooled.isEmpty { values.append(pooled[nodeIndex % pooled.count]) }
+                if !pooled.isEmpty {
+                    values.append(pooled[nodeIndex % pooled.count])
+                }
                 values.append(Self.shapes[(nodeIndex + pathIndex) % Self.shapes.count])
                 values.append(Self.shapes[(nodeIndex + 2 * pathIndex + 5) % Self.shapes.count])
                 for value in values {

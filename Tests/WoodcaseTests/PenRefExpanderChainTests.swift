@@ -57,7 +57,11 @@ struct PenRefExpanderChainTests {
     private static func color(_ fills: PenFills?) -> String? {
         switch fills?.all.first {
         case let .shorthand(value): value
-        case let .color(fill): if case let .literal(value) = fill.color { value } else { nil }
+        case let .color(fill): if case let .literal(value) = fill.color {
+                value
+            } else {
+                nil
+            }
         default: nil
         }
     }

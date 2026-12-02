@@ -99,7 +99,9 @@ extension PenFolderFontPlan {
                 switch GoogleFontResolver.location(of: declaration, relativeTo: sourceURL) {
                 case let .local(url) where FileManager.default.fileExists(atPath: url.path):
                     let data = try? Data(contentsOf: url, options: .mappedIfSafe)
-                    if data.flatMap(PenFontMaker.init(fontFile:))?.isApple == true { isAppleMade = true }
+                    if data.flatMap(PenFontMaker.init(fontFile:))?.isApple == true {
+                        isAppleMade = true
+                    }
                     files.append(declaredFile(declaration, at: url, data: data))
                 case .remote:
                     isDeclaredRemotely = true

@@ -47,7 +47,9 @@ extension SwiftUITheme {
         if !tokens.isEmpty {
             lines += ["", "public extension PenTheme {"]
             for (index, token) in tokens.enumerated() {
-                if index > 0 { lines.append("") }
+                if index > 0 {
+                    lines.append("")
+                }
                 lines += tokenLines(token)
             }
             lines.append("}")

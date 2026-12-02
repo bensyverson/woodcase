@@ -81,7 +81,9 @@ public extension SubtreeIDPlan {
             var hasher = FNV1aHasher()
             hasher.combine(salt == 0 ? seed : "\(seed)#\(salt)")
             let id = base62(hasher.finalize())
-            if !used.contains(id) { return id }
+            if !used.contains(id) {
+                return id
+            }
             salt += 1
         }
     }

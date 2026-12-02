@@ -27,7 +27,9 @@ struct PenSVGPathWriter {
     /// A non-finite value has no SVG spelling; it is written as Swift describes it and the
     /// path data will not parse.
     static func exactNumber(_ value: Double) -> String {
-        if value == 0 { return "0" }
+        if value == 0 {
+            return "0"
+        }
         let text = "\(value)"
         return text.hasSuffix(".0") ? String(text.dropLast(2)) : text
     }

@@ -50,8 +50,12 @@ public extension PenFlatTextRuns {
         let range = lower ..< min(max(range.upperBound, lower), length)
         let outside = runs.flatMap { run -> [PenTextRun] in
             var parts: [PenTextRun] = []
-            if run.start < range.lowerBound { parts.append(run.over(run.start ..< min(run.end, range.lowerBound))) }
-            if run.end > range.upperBound { parts.append(run.over(max(run.start, range.upperBound) ..< run.end)) }
+            if run.start < range.lowerBound {
+                parts.append(run.over(run.start ..< min(run.end, range.lowerBound)))
+            }
+            if run.end > range.upperBound {
+                parts.append(run.over(max(run.start, range.upperBound) ..< run.end))
+            }
             return parts
         }
         let inside = stretches(in: range).map { stretch in

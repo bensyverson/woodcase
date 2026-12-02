@@ -98,7 +98,9 @@ public enum PenBoardRenderer {
         let kept = Set(boards.map(\.id))
         var cut = document
         cut.children = document.children.filter { node in
-            if case .connection = node.kind { return true }
+            if case .connection = node.kind {
+                return true
+            }
             return kept.contains(node.id)
         }
         return cut

@@ -42,7 +42,9 @@ public struct PenFontMaker: Friendly {
     /// Whether Apple made the font: its vendor ID is `APPL`, or its manufacturer or
     /// copyright names Apple Inc. or Apple Computer.
     public var isApple: Bool {
-        if vendorID == Self.appleVendorID { return true }
+        if vendorID == Self.appleVendorID {
+            return true
+        }
         return [manufacturer, copyright].contains { name in
             name?.contains(#/\bApple\s+(Inc|Computer)\b/#.ignoresCase()) == true
         }

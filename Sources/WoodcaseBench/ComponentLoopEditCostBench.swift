@@ -33,7 +33,9 @@ enum ComponentLoopEditCostBench {
                 let leaves = (0 ..< 3).map { node("C\(c)k\(k)l\($0)", .rectangle(PenNode.RectangleData(width: .fixed(10), height: .fixed(10)))) }
                 kids.append(node("C\(c)k\(k)", .frame(PenNode.FrameData(children: leaves))))
             }
-            if c > 0 { kids.append(node("C\(c)nest", .ref(PenNode.RefData(ref: "C\(c - 1)")))) }
+            if c > 0 {
+                kids.append(node("C\(c)nest", .ref(PenNode.RefData(ref: "C\(c - 1)"))))
+            }
             roots.append(node("C\(c)", .frame(PenNode.FrameData(children: kids)), reusable: true))
         }
         var boards: [PenNode] = []
@@ -61,7 +63,9 @@ enum ComponentLoopEditCostBench {
             let op = make(edit)
             edit += 1
             try session.submit(.local(LocalEdit(operations: [op])))
-            if readBack { _ = try session.document.expandRef(nodeID: "B0i0") }
+            if readBack {
+                _ = try session.document.expandRef(nodeID: "B0i0")
+            }
         }
     }
 

@@ -66,7 +66,9 @@ extension ReactEmitter {
             let bearing = geometry.angularBearing(atTurn: sample.turn, width: width, height: height)
             var swept = ((clockwise ? bearing - start : start - bearing).truncatingRemainder(dividingBy: 360) + 360)
                 .truncatingRemainder(dividingBy: 360)
-            if sample.turn >= 1 || (sample.turn > 0.5 && swept < 1e-9) { swept = 360 }
+            if sample.turn >= 1 || (sample.turn > 0.5 && swept < 1e-9) {
+                swept = 360
+            }
             return (clockwise ? swept : 360 - swept, sample.turn, sample.color)
         }
         return placed
@@ -79,8 +81,12 @@ extension ReactEmitter {
     /// the renderer interpolates — or `color-mix()` when a color is not a hex literal.
     static func colorOnRamp(_ stops: GradientStops, at position: Double) -> String {
         guard let first = stops.first, let last = stops.last else { return "transparent" }
-        if position <= first.position { return first.color }
-        if position >= last.position { return last.color }
+        if position <= first.position {
+            return first.color
+        }
+        if position >= last.position {
+            return last.color
+        }
         guard let upper = stops.firstIndex(where: { $0.position >= position }), upper > 0 else { return first.color }
         let lower = stops[upper - 1]
         let span = stops[upper].position - lower.position

@@ -207,8 +207,12 @@ struct PenStrokeFillTests {
                     guard inside else { continue }
                     let p = pixels.pixel(px, py)
                     let (u, v) = (Double(p.r) / 255, Double(p.g) / 255)
-                    if u > 0.02, u < 0.98 { us.append((u, (Double(px) + 0.5) / Double(scale))) }
-                    if v > 0.02, v < 0.98 { vs.append((v, (Double(py) + 0.5) / Double(scale))) }
+                    if u > 0.02, u < 0.98 {
+                        us.append((u, (Double(px) + 0.5) / Double(scale)))
+                    }
+                    if v > 0.02, v < 0.98 {
+                        vs.append((v, (Double(py) + 0.5) / Double(scale)))
+                    }
                 }
             }
             guard let u = Self.fit(us), let v = Self.fit(vs) else { return nil }

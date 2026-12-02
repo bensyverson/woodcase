@@ -41,13 +41,17 @@ enum NaturalPathFixture {
 
     private static func find(_ id: String, in nodes: [PenNode]) -> PenNode? {
         for node in nodes {
-            if node.id == id { return node }
+            if node.id == id {
+                return node
+            }
             let children: [PenNode] = switch node.kind {
             case let .frame(data): data.children ?? []
             case let .group(data): data.children ?? []
             default: []
             }
-            if let found = find(id, in: children) { return found }
+            if let found = find(id, in: children) {
+                return found
+            }
         }
         return nil
     }

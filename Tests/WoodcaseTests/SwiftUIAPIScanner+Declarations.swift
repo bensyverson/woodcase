@@ -42,7 +42,9 @@ extension SwiftUIAPIScanner {
                 let start = index
                 let keyword = Self.word(chars, at: start)
                 index += keyword.count
-                if start > 0, chars[start - 1] == "." { continue }
+                if start > 0, chars[start - 1] == "." {
+                    continue
+                }
                 switch keyword {
                 case "struct", "enum", "class", "protocol", "typealias", "actor", "associatedtype":
                     let name = Self.nextWord(chars, from: index)
@@ -76,7 +78,9 @@ extension SwiftUIAPIScanner {
             // A tuple's element labels and a parameter's names: `name: Type`.
             for label in code.matches(of: #/\b([a-z_]\w*)\s*:\s*(?:@\w+\s+)*(?:inout\s+)?[A-Z(\[]/#) {
                 let name = String(label.output.1)
-                if !(name.hasPrefix("kCT") || name.hasPrefix("kCG")) { values.insert(name) }
+                if !(name.hasPrefix("kCT") || name.hasPrefix("kCG")) {
+                    values.insert(name)
+                }
             }
             values.remove("_")
         }
@@ -84,10 +88,14 @@ extension SwiftUIAPIScanner {
         /// Whether `use` reaches something this code declares.
         func declares(_ use: SwiftUIAPIUse) -> Bool {
             let name = use.name
-            if use.isCapitalized, types.contains(name) { return true }
+            if use.isCapitalized, types.contains(name) {
+                return true
+            }
             // `theme.brand`: the emitted `PenTheme`'s property for a document variable, which
             // the package's theme file declares and a page's golden does not hold.
-            if use.receiver == "theme", use.labels == nil { return true }
+            if use.receiver == "theme", use.labels == nil {
+                return true
+            }
             if name == "init", let labels = use.labels {
                 // `self.init(title:content:)` in a convenience initializer.
                 return initializers.contains { SwiftUIVocabulary.fits(labels, trailing: use.trailingClosures, into: $0) }
@@ -177,9 +185,15 @@ extension SwiftUIAPIScanner {
             var segment = ""
             for (offset, c) in chars[open...].enumerated() {
                 let isArrow = c == ">" && offset > 0 && chars[open + offset - 1] == "-"
-                if "([<".contains(c) { depth += 1 }
-                if ")]>".contains(c), !isArrow { depth -= 1 }
-                if depth == 0 { break }
+                if "([<".contains(c) {
+                    depth += 1
+                }
+                if ")]>".contains(c), !isArrow {
+                    depth -= 1
+                }
+                if depth == 0 {
+                    break
+                }
                 if c == ",", depth == 1 {
                     segments.append(segment)
                     segment = ""

@@ -44,7 +44,9 @@ struct ComponentLoopFuzzTests {
                         else { continue }
                         var applied = false
                         slowest = max(slowest, clock.measure { applied = (try? side.apply(operation)) != nil })
-                        if applied, label == "T" { theirsOperations.append(operation) }
+                        if applied, label == "T" {
+                            theirsOperations.append(operation)
+                        }
                     }
                 }
             }
@@ -65,7 +67,11 @@ struct ComponentLoopFuzzTests {
         let clock = ContinuousClock()
         var slowest: Duration = .zero
         let refs = document.allNodeIDs.sorted().filter { id in
-            if case .ref? = document.nodes[id]?.kind { true } else { false }
+            if case .ref? = document.nodes[id]?.kind {
+                true
+            } else {
+                false
+            }
         }
         for ref in refs {
             let copy = EditableDocument(from: document.materialize())

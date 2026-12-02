@@ -82,7 +82,9 @@ extension ReactEmitter {
         let flows = (data.children ?? []).contains {
             $0.common.enabled?.literalValue != false && $0.common.layoutPosition != .absolute
         }
-        if flows { return true }
+        if flows {
+            return true
+        }
         guard let padding = data.padding else { return false }
         guard let edges = padding.resolve() else { return true }
         return (axis == .width ? edges.horizontal : edges.vertical) != 0

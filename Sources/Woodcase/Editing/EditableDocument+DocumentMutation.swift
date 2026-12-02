@@ -127,28 +127,40 @@ extension EditableDocument {
             parents[nodeID] = nil
 
         case let .setVariable(name, variable):
-            if variables == nil { variables = [:] }
+            if variables == nil {
+                variables = [:]
+            }
             variables?[name] = variable
 
         case let .removeVariable(name):
             variables?[name] = nil
-            if variables?.isEmpty == true { variables = nil }
+            if variables?.isEmpty == true {
+                variables = nil
+            }
 
         case let .setImport(alias, path):
-            if imports == nil { imports = [:] }
+            if imports == nil {
+                imports = [:]
+            }
             imports?[alias] = path
 
         case let .removeImport(alias):
             imports?[alias] = nil
-            if imports?.isEmpty == true { imports = nil }
+            if imports?.isEmpty == true {
+                imports = nil
+            }
 
         case let .setThemeAxis(name, options):
-            if themes == nil { themes = [:] }
+            if themes == nil {
+                themes = [:]
+            }
             themes?[name] = options
 
         case let .removeThemeAxis(name):
             themes?[name] = nil
-            if themes?.isEmpty == true { themes = nil }
+            if themes?.isEmpty == true {
+                themes = nil
+            }
 
         case let .setDocumentProperty(key, value):
             // A write this replica cannot take — leaving out a table a concurrent write

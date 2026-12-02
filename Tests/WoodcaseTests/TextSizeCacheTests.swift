@@ -160,7 +160,9 @@ struct TextSizeCacheTests {
                 defer { done = true }
                 return !done
             }
-            if first { generation.advance() }
+            if first {
+                generation.advance()
+            }
         })
         let cache = TextSizeCache(measuring: base.measurer, fontGeneration: { generation.current })
 

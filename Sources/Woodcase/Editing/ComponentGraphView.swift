@@ -20,13 +20,17 @@ struct ComponentGraphView {
 
     /// A node after the edit, children stripped.
     func node(_ id: String) -> PenNode? {
-        if let entry = edit.nodes[id] { return entry }
+        if let entry = edit.nodes[id] {
+            return entry
+        }
         return document.componentNode(id)
     }
 
     /// Whether a `ref` naming `id` would place a component after the edit.
     func isComponent(_ id: String) -> Bool {
-        if let entry = edit.nodes[id] { return entry?.common.reusable == true }
+        if let entry = edit.nodes[id] {
+            return entry?.common.reusable == true
+        }
         return document.reusableComponent(id) != nil
     }
 
@@ -37,7 +41,9 @@ struct ComponentGraphView {
 
     /// A node's parent after the edit.
     func parent(of id: String) -> String? {
-        if let entry = edit.parents[id] { return entry }
+        if let entry = edit.parents[id] {
+            return entry
+        }
         return document.componentParentID(of: id)
     }
 
@@ -69,7 +75,9 @@ struct ComponentGraphView {
         for site in sites {
             var cursor: String? = site
             while let id = cursor, seen.insert(id).inserted {
-                if isComponent(id), node(id) != nil { found.insert(id) }
+                if isComponent(id), node(id) != nil {
+                    found.insert(id)
+                }
                 cursor = parent(of: id)
             }
         }

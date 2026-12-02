@@ -98,7 +98,9 @@ actor HTTPConnection {
 
     /// Handles one chunk.
     private func received(_ data: Data?, isComplete: Bool, failed: Bool) async {
-        if let data { buffer.append(data) }
+        if let data {
+            buffer.append(data)
+        }
 
         if let length = HTTPRequest.headLength(in: buffer) {
             let head = String(decoding: buffer.prefix(length), as: UTF8.self)

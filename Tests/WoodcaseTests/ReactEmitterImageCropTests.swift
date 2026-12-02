@@ -44,8 +44,12 @@ struct ReactEmitterImageCropTests {
     /// An image paint of `./images/uv.png` with `mode` (none when `nil`) and `transform`.
     private static func image(mode: String? = nil, transform: String? = nil, extra: String = "") -> String {
         var fields = [##""type": "image""##, ##""url": "./images/uv.png""##]
-        if let mode { fields.append(##""mode": "\##(mode)""##) }
-        if let transform { fields.append(##""transform": \##(transform)"##) }
+        if let mode {
+            fields.append(##""mode": "\##(mode)""##)
+        }
+        if let transform {
+            fields.append(##""transform": \##(transform)"##)
+        }
         return "{" + (fields + (extra.isEmpty ? [] : [extra])).joined(separator: ", ") + "}"
     }
 

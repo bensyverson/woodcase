@@ -37,7 +37,13 @@ extension FigmaImportSession {
             common.x = .literal(anchor.x)
             common.y = .literal(anchor.y)
             let paints = [graphics.fills, graphics.stroke].compactMap { $0?.all }.joined()
-            if paints.contains(where: { if case .color = $0 { false } else { true } }) {
+            if paints.contains(where: {
+                if case .color = $0 {
+                    false
+                } else {
+                    true
+                }
+            }) {
                 report(.polygonBox, .approximated, on: record)
             }
         }

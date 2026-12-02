@@ -157,7 +157,9 @@ extension EditPlanner {
         in document: EditableDocument
     ) throws -> EditOperation? {
         var writes = properties.compactMap { name, value in NodePropertyCodec.naturalOverrideKey(name).map { ($0, value) } }
-        if let shadowSpread { writes.append((.shadowSpread, shadowSpread)) }
+        if let shadowSpread {
+            writes.append((.shadowSpread, shadowSpread))
+        }
         let removals = unset.compactMap(NodePropertyCodec.naturalOverrideKey)
         guard !writes.isEmpty || !removals.isEmpty, let ref = document.node(id: refID) else { return nil }
         var metadata = ref.common.metadata ?? PenMetadata(type: nil)
@@ -195,7 +197,11 @@ extension EditPlanner {
         // node it becomes rather than key by key.
         guard overrides[PenDescendantOverride.typeKey] == nil else { return }
         let shown = try? NodePropertyCodec.encode(patched)
-        let current: [String: AnyCodable] = if case let .dictionary(stored)? = shown { stored } else { [:] }
+        let current: [String: AnyCodable] = if case let .dictionary(stored)? = shown {
+            stored
+        } else {
+            [:]
+        }
         try checkValues(
             overrides.keys.sorted().map { key in
                 ValueWrite(

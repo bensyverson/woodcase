@@ -41,7 +41,9 @@ public extension NodePropertyCodec {
             (try? splittingOverrideSpreads(properties, nodeID: "")) ?? (properties, nil)
         let properties = spreads.properties
         var writes = properties.compactMap { name, value in naturalOverrideKey(name).map { ($0, value) } }
-        if let shadowSpread = spreads.shadowSpread { writes.append((.shadowSpread, shadowSpread)) }
+        if let shadowSpread = spreads.shadowSpread {
+            writes.append((.shadowSpread, shadowSpread))
+        }
         let removals = unset.compactMap(naturalOverrideKey)
         guard !writes.isEmpty || !removals.isEmpty else { return (properties, unset) }
 
@@ -73,9 +75,13 @@ public extension NodePropertyCodec {
             && (metadata["type"] == nil || metadata["type"] == .string(PenMetadata.woodcaseType))
         if typeOnly {
             folded.removeValue(forKey: metadataKey)
-            if existing[metadataKey] != nil, !remaining.contains(metadataKey) { remaining.append(metadataKey) }
+            if existing[metadataKey] != nil, !remaining.contains(metadataKey) {
+                remaining.append(metadataKey)
+            }
         } else {
-            if metadata["type"] == nil { metadata["type"] = .string(PenMetadata.woodcaseType) }
+            if metadata["type"] == nil {
+                metadata["type"] = .string(PenMetadata.woodcaseType)
+            }
             folded[metadataKey] = .dictionary(metadata)
             remaining.removeAll { $0 == metadataKey }
         }

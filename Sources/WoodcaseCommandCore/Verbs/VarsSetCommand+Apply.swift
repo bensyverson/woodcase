@@ -134,11 +134,19 @@ extension VarsSet {
         existing: PenVariable?,
         in document: EditableDocument
     ) throws -> PenVariableType {
-        if let declared { return declared }
-        if let existing { return existing.type }
-        if let inferred = VariableTyping.inferredType(of: assignment.literal) { return inferred }
+        if let declared {
+            return declared
+        }
+        if let existing {
+            return existing.type
+        }
+        if let inferred = VariableTyping.inferredType(of: assignment.literal) {
+            return inferred
+        }
         let referenced = String(assignment.literal.dropFirst())
-        if let target = document.variables?[referenced] { return target.type }
+        if let target = document.variables?[referenced] {
+            return target.type
+        }
         throw CommandFailure(
             message: """
             Cannot type \(assignment.name): its value \(assignment.literal) names a variable this \

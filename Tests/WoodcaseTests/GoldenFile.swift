@@ -47,7 +47,9 @@ enum GoldenFile {
     ///   its first, red run.
     private static func load(name: String, subdirectory: String?) throws -> String {
         var components: [String] = ["Fixtures", "golden"]
-        if let subdirectory { components.append(subdirectory) }
+        if let subdirectory {
+            components.append(subdirectory)
+        }
         let bundlePath = components.joined(separator: "/")
         let url = try #require(
             Bundle.module.url(forResource: name, withExtension: "golden", subdirectory: bundlePath),

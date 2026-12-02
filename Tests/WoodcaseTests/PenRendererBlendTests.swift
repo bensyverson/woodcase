@@ -43,8 +43,12 @@ struct PenRendererBlendTests {
     private static func render(_ nodes: [PenNode], rects: [String: PenRect] = [:]) throws -> PixelGrid.RGBA {
         var placed = rects
         func place(_ node: PenNode) {
-            if placed[node.id] == nil { placed[node.id] = box }
-            if case let .frame(data) = node.kind { data.children?.forEach(place) }
+            if placed[node.id] == nil {
+                placed[node.id] = box
+            }
+            if case let .frame(data) = node.kind {
+                data.children?.forEach(place)
+            }
         }
         nodes.forEach(place)
         let image = try #require(PenRenderer.render(

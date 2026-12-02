@@ -36,8 +36,12 @@ struct PenRefExpanderSlotKeyTests {
     private static func rectangle(_ id: String, in document: PenDocument) -> PenNode.RectangleData? {
         func find(_ nodes: [PenNode]) -> PenNode.RectangleData? {
             for node in nodes {
-                if node.id == id, case let .rectangle(data) = node.kind { return data }
-                if let found = find(node.kind.inlineChildren) { return found }
+                if node.id == id, case let .rectangle(data) = node.kind {
+                    return data
+                }
+                if let found = find(node.kind.inlineChildren) {
+                    return found
+                }
             }
             return nil
         }

@@ -112,7 +112,9 @@ func font(library: String, size: CGFloat, weight: Double?) -> CTFont? {
     let base = CTFontCreateWithName(name as CFString, size, nil)
     guard library.hasPrefix("Material Symbols") else { return base }
     var axes: [UInt32: Double] = [0x7767_6874: weight ?? 200] // 'wght'
-    if let opticalSize { axes[0x6F70_737A] = opticalSize } // 'opsz'
+    if let opticalSize {
+        axes[0x6F70_737A] = opticalSize
+    } // 'opsz'
     let descriptor = CTFontDescriptorCreateWithAttributes([kCTFontVariationAttribute: axes] as CFDictionary)
     return CTFontCreateCopyWithAttributes(base, size, nil, descriptor)
 }
@@ -216,7 +218,7 @@ for icon in icons {
     ).integral
     let wx = Int(window.minX), wy = Int(window.minY), ww = Int(window.width), wh = Int(window.height)
 
-    /// The glyph drawn with its origin at (ox, by) px from the box's top-left, in the window, y down.
+    // The glyph drawn with its origin at (ox, by) px from the box's top-left, in the window, y down.
     func render(_ ox: CGFloat, _ by: CGFloat) -> Gray {
         // A bitmap context's first row is its top: drawing y up, the rows come out y down.
         draw(width: ww, height: wh) { context in
@@ -229,7 +231,7 @@ for icon in icons {
         }
     }
 
-    /// MAE of the glyph drawn with its origin at (ox, by) px from the box's top-left.
+    // MAE of the glyph drawn with its origin at (ox, by) px from the box's top-left.
     func mae(_ ox: CGFloat, _ by: CGFloat) -> Double {
         let own = render(ox, by)
         var sum = 0
@@ -254,7 +256,9 @@ for icon in icons {
             for j in -6 ... 6 {
                 let x = center.x + CGFloat(i) * step, y = center.y + CGFloat(j) * step
                 let m = mae(x, y)
-                if m < best.mae { best = (x, y, m) }
+                if m < best.mae {
+                    best = (x, y, m)
+                }
             }
         }
     }

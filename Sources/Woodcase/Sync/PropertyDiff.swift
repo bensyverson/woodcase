@@ -26,19 +26,45 @@ public enum PropertyDiff {
     public static func diffCommon(old: PenNodeCommon, new: PenNodeCommon) -> Set<String> {
         var changed = Set<String>()
 
-        if old.name != new.name { changed.insert("common.name") }
-        if old.x != new.x { changed.insert("common.x") }
-        if old.y != new.y { changed.insert("common.y") }
-        if old.rotation != new.rotation { changed.insert("common.rotation") }
-        if old.opacity != new.opacity { changed.insert("common.opacity") }
-        if old.enabled != new.enabled { changed.insert("common.enabled") }
-        if old.flipX != new.flipX { changed.insert("common.flipX") }
-        if old.flipY != new.flipY { changed.insert("common.flipY") }
-        if old.reusable != new.reusable { changed.insert("common.reusable") }
-        if old.theme != new.theme { changed.insert("common.theme") }
-        if old.context != new.context { changed.insert("common.context") }
-        if old.layoutPosition != new.layoutPosition { changed.insert("common.layoutPosition") }
-        if old.metadata != new.metadata { changed.insert("common.metadata") }
+        if old.name != new.name {
+            changed.insert("common.name")
+        }
+        if old.x != new.x {
+            changed.insert("common.x")
+        }
+        if old.y != new.y {
+            changed.insert("common.y")
+        }
+        if old.rotation != new.rotation {
+            changed.insert("common.rotation")
+        }
+        if old.opacity != new.opacity {
+            changed.insert("common.opacity")
+        }
+        if old.enabled != new.enabled {
+            changed.insert("common.enabled")
+        }
+        if old.flipX != new.flipX {
+            changed.insert("common.flipX")
+        }
+        if old.flipY != new.flipY {
+            changed.insert("common.flipY")
+        }
+        if old.reusable != new.reusable {
+            changed.insert("common.reusable")
+        }
+        if old.theme != new.theme {
+            changed.insert("common.theme")
+        }
+        if old.context != new.context {
+            changed.insert("common.context")
+        }
+        if old.layoutPosition != new.layoutPosition {
+            changed.insert("common.layoutPosition")
+        }
+        if old.metadata != new.metadata {
+            changed.insert("common.metadata")
+        }
 
         return changed
     }
@@ -90,7 +116,9 @@ public enum PropertyDiff {
             return diffConnection(old: oldD, new: newD)
         case let (.unknown(oldType, oldProps), .unknown(newType, newProps)):
             var changed = Set<String>()
-            if oldType != newType { changed.insert("kind.type") }
+            if oldType != newType {
+                changed.insert("kind.type")
+            }
             let allKeys = Set(oldProps.keys).union(Set(newProps.keys))
             for key in allKeys {
                 if oldProps[key] != newProps[key] {
@@ -115,113 +143,223 @@ public enum PropertyDiff {
         new: some PenStrokable,
         into changed: inout Set<String>
     ) {
-        if old.stroke != new.stroke { changed.insert("kind.stroke") }
-        if old.strokeWidth != new.strokeWidth { changed.insert("kind.strokeWidth") }
-        if old.strokeLinecap != new.strokeLinecap { changed.insert("kind.strokeLinecap") }
-        if old.strokeLinejoin != new.strokeLinejoin { changed.insert("kind.strokeLinejoin") }
-        if old.strokeAlignment != new.strokeAlignment { changed.insert("kind.strokeAlignment") }
+        if old.stroke != new.stroke {
+            changed.insert("kind.stroke")
+        }
+        if old.strokeWidth != new.strokeWidth {
+            changed.insert("kind.strokeWidth")
+        }
+        if old.strokeLinecap != new.strokeLinecap {
+            changed.insert("kind.strokeLinecap")
+        }
+        if old.strokeLinejoin != new.strokeLinejoin {
+            changed.insert("kind.strokeLinejoin")
+        }
+        if old.strokeAlignment != new.strokeAlignment {
+            changed.insert("kind.strokeAlignment")
+        }
     }
 
     private static func diffFrame(old: PenNode.FrameData, new: PenNode.FrameData) -> Set<String> {
         var changed = Set<String>()
-        if old.width != new.width { changed.insert("kind.width") }
-        if old.height != new.height { changed.insert("kind.height") }
-        if old.cornerRadius != new.cornerRadius { changed.insert("kind.cornerRadius") }
-        if old.clip != new.clip { changed.insert("kind.clip") }
-        if old.fills != new.fills { changed.insert("kind.fills") }
+        if old.width != new.width {
+            changed.insert("kind.width")
+        }
+        if old.height != new.height {
+            changed.insert("kind.height")
+        }
+        if old.cornerRadius != new.cornerRadius {
+            changed.insert("kind.cornerRadius")
+        }
+        if old.clip != new.clip {
+            changed.insert("kind.clip")
+        }
+        if old.fills != new.fills {
+            changed.insert("kind.fills")
+        }
         diffStroke(old: old, new: new, into: &changed)
-        if old.effects != new.effects { changed.insert("kind.effects") }
-        if old.layout != new.layout { changed.insert("kind.layout") }
-        if old.gap != new.gap { changed.insert("kind.gap") }
-        if old.padding != new.padding { changed.insert("kind.padding") }
-        if old.justifyContent != new.justifyContent { changed.insert("kind.justifyContent") }
-        if old.alignItems != new.alignItems { changed.insert("kind.alignItems") }
-        if old.slot != new.slot { changed.insert("kind.slot") }
+        if old.effects != new.effects {
+            changed.insert("kind.effects")
+        }
+        if old.layout != new.layout {
+            changed.insert("kind.layout")
+        }
+        if old.gap != new.gap {
+            changed.insert("kind.gap")
+        }
+        if old.padding != new.padding {
+            changed.insert("kind.padding")
+        }
+        if old.justifyContent != new.justifyContent {
+            changed.insert("kind.justifyContent")
+        }
+        if old.alignItems != new.alignItems {
+            changed.insert("kind.alignItems")
+        }
+        if old.slot != new.slot {
+            changed.insert("kind.slot")
+        }
         return changed
     }
 
     private static func diffText(old: PenNode.TextData, new: PenNode.TextData) -> Set<String> {
         var changed = Set<String>()
-        if old.width != new.width { changed.insert("kind.width") }
-        if old.height != new.height { changed.insert("kind.height") }
-        if old.content != new.content { changed.insert("kind.content") }
-        if old.textGrowth != new.textGrowth { changed.insert("kind.textGrowth") }
+        if old.width != new.width {
+            changed.insert("kind.width")
+        }
+        if old.height != new.height {
+            changed.insert("kind.height")
+        }
+        if old.content != new.content {
+            changed.insert("kind.content")
+        }
+        if old.textGrowth != new.textGrowth {
+            changed.insert("kind.textGrowth")
+        }
         diffTextStyle(old: old, new: new, into: &changed)
-        if old.fills != new.fills { changed.insert("kind.fills") }
+        if old.fills != new.fills {
+            changed.insert("kind.fills")
+        }
         diffStroke(old: old, new: new, into: &changed)
-        if old.effects != new.effects { changed.insert("kind.effects") }
+        if old.effects != new.effects {
+            changed.insert("kind.effects")
+        }
         return changed
     }
 
     private static func diffRectangle(old: PenNode.RectangleData, new: PenNode.RectangleData) -> Set<String> {
         var changed = Set<String>()
-        if old.width != new.width { changed.insert("kind.width") }
-        if old.height != new.height { changed.insert("kind.height") }
-        if old.cornerRadius != new.cornerRadius { changed.insert("kind.cornerRadius") }
-        if old.fills != new.fills { changed.insert("kind.fills") }
+        if old.width != new.width {
+            changed.insert("kind.width")
+        }
+        if old.height != new.height {
+            changed.insert("kind.height")
+        }
+        if old.cornerRadius != new.cornerRadius {
+            changed.insert("kind.cornerRadius")
+        }
+        if old.fills != new.fills {
+            changed.insert("kind.fills")
+        }
         diffStroke(old: old, new: new, into: &changed)
-        if old.effects != new.effects { changed.insert("kind.effects") }
+        if old.effects != new.effects {
+            changed.insert("kind.effects")
+        }
         return changed
     }
 
     private static func diffEllipse(old: PenNode.EllipseData, new: PenNode.EllipseData) -> Set<String> {
         var changed = Set<String>()
-        if old.width != new.width { changed.insert("kind.width") }
-        if old.height != new.height { changed.insert("kind.height") }
-        if old.innerRadius != new.innerRadius { changed.insert("kind.innerRadius") }
-        if old.startAngle != new.startAngle { changed.insert("kind.startAngle") }
-        if old.sweepAngle != new.sweepAngle { changed.insert("kind.sweepAngle") }
-        if old.fills != new.fills { changed.insert("kind.fills") }
+        if old.width != new.width {
+            changed.insert("kind.width")
+        }
+        if old.height != new.height {
+            changed.insert("kind.height")
+        }
+        if old.innerRadius != new.innerRadius {
+            changed.insert("kind.innerRadius")
+        }
+        if old.startAngle != new.startAngle {
+            changed.insert("kind.startAngle")
+        }
+        if old.sweepAngle != new.sweepAngle {
+            changed.insert("kind.sweepAngle")
+        }
+        if old.fills != new.fills {
+            changed.insert("kind.fills")
+        }
         diffStroke(old: old, new: new, into: &changed)
-        if old.effects != new.effects { changed.insert("kind.effects") }
+        if old.effects != new.effects {
+            changed.insert("kind.effects")
+        }
         return changed
     }
 
     private static func diffPath(old: PenNode.PathData, new: PenNode.PathData) -> Set<String> {
         var changed = Set<String>()
-        if old.width != new.width { changed.insert("kind.width") }
-        if old.height != new.height { changed.insert("kind.height") }
-        if old.geometry != new.geometry { changed.insert("kind.geometry") }
-        if old.viewBox != new.viewBox { changed.insert("kind.viewBox") }
-        if old.fillRule != new.fillRule { changed.insert("kind.fillRule") }
-        if old.fills != new.fills { changed.insert("kind.fills") }
+        if old.width != new.width {
+            changed.insert("kind.width")
+        }
+        if old.height != new.height {
+            changed.insert("kind.height")
+        }
+        if old.geometry != new.geometry {
+            changed.insert("kind.geometry")
+        }
+        if old.viewBox != new.viewBox {
+            changed.insert("kind.viewBox")
+        }
+        if old.fillRule != new.fillRule {
+            changed.insert("kind.fillRule")
+        }
+        if old.fills != new.fills {
+            changed.insert("kind.fills")
+        }
         diffStroke(old: old, new: new, into: &changed)
-        if old.effects != new.effects { changed.insert("kind.effects") }
+        if old.effects != new.effects {
+            changed.insert("kind.effects")
+        }
         return changed
     }
 
     private static func diffGroup(old: PenNode.GroupData, new: PenNode.GroupData) -> Set<String> {
         var changed = Set<String>()
-        if old.effects != new.effects { changed.insert("kind.effects") }
+        if old.effects != new.effects {
+            changed.insert("kind.effects")
+        }
         return changed
     }
 
     private static func diffLine(old: PenNode.LineData, new: PenNode.LineData) -> Set<String> {
         var changed = Set<String>()
-        if old.width != new.width { changed.insert("kind.width") }
-        if old.height != new.height { changed.insert("kind.height") }
+        if old.width != new.width {
+            changed.insert("kind.width")
+        }
+        if old.height != new.height {
+            changed.insert("kind.height")
+        }
         diffStroke(old: old, new: new, into: &changed)
-        if old.effects != new.effects { changed.insert("kind.effects") }
+        if old.effects != new.effects {
+            changed.insert("kind.effects")
+        }
         return changed
     }
 
     private static func diffPolygon(old: PenNode.PolygonData, new: PenNode.PolygonData) -> Set<String> {
         var changed = Set<String>()
-        if old.width != new.width { changed.insert("kind.width") }
-        if old.height != new.height { changed.insert("kind.height") }
-        if old.polygonCount != new.polygonCount { changed.insert("kind.polygonCount") }
-        if old.cornerRadius != new.cornerRadius { changed.insert("kind.cornerRadius") }
-        if old.fills != new.fills { changed.insert("kind.fills") }
+        if old.width != new.width {
+            changed.insert("kind.width")
+        }
+        if old.height != new.height {
+            changed.insert("kind.height")
+        }
+        if old.polygonCount != new.polygonCount {
+            changed.insert("kind.polygonCount")
+        }
+        if old.cornerRadius != new.cornerRadius {
+            changed.insert("kind.cornerRadius")
+        }
+        if old.fills != new.fills {
+            changed.insert("kind.fills")
+        }
         diffStroke(old: old, new: new, into: &changed)
-        if old.effects != new.effects { changed.insert("kind.effects") }
+        if old.effects != new.effects {
+            changed.insert("kind.effects")
+        }
         return changed
     }
 
     private static func diffRef(old: PenNode.RefData, new: PenNode.RefData) -> Set<String> {
         var changed = Set<String>()
-        if old.ref != new.ref { changed.insert("kind.ref") }
-        if old.descendants != new.descendants { changed.insert("kind.descendants") }
-        if old.rootOverrides != new.rootOverrides { changed.insert("kind.rootOverrides") }
+        if old.ref != new.ref {
+            changed.insert("kind.ref")
+        }
+        if old.descendants != new.descendants {
+            changed.insert("kind.descendants")
+        }
+        if old.rootOverrides != new.rootOverrides {
+            changed.insert("kind.rootOverrides")
+        }
         return changed
     }
 
@@ -231,89 +369,177 @@ public enum PropertyDiff {
         new: some PenTextStyleProperties,
         into changed: inout Set<String>
     ) {
-        if old.fontFamily != new.fontFamily { changed.insert("kind.fontFamily") }
-        if old.fontSize != new.fontSize { changed.insert("kind.fontSize") }
-        if old.fontWeight != new.fontWeight { changed.insert("kind.fontWeight") }
-        if old.fontStyle != new.fontStyle { changed.insert("kind.fontStyle") }
-        if old.letterSpacing != new.letterSpacing { changed.insert("kind.letterSpacing") }
-        if old.lineHeight != new.lineHeight { changed.insert("kind.lineHeight") }
-        if old.textAlign != new.textAlign { changed.insert("kind.textAlign") }
-        if old.textAlignVertical != new.textAlignVertical { changed.insert("kind.textAlignVertical") }
-        if old.underline != new.underline { changed.insert("kind.underline") }
-        if old.strikethrough != new.strikethrough { changed.insert("kind.strikethrough") }
-        if old.href != new.href { changed.insert("kind.href") }
+        if old.fontFamily != new.fontFamily {
+            changed.insert("kind.fontFamily")
+        }
+        if old.fontSize != new.fontSize {
+            changed.insert("kind.fontSize")
+        }
+        if old.fontWeight != new.fontWeight {
+            changed.insert("kind.fontWeight")
+        }
+        if old.fontStyle != new.fontStyle {
+            changed.insert("kind.fontStyle")
+        }
+        if old.letterSpacing != new.letterSpacing {
+            changed.insert("kind.letterSpacing")
+        }
+        if old.lineHeight != new.lineHeight {
+            changed.insert("kind.lineHeight")
+        }
+        if old.textAlign != new.textAlign {
+            changed.insert("kind.textAlign")
+        }
+        if old.textAlignVertical != new.textAlignVertical {
+            changed.insert("kind.textAlignVertical")
+        }
+        if old.underline != new.underline {
+            changed.insert("kind.underline")
+        }
+        if old.strikethrough != new.strikethrough {
+            changed.insert("kind.strikethrough")
+        }
+        if old.href != new.href {
+            changed.insert("kind.href")
+        }
     }
 
     private static func diffNote(old: PenNode.NoteData, new: PenNode.NoteData) -> Set<String> {
         var changed = Set<String>()
-        if old.width != new.width { changed.insert("kind.width") }
-        if old.height != new.height { changed.insert("kind.height") }
-        if old.content != new.content { changed.insert("kind.content") }
+        if old.width != new.width {
+            changed.insert("kind.width")
+        }
+        if old.height != new.height {
+            changed.insert("kind.height")
+        }
+        if old.content != new.content {
+            changed.insert("kind.content")
+        }
         diffTextStyle(old: old, new: new, into: &changed)
         return changed
     }
 
     private static func diffPrompt(old: PenNode.PromptData, new: PenNode.PromptData) -> Set<String> {
         var changed = Set<String>()
-        if old.width != new.width { changed.insert("kind.width") }
-        if old.height != new.height { changed.insert("kind.height") }
-        if old.content != new.content { changed.insert("kind.content") }
-        if old.model != new.model { changed.insert("kind.model") }
+        if old.width != new.width {
+            changed.insert("kind.width")
+        }
+        if old.height != new.height {
+            changed.insert("kind.height")
+        }
+        if old.content != new.content {
+            changed.insert("kind.content")
+        }
+        if old.model != new.model {
+            changed.insert("kind.model")
+        }
         diffTextStyle(old: old, new: new, into: &changed)
         return changed
     }
 
     private static func diffContext(old: PenNode.ContextData, new: PenNode.ContextData) -> Set<String> {
         var changed = Set<String>()
-        if old.width != new.width { changed.insert("kind.width") }
-        if old.height != new.height { changed.insert("kind.height") }
-        if old.content != new.content { changed.insert("kind.content") }
+        if old.width != new.width {
+            changed.insert("kind.width")
+        }
+        if old.height != new.height {
+            changed.insert("kind.height")
+        }
+        if old.content != new.content {
+            changed.insert("kind.content")
+        }
         diffTextStyle(old: old, new: new, into: &changed)
         return changed
     }
 
     private static func diffIcon(old: PenNode.IconData, new: PenNode.IconData) -> Set<String> {
         var changed = Set<String>()
-        if old.icon != new.icon { changed.insert("kind.icon") }
-        if old.library != new.library { changed.insert("kind.library") }
-        if old.weight != new.weight { changed.insert("kind.weight") }
-        if old.width != new.width { changed.insert("kind.width") }
-        if old.height != new.height { changed.insert("kind.height") }
-        if old.fills != new.fills { changed.insert("kind.fills") }
-        if old.effects != new.effects { changed.insert("kind.effects") }
+        if old.icon != new.icon {
+            changed.insert("kind.icon")
+        }
+        if old.library != new.library {
+            changed.insert("kind.library")
+        }
+        if old.weight != new.weight {
+            changed.insert("kind.weight")
+        }
+        if old.width != new.width {
+            changed.insert("kind.width")
+        }
+        if old.height != new.height {
+            changed.insert("kind.height")
+        }
+        if old.fills != new.fills {
+            changed.insert("kind.fills")
+        }
+        if old.effects != new.effects {
+            changed.insert("kind.effects")
+        }
         return changed
     }
 
     private static func diffScript(old: PenNode.ScriptData, new: PenNode.ScriptData) -> Set<String> {
         var changed = Set<String>()
-        if old.scriptUri != new.scriptUri { changed.insert("kind.scriptUri") }
-        if old.inputs != new.inputs { changed.insert("kind.inputs") }
-        if old.clip != new.clip { changed.insert("kind.clip") }
-        if old.width != new.width { changed.insert("kind.width") }
-        if old.height != new.height { changed.insert("kind.height") }
+        if old.scriptUri != new.scriptUri {
+            changed.insert("kind.scriptUri")
+        }
+        if old.inputs != new.inputs {
+            changed.insert("kind.inputs")
+        }
+        if old.clip != new.clip {
+            changed.insert("kind.clip")
+        }
+        if old.width != new.width {
+            changed.insert("kind.width")
+        }
+        if old.height != new.height {
+            changed.insert("kind.height")
+        }
         return changed
     }
 
     private static func diffConnection(old: PenNode.ConnectionData, new: PenNode.ConnectionData) -> Set<String> {
         var changed = Set<String>()
-        if old.source != new.source { changed.insert("kind.source") }
-        if old.target != new.target { changed.insert("kind.target") }
+        if old.source != new.source {
+            changed.insert("kind.source")
+        }
+        if old.target != new.target {
+            changed.insert("kind.target")
+        }
         diffStroke(old: old, new: new, into: &changed)
         return changed
     }
 
     private static func diffBrowser(old: PenNode.BrowserData, new: PenNode.BrowserData) -> Set<String> {
         var changed = Set<String>()
-        if old.url != new.url { changed.insert("kind.url") }
-        if old.deviceId != new.deviceId { changed.insert("kind.deviceId") }
-        if old.zoom != new.zoom { changed.insert("kind.zoom") }
-        if old.scrollX != new.scrollX { changed.insert("kind.scrollX") }
-        if old.scrollY != new.scrollY { changed.insert("kind.scrollY") }
-        if old.cornerRadius != new.cornerRadius { changed.insert("kind.cornerRadius") }
-        if old.width != new.width { changed.insert("kind.width") }
-        if old.height != new.height { changed.insert("kind.height") }
+        if old.url != new.url {
+            changed.insert("kind.url")
+        }
+        if old.deviceId != new.deviceId {
+            changed.insert("kind.deviceId")
+        }
+        if old.zoom != new.zoom {
+            changed.insert("kind.zoom")
+        }
+        if old.scrollX != new.scrollX {
+            changed.insert("kind.scrollX")
+        }
+        if old.scrollY != new.scrollY {
+            changed.insert("kind.scrollY")
+        }
+        if old.cornerRadius != new.cornerRadius {
+            changed.insert("kind.cornerRadius")
+        }
+        if old.width != new.width {
+            changed.insert("kind.width")
+        }
+        if old.height != new.height {
+            changed.insert("kind.height")
+        }
         diffStroke(old: old, new: new, into: &changed)
-        if old.effects != new.effects { changed.insert("kind.effects") }
+        if old.effects != new.effects {
+            changed.insert("kind.effects")
+        }
         return changed
     }
 

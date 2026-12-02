@@ -113,7 +113,11 @@ struct DetachInverseTests {
         let detached = try editable.deleteNode(op)
 
         let removed: [String] = inverse.compactMap { step in
-            if case let .deleteNode(delete) = step { delete.nodeID } else { nil }
+            if case let .deleteNode(delete) = step {
+                delete.nodeID
+            } else {
+                nil
+            }
         }
         #expect(Set(removed) == Set(detached.map(\.rootNodeID)))
     }

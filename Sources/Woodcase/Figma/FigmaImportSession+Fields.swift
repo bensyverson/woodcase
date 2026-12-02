@@ -65,7 +65,9 @@ extension FigmaImportSession {
     /// Reports each field of `record` the importer neither reads nor knows to leave.
     mutating func reportUnreadFields(of record: KiwiRecord) {
         for (field, value) in record.fields.sorted(by: { $0.key < $1.key }) where !Self.knownFields.contains(field) {
-            if let isDefault = Self.fieldsKnownAtDefault[field], isDefault(value) { continue }
+            if let isDefault = Self.fieldsKnownAtDefault[field], isDefault(value) {
+                continue
+            }
             report(.unreadField, .dropped, on: record, detail: field)
         }
     }

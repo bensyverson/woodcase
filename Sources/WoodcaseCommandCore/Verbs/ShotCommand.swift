@@ -297,7 +297,9 @@ struct Shot: AsyncParsableCommand {
         }
         _ = try crop?.region()
         if svg {
-            if grid { throw ValidationError("--svg cannot take --grid: the ruler is drawn on pixels. Drop one.") }
+            if grid {
+                throw ValidationError("--svg cannot take --grid: the ruler is drawn on pixels. Drop one.")
+            }
             if !outline.isEmpty {
                 throw ValidationError("--svg cannot take --outline: the boxes are drawn on pixels. Drop one.")
             }

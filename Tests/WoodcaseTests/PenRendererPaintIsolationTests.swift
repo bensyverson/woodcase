@@ -165,8 +165,12 @@ struct PenRendererPaintIsolationTests {
         var blue = 0
         for y in 0 ..< multiply.height {
             for x in 0 ..< multiply.width {
-                if multiply.pixel(x, y) != screen.pixel(x, y) { differing += 1 }
-                if multiply.pixel(x, y) == PixelGrid.RGBA(r: 0, g: 0, b: 255, a: 255) { blue += 1 }
+                if multiply.pixel(x, y) != screen.pixel(x, y) {
+                    differing += 1
+                }
+                if multiply.pixel(x, y) == PixelGrid.RGBA(r: 0, g: 0, b: 255, a: 255) {
+                    blue += 1
+                }
             }
         }
         #expect(differing == 0)

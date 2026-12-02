@@ -94,7 +94,9 @@ struct FigmaImportSession {
         }
         reportSharedFeatures(of: record)
         var node = PenNode(id: guid.penID, common: common, kind: kind)
-        if let mode = blendMode(of: record) { node.blendMode = mode }
+        if let mode = blendMode(of: record) {
+            node.blendMode = mode
+        }
         if record["locked"]?.boolValue == true {
             var metadata = node.common.metadata ?? PenMetadata(type: nil)
             metadata[woodcase: .locked] = .bool(true)
@@ -118,12 +120,24 @@ struct FigmaImportSession {
         let placement = (FigmaTransform(record["transform"]) ?? .identity).placement
         common.x = .literal(placement.x)
         common.y = .literal(placement.y)
-        if placement.rotation != 0 { common.rotation = .literal(placement.rotation) }
-        if placement.flipX { common.flipX = .literal(true) }
-        if placement.flipY { common.flipY = .literal(true) }
-        if placement.isSkewed { report(.transformSkew, .dropped, on: record) }
-        if let opacity = record["opacity"]?.doubleValue, opacity != 1 { common.opacity = .literal(opacity) }
-        if record["visible"]?.boolValue == false { common.enabled = .literal(false) }
+        if placement.rotation != 0 {
+            common.rotation = .literal(placement.rotation)
+        }
+        if placement.flipX {
+            common.flipX = .literal(true)
+        }
+        if placement.flipY {
+            common.flipY = .literal(true)
+        }
+        if placement.isSkewed {
+            report(.transformSkew, .dropped, on: record)
+        }
+        if let opacity = record["opacity"]?.doubleValue, opacity != 1 {
+            common.opacity = .literal(opacity)
+        }
+        if record["visible"]?.boolValue == false {
+            common.enabled = .literal(false)
+        }
         if record["mask"]?.boolValue == true {
             common.enabled = .literal(false)
             report(.mask, .dropped, on: record)

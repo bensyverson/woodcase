@@ -172,7 +172,9 @@ enum BoundedWait {
         /// the race already is.
         func hold(_ racer: Task<Void, Never>) {
             let decided: Bool = books.withLock { books in
-                if case .done = books.state { return true }
+                if case .done = books.state {
+                    return true
+                }
                 books.racers.append(racer)
                 return false
             }

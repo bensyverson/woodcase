@@ -153,7 +153,9 @@ extension EditPlanner {
     /// when no shape describes it or its discriminator names no variant.
     private static func variant(of entries: [String: AnyCodable], among forms: [PenValueForm]) -> PenNestedShape.Variant? {
         let shape = forms.lazy.compactMap { form -> PenNestedShape? in
-            if case let .one(shape) = form { return shape }
+            if case let .one(shape) = form {
+                return shape
+            }
             return nil
         }.first
         guard let shape else { return nil }

@@ -109,7 +109,11 @@ extension BatchApplier {
         if !kept.isEmpty {
             deletion.connectorIDs.removeAll(where: kept.contains)
             deletion.operations.removeAll { operation in
-                if case let .deleteNode(delete) = operation { kept.contains(delete.nodeID) } else { false }
+                if case let .deleteNode(delete) = operation {
+                    kept.contains(delete.nodeID)
+                } else {
+                    false
+                }
             }
         }
         return BatchPlan(

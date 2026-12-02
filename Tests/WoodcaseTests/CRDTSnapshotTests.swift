@@ -101,9 +101,9 @@ struct CRDTSnapshotTests {
         let crdtB = try CRDTDocument(from: snapshot, peerID: peerB)
 
         // B should have the same state as A
-        #expect(crdtB.propertyMaps.keys.sorted() == editableA.crdtDocument!.propertyMaps.keys.sorted())
-        #expect(crdtB.tombstones == editableA.crdtDocument!.tombstones)
-        #expect(crdtB.childrenLists.keys.sorted() == editableA.crdtDocument!.childrenLists.keys.sorted())
+        #expect(try crdtB.propertyMaps.keys.sorted() == #require(editableA.crdtDocument?.propertyMaps.keys.sorted()))
+        #expect(try crdtB.tombstones == #require(editableA.crdtDocument?.tombstones))
+        #expect(try crdtB.childrenLists.keys.sorted() == #require(editableA.crdtDocument?.childrenLists.keys.sorted()))
         // But B has its own peer ID
         #expect(crdtB.peerID == peerB)
     }

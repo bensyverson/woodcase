@@ -88,7 +88,7 @@ struct SessionShuffledDeliveryFuzzTests {
             }
         }
 
-        /// A random edit for a session: an undo or redo when the run mixes them in.
+        // A random edit for a session: an undo or redo when the run mixes them in.
         func origin(for session: DocumentSession, label: String, index: Int) -> SessionOrigin? {
             if let undoOneIn {
                 switch Int.random(in: 0 ..< undoOneIn, using: &generator.rng) {
@@ -111,7 +111,13 @@ struct SessionShuffledDeliveryFuzzTests {
                 for edit in 0 ..< editsPerRound {
                     guard let origin = origin(for: session, label: label, index: edit),
                           let change = try? session.submit(origin) else { continue }
-                    if case .undo = origin, change.applied.contains(where: { if case .insertNode = $0.forward { true } else { false } }) {
+                    if case .undo = origin, change.applied.contains(where: {
+                        if case .insertNode = $0.forward {
+                            true
+                        } else {
+                            false
+                        }
+                    }) {
                         coverage.undoneDeletes += 1
                     }
                     for other in sessions.indices where other != index {

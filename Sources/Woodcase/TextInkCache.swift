@@ -147,7 +147,9 @@ package final class TextInkCache: Sendable {
     /// - Returns: The ink's bounds, or `nil` when the text has none.
     func inkBounds(of key: Key, measure: (Key) -> PenRect?) -> PenRect? {
         let before = generation()
-        if let hit = state.withLock({ $0.value(for: key, at: before) }) { return hit.bounds }
+        if let hit = state.withLock({ $0.value(for: key, at: before) }) {
+            return hit.bounds
+        }
 
         let bounds = measure(key)
         let after = generation()

@@ -29,7 +29,11 @@ extension SwiftUINodeEmitter {
         warnUnemitted(node, unemitted)
         let flipX = node.common.flipX?.literalValue == true
         let flipY = node.common.flipY?.literalValue == true
-        let isGroup = if case .group = node.kind { true } else { false }
+        let isGroup = if case .group = node.kind {
+            true
+        } else {
+            false
+        }
         let isAnchored = (isGroup && !Self.isFlow(container)) || container == .absolute
         let anchor = isAnchored ? ", anchor: .topLeading" : ""
         var view = view

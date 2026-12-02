@@ -34,7 +34,9 @@ extension SingleKeyEncoder {
 
         /// Records an explicit `null` under the wanted key.
         mutating func encodeNil(forKey key: Key) throws {
-            if wants(key) { capture.value = .null }
+            if wants(key) {
+                capture.value = .null
+            }
         }
 
         /// Keeps a value written under the wanted key.

@@ -62,7 +62,9 @@ extension SwiftUITheme {
         for value in values {
             var others = value.options
             others[axis] = -1
-            if let code = seen[others], code != value.code { return true }
+            if let code = seen[others], code != value.code {
+                return true
+            }
             seen[others] = value.code
         }
         return false

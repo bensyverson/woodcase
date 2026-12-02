@@ -53,9 +53,13 @@ struct PenSVGArc: Friendly {
 
         // F.6.5.2: the center, in the unrotated frame.
         var sq = (rxSq * rySq - rxSq * y1pSq - rySq * x1pSq) / (rxSq * y1pSq + rySq * x1pSq)
-        if sq < 0 { sq = 0 }
+        if sq < 0 {
+            sq = 0
+        }
         var root = sqrt(sq)
-        if largeArc == sweep { root = -root }
+        if largeArc == sweep {
+            root = -root
+        }
         let cxp = root * rx * y1p / ry
         let cyp = -root * ry * x1p / rx
 

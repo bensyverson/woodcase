@@ -152,7 +152,9 @@ public struct ChangeFeed: Friendly {
             var next = try await read(from: .cursor(report.since))
             next.origin = report.origin
             report = next
-            if !report.isEmpty { return report }
+            if !report.isEmpty {
+                return report
+            }
         }
         return report
     }

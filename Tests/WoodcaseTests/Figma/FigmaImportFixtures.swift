@@ -19,7 +19,9 @@ enum FigmaImportFixtures {
     static func node(_ name: String, in document: PenDocument) throws -> PenNode {
         var work = document.children
         while let node = work.popLast() {
-            if node.common.name == name { return node }
+            if node.common.name == name {
+                return node
+            }
             work += children(of: node)
         }
         Issue.record("no Pen node named \(name)")

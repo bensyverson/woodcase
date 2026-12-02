@@ -40,8 +40,12 @@ extension ReactEmitter {
     }
 
     static func formatPx(_ value: Double) -> String {
-        if value == 0 { return "0px" }
-        if value == value.rounded(), !value.isInfinite { return "\(Int(value))px" }
+        if value == 0 {
+            return "0px"
+        }
+        if value == value.rounded(), !value.isInfinite {
+            return "\(Int(value))px"
+        }
         return "\(value)px"
     }
 

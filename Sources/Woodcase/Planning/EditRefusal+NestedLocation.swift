@@ -41,18 +41,34 @@ public extension EditRefusal {
 
         /// Every array index on the way, outermost first.
         public var indices: [Int] {
-            components.compactMap { if case let .index(index) = $0 { index } else { nil } }
+            components.compactMap {
+                if case let .index(index) = $0 {
+                    index
+                } else {
+                    nil
+                }
+            }
         }
 
         /// Every object key on the way, outermost first.
         public var keys: [String] {
-            components.compactMap { if case let .key(key) = $0 { key } else { nil } }
+            components.compactMap {
+                if case let .key(key) = $0 {
+                    key
+                } else {
+                    nil
+                }
+            }
         }
 
         /// The index of the element of the property's own array the value sits in — the
         /// paint or effect layer — or `nil` when the property's value is one object.
         public var layerIndex: Int? {
-            if case let .index(index)? = components.first { index } else { nil }
+            if case let .index(index)? = components.first {
+                index
+            } else {
+                nil
+            }
         }
 
         /// The key that holds the value: the last key on the way.

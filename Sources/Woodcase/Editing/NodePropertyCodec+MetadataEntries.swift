@@ -83,7 +83,9 @@ public extension NodePropertyCodec {
             write(value, at: keys[0], in: &object)
         } else {
             var namespace: [String: AnyCodable] = [:]
-            if case let .dictionary(existing)? = object[keys[0]] { namespace = existing }
+            if case let .dictionary(existing)? = object[keys[0]] {
+                namespace = existing
+            }
             write(value, at: keys[1], in: &namespace)
             write(namespace.isEmpty ? .null : .dictionary(namespace), at: keys[0], in: &object)
         }

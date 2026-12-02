@@ -25,7 +25,11 @@ extension EditableDocument {
         case let .setProperties(op):
             op.properties.contains(where: Self.canAddComponentEdge(path:value:))
         case let .updateKind(op):
-            if case .ref = op.kind { true } else { false }
+            if case .ref = op.kind {
+                true
+            } else {
+                false
+            }
         case let .updateCommon(op):
             op.common.reusable == true && nodes[op.nodeID]?.common.reusable != true
         case let .overrideDescendant(op):
@@ -132,8 +136,12 @@ extension EditableDocument {
     func holdsInstanceOrComponent(_ nodeID: String) -> Bool {
         descendantIDs(of: nodeID).contains { id in
             guard let node = nodes[id] else { return false }
-            if node.common.reusable == true { return true }
-            if case .ref = node.kind { return true }
+            if node.common.reusable == true {
+                return true
+            }
+            if case .ref = node.kind {
+                return true
+            }
             return false
         }
     }
@@ -144,7 +152,9 @@ extension EditableDocument {
         while let next = pending.popLast() {
             switch next {
             case let .dictionary(fields):
-                if case .string? = fields["ref"] { return true }
+                if case .string? = fields["ref"] {
+                    return true
+                }
                 pending += fields.values
             case let .array(items):
                 pending += items

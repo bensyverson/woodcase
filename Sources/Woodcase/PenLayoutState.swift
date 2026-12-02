@@ -227,8 +227,7 @@ public struct PenLayoutState: Sendable {
         for id in dirty {
             guard index[id] != nil else { return false }
             let path = index.ancestors(of: id).reversed() + [id]
-            guard let node = node(along: path[...], in: document.children) else { return false }
-            guard (PenLayoutEngine.nodeChildren(node) ?? []).map(\.id) == index.children(of: id) else { return false }
+            guard let node = node(along: path[...], in: document.children), (PenLayoutEngine.nodeChildren(node) ?? []).map(\.id) == index.children(of: id) else { return false }
         }
         return true
     }

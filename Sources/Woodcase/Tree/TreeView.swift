@@ -244,8 +244,12 @@ public enum TreeView {
             connection: connectionEnds(of: node, in: context.document)
         ))
 
-        if let limit = context.limit, depth >= limit { return [] }
-        if isInstance, !context.expandInstances { return [] }
+        if let limit = context.limit, depth >= limit {
+            return []
+        }
+        if isInstance, !context.expandInstances {
+            return []
+        }
 
         let (childPrefix, placedScope) = if case let .instance(_, inner) = placement {
             (prefix + [nodeID], inner)
@@ -259,7 +263,11 @@ public enum TreeView {
         }
         // A group has no box to clip its children to, and its rect is their union measured
         // from its anchor, not from its corner: nothing under a group is outside it.
-        let clipRect = if case .group = node.kind { PenRect?.none } else { rect }
+        let clipRect = if case .group = node.kind {
+            PenRect?.none
+        } else {
+            rect
+        }
         return children.map {
             Visit(source: $0, prefix: childPrefix, scope: childScope, depth: depth + 1, parentRect: clipRect)
         }
@@ -269,7 +277,9 @@ public enum TreeView {
 
     /// Whether a kind is a component instance.
     private static func isRef(_ kind: PenNode.Kind) -> Bool {
-        if case .ref = kind { return true }
+        if case .ref = kind {
+            return true
+        }
         return false
     }
 
@@ -299,11 +309,17 @@ public enum TreeView {
         let slack = TreeRow.clipTolerance
         let insideX = rect.x >= -slack && rect.x + rect.width <= parent.width + slack
         let insideY = rect.y >= -slack && rect.y + rect.height <= parent.height + slack
-        if insideX, insideY { return (.none, []) }
+        if insideX, insideY {
+            return (.none, [])
+        }
 
         var axes: [TreeRow.OverflowAxis] = []
-        if !insideX { axes.append(.horizontal) }
-        if !insideY { axes.append(.vertical) }
+        if !insideX {
+            axes.append(.horizontal)
+        }
+        if !insideY {
+            axes.append(.vertical)
+        }
 
         let overlapsX = rect.x < parent.width - slack && rect.x + rect.width > slack
         let overlapsY = rect.y < parent.height - slack && rect.y + rect.height > slack

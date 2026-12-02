@@ -38,7 +38,9 @@ public enum BareOptionValue {
         var terminated = false
         for (index, argument) in arguments.enumerated() {
             result.append(argument)
-            if argument == "--" { terminated = true }
+            if argument == "--" {
+                terminated = true
+            }
             guard !terminated, let value = defaults[argument] else { continue }
             let next = index + 1 < arguments.count ? arguments[index + 1] : nil
             if next == nil || next?.hasPrefix("-") == true {

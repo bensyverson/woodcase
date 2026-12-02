@@ -58,11 +58,15 @@ public extension PenLayoutEngine {
         var pending = document.children.reversed().map { (node: $0, parent: PlaneTransform.identity) }
         while let (node, parent) = pending.popLast() {
             guard let rect = layoutRects[node.id] else {
-                if node.id == nodeID { return nil }
+                if node.id == nodeID {
+                    return nil
+                }
                 continue
             }
             let placed = placement(of: node, rect: rect, layoutRects: layoutRects).placed(in: parent)
-            if node.id == nodeID { return placed }
+            if node.id == nodeID {
+                return placed
+            }
             pending.append(contentsOf: node.kind.inlineChildren.reversed().map { (node: $0, parent: placed.transform) })
         }
         return nil

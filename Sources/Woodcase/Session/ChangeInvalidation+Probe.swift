@@ -170,9 +170,15 @@ extension ChangeInvalidation {
         /// The keyed tables a document declares, written empty or not.
         static func declaredTables(of document: EditableDocument) -> Set<DocumentChangeKey.Table> {
             var tables: Set<DocumentChangeKey.Table> = []
-            if document.variables != nil { tables.insert(.variables) }
-            if document.imports != nil { tables.insert(.imports) }
-            if document.themes != nil { tables.insert(.themes) }
+            if document.variables != nil {
+                tables.insert(.variables)
+            }
+            if document.imports != nil {
+                tables.insert(.imports)
+            }
+            if document.themes != nil {
+                tables.insert(.themes)
+            }
             return tables
         }
     }

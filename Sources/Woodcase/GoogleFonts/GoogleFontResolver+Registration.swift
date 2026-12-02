@@ -31,7 +31,9 @@ extension GoogleFontResolver {
     /// - Returns: `true` when Core Text now resolves that exact family.
     func resolveFromCache(family: String, faces: Set<PenFontFace>) -> Bool {
         let settled = state.withLock { $0.placedFamilies.contains(family) && faces.isSubset(of: $0.offlineFaces) }
-        if settled { return true }
+        if settled {
+            return true
+        }
         if PenTextMeasurer.availableFaces(faces) != faces, !Self.isSystemFamily(family) {
             registerCachedFiles(family: family)
         }
@@ -94,11 +96,15 @@ extension GoogleFontResolver {
         switch file {
         case let .disk(url):
             let isNew = state.withLock { $0.registeredFiles.insert(url).inserted }
-            if isNew { registerFont(at: url) }
+            if isNew {
+                registerFont(at: url)
+            }
             return url
         case let .memory(name, data):
             let key = "\(GoogleFontCache.directoryName(for: family))/\(name)"
-            if let staged = state.withLock({ $0.stagedMemoryFiles[key] }) { return staged }
+            if let staged = state.withLock({ $0.stagedMemoryFiles[key] }) {
+                return staged
+            }
             guard let staged = registerFont(data: data) else { return nil }
             state.withLock { $0.stagedMemoryFiles[key] = staged }
             return staged

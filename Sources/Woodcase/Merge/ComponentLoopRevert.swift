@@ -64,7 +64,9 @@ struct ComponentLoopRevert {
     private func restoringParent() -> (EditableDocument, MergeConflict)? {
         let copy = EditableDocument(from: theirs.materialize())
         let original: String? = base.nodes[id] != nil ? base.parents[id] : ours.parents[id]
-        if let original, copy.nodes[original] == nil { return nil }
+        if let original, copy.nodes[original] == nil {
+            return nil
+        }
         if let current = copy.parents[id] {
             copy.children[current]?.removeAll { $0 == id }
         } else {
@@ -104,11 +106,19 @@ struct ComponentLoopRevert {
     /// then the overrides, then `reusable`.
     private static func path(changedFrom local: PenNode, to external: PenNode) -> String {
         if case let .ref(before) = local.kind, case let .ref(after) = external.kind {
-            if before.ref != after.ref { return "kind.ref" }
-            if before.descendants != after.descendants { return "kind.descendants" }
-            if before.rootOverrides != after.rootOverrides { return "kind.rootOverrides" }
+            if before.ref != after.ref {
+                return "kind.ref"
+            }
+            if before.descendants != after.descendants {
+                return "kind.descendants"
+            }
+            if before.rootOverrides != after.rootOverrides {
+                return "kind.rootOverrides"
+            }
         }
-        if local.common.reusable != external.common.reusable { return "common.reusable" }
+        if local.common.reusable != external.common.reusable {
+            return "common.reusable"
+        }
         return local.kind.typeName == external.kind.typeName ? "kind.ref" : "type"
     }
 

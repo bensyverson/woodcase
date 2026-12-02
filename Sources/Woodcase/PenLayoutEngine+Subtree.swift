@@ -78,7 +78,9 @@ private extension PenLayoutEngine {
     ) -> (node: PenNode, parent: PenNode?)? {
         var pending: [(node: PenNode, parent: PenNode?)] = nodes.reversed().map { ($0, parent) }
         while let next = pending.popLast() {
-            if next.node.id == id { return next }
+            if next.node.id == id {
+                return next
+            }
             pending.append(contentsOf: (nodeChildren(next.node) ?? []).reversed().map { ($0, next.node) })
         }
         return nil

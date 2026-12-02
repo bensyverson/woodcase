@@ -58,8 +58,12 @@ struct ComponentGraphEdit: Friendly {
     static func mayAddEdges(_ root: PenNode) -> Bool {
         var pending = [root]
         while let node = pending.popLast() {
-            if node.common.reusable == true { return true }
-            if case .ref = node.kind { return true }
+            if node.common.reusable == true {
+                return true
+            }
+            if case .ref = node.kind {
+                return true
+            }
             pending += node.kind.inlineChildren
         }
         return false

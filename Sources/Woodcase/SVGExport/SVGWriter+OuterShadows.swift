@@ -49,9 +49,9 @@ extension SVGWriter {
         }
         guard !region.isNull else { return [] }
 
-        /// The filter goes on a plain group around the descendants: on a descendant's own
-        /// element it would work in that child's coordinates, and a clip there would cut
-        /// the shadow, which SVG clips after filtering.
+        // The filter goes on a plain group around the descendants: on a descendant's own
+        // element it would work in that child's coordinates, and a clip there would cut
+        // the shadow, which SVG clips after filtering.
         func ink(_ ownInk: SVGElement?) -> SVGElement {
             guard let ownInk, descendants.isEmpty else {
                 return SVGElement("g", children: [ownInk].compactMap(\.self) + descendants)

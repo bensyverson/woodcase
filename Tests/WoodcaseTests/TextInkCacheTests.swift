@@ -135,7 +135,9 @@ struct TextInkCacheTests {
                 defer { done = true }
                 return !done
             }
-            if first { generation.advance() }
+            if first {
+                generation.advance()
+            }
         })
         let cache = TextInkCache(fontGeneration: { generation.current })
 

@@ -59,7 +59,9 @@ public extension PenLibraries {
     /// - Returns: The file to read, or `nil` for a location that is not a file on disk —
     ///   a bundled library (``bundledScheme``) or a remote URL.
     static func location(of path: String, relativeTo document: URL) -> URL? {
-        if path.hasPrefix("/") { return URL(fileURLWithPath: path).standardizedFileURL }
+        if path.hasPrefix("/") {
+            return URL(fileURLWithPath: path).standardizedFileURL
+        }
         if let scheme = URL(string: path)?.scheme, scheme.count > 1 {
             guard scheme == "file", let url = URL(string: path) else { return nil }
             return url.standardizedFileURL
@@ -99,7 +101,9 @@ private extension PenLibraries {
         }
         // A library may be a bundle — `"../Kit.umbra"` — read through its document.pen.
         let file = PenLocation(url).document
-        if file == host || url == host { return .read(document) }
+        if file == host || url == host {
+            return .read(document)
+        }
         guard FileManager.default.fileExists(atPath: file.path) else { return .notFound(url) }
         do {
             return try .read(PenParser.parse(contentsOf: url))

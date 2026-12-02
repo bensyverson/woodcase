@@ -107,7 +107,9 @@
                     defer { done = true }
                     return !done
                 }
-                if first { body() }
+                if first {
+                    body()
+                }
             }
         }
     }

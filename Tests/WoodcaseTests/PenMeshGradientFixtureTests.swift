@@ -51,7 +51,9 @@ struct PenMeshGradientFixtureTests {
             default: (nil, [])
             }
             for fill in fills?.all ?? [] {
-                if case let .meshGradient(mesh) = fill { result[node.id] = mesh }
+                if case let .meshGradient(mesh) = fill {
+                    result[node.id] = mesh
+                }
             }
             children.forEach(visit)
         }

@@ -35,7 +35,9 @@ public extension PenSchema {
     /// - Returns: The row, or `nil` when nodes of `type` do not take the property.
     static func field(_ property: String, for type: PenNode.NodeType) -> PenSchemaTable.Property? {
         let index = fieldIndexes[type] ?? FieldIndex(type: type)
-        if let row = index.woodcase[property] { return row }
+        if let row = index.woodcase[property] {
+            return row
+        }
         let path = NodePropertyCodec.fieldName(of: property) != nil
             ? property
             : NodePropertyCodec.path(forRawKey: property)

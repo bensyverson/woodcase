@@ -72,8 +72,12 @@ struct SlotFillRewriteTests {
     /// inline `children` and through a ref's `descendants` fills.
     private func find(_ id: String, in nodes: [AnyCodable]) -> [String: AnyCodable]? {
         for case let .dictionary(node) in nodes {
-            if node["id"] == .string(id) { return node }
-            if case let .array(children)? = node["children"], let hit = find(id, in: children) { return hit }
+            if node["id"] == .string(id) {
+                return node
+            }
+            if case let .array(children)? = node["children"], let hit = find(id, in: children) {
+                return hit
+            }
             if case let .dictionary(map)? = node["descendants"] {
                 for case let .dictionary(entry) in map.values {
                     if case let .array(children)? = entry["children"], let hit = find(id, in: children) {

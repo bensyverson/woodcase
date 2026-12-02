@@ -81,7 +81,9 @@ extension ActivityChangeSummary {
         /// A deep metadata key — `common.metadata.woodcase.spans` — is read out of the
         /// whole `common.metadata` object, because that is how an inverse restores it.
         func held(_ slot: Slot) -> Held? {
-            if let held = values[slot] { return held }
+            if let held = values[slot] {
+                return held
+            }
             guard case let .property(node, key) = slot,
                   key.hasPrefix(Self.metadataPrefix),
                   let whole = values[.property(node: node, key: NodePropertyCodec.metadataPath)]

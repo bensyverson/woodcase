@@ -42,7 +42,9 @@ struct ComponentFingerprints {
     /// - Parameter id: The component's id.
     /// - Returns: The text.
     mutating func text(of id: String) -> String? {
-        if let known = texts[id] { return known }
+        if let known = texts[id] {
+            return known
+        }
         guard let component = registry[id] else { return nil }
         guard visiting.insert(id).inserted else { return Self.loopMarker }
         defer { visiting.remove(id) }
@@ -83,7 +85,9 @@ struct ComponentFingerprints {
 
     /// Each node of a component by id, with its pre-order position.
     private mutating func positions(in id: String) -> [String: (position: Int, node: PenNode)] {
-        if let known = indexes[id] { return known }
+        if let known = indexes[id] {
+            return known
+        }
         var result: [String: (position: Int, node: PenNode)] = [:]
         var pending = registry[id].map { [$0] } ?? []
         var position = 0
@@ -110,7 +114,9 @@ struct ComponentFingerprints {
         }
         var result: [String: AnyCodable] = [:]
         for (key, entry) in entries {
-            if isRoot, key == Key.x || key == Key.y { continue }
+            if isRoot, key == Key.x || key == Key.y {
+                continue
+            }
             switch key {
             case Key.id:
                 result[key] = local(entry, positions: positions)
@@ -185,7 +191,9 @@ struct ComponentFingerprints {
         positions: [String: (position: Int, node: PenNode)]
     ) -> AnyCodable {
         guard case let .string(id) = value else { return value }
-        if let found = positions[id] { return .string("#\(found.position)") }
+        if let found = positions[id] {
+            return .string("#\(found.position)")
+        }
         guard let text = text(of: id) else { return .string("?" + id) }
         var hasher = FNV1aHasher()
         hasher.combine(text)

@@ -165,7 +165,9 @@
 
         /// Pen's export, without `.png`, or `nil` when Pen exported none for this artboard.
         var referenceName: String? {
-            if let reference { return reference }
+            if let reference {
+                return reference
+            }
             guard let artboard = referenceArtboard ?? artboard else { return reference ?? fixture }
             return ["\(fixture)-\(artboard)@2x", "\(fixture)-\(artboard)", artboard].first {
                 FileManager.default.fileExists(atPath: SwiftUIFixtures.directory.appendingPathComponent("\($0).png").path)

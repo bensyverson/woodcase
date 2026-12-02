@@ -71,8 +71,12 @@ extension OpSequencer {
             var components: Set<String> = []
             var refs: Set<String> = []
             for node in ours.descendantIDs(of: id) {
-                if ours.componentRegistry[node] != nil { components.insert(node) }
-                if case let .ref(data)? = ours.nodes[node]?.kind { refs.insert(data.ref) }
+                if ours.componentRegistry[node] != nil {
+                    components.insert(node)
+                }
+                if case let .ref(data)? = ours.nodes[node]?.kind {
+                    refs.insert(data.ref)
+                }
             }
             subtrees[id] = (components, refs.subtracting(components))
         }

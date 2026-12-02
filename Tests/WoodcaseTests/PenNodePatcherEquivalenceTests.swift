@@ -27,7 +27,9 @@ struct PenNodePatcherEquivalenceTests {
         for url in try Self.fixtureURLs() {
             guard let parsed = try? PenParser.parse(Data(contentsOf: url)) else { continue }
             documents += 1
-            if Self.hasOverrides(parsed) { withOverrides += 1 }
+            if Self.hasOverrides(parsed) {
+                withOverrides += 1
+            }
             for purpose in [PenRefExpander.Purpose.canvas, .export] {
                 let reference = PenNodePatcher.$route.withValue(.jsonRoundTrip) {
                     PenRefExpander.expand(parsed, for: purpose)

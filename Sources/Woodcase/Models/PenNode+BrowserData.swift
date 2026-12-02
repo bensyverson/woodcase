@@ -111,9 +111,15 @@ public extension PenNode.BrowserData {
     var pageURL: String? {
         let address = (url ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !address.isEmpty else { return nil }
-        if address.hasPrefix("//") { return "https:" + address }
-        if address.prefixMatch(of: #/[A-Za-z][A-Za-z0-9+.\-]*:\/\//#) != nil { return address }
-        if address.prefixMatch(of: #/(?i:about|data|blob):/#) != nil { return address }
+        if address.hasPrefix("//") {
+            return "https:" + address
+        }
+        if address.prefixMatch(of: #/[A-Za-z][A-Za-z0-9+.\-]*:\/\//#) != nil {
+            return address
+        }
+        if address.prefixMatch(of: #/(?i:about|data|blob):/#) != nil {
+            return address
+        }
         return "https://" + address
     }
 }

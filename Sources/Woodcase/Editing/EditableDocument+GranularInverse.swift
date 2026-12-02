@@ -113,8 +113,12 @@ extension EditableDocument {
         from existing: [String: AnyCodable]
     ) -> [(key: String, properties: [String: AnyCodable], unset: [String])] {
         Set(properties.keys).union(unset).sorted().compactMap { key in
-            if let old = existing[key] { return (key, [key: old], []) }
-            if properties[key] != nil { return (key, [:], [key]) }
+            if let old = existing[key] {
+                return (key, [key: old], [])
+            }
+            if properties[key] != nil {
+                return (key, [:], [key])
+            }
             return nil
         }
     }

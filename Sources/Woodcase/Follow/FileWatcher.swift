@@ -138,7 +138,9 @@ public actor FileWatcher {
 
     /// The backend, made on first use so its handler can capture `self` weakly.
     private func activeBackend() -> any FileWatchBackend {
-        if let backend { return backend }
+        if let backend {
+            return backend
+        }
         let made = FileWatchBackendFactory.make(backendKind) { [weak self] path in
             Task { await self?.fired(path) }
         }

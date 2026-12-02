@@ -203,13 +203,17 @@ public extension ActivityReader {
                     // Everything the last read returned has been taken, so the place to
                     // resume is the end of that read, filtered-out lines included.
                     cursor = position
-                    if Task.isCancelled { return nil }
+                    if Task.isCancelled {
+                        return nil
+                    }
 
                     if let page = try? reader.read(after: position, file: file, identity: identity) {
                         position = page.cursor ?? position
                         pending = page.events[...]
                         pendingCursors = page.eventCursors[...]
-                        if !pending.isEmpty { continue }
+                        if !pending.isEmpty {
+                            continue
+                        }
                         cursor = position
                     }
 

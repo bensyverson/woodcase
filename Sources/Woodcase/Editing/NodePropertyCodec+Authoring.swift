@@ -40,13 +40,19 @@ public extension NodePropertyCodec {
         if let metadata = properties[metadataPath] {
             try checkAuthoredPostIt(metadata, on: node)
         }
-        if case .unknown = node.kind { return }
+        if case .unknown = node.kind {
+            return
+        }
         for (path, value) in properties.sorted(by: { $0.key < $1.key }) {
             guard let field = try? kindField(of: path, in: node.kind, nodeID: node.id),
                   let shape = AuthoredShape(field: field)
             else { continue }
-            if case .null = value { continue }
-            if let current = try? self.value(at: path, of: node), current == value { continue }
+            if case .null = value {
+                continue
+            }
+            if let current = try? self.value(at: path, of: node), current == value {
+                continue
+            }
             do {
                 try shape.decode(value)
             } catch {

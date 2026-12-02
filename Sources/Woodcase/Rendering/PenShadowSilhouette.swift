@@ -93,7 +93,9 @@ enum PenShadowSilhouette {
 
     /// Whether the node's shape is an open line, which covers only what its stroke does.
     private static func isOpen(_ node: PenNode) -> Bool {
-        if case .line = node.kind { return true }
+        if case .line = node.kind {
+            return true
+        }
         return false
     }
 

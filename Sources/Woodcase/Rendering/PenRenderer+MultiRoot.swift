@@ -94,7 +94,13 @@ public extension PenRenderer {
     ) {
         let roots = PenCanvasRoot.resolve(rootNodeIDs, in: document, layoutRects: layoutRects)
         guard !roots.isEmpty else { return }
-        let connections = roots.contains { if case .connection = $0.node.kind { true } else { false } }
+        let connections = roots.contains {
+            if case .connection = $0.node.kind {
+                true
+            } else {
+                false
+            }
+        }
         let canvasRects = connections ? PenConnectionRenderer.canvasRects(for: document, layoutRects: layoutRects) : [:]
         for root in roots {
             context.saveGState()

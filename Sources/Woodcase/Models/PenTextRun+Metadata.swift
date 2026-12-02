@@ -123,7 +123,11 @@ public extension PenTextRun {
         for key in [WireKey.underline, .strikethrough] {
             switch object[key.rawValue] {
             case nil: continue
-            case let .bool(flag)?: if key == .underline { underline = flag } else { strikethrough = flag }
+            case let .bool(flag)?: if key == .underline {
+                    underline = flag
+                } else {
+                    strikethrough = flag
+                }
             default: throw refuse("has a \(key.rawValue) that is not true or false")
             }
         }

@@ -52,7 +52,11 @@ struct CRDTRetypeTests {
     }
 
     private func isGroup(_ node: PenNode?) -> Bool {
-        if case .group? = node?.kind { true } else { false }
+        if case .group? = node?.kind {
+            true
+        } else {
+            false
+        }
     }
 
     private func expectConverged(_ docs: [EditableDocument], sourceLocation: SourceLocation = #_sourceLocation) {

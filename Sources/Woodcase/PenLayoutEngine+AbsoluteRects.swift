@@ -102,7 +102,9 @@ public extension PenLayoutEngine {
     static func node(id: String, in nodes: [PenNode]) -> PenNode? {
         var pending = Array(nodes.reversed())
         while let node = pending.popLast() {
-            if node.id == id { return node }
+            if node.id == id {
+                return node
+            }
             pending.append(contentsOf: node.kind.inlineChildren.reversed())
         }
         return nil

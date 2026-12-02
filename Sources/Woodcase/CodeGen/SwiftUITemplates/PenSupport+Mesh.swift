@@ -119,7 +119,9 @@ struct PenMeshGradient: ShapeStyle {
     /// later one (at 0).
     private static func locate(_ index: Int, steps: Int, count: Int, preferLower: Bool) -> (Int, Float) {
         var patch = index / steps
-        if preferLower, index % steps == 0, patch > 0 { patch -= 1 }
+        if preferLower, index % steps == 0, patch > 0 {
+            patch -= 1
+        }
         patch = min(patch, count - 1)
         return (patch, Float(index - patch * steps) / Float(steps))
     }

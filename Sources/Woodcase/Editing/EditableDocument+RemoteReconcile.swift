@@ -108,22 +108,36 @@ extension EditableDocument {
             lists.insert(id)
         }
         for nodeID in moved {
-            if let parentBefore = parents[nodeID] { lists.insert(parentBefore) } else { touchesRoot = true }
+            if let parentBefore = parents[nodeID] {
+                lists.insert(parentBefore)
+            } else {
+                touchesRoot = true
+            }
             guard nodes[nodeID] != nil else { continue }
             let parent = resolvedParent(of: nodeID, crdt: crdt)
             resolved[nodeID] = .some(parent)
             arrivals[parent, default: []].append(nodeID)
-            if let parent { lists.insert(parent) } else { touchesRoot = true }
-            if parents[nodeID] != parent { settled.parents[nodeID] = .some(parent) }
+            if let parent {
+                lists.insert(parent)
+            } else {
+                touchesRoot = true
+            }
+            if parents[nodeID] != parent {
+                settled.parents[nodeID] = .some(parent)
+            }
         }
         let parent: (String) -> String? = { nodeID in resolved[nodeID] ?? self.parents[nodeID] }
         for parentID in lists {
             let list = settledChildren(of: parentID, journal: journal, arrivals: arrivals[parentID] ?? [], crdt: crdt, parent: parent)
-            if children[parentID] != list { settled.children[parentID] = .some(list) }
+            if children[parentID] != list {
+                settled.children[parentID] = .some(list)
+            }
         }
         if touchesRoot {
             let order = settledRootOrder(journal: journal, arrivals: arrivals[nil] ?? [], crdt: crdt, parent: parent)
-            if rootOrder != order { settled.rootOrder = order }
+            if rootOrder != order {
+                settled.rootOrder = order
+            }
         }
         return settled
     }
@@ -143,14 +157,22 @@ extension EditableDocument {
             // children the tree places under it.
             guard created || removed || crdt.tombstones.contains(id) || changesCapacity(id, from: before)
             else { continue }
-            if created { moved.insert(id) }
+            if created {
+                moved.insert(id)
+            }
             parentsChanged.insert(id)
-            if let leaving = journal.children[id] ?? nil { moved.formUnion(leaving) }
-            if let holding = children[id] { moved.formUnion(holding) }
+            if let leaving = journal.children[id] ?? nil {
+                moved.formUnion(leaving)
+            }
+            if let holding = children[id] {
+                moved.formUnion(holding)
+            }
         }
         guard !parentsChanged.isEmpty else { return moved }
         for (nodeID, parent) in crdt.treeMove.parentMap {
-            if let parent, parentsChanged.contains(parent) { moved.insert(nodeID) }
+            if let parent, parentsChanged.contains(parent) {
+                moved.insert(nodeID)
+            }
         }
         return moved
     }
@@ -166,7 +188,11 @@ extension EditableDocument {
     /// placed the flat store's — either only while that parent is alive and can hold
     /// children. A child of a leaf sits at the root, as a child of a deleted node does.
     private func resolvedParent(of nodeID: String, crdt: CRDTDocument) -> String? {
-        let candidate: String? = if let entry = crdt.treeMove.parentMap[nodeID] { entry } else { parents[nodeID] }
+        let candidate: String? = if let entry = crdt.treeMove.parentMap[nodeID] {
+            entry
+        } else {
+            parents[nodeID]
+        }
         guard let candidate, !crdt.tombstones.contains(candidate),
               nodes[candidate]?.kind.canHaveChildren == true
         else { return nil }
@@ -202,7 +228,9 @@ extension EditableDocument {
     /// - Returns: Whether it writes `"children": []`.
     func declaresChildList(_ nodeID: String, crdt: CRDTDocument) -> Bool {
         guard nodes[nodeID]?.kind.canHaveChildren == true else { return false }
-        if let declaration = crdt.childListDeclaration(of: nodeID) { return declaration == .declared }
+        if let declaration = crdt.childListDeclaration(of: nodeID) {
+            return declaration == .declared
+        }
         return children[nodeID] != nil
     }
 

@@ -105,7 +105,9 @@ extension EditableDocument {
     /// Starts folding one node: its memoized revision, `nil` for a node not in the
     /// document, or the fold still to run over what it contains.
     private func beginFold(of nodeID: String, folding: Set<String>) -> RevisionFold.Start {
-        if let cached = _revisionCache?.entries[nodeID] { return .finished(cached, cachable: true) }
+        if let cached = _revisionCache?.entries[nodeID] {
+            return .finished(cached, cachable: true)
+        }
         guard let node = nodes[nodeID] else { return .finished(nil, cachable: true) }
 
         let childIDs = children[nodeID]
@@ -127,7 +129,9 @@ extension EditableDocument {
         }
         var hasher = FNV1aHasher()
         var written = node
-        if declaresEmptyChildren { written.kind = node.kind.withChildren([]) }
+        if declaresEmptyChildren {
+            written.kind = node.kind.withChildren([])
+        }
         hasher.combine(Self.revisionEncoder.encodeCanonical(written))
         let encoding = RevisionCache.Encoding(
             hasher: hasher,

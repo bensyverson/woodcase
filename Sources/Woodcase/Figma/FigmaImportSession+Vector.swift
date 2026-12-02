@@ -65,10 +65,18 @@ extension FigmaImportSession {
         for entry in table {
             guard let id = entry["styleID"]?.uintValue, used.contains(id) else { continue }
             var differing: [String] = []
-            if let cap = entry["strokeCap"]?.enumName, cap != nodeCap { differing.append("strokeCap") }
-            if let join = entry["strokeJoin"]?.enumName, join != nodeJoin { differing.append("strokeJoin") }
-            if let radius = entry["cornerRadius"]?.doubleValue, radius != 0 { differing.append("cornerRadius") }
-            if entry["fillPaints"] != nil { differing.append("fillPaints") }
+            if let cap = entry["strokeCap"]?.enumName, cap != nodeCap {
+                differing.append("strokeCap")
+            }
+            if let join = entry["strokeJoin"]?.enumName, join != nodeJoin {
+                differing.append("strokeJoin")
+            }
+            if let radius = entry["cornerRadius"]?.doubleValue, radius != 0 {
+                differing.append("cornerRadius")
+            }
+            if entry["fillPaints"] != nil {
+                differing.append("fillPaints")
+            }
             for field in differing {
                 report(.vectorStyleOverride, .dropped, on: record, detail: field)
             }

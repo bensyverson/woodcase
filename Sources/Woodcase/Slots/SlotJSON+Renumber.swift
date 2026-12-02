@@ -35,7 +35,9 @@ extension SlotJSON {
         let fresh = PenID.generate(avoiding: taken)
         taken.insert(fresh)
         node[idKey] = .string(fresh)
-        if let old { renames[oldBase + old] = newBase + fresh }
+        if let old {
+            renames[oldBase + old] = newBase + fresh
+        }
 
         if case let .array(children)? = node[childrenKey] {
             node[childrenKey] = .array(children.map {
@@ -175,7 +177,9 @@ extension SlotJSON {
     /// A node JSON with every id it holds — inline and in its fills — rewritten through a map.
     private static func renaming(_ value: AnyCodable, through renames: [String: String]) -> AnyCodable {
         guard case var .dictionary(node) = value else { return value }
-        if case let .string(id)? = node[idKey], let new = renames[id] { node[idKey] = .string(new) }
+        if case let .string(id)? = node[idKey], let new = renames[id] {
+            node[idKey] = .string(new)
+        }
         if case let .array(children)? = node[childrenKey] {
             node[childrenKey] = .array(children.map { renaming($0, through: renames) })
         }

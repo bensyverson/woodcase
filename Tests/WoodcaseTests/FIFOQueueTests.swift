@@ -54,7 +54,9 @@ struct FIFOQueueTests {
                 next += 1
             }
             for _ in 0 ..< (round % 2 == 0 ? 250 : 340) {
-                if let value = queue.popFirst() { expected.append(value) }
+                if let value = queue.popFirst() {
+                    expected.append(value)
+                }
             }
         }
         while let value = queue.popFirst() {

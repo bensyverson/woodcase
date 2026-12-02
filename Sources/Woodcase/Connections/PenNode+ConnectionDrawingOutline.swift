@@ -21,10 +21,16 @@ public extension PenNode.ConnectionData.Drawing {
     func contains(_ point: PenPoint, tolerance: Double = 0) -> Bool {
         let point = point.cgPoint
         let grow = CGFloat(max(tolerance, 0) * 2)
-        if bandOutline(linePath, extra: grow).contains(point) { return true }
-        if let arms = strokedArrowheadPath, bandOutline(arms, extra: grow).contains(point) { return true }
+        if bandOutline(linePath, extra: grow).contains(point) {
+            return true
+        }
+        if let arms = strokedArrowheadPath, bandOutline(arms, extra: grow).contains(point) {
+            return true
+        }
         guard let heads = filledArrowheadPath else { return false }
-        if heads.contains(point) { return true }
+        if heads.contains(point) {
+            return true
+        }
         return grow > 0 && heads.copy(strokingWithWidth: grow, lineCap: .round, lineJoin: .round, miterLimit: 1)
             .contains(point)
     }

@@ -62,7 +62,9 @@ extension EditableDocument {
             var current = subject
             // Stop at a visited node: subjects of one subtree share their spine.
             while spine.insert(current).inserted {
-                if nodes[current]?.common.reusable == true { components.insert(current) }
+                if nodes[current]?.common.reusable == true {
+                    components.insert(current)
+                }
                 guard let parent = parents[current], nodes[parent] != nil else { break }
                 current = parent
             }

@@ -141,8 +141,12 @@ extension ActivityReader {
     func matching(file: URL?, identity: String?) -> @Sendable (ActivityEvent) -> Bool {
         let wanted = log.origin.holdsOneDocument ? nil : file.map(ActivityEvent.canonicalPath(for:))
         return { event in
-            if let wanted, event.file != wanted { return false }
-            if let identity, event.identity != identity { return false }
+            if let wanted, event.file != wanted {
+                return false
+            }
+            if let identity, event.identity != identity {
+                return false
+            }
             return true
         }
     }

@@ -31,7 +31,9 @@ struct FigmaNodeTree {
             guard let record = change.recordValue, let guid = FigmaGUID(record["guid"]) else {
                 throw .malformedMessage("a node change has no guid")
             }
-            if record["phase"]?.enumName == "REMOVED" { continue }
+            if record["phase"]?.enumName == "REMOVED" {
+                continue
+            }
             records[guid] = record
             if let parent = FigmaGUID(record["parentIndex"]?["guid"]) {
                 parents.append((guid, parent))
@@ -43,7 +45,9 @@ struct FigmaNodeTree {
         }
         func precedes(_ lhs: FigmaGUID, _ rhs: FigmaGUID) -> Bool {
             let left = positions[lhs] ?? [], right = positions[rhs] ?? []
-            if left != right { return left.lexicographicallyPrecedes(right) }
+            if left != right {
+                return left.lexicographicallyPrecedes(right)
+            }
             return (lhs.sessionID, lhs.localID) < (rhs.sessionID, rhs.localID)
         }
         for parent in children.keys {

@@ -69,7 +69,9 @@ struct ComponentLoopIndex: Friendly {
     ///   - chain: The components already on the expansion chain.
     /// - Returns: `true` when the instance is left as written.
     func closesLoop(entering target: String, onChain chain: Set<String>) -> Bool {
-        if chain.contains(target) { return true }
+        if chain.contains(target) {
+            return true
+        }
         guard let group = groupOf[target] else { return false }
         return chain.contains { groupOf[$0] == group }
     }

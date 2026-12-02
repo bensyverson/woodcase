@@ -56,7 +56,9 @@ struct TextInkCacheGateTests {
         inMeasurement.wait()
         Thread.detachNewThread {
             let hit = cache.inkBounds(of: kept, measure: { _ in nil })
-            if hit == keptInk { answered.signal() }
+            if hit == keptInk {
+                answered.signal()
+            }
         }
 
         let answeredWhileHeld = answered.wait(timeout: .now() + Self.whileHeld) == .success

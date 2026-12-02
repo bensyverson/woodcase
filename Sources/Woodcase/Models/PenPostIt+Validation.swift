@@ -68,7 +68,9 @@ public extension PenPostIt {
             guard let value = written[woodcase: key], value != .null, value != current?[woodcase: key]
             else { continue }
             let shape = kind.map { key.shape(on: $0) } ?? key.shape
-            if let violation = violation(of: key, shape: shape, value) { return violation }
+            if let violation = violation(of: key, shape: shape, value) {
+                return violation
+            }
         }
         return nil
     }

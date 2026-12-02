@@ -35,8 +35,12 @@ public extension PenNode {
     func protectingTextDecoration() -> PenNode {
         guard case var .text(data) = kind, let content = data.content?.literalValue else { return self }
         let stored = textDecoration
-        if data.underline == nil, stored?.underline == true { data.underline = .literal(true) }
-        if data.strikethrough == nil, stored?.strikethrough == true { data.strikethrough = .literal(true) }
+        if data.underline == nil, stored?.underline == true {
+            data.underline = .literal(true)
+        }
+        if data.strikethrough == nil, stored?.strikethrough == true {
+            data.strikethrough = .literal(true)
+        }
 
         let underline = data.underline?.literalValue == true
         let strikethrough = data.strikethrough?.literalValue == true

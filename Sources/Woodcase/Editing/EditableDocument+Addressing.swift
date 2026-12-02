@@ -178,7 +178,9 @@ extension EditableDocument {
             }
             .sorted { ($0.candidate.path, $0.candidate.id) < ($1.candidate.path, $1.candidate.id) }
 
-        if ranked.count == 1 { return ranked[0].resolved }
+        if ranked.count == 1 {
+            return ranked[0].resolved
+        }
         if ranked.count > 1 {
             throw EditingError.ambiguousAddress(address: written, candidates: ranked.map(\.candidate))
         }
@@ -202,8 +204,12 @@ extension EditableDocument {
 
     /// Whether a node answers to a segment, by id (forced or not) or by name.
     private func matches(nodeID: String, segment: String) -> Bool {
-        if let forced = NodeAddress.forcedID(in: segment) { return nodeID == forced }
-        if nodeID == segment { return true }
+        if let forced = NodeAddress.forcedID(in: segment) {
+            return nodeID == forced
+        }
+        if nodeID == segment {
+            return true
+        }
         return componentNode(nodeID)?.common.name == segment
     }
 
@@ -221,7 +227,9 @@ extension EditableDocument {
             guard let injected = cursor.injected else {
                 return matches(nodeID: cursor.nodeID, segment: segment)
             }
-            if let forced = NodeAddress.forcedID(in: segment) { return injected.id == forced }
+            if let forced = NodeAddress.forcedID(in: segment) {
+                return injected.id == forced
+            }
             return injected.id == segment || injected.common.name == segment
         }
         return (NodeAddress.forcedID(in: segment) ?? segment) == cursor.nodeID
@@ -272,7 +280,9 @@ extension EditableDocument {
     /// children of its own at all: ``steps(from:)`` handles the step into one.
     private func childCursors(of cursor: AddressCursor) -> [AddressCursor] {
         let node = cursor.injected ?? componentNode(cursor.nodeID)
-        if case .ref = node?.kind { return [] }
+        if case .ref = node?.kind {
+            return []
+        }
         if let injected = injectedChildren(of: cursor.nodeID, insideInstances: cursor.refChain) {
             return injected.map {
                 AddressCursor(refChain: cursor.refChain, nodeID: $0.id, injected: $0)
@@ -343,7 +353,9 @@ extension EditableDocument {
         for cursor in cursors {
             guard case .ref = (cursor.injected ?? componentNode(cursor.nodeID))?.kind else { continue }
             let refID = cursor.refChain.first ?? cursor.nodeID
-            if !instances.contains(refID) { instances.append(refID) }
+            if !instances.contains(refID) {
+                instances.append(refID)
+            }
         }
         guard !instances.isEmpty else { return nil }
 

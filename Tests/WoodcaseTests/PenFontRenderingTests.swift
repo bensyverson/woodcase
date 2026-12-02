@@ -139,15 +139,17 @@ struct PenFontRenderingTests {
         let expanded = PenRefExpander.expand(parsed)
         let resolved = PenVariableResolver.resolve(expanded, theme: ["mode": "dark"])
 
-        /// Find "appTitle" text node in the expanded tree
+        // Find "appTitle" text node in the expanded tree
         func findNode(_ nodes: [PenNode], name: String) -> PenNode? {
             for node in nodes {
-                if node.common.name == name { return node }
-                if case let .frame(data) = node.kind, let children = data.children {
-                    if let found = findNode(children, name: name) { return found }
+                if node.common.name == name {
+                    return node
                 }
-                if case let .group(data) = node.kind, let children = data.children {
-                    if let found = findNode(children, name: name) { return found }
+                if case let .frame(data) = node.kind, let children = data.children, let found = findNode(children, name: name) {
+                    return found
+                }
+                if case let .group(data) = node.kind, let children = data.children, let found = findNode(children, name: name) {
+                    return found
                 }
             }
             return nil

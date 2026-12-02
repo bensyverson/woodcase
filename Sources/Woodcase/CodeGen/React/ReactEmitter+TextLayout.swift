@@ -74,7 +74,9 @@ extension ReactEmitter {
     static func baselineCorrection(_ data: PenNode.TextData, theme: ThemeManifest) -> Double? {
         guard let (font, size) = textFont(data, theme: theme) else { return nil }
         let lineHeight = data.lineHeight?.literalValue
-        if data.lineHeight != nil, lineHeight == nil { return nil }
+        if data.lineHeight != nil, lineHeight == nil {
+            return nil
+        }
         let pitch = PenTextMeasurer.linePitch(lineHeight: lineHeight, fontSize: size, font: font)
         let cssLineHeight = lineHeight.map { size * $0 } ?? Double(pitch)
         let ascent = Double(CTFontGetAscent(font))
@@ -113,7 +115,11 @@ extension ReactEmitter {
     private static func textFont(_ data: PenNode.TextData, theme: ThemeManifest) -> (CTFont, Double)? {
         let family: String? = switch data.fontFamily {
         case let .literal(name)?: name
-        case let .variable(name)?: if case let .string(value)? = themeConstant(name, in: theme) { value } else { nil }
+        case let .variable(name)?: if case let .string(value)? = themeConstant(name, in: theme) {
+                value
+            } else {
+                nil
+            }
         case nil: nil
         }
         guard let family, PenTextMeasurer.fontFamilyAvailable(family) else { return nil }

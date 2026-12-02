@@ -86,7 +86,9 @@
             ) async {
                 let deadline = ContinuousClock.now + bound
                 while ContinuousClock.now < deadline {
-                    if await ask(body) == "true" { return }
+                    if await ask(body) == "true" {
+                        return
+                    }
                     try? await Task.sleep(for: .milliseconds(100))
                 }
                 Issue.record("timed out waiting for \(description)")
@@ -357,7 +359,9 @@
             for _ in 0 ..< 6 {
                 await bench.pressKey("Escape")
                 try? await Task.sleep(for: .milliseconds(300))
-                if await bench.ask("return location.search;") == "" { break }
+                if await bench.ask("return location.search;") == "" {
+                    break
+                }
             }
             await bench.waitFor("the selection to clear", "return location.search === '';")
         }

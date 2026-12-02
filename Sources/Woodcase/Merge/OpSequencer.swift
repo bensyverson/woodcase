@@ -98,7 +98,9 @@ struct OpSequencer {
     ///
     /// - Parameter id: The id of a node in the merged document.
     func finalState(of id: String) -> NodeChange.State? {
-        if let state = resolution.nodes[id] { return state }
+        if let state = resolution.nodes[id] {
+            return state
+        }
         guard let node = ours.nodes[id] else { return nil }
         return NodeChange.State(node: node, parentID: ours.parents[id], children: ours.children[id])
     }
@@ -113,13 +115,17 @@ struct OpSequencer {
 
     /// A container's child list after the operations so far; `nil` when it declares none.
     func list(of parent: String) -> [String]? {
-        if let entry = lists[parent] { return entry }
+        if let entry = lists[parent] {
+            return entry
+        }
         return ours.children[parent]
     }
 
     /// A node's parent after the operations so far.
     func parentNow(of id: String) -> String? {
-        if let entry = placedParent[id] { return entry }
+        if let entry = placedParent[id] {
+            return entry
+        }
         return ours.parents[id]
     }
 

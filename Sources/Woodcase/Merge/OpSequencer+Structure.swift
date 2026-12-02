@@ -56,7 +56,9 @@ extension OpSequencer {
     private mutating func makeList(of parent: String?) {
         for (index, id) in finalChildren(of: parent).enumerated() {
             let now = parent.map { list(of: $0) ?? [] } ?? (topLevel ?? ours.rootOrder)
-            if index < now.count, now[index] == id { continue }
+            if index < now.count, now[index] == id {
+                continue
+            }
             if isNew(id), placedParent[id] == nil {
                 let subtree = buildSubtree(id)
                 operations.append(.insertNode(EditOperation.InsertNode(node: subtree, parentID: parent, index: index)))

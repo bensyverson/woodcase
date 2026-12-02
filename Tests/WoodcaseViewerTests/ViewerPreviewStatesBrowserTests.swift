@@ -60,7 +60,9 @@
             func waitFor(_ description: Comment, _ body: String, within bound: Duration = .seconds(30)) async {
                 let deadline = ContinuousClock.now + bound
                 while ContinuousClock.now < deadline {
-                    if await ask(body) == "true" { return }
+                    if await ask(body) == "true" {
+                        return
+                    }
                     try? await Task.sleep(for: .milliseconds(100))
                 }
                 Issue.record("timed out waiting for \(description)")
@@ -125,7 +127,9 @@
             while ContinuousClock.now < deadline {
                 let note = await bench.ask("return document.querySelector('.v-presence-note').textContent;")
                 #expect(note.contains("2 active"), "presence was repainted to \(note)")
-                if !note.contains("2 active") { break }
+                if !note.contains("2 active") {
+                    break
+                }
                 try? await Task.sleep(for: .milliseconds(200))
             }
             #expect(await bench.ask("return document.getElementById('v-live').dataset.state;") == "connecting")

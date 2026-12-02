@@ -20,7 +20,9 @@ extension MergeOracle {
             let sides = [base, ours, theirs, merged].map { Self.keys(of: $0.nodes[id]) }
             let types = sides.map { $0?["type"] }
             if types[1] != types[0] {
-                if types[3] != types[1] { out.append("\(id): ours retyped it, the merge did not keep ours' type") }
+                if types[3] != types[1] {
+                    out.append("\(id): ours retyped it, the merge did not keep ours' type")
+                }
             } else if types[2] != types[0], types[3] != types[2], !reported(.nodeType(nodeID: id)) {
                 out.append("\(id): theirs retyped it, the merge did not take it and did not say why")
             }
@@ -33,7 +35,9 @@ extension MergeOracle {
                 if m[key] != expected {
                     out.append("\(id).\(key): expected \(String(describing: expected)), got \(String(describing: m[key]))")
                 }
-                if contested, !reportedAny(nodeID: id) { out.append("\(id).\(key): both changed it, unreported") }
+                if contested, !reportedAny(nodeID: id) {
+                    out.append("\(id).\(key): both changed it, unreported")
+                }
             }
         }
         return out
@@ -48,7 +52,9 @@ extension MergeOracle {
             if parents[3] != expected, !reported(subject) {
                 out.append("\(id): expected parent \(expected ?? "nil"), got \(parents[3] ?? "nil"), unreported")
             }
-            if contested, !reported(subject) { out.append("\(id): both moved it, unreported") }
+            if contested, !reported(subject) {
+                out.append("\(id): both moved it, unreported")
+            }
         }
         return out
     }
@@ -60,7 +66,9 @@ extension MergeOracle {
         let parents: [String?] = [nil] + base.nodes.keys.filter { ours.nodes[$0] != nil && theirs.nodes[$0] != nil && merged.nodes[$0] != nil }.sorted()
         for parent in parents {
             let lists = [base, ours, theirs, merged].map { Self.children(of: parent, in: $0) }
-            if reported(.childOrder(parentID: parent)) { continue }
+            if reported(.childOrder(parentID: parent)) {
+                continue
+            }
             for (side, other) in [(2, 1), (1, 2)] where lists[other] == lists[0] {
                 let members = lists[side].filter { merged.nodes[$0] != nil && merged.parents[$0] == parent }
                 guard members.count == lists[side].count else { continue }

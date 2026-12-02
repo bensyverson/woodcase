@@ -30,7 +30,9 @@ struct ImageDownloadFailureTests {
         var errors: [String: Error] = [:]
 
         func fetch(url: URL) async throws -> Data {
-            if let error = errors[url.absoluteString] { throw error }
+            if let error = errors[url.absoluteString] {
+                throw error
+            }
             throw RemoteFetchError.httpError(statusCode: 404)
         }
     }

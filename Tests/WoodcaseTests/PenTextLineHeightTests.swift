@@ -75,7 +75,7 @@ struct PenTextLineHeightTests {
         let pens = try InkBands(reference)
         let mae = PenSnapshotTestHelpers.meanAbsoluteError(between: rendered, and: reference)
         print("Line height \(board): MAE \(mae) \(rendered.width)x\(rendered.height) CG bands \(ours.bands), Pen bands \(pens.bands)")
-        #expect(mae <= Self.maeCeilings[board]!, "\(board): MAE \(mae)")
+        #expect(try mae <= #require(Self.maeCeilings[board]), "\(board): MAE \(mae)")
         #expect(ours.bands.count == pens.bands.count, "\(board): CG \(ours.bands), Pen \(pens.bands)")
         for (mine, pen) in zip(ours.bands, pens.bands) {
             #expect(abs(mine.lowerBound - pen.lowerBound) <= 1, "\(board): top \(mine) against Pen's \(pen)")
@@ -118,7 +118,7 @@ struct PenTextLineHeightTests {
         let pens = try InkBands(reference)
         let mae = PenSnapshotTestHelpers.meanAbsoluteError(between: rendered, and: reference)
         print("Line height rounding: MAE \(mae) CG bands \(ours.bands), Pen bands \(pens.bands)")
-        #expect(mae <= Self.maeCeilings[Self.roundingFixture]!, "MAE \(mae)")
+        #expect(try mae <= #require(Self.maeCeilings[Self.roundingFixture]), "MAE \(mae)")
         #expect(ours.bands.count == pens.bands.count, "CG \(ours.bands), Pen \(pens.bands)")
         for (mine, pen) in zip(ours.bands, pens.bands) {
             #expect(abs(mine.lowerBound - pen.lowerBound) <= 1, "top \(mine) against Pen's \(pen)")
@@ -149,13 +149,17 @@ struct PenTextLineHeightTests {
                     let offset = (row * width + column) * 4
                     return pixels[offset] < 128 && pixels[offset + 1] < 128 && pixels[offset + 2] < 128
                 }
-                if hasInk, start == nil { start = row }
+                if hasInk, start == nil {
+                    start = row
+                }
                 if !hasInk, let first = start {
                     bands.append(first ... row - 1)
                     start = nil
                 }
             }
-            if let first = start { bands.append(first ... height - 1) }
+            if let first = start {
+                bands.append(first ... height - 1)
+            }
             self.bands = bands
         }
     }

@@ -91,7 +91,9 @@ final class ChildProcess: @unchecked Sendable {
     func waitForExit(within bound: Duration = stopBudget) async -> Bool {
         let deadline = ContinuousClock.now.advanced(by: bound)
         while ContinuousClock.now < deadline {
-            if !process.isRunning { return true }
+            if !process.isRunning {
+                return true
+            }
             do {
                 try await Task.sleep(for: Self.pollInterval)
             } catch {
@@ -111,11 +113,15 @@ final class ChildProcess: @unchecked Sendable {
     func stop(within bound: Duration = stopBudget) async {
         guard process.isRunning else { return }
         process.terminate()
-        if await waitForExit(within: bound) { return }
+        if await waitForExit(within: bound) {
+            return
+        }
 
         Issue.record("`\(invocation)` ignored SIGTERM for \(bound); sending SIGKILL.")
         kill(process.processIdentifier, SIGKILL)
-        if await waitForExit(within: bound) { return }
+        if await waitForExit(within: bound) {
+            return
+        }
         Issue.record("`\(invocation)` survived SIGKILL — pid \(process.processIdentifier) is leaked.")
     }
 

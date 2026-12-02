@@ -86,7 +86,9 @@
             ) async {
                 let deadline = ContinuousClock.now + bound
                 while ContinuousClock.now < deadline {
-                    if await ask(body) == "true" { return }
+                    if await ask(body) == "true" {
+                        return
+                    }
                     try? await Task.sleep(for: .milliseconds(100))
                 }
                 Issue.record("timed out waiting for \(description)")
@@ -115,7 +117,9 @@
                     _ = try await host.boundedLoad(url)
                     let deadline = ContinuousClock.now + .seconds(10)
                     while ContinuousClock.now < deadline {
-                        if await ask(predicate) == "true" { return }
+                        if await ask(predicate) == "true" {
+                            return
+                        }
                         try? await Task.sleep(for: .milliseconds(100))
                     }
                     if attempt == attempts {

@@ -69,7 +69,9 @@
         /// - Returns: the shared fixture.
         /// - Throws: whatever reading or parsing `woodcase-app.pen` throws.
         static func shared() throws -> WebViewRegressionFixture {
-            if let cached { return cached }
+            if let cached {
+                return cached
+            }
             let built: WebViewRegressionFixture = try WebViewRegressionFixture()
             cached = built
             return built

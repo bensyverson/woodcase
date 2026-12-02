@@ -58,7 +58,9 @@ extension EditableDocument {
         let current = ComponentGraphView(document: self, edit: ComponentGraphEdit())
         var memo: [String: [String]] = [:]
         let after: (String) -> [String] = { vertex in
-            if let known = memo[vertex] { return known }
+            if let known = memo[vertex] {
+                return known
+            }
             let found = view.targets(of: vertex)
             memo[vertex] = found
             return found

@@ -93,7 +93,9 @@ struct ComponentRenderGraph: Friendly {
                 while let member = stack.popLast() {
                     onStack.remove(member)
                     group.append(member)
-                    if member == vertex { break }
+                    if member == vertex {
+                        break
+                    }
                 }
                 result.append(group.sorted())
             }

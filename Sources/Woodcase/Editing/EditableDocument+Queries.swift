@@ -68,7 +68,9 @@ public extension EditableDocument {
         var seen: Set<String> = [nodeID]
         var current = nodeID
         while let parent = parents[current] {
-            if parent == ancestorID { return true }
+            if parent == ancestorID {
+                return true
+            }
             guard seen.insert(parent).inserted else { return false }
             current = parent
         }

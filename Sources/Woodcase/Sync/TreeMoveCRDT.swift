@@ -118,13 +118,17 @@ public struct TreeMoveCRDT: Friendly {
     /// - Returns: `true` if the move would create a cycle.
     public func wouldCreateCycle(nodeID: String, newParentID: String?) -> Bool {
         guard let newParentID else { return false } // move to root never cycles
-        if newParentID == nodeID { return true } // self-loop
+        if newParentID == nodeID {
+            return true
+        } // self-loop
 
         var current: String? = newParentID
         while let c = current {
             if let parent = parentMap[c] {
                 if let p = parent {
-                    if p == nodeID { return true }
+                    if p == nodeID {
+                        return true
+                    }
                     current = p
                 } else {
                     // Parent is root

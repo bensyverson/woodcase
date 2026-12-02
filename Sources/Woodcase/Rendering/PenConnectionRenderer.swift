@@ -33,7 +33,11 @@ enum PenConnectionRenderer {
     ///   canvas origin.
     static func canvasRects(for document: PenDocument, layoutRects: [String: PenRect]) -> [String: PenRect] {
         let hasConnection = document.children.contains { node in
-            if case .connection = node.kind { true } else { false }
+            if case .connection = node.kind {
+                true
+            } else {
+                false
+            }
         }
         guard hasConnection else { return [:] }
         return PenLayoutEngine.connectionEndpointRects(in: document, layoutRects: layoutRects)

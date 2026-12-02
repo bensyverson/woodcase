@@ -71,7 +71,11 @@ public extension EditableDocument {
                 overrides: Self.presentingSpreads(
                     Self.expandingNaturalOverrides(entry), on: shown,
                     metadata: metadata.map { value in
-                        if case let .dictionary(object) = value { PenMetadata(object: object) } else { nil }
+                        if case let .dictionary(object) = value {
+                            PenMetadata(object: object)
+                        } else {
+                            nil
+                        }
                     } ?? shown.common.metadata
                 )
             )

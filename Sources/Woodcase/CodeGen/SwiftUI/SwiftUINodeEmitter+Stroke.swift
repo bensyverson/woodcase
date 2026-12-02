@@ -108,7 +108,9 @@ extension SwiftUINodeEmitter {
     /// - Returns: The limit to write, or `nil`.
     static func writtenMiterLimit(of node: PenNode) -> Double? {
         let limit = node.strokeMiterLimit
-        if case .line = node.kind { return nil }
+        if case .line = node.kind {
+            return nil
+        }
         guard limit != miterLimit else { return nil }
         let sized: (any PenLayoutSized)? = switch node.kind {
         case let .frame(data): data
@@ -189,7 +191,9 @@ extension SwiftUINodeEmitter {
         var values: [SwiftUINumber] = []
         for side in [sides.top, sides.right, sides.bottom, sides.left] {
             guard var value = number(side, unemitted: &unemitted) else { return nil }
-            if let literal = value.literal, literal < 0 { value = SwiftUINumber(0) }
+            if let literal = value.literal, literal < 0 {
+                value = SwiftUINumber(0)
+            }
             values.append(value)
         }
         guard values.contains(where: { !$0.isZero }) else { return nil }

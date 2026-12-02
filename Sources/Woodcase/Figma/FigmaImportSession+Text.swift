@@ -113,7 +113,9 @@ extension FigmaImportSession {
         let ids = (textData?["characterStyleIDs"]?.arrayValue ?? []).compactMap(\.uintValue)
         var overrides: [UInt32: KiwiValue] = [:]
         for entry in textData?["styleOverrideTable"]?.arrayValue ?? [] {
-            if let id = entry["styleID"]?.uintValue { overrides[id] = entry }
+            if let id = entry["styleID"]?.uintValue {
+                overrides[id] = entry
+            }
         }
         var runs: [PenTextRun] = []
         var start = 0
@@ -139,11 +141,19 @@ extension FigmaImportSession {
         if entry["fontName"] != nil {
             let font = FigmaFontName(entry["fontName"])
             let face = font.face(in: record["derivedTextData"])
-            if font.family != base.font.family { run.fontFamily = font.family }
-            if face.weight != base.face.weight { run.fontWeight = face.weight }
-            if face.isItalic != base.face.isItalic { run.isItalic = face.isItalic }
+            if font.family != base.font.family {
+                run.fontFamily = font.family
+            }
+            if face.weight != base.face.weight {
+                run.fontWeight = face.weight
+            }
+            if face.isItalic != base.face.isItalic {
+                run.isItalic = face.isItalic
+            }
         }
-        if let size = entry["fontSize"]?.doubleValue, size != base.size { run.fontSize = size }
+        if let size = entry["fontSize"]?.doubleValue, size != base.size {
+            run.fontSize = size
+        }
         if let paint = entry["fillPaints"]?.arrayValue?.first(where: { $0["type"]?.enumName == "SOLID" }),
            let color = FigmaColor(paint["color"])
         {

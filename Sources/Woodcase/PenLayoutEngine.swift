@@ -200,7 +200,9 @@ extension PenLayoutEngine {
     ) -> PenRect? {
         guard !child.kind.canHaveChildren else { return nil }
         // A note's, prompt's or context's fixed height is its least: it grows to fit its text.
-        if PenPostIt.Variant(child.kind) != nil { return nil }
+        if PenPostIt.Variant(child.kind) != nil {
+            return nil
+        }
         let wSizing = extractLeafWidth(child.kind)
         let hSizing = extractLeafHeight(child.kind)
         guard case let .fixed(w) = wSizing, case let .fixed(h) = hSizing else { return nil }

@@ -118,7 +118,9 @@ public extension EditPlanner {
         var stored: [String] = []
         for id in ids {
             let found = try restructuredID(id, in: document)
-            if !stored.contains(found) { stored.append(found) }
+            if !stored.contains(found) {
+                stored.append(found)
+            }
         }
         let members = Set(stored)
         return stored

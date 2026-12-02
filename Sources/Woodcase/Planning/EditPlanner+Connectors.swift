@@ -115,7 +115,9 @@ private struct EnclosedNodes {
     private static func find(_ id: String, in root: PenNode) -> PenNode? {
         var pending = [root]
         while let node = pending.popLast() {
-            if node.id == id { return node }
+            if node.id == id {
+                return node
+            }
             pending.append(contentsOf: node.kind.inlineChildren)
         }
         return nil

@@ -45,10 +45,14 @@ extension EditPlanner {
             }
         }
         let insideRef = document.ancestors(of: stored).contains { ancestor in
-            if case .ref = document.node(id: ancestor)?.kind { return true }
+            if case .ref = document.node(id: ancestor)?.kind {
+                return true
+            }
             return false
         }
-        if insideRef { throw insideInstanceRefusal(id) }
+        if insideRef {
+            throw insideInstanceRefusal(id)
+        }
         return stored
     }
 
@@ -110,8 +114,12 @@ extension EditPlanner {
         var parity = (x: false, y: false)
         var cursor = id
         while let current = cursor, let node = document.node(id: current) {
-            if node.common.flipX?.literalValue == true { parity.x.toggle() }
-            if node.common.flipY?.literalValue == true { parity.y.toggle() }
+            if node.common.flipX?.literalValue == true {
+                parity.x.toggle()
+            }
+            if node.common.flipY?.literalValue == true {
+                parity.y.toggle()
+            }
             cursor = document.parentID(of: current)
         }
         return parity
@@ -259,8 +267,12 @@ extension EditPlanner {
                 }
             }
         case .inFlow:
-            if node.common.x != nil { writes[common + "x"] = .null }
-            if node.common.y != nil { writes[common + "y"] = .null }
+            if node.common.x != nil {
+                writes[common + "x"] = .null
+            }
+            if node.common.y != nil {
+                writes[common + "y"] = .null
+            }
         }
         let position: PenLayoutPosition? = placing == .absolute ? .absolute : nil
         if node.common.layoutPosition != position {
@@ -302,8 +314,12 @@ extension EditPlanner {
         let b = map.b * (flipX ? -1 : 1)
         let radians = atan2(b, a)
         var degrees = -radians * 180 / .pi
-        if degrees <= -180 { degrees += 360 }
-        if degrees > 180 { degrees -= 360 }
+        if degrees <= -180 {
+            degrees += 360
+        }
+        if degrees > 180 {
+            degrees -= 360
+        }
         return degrees
     }
 

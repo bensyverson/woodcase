@@ -227,8 +227,7 @@ struct ReactEmitterMeshTests {
 
     /// The body of the CSS rule whose selector is exactly `selector`.
     private func block(_ selector: String, in css: String) -> String? {
-        guard let start = css.range(of: "\(selector) {\n") else { return nil }
-        guard let end = css[start.upperBound...].range(of: "\n}") else { return nil }
+        guard let start = css.range(of: "\(selector) {\n"), let end = css[start.upperBound...].range(of: "\n}") else { return nil }
         return String(css[start.upperBound ..< end.lowerBound])
     }
 

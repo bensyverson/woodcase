@@ -105,7 +105,9 @@
                     let pixel = pixels.pixel(px, py)
                     let far = abs(Int(pixel.r) - Int(board.r)) > 2 || abs(Int(pixel.g) - Int(board.g)) > 2
                         || abs(Int(pixel.b) - Int(board.b)) > 2
-                    if far { inked += 1 }
+                    if far {
+                        inked += 1
+                    }
                 }
             }
             return inked

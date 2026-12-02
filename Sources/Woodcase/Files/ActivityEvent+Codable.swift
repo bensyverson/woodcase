@@ -85,12 +85,16 @@ public extension ActivityEvent {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(Self.wireTime(time), forKey: .time)
         try container.encode(identity, forKey: .identity)
-        if !file.isEmpty { try container.encode(file, forKey: .file) }
+        if !file.isEmpty {
+            try container.encode(file, forKey: .file)
+        }
         try container.encode(op, forKey: .op)
         try container.encode(nodes, forKey: .nodes)
         try container.encode(paths, forKey: .paths)
         try container.encode(inverse, forKey: .inverse)
-        if !forward.isEmpty { try container.encode(forward, forKey: .forward) }
+        if !forward.isEmpty {
+            try container.encode(forward, forKey: .forward)
+        }
         try container.encode(revision, forKey: .revision)
         try container.encodeIfPresent(batch, forKey: .batch)
         try container.encodeIfPresent(parent, forKey: .parent)

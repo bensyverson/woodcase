@@ -27,7 +27,9 @@ extension SVGWriter {
         guard let fills else { return [] }
         var clip: String?
         func clipURL() -> String {
-            if let clip { return clip }
+            if let clip {
+                return clip
+            }
             let url = define(SVGElement("clipPath", children: [shape.clipContent]), prefix: "clip")
             clip = url
             return url

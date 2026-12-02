@@ -34,8 +34,12 @@ struct PenFolderFontPlanTests {
     static func document(_ texts: [(String, String?, String?)], extra: String = "") throws -> PenDocument {
         let nodes = texts.enumerated().map { index, text in
             var node = #"{"type": "text", "id": "t\#(index)", "content": "Aa", "fontFamily": "\#(text.0)""#
-            if let weight = text.1 { node += #", "fontWeight": "\#(weight)""# }
-            if let style = text.2 { node += #", "fontStyle": "\#(style)""# }
+            if let weight = text.1 {
+                node += #", "fontWeight": "\#(weight)""#
+            }
+            if let style = text.2 {
+                node += #", "fontStyle": "\#(style)""#
+            }
             return node + "}"
         }
         return try PenParser.parse("""

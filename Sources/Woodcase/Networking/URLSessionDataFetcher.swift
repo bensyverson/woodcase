@@ -100,7 +100,11 @@ public struct URLSessionDataFetcher: RemoteDataFetching {
 
     /// The proxy the environment routes `url` through, or `nil` for direct.
     private func proxy(for url: URL) -> ProxyEndpoint? {
-        if case let .proxy(endpoint) = proxies.route(for: url) { endpoint } else { nil }
+        if case let .proxy(endpoint) = proxies.route(for: url) {
+            endpoint
+        } else {
+            nil
+        }
     }
 
     /// The session a fetch of `url` goes through.

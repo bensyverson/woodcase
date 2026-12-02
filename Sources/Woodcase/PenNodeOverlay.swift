@@ -105,7 +105,9 @@ extension PenNodeOverlay {
         }
 
         func decodeNil(forKey key: Key) throws -> Bool {
-            if let patched = patch[key.stringValue] { return patched == .null }
+            if let patched = patch[key.stringValue] {
+                return patched == .null
+            }
             switch captured[key.stringValue] {
             case .null: return true
             case .value: return false
@@ -149,8 +151,12 @@ extension PenNodeOverlay {
 
         /// The patch value under `key`; a captured value cannot be read as a container.
         private func patched(_ key: Key) throws -> AnyCodable {
-            if let patched = patch[key.stringValue] { return patched }
-            if captured[key.stringValue] != nil { throw Unsupported() }
+            if let patched = patch[key.stringValue] {
+                return patched
+            }
+            if captured[key.stringValue] != nil {
+                throw Unsupported()
+            }
             throw missing(key)
         }
 
@@ -226,8 +232,12 @@ extension PenNodeOverlay {
         }
 
         func superDecoder(forKey key: Key) throws -> Decoder {
-            if let patched = patch[key.stringValue] { return AnyCodableDecoder(patched, codingPath: [key]) }
-            if captured[key.stringValue] != nil { throw Unsupported() }
+            if let patched = patch[key.stringValue] {
+                return AnyCodableDecoder(patched, codingPath: [key])
+            }
+            if captured[key.stringValue] != nil {
+                throw Unsupported()
+            }
             return AnyCodableDecoder(.null, codingPath: [key])
         }
     }

@@ -115,8 +115,12 @@ public struct OutlineRow: HTML {
         /// - Parameter row: The row to draw.
         /// - Returns: Its glyph.
         public static func of(_ row: TreeRow) -> Glyph {
-            if row.isReusable { return .component }
-            if row.isInstance { return .instance }
+            if row.isReusable {
+                return .component
+            }
+            if row.isInstance {
+                return .instance
+            }
             return switch row.type {
             case "frame": .frame
             case "group": .group
@@ -181,7 +185,9 @@ public struct OutlineRow: HTML {
             .style("--v-depth: \(row.depth)")
         ) {
             span(.class(hasChildren ? "v-disclose has-children" : "v-disclose")) {
-                if hasChildren { DisclosureGlyph() }
+                if hasChildren {
+                    DisclosureGlyph()
+                }
             }
             if mark.kind == nil {
                 span(.class("v-glyph")) { Glyph.of(row).rawValue }

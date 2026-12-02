@@ -231,7 +231,9 @@ extension BatchApplier {
     ) -> BatchError? {
         guard let name = node.common.name, !name.isEmpty else {
             var parts = ancestorNames
-            if let index { parts.append("[\(index)]") }
+            if let index {
+                parts.append("[\(index)]")
+            }
             return BatchError.unnamedNode(
                 type: node.kind.typeName,
                 locator: parts.isEmpty
@@ -329,8 +331,12 @@ extension BatchApplier {
     /// - Returns: The path on the instance.
     static func instanceEnd(_ path: String, component: String, instance: String) -> String {
         let separator = String(NodeAddress.separator)
-        if path == component { return instance }
-        if path.hasPrefix(component + separator) { return instance + String(path.dropFirst(component.count)) }
+        if path == component {
+            return instance
+        }
+        if path.hasPrefix(component + separator) {
+            return instance + String(path.dropFirst(component.count))
+        }
         return instance + separator + path
     }
 

@@ -61,7 +61,11 @@ extension SwiftUINodeEmitter {
     func silhouette(
         of node: PenNode, shape: Outline, fills: PenFills?, stroke: (any PenStrokable)?, box: FillBox, outset: FlatOutset?
     ) -> Silhouette {
-        let isLine = if case .line = node.kind { true } else { false }
+        let isLine = if case .line = node.kind {
+            true
+        } else {
+            false
+        }
         let filled = !isLine && Self.castsPaint(fills)
         let band = stroke.flatMap { band($0, shape: shape, box: box, isLine: isLine, filled: filled) }
         switch (filled, band) {

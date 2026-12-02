@@ -96,9 +96,15 @@ struct ComponentLoopMergeTests {
         #expect(merged.componentLoops.isEmpty)
         #expect(Self.loopConflicts(result).map(\.subject) == [.property(nodeID: "BC", path: "kind.ref")])
         #expect(Self.loopConflicts(result).first?.theirs == "CmpA")
-        if case let .ref(data)? = merged.nodes["AC"]?.kind { #expect(data.ref == "CmpB") }
-        if case let .ref(data)? = merged.nodes["BC"]?.kind { #expect(data.ref == "CmpC") }
-        if case let .text(data)? = merged.nodes["TB"]?.kind { #expect(data.content == .literal("theirs")) }
+        if case let .ref(data)? = merged.nodes["AC"]?.kind {
+            #expect(data.ref == "CmpB")
+        }
+        if case let .ref(data)? = merged.nodes["BC"]?.kind {
+            #expect(data.ref == "CmpC")
+        }
+        if case let .text(data)? = merged.nodes["TB"]?.kind {
+            #expect(data.content == .literal("theirs"))
+        }
     }
 
     @Test("Theirs moves an instance into a component ours made it render: the move is reported")

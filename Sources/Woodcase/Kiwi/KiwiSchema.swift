@@ -106,7 +106,9 @@ public struct KiwiSchema: Sendable {
             unresolved[next] = nil
             for dependent in dependents[next] ?? [] {
                 unresolved[dependent]? -= 1
-                if unresolved[dependent] == 0 { ready.append(dependent) }
+                if unresolved[dependent] == 0 {
+                    ready.append(dependent)
+                }
             }
         }
         guard var current = unresolved.keys.min() else { return }

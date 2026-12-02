@@ -290,8 +290,20 @@ public enum NodeDiffer {
         // Encode shadow and blur changes from effects
         // Since effects are compared as a whole, we emit both if effects differ
         let effects = variant?.all ?? []
-        let hasShadow = effects.contains { if case .shadow = $0 { true } else { false } }
-        let hasBlur = effects.contains { if case .blur = $0 { true } else { false } }
+        let hasShadow = effects.contains {
+            if case .shadow = $0 {
+                true
+            } else {
+                false
+            }
+        }
+        let hasBlur = effects.contains {
+            if case .blur = $0 {
+                true
+            } else {
+                false
+            }
+        }
 
         if hasShadow {
             changes.append(PropertyChange(property: .shadow, value: encodeEffects(variant)))

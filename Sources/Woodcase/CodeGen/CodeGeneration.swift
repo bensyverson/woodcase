@@ -101,7 +101,9 @@ public enum CodeGeneration {
         let views = PageAnalyzer.pages(drawnFrom: viewRoots, componentNames: Set(components.map(\.name)))
         let viewsByID = Dictionary(views.map { ($0.id, $0) }) { first, _ in first }
         let entries: [DefinitionSelection.Entry] = asked.compactMap { id in
-            if let component = componentsByID[id] { return .component(component) }
+            if let component = componentsByID[id] {
+                return .component(component)
+            }
             return viewsByID[id].map { .view($0) }
         }
         return DefinitionSelection(components: components, entries: entries)
@@ -112,7 +114,9 @@ public enum CodeGeneration {
     private static func contains(_ id: String, in document: PenDocument) -> Bool {
         var pending = document.children
         while let node = pending.popLast() {
-            if node.id == id { return true }
+            if node.id == id {
+                return true
+            }
             pending += node.kind.inlineChildren
         }
         return false

@@ -117,8 +117,12 @@ public enum PortablePNGEncoder {
         let distanceLeft = abs(estimate - left)
         let distanceUp = abs(estimate - up)
         let distanceUpLeft = abs(estimate - upLeft)
-        if distanceLeft <= distanceUp, distanceLeft <= distanceUpLeft { return left }
-        if distanceUp <= distanceUpLeft { return up }
+        if distanceLeft <= distanceUp, distanceLeft <= distanceUpLeft {
+            return left
+        }
+        if distanceUp <= distanceUpLeft {
+            return up
+        }
         return upLeft
     }
 

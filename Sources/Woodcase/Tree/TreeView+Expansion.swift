@@ -45,7 +45,11 @@ extension TreeView {
 
         /// The cloned component root, for an instance.
         var componentRootID: String? {
-            if case let .instance(rootID, _) = self { rootID } else { nil }
+            if case let .instance(rootID, _) = self {
+                rootID
+            } else {
+                nil
+            }
         }
     }
 
@@ -69,10 +73,16 @@ extension TreeView {
         case let .stored(id):
             document.effectiveRefData(of: id, enclosedBy: scope.payload)
         case let .injected(node):
-            if case let .ref(data) = node.kind { data } else { nil }
+            if case let .ref(data) = node.kind {
+                data
+            } else {
+                nil
+            }
         }
         guard let payload else { return .own }
-        if document.closesComponentLoop(entering: payload.ref, onChain: scope.components) { return .circular }
+        if document.closesComponentLoop(entering: payload.ref, onChain: scope.components) {
+            return .circular
+        }
         guard let placed = document.componentPlacement(of: payload, onChain: scope.components) else { return .own }
         return .instance(rootID: placed.rootID, scope: InstanceScope(payload: payload, components: placed.chain))
     }

@@ -101,7 +101,11 @@ public enum PropMapper {
             .color(colorValue(value))
         // Object fill: { type: "color", color: "#hex" or "$var" }
         case let .dictionary(dict):
-            if case let .string(value) = dict["color"] { .color(colorValue(value)) } else { nil }
+            if case let .string(value) = dict["color"] {
+                .color(colorValue(value))
+            } else {
+                nil
+            }
         default:
             nil
         }

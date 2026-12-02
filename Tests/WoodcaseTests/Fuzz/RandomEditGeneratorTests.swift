@@ -50,8 +50,12 @@ struct RandomEditGeneratorTests {
     private static func feature(of operation: EditOperation, in document: EditableDocument) -> String {
         switch operation {
         case let .insertNode(insert):
-            if case .ref = insert.node.kind { return "insert instance" }
-            if case let .frame(frame) = insert.node.kind, frame.children == [] { return "insert declared-empty frame" }
+            if case .ref = insert.node.kind {
+                return "insert instance"
+            }
+            if case let .frame(frame) = insert.node.kind, frame.children == [] {
+                return "insert declared-empty frame"
+            }
             return insert.index == nil ? "insert" : "insert at index"
         case let .deleteNode(delete):
             let subtree = Set(document.descendantIDs(of: delete.nodeID))
@@ -59,7 +63,9 @@ struct RandomEditGeneratorTests {
             return stranded ? "delete component, instances \(delete.instances.rawValue)" : "delete"
         case let .moveNode(move): return move.index == nil ? "move" : "move to index"
         case let .updateKind(update):
-            if !update.kind.canHaveChildren { return "retype to leaf" }
+            if !update.kind.canHaveChildren {
+                return "retype to leaf"
+            }
             return update.emptyChildren.map { "retype to container, children \($0.rawValue)" } ?? "retype to container"
         case let .setProperties(set):
             return set.properties.keys.contains { $0.hasPrefix("extras.") } ? "node extra" : "set properties"
@@ -84,7 +90,9 @@ struct RandomEditGeneratorTests {
             for index in 0 ..< DocumentMergeFuzzTests.operationsPerSide * 2 {
                 guard let operation = generator.mergeOperation(for: document, label: "S", index: index) else { continue }
                 let label = Self.feature(of: operation, in: document)
-                if (try? document.apply(operation)) != nil { seen.insert(label) }
+                if (try? document.apply(operation)) != nil {
+                    seen.insert(label)
+                }
             }
         }
         let expected: Set = [

@@ -30,8 +30,12 @@ public extension NodePropertyCodec {
     /// - Returns: The key the path is stored under.
     static func naturalKey(of path: String, on kind: PenNode.Kind) -> PenMetadata.WoodcaseKey? {
         guard let key = PenMetadata.WoodcaseKey(naturalPath: path) else { return nil }
-        if naturalCommonPaths.contains(path) || naturalCodegenPaths.contains(path) { return key }
-        if naturalNotePaths.contains(path) { return notePaths(on: kind).contains(path) ? key : nil }
+        if naturalCommonPaths.contains(path) || naturalCodegenPaths.contains(path) {
+            return key
+        }
+        if naturalNotePaths.contains(path) {
+            return notePaths(on: kind).contains(path) ? key : nil
+        }
         guard kind.nodeType != nil, PropertyDiff.allKindKeys(kind).contains(path) else { return nil }
         return key
     }
@@ -153,7 +157,9 @@ public extension NodePropertyCodec {
         for key in PenMetadata.WoodcaseKey.allCases {
             guard let path = key.naturalPath, naturalKey(of: path, on: node.kind) != nil else { continue }
             let value = naturalValue(of: key, on: node)
-            if value != .null { values[path] = value }
+            if value != .null {
+                values[path] = value
+            }
         }
         if takesEffects(node.kind), showsShadowSpread(node), let effects = try? presentedValue(at: effectsPath, of: node) {
             values[effectsPath] = effects

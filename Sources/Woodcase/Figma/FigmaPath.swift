@@ -36,7 +36,9 @@ public struct FigmaPath: Friendly {
             let offset = reader.offset
             switch try reader.readByte() {
             case 0:
-                if isSubpathOpen { commands.append(.close) }
+                if isSubpathOpen {
+                    commands.append(.close)
+                }
                 isSubpathOpen = false
             case 1:
                 try commands.append(.move(to: reader.readPoint()))

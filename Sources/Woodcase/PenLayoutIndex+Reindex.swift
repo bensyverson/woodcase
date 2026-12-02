@@ -61,8 +61,7 @@ extension PenLayoutIndex {
         for id in subtree(of: root) {
             guard let entry = entries.removeValue(forKey: id) else { continue }
             childLists.removeValue(forKey: id)
-            guard let ref = Self.instanceRoot(id, parent: entry.parent) else { continue }
-            guard var list = instanceRootLists[ref] else { continue }
+            guard let ref = Self.instanceRoot(id, parent: entry.parent), var list = instanceRootLists[ref] else { continue }
             list.removeAll { $0 == id }
             // A list left holding other top-level nodes' instances keeps their order, but
             // whether the re-indexed ones come before or after them is a full walk's to say.
@@ -91,7 +90,9 @@ extension PenLayoutIndex {
                 childLists[parent, default: []].append(node.id)
             }
             if let ref = Self.instanceRoot(node.id, parent: entry.parent) {
-                if refsStarted.insert(ref).inserted, instanceRootLists[ref] != nil { return nil }
+                if refsStarted.insert(ref).inserted, instanceRootLists[ref] != nil {
+                    return nil
+                }
                 instanceRootLists[ref, default: []].append(node.id)
             }
             let children = PenLayoutEngine.nodeChildren(node) ?? []

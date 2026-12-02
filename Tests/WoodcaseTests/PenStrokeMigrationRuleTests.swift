@@ -18,7 +18,11 @@ struct PenStrokeMigrationRuleTests {
         diagnostics: PenDiagnosticCollector? = nil
     ) -> [String: AnyCodable] {
         var result = node
-        let id: String? = if case let .string(value)? = node["id"] { value } else { nil }
+        let id: String? = if case let .string(value)? = node["id"] {
+            value
+        } else {
+            nil
+        }
         PenStrokeMigrationRule().apply(toNode: &result, id: id, diagnostics: diagnostics)
         return result
     }
@@ -237,7 +241,11 @@ struct PenStrokeMigrationRuleTests {
         var bag: [String: AnyCodable] = ["stroke": .dictionary(["fill": .string("#000"), "miterAngle": .int(45)])]
         PenStrokeMigrationRule().apply(toNode: &bag, id: "inst/child", diagnostics: diagnostics)
         let metadata = bag["metadata"].flatMap { value -> PenMetadata? in
-            if case let .dictionary(object) = value { PenMetadata(object: object) } else { nil }
+            if case let .dictionary(object) = value {
+                PenMetadata(object: object)
+            } else {
+                nil
+            }
         }
         #expect(metadata?.type == PenMetadata.woodcaseType)
         #expect(metadata?[woodcase: .strokeMiterLimit] != nil)
@@ -322,7 +330,11 @@ struct PenStrokeMigrationRuleTests {
         let diagnostics = PenDiagnosticCollector()
         let document = try PenParser.parse(Data(json.utf8), diagnostics: diagnostics)
         let data = try #require(document.children.first.flatMap { node -> PenNode.RectangleData? in
-            if case let .rectangle(data) = node.kind { data } else { nil }
+            if case let .rectangle(data) = node.kind {
+                data
+            } else {
+                nil
+            }
         })
         #expect(data.stroke == .single(.shorthand("#FF0000")))
         #expect(data.strokeWidth == .uniform(.literal(2)))

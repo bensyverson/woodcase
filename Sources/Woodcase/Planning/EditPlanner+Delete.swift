@@ -41,11 +41,15 @@ public extension EditPlanner {
     /// - Throws: ``EditRefusal`` naming why nothing should be written.
     static func planDelete(nodeIDs: [String], in document: EditableDocument) throws(EditRefusal) -> DeletionPlan {
         try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> DeletionPlan in
-            if let slotted = try planSlotDelete(nodeIDs: nodeIDs, in: document) { return slotted }
+            if let slotted = try planSlotDelete(nodeIDs: nodeIDs, in: document) {
+                return slotted
+            }
             var stored: [String] = []
             for id in nodeIDs {
                 let node = try restructuredID(id, in: document)
-                if !stored.contains(node) { stored.append(node) }
+                if !stored.contains(node) {
+                    stored.append(node)
+                }
             }
             let asked = Set(stored)
             let topMost = stored.filter { id in

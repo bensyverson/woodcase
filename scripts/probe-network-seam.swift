@@ -82,7 +82,9 @@ func probeListener(_ name: String, acceptsConnections: Bool) {
         case .ready, .failed:
             var already = false
             once.mutate { already = $0; $0 = true }
-            if !already { settled.signal() }
+            if !already {
+                settled.signal()
+            }
         default:
             break
         }
@@ -117,7 +119,11 @@ func withAcceptedConnection(_ body: (NWConnection, Int32) -> Void) {
         connection.start(queue: queue)
         accepted.signal()
     }
-    listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+    listener.stateUpdateHandler = {
+        if case .ready = $0 {
+            ready.signal()
+        }
+    }
     listener.start(queue: queue)
     guard ready.wait(timeout: .now() + 10) == .success, let port = listener.port?.rawValue else {
         verdict("S", "listener never became ready — run L first to see why")
@@ -148,7 +154,9 @@ func withAcceptedConnection(_ body: (NWConnection, Int32) -> Void) {
         var already = false
         if case .ready = state {
             once.mutate { already = $0; $0 = true }
-            if !already { up.signal() }
+            if !already {
+                up.signal()
+            }
         }
     }
     _ = up.wait(timeout: .now() + 10)

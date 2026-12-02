@@ -114,7 +114,9 @@ public extension PenPath {
         }
 
         private mutating func flush() {
-            if let contour { contours.append(contour) }
+            if let contour {
+                contours.append(contour)
+            }
             contour = nil
         }
 

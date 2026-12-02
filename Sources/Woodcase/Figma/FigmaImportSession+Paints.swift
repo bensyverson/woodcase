@@ -71,14 +71,18 @@ extension FigmaImportSession {
             report(.gradientSkew, .approximated, on: record, detail: "singular transform")
             return fill
         }
-        if geometry.isSkewed { report(.gradientSkew, .approximated, on: record) }
+        if geometry.isSkewed {
+            report(.gradientSkew, .approximated, on: record)
+        }
         if geometry.centerX != 0.5 || geometry.centerY != 0.5 {
             fill.center = PenFill.PenFillPosition(x: geometry.centerX, y: geometry.centerY)
         }
         if geometry.width != 1 || geometry.height != 1 {
             fill.size = PenFill.PenFillSize(width: .literal(geometry.width), height: .literal(geometry.height))
         }
-        if geometry.rotation != 0 { fill.rotation = .literal(geometry.rotation) }
+        if geometry.rotation != 0 {
+            fill.rotation = .literal(geometry.rotation)
+        }
         return fill
     }
 

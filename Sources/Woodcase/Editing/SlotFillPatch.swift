@@ -125,7 +125,9 @@ struct SlotFillPatch: Friendly {
 
         var result = node
         var map: [String: AnyCodable] = [:]
-        if case let .dictionary(existing)? = node[Self.descendantsKey] { map = existing }
+        if case let .dictionary(existing)? = node[Self.descendantsKey] {
+            map = existing
+        }
         let fills = map.compactMapValues { value -> [String: AnyCodable]? in
             guard case let .dictionary(entry) = value else { return nil }
             return entry

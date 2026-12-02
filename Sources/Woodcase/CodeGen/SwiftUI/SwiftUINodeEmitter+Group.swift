@@ -36,8 +36,12 @@ extension SwiftUINodeEmitter {
                 if let silhouette {
                     let style = Effects.Shadow.styles
                     var arguments: [String] = []
-                    if !effects.outer.isEmpty { arguments.append("outer: \(style(effects.outer))") }
-                    if !effects.inner.isEmpty { arguments.append("inner: \(style(effects.inner))") }
+                    if !effects.outer.isEmpty {
+                        arguments.append("outer: \(style(effects.outer))")
+                    }
+                    if !effects.inner.isEmpty {
+                        arguments.append("inner: \(style(effects.inner))")
+                    }
                     view.modifiers.append(SwiftUIViewCode.Modifier(
                         ".penContentShadows(\(arguments.joined(separator: ", ")))", content: [silhouette]
                     ))
@@ -114,8 +118,12 @@ extension SwiftUINodeEmitter {
     private func placed(_ view: SwiftUIViewCode, x: Double, y: Double) -> SwiftUIViewCode {
         let n = SwiftUILiteral.number
         var view = view
-        if x > 0 { view = view.modified(".padding(.leading, \(n(x)))") }
-        if y > 0 { view = view.modified(".padding(.top, \(n(y)))") }
+        if x > 0 {
+            view = view.modified(".padding(.leading, \(n(x)))")
+        }
+        if y > 0 {
+            view = view.modified(".padding(.top, \(n(y)))")
+        }
         switch (x < 0, y < 0) {
         case (true, true): view = view.modified(".offset(x: \(n(x)), y: \(n(y)))")
         case (true, false): view = view.modified(".offset(x: \(n(x)))")

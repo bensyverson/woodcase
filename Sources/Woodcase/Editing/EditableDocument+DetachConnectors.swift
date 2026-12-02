@@ -128,7 +128,9 @@ extension EditableDocument {
             let touches = [data.source.path, data.target.path].contains { path in
                 path.split(separator: NodeAddress.separator).contains { removed.contains(String($0)) }
             }
-            if !touches { kept.insert(connector.connectorID) }
+            if !touches {
+                kept.insert(connector.connectorID)
+            }
         }
         return kept
     }

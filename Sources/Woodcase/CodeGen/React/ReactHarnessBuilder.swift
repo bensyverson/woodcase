@@ -314,7 +314,9 @@ public enum ReactHarnessBuilder {
         for line in source.split(separator: "\n", omittingEmptySubsequences: false) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             // Skip import lines
-            if trimmed.hasPrefix("import ") { continue }
+            if trimmed.hasPrefix("import ") {
+                continue
+            }
             // Strip "export " prefix from function/const declarations
             if trimmed.hasPrefix("export function ") {
                 lines.append(String(line).replacingOccurrences(of: "export function ", with: "function "))

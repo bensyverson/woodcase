@@ -100,7 +100,9 @@ public extension PenPathContour {
             let curvature = d1.x * d1.x + d1.y * d1.y + ex * d2.x + ey * d2.y
             guard curvature > 0 else { break }
             let next = min(max(t - slope / curvature, 0), 1)
-            if abs(next - t) < 1e-14 { return next }
+            if abs(next - t) < 1e-14 {
+                return next
+            }
             t = next
         }
         return t

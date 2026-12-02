@@ -32,10 +32,18 @@ enum VariableTyping {
     /// - Returns: The inferred type, or `nil` for a `$reference`, which takes its type
     ///   from the variable it names.
     static func inferredType(of literal: String) -> PenVariableType? {
-        if literal.hasPrefix(referencePrefix) { return nil }
-        if isHexColor(literal) { return .color }
-        if literal == "true" || literal == "false" { return .boolean }
-        if let number = Double(literal), number.isFinite { return .number }
+        if literal.hasPrefix(referencePrefix) {
+            return nil
+        }
+        if isHexColor(literal) {
+            return .color
+        }
+        if literal == "true" || literal == "false" {
+            return .boolean
+        }
+        if let number = Double(literal), number.isFinite {
+            return .number
+        }
         return .string
     }
 
@@ -50,19 +58,27 @@ enum VariableTyping {
     ///   - type: The type the variable declares.
     /// - Returns: The value to store, or `nil` when the literal is not one of that type.
     static func value(of literal: String, as type: PenVariableType) -> AnyCodable? {
-        if literal.hasPrefix(referencePrefix) { return .string(literal) }
+        if literal.hasPrefix(referencePrefix) {
+            return .string(literal)
+        }
         switch type {
         case .color:
             return isHexColor(literal) ? .string(literal) : nil
         case .boolean:
-            if literal == "true" { return .bool(true) }
-            if literal == "false" { return .bool(false) }
+            if literal == "true" {
+                return .bool(true)
+            }
+            if literal == "false" {
+                return .bool(false)
+            }
             return nil
         case .number:
             guard let number = Double(literal), number.isFinite else { return nil }
             // An integral number is stored as an integer so an untouched file's numbers
             // round-trip to the same bytes they were read from.
-            if let integer = Int(exactly: number) { return .int(integer) }
+            if let integer = Int(exactly: number) {
+                return .int(integer)
+            }
             return .double(number)
         case .string:
             return .string(literal)

@@ -16,7 +16,9 @@ extension ThreeWayResolver {
         for id in theirsChanges.nodes.keys.sorted() {
             guard let theirsNode = theirs.nodes[id] else { continue }
             guard let oursNode = ours.nodes[id] else {
-                if !dropped.contains(id) { contents[id] = theirsNode }
+                if !dropped.contains(id) {
+                    contents[id] = theirsNode
+                }
                 continue
             }
             let baseNode = base.nodes[id]
@@ -25,14 +27,18 @@ extension ThreeWayResolver {
                 : theirsChanges.nodes[id]?.keys.filter { $0.propertyPath != nil } ?? []
             guard !keys.isEmpty else { continue }
             let merged = mergeContent(id: id, base: baseNode, ours: oursNode, theirs: theirsNode, keys: keys)
-            if merged != oursNode { contents[id] = merged }
+            if merged != oursNode {
+                contents[id] = merged
+            }
         }
     }
 
     /// One node's merged content, starting from ours and taking each key of `keys` that
     /// only theirs changed.
     private mutating func mergeContent(id: String, base: PenNode?, ours: PenNode, theirs: PenNode, keys: Set<NodeChangeKey>) -> PenNode {
-        if let base, ours == base { return theirs }
+        if let base, ours == base {
+            return theirs
+        }
         let kind: MergeConflict.Kind = base == nil ? .addedTwice : .bothChanged
         let oursRetyped = base.map { $0.kind.typeName != ours.kind.typeName } ?? false
         let oursTouchedKind = base.map { $0.kind != ours.kind } ?? true
@@ -106,7 +112,11 @@ extension ThreeWayResolver {
         for id in contents.keys.sorted() {
             guard let merged = contents[id], !merged.kind.canHaveChildren,
                   let local = ours.nodes[id], local.kind.canHaveChildren else { continue }
-            let children: [String]? = if let entry = childLists[id] { entry } else { ours.children[id] }
+            let children: [String]? = if let entry = childLists[id] {
+                entry
+            } else {
+                ours.children[id]
+            }
             guard !(children ?? []).isEmpty else { continue }
             contents[id]?.kind = local.kind
             report(

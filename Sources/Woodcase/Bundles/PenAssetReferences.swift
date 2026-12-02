@@ -40,7 +40,9 @@ enum PenAssetReferences {
         var found: [Reference] = []
         _ = try rewrite(document) { kind, value in
             let reference = Reference(kind: kind, value: value)
-            if !found.contains(reference) { found.append(reference) }
+            if !found.contains(reference) {
+                found.append(reference)
+            }
             return nil
         }
         return found

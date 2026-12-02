@@ -26,8 +26,7 @@ public extension BatchOperation {
     private static func parent(
         in container: KeyedDecodingContainer<CodingKeys>
     ) throws -> NodeAddress? {
-        guard let raw = try container.decodeIfPresent(String.self, forKey: .parent) else { return nil }
-        guard raw != NodeAddress.documentRoot else { return nil }
+        guard let raw = try container.decodeIfPresent(String.self, forKey: .parent), raw != NodeAddress.documentRoot else { return nil }
         guard let address = NodeAddress(raw) else {
             throw DecodingError.dataCorruptedError(
                 forKey: .parent, in: container,
@@ -208,12 +207,18 @@ public extension BatchOperation {
             try container.encodeIfPresent(op.rev, forKey: .rev)
         case let .rm(op):
             try container.encode(op.target, forKey: .target)
-            if op.detach { try container.encode(true, forKey: .detach) }
+            if op.detach {
+                try container.encode(true, forKey: .detach)
+            }
             try container.encodeIfPresent(op.rev, forKey: .rev)
         case let .override(op):
             try container.encode(op.target, forKey: .target)
-            if !op.props.isEmpty { try container.encode(op.props, forKey: .props) }
-            if !op.unset.isEmpty { try container.encode(op.unset, forKey: .unset) }
+            if !op.props.isEmpty {
+                try container.encode(op.props, forKey: .props)
+            }
+            if !op.unset.isEmpty {
+                try container.encode(op.unset, forKey: .unset)
+            }
             try container.encodeIfPresent(op.rev, forKey: .rev)
         case let .variable(op):
             try container.encode(op.name, forKey: .name)

@@ -76,7 +76,9 @@ public extension EditPlanner {
             let session = SlotEditSession(document: document)
             var filled: [String] = []
             let instances = document.nodes.compactMap { id, node -> String? in
-                if case .ref = node.kind { return id }
+                if case .ref = node.kind {
+                    return id
+                }
                 return nil
             }
             for refID in instances.sorted() {

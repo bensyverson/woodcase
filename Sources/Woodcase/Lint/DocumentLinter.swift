@@ -135,7 +135,9 @@ public enum DocumentLinter {
         var found: [LintFinding] = root == nil ? importFindings(in: document) + componentLoopFindings(in: document) : []
         for diagnostic in diagnostics {
             guard let nodeID = diagnostic.nodeID else {
-                if root == nil { found.append(finding(for: diagnostic, at: nil)) }
+                if root == nil {
+                    found.append(finding(for: diagnostic, at: nil))
+                }
                 continue
             }
             if let position = index[nodeID] {
@@ -222,7 +224,9 @@ public enum DocumentLinter {
         /// A row's node in one index, by its own id or — inside an instance — by the
         /// last step of its id path.
         private func node(for row: TreeRow, in index: [String: PenNode]) -> PenNode? {
-            if let node = index[row.id] { return node }
+            if let node = index[row.id] {
+                return node
+            }
             guard let last = row.id.split(separator: NodeAddress.separator).last else { return nil }
             return index[String(last)]
         }
@@ -340,8 +344,12 @@ public enum DocumentLinter {
     private static func emptyFitContent(_ row: TreeRow, node: PenNode) -> [LintFinding] {
         guard isContainer(node.kind), row.childCount == 0, !row.isSlot else { return [] }
         var axes: [String] = []
-        if bareFitContent(PenLayoutEngine.widthSizing(of: node)) { axes.append("width") }
-        if bareFitContent(PenLayoutEngine.heightSizing(of: node)) { axes.append("height") }
+        if bareFitContent(PenLayoutEngine.widthSizing(of: node)) {
+            axes.append("width")
+        }
+        if bareFitContent(PenLayoutEngine.heightSizing(of: node)) {
+            axes.append("height")
+        }
         guard !axes.isEmpty else { return [] }
         return [finding(
             .emptyFitContent, row,
@@ -447,13 +455,17 @@ public enum DocumentLinter {
 
     /// Whether a sizing fills its parent with no fallback to fall back on.
     private static func collapsingFill(_ sizing: PenSizing) -> Bool {
-        if case let .fillContainer(fallback) = sizing { return fallback == nil }
+        if case let .fillContainer(fallback) = sizing {
+            return fallback == nil
+        }
         return false
     }
 
     /// Whether a sizing fits its content with no fallback to fall back on.
     private static func bareFitContent(_ sizing: PenSizing) -> Bool {
-        if case let .fitContent(fallback) = sizing { return fallback == nil }
+        if case let .fitContent(fallback) = sizing {
+            return fallback == nil
+        }
         return false
     }
 

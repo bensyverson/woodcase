@@ -31,7 +31,9 @@ public extension PenPostIt {
 
             /// The typed value, or `nil` when it was not recognized.
             public var value: Value? {
-                if case let .valid(value) = self { return value }
+                if case let .valid(value) = self {
+                    return value
+                }
                 return nil
             }
         }
@@ -117,13 +119,17 @@ public extension PenPostIt {
             _ value: AnyCodable,
             _ parse: (String) -> Value?
         ) -> Field<Value> {
-            if let text = string(value), let parsed = parse(text) { return .valid(parsed) }
+            if let text = string(value), let parsed = parse(text) {
+                return .valid(parsed)
+            }
             return .unrecognized(string(value) ?? PenPostIt.json(value))
         }
 
         /// A string value, or `nil` for any other JSON.
         private static func string(_ value: AnyCodable) -> String? {
-            if case let .string(text) = value { return text }
+            if case let .string(text) = value {
+                return text
+            }
             return nil
         }
     }

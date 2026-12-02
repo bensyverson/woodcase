@@ -138,12 +138,16 @@ public actor ChangeCoordinator {
         let url = URL(fileURLWithPath: event.file)
         // Queued before adoption, so the change the adoption publishes finds the event
         // that explains it rather than waiting out the match window unattributed.
-        if let match = matcher.logged(event) { completed[match.path] = match }
+        if let match = matcher.logged(event) {
+            completed[match.path] = match
+        }
 
         let known = await context.files.file(at: url)
         let adopted = known == nil ? await context.files.adopt(url) : nil
         let file = known ?? adopted
-        if let file { fileIDs[event.file] = file.id }
+        if let file {
+            fileIDs[event.file] = file.id
+        }
         presence.record(event)
         try? await context.events.broadcast(.presence, payload: currentPresence)
 
@@ -202,7 +206,9 @@ public actor ChangeCoordinator {
     /// look takes its match and the other publishes unattributed rather than waiting for
     /// a match that will never come.
     private func attribution(for file: ViewerFile) async -> [ActivityEvent] {
-        if let match = matcher.fileChanged(path: file.path, at: Date()) { return match.events }
+        if let match = matcher.fileChanged(path: file.path, at: Date()) {
+            return match.events
+        }
 
         while true {
             // Awaiting inside the actor lets `logged(_:)` run and complete the match.
@@ -216,8 +222,12 @@ public actor ChangeCoordinator {
             for expired in matcher.expire(now: Date()) {
                 completed[expired.path] = expired
             }
-            if let match = completed.removeValue(forKey: file.path) { return match.events }
-            if !matcher.isWaiting(file.path) { return [] }
+            if let match = completed.removeValue(forKey: file.path) {
+                return match.events
+            }
+            if !matcher.isWaiting(file.path) {
+                return []
+            }
         }
     }
 }

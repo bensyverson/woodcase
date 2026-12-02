@@ -68,7 +68,7 @@ extension FigmaClipboardPayload {
         while index < bytes.endIndex {
             guard bytes[index] == UInt8(ascii: "&"),
                   let semicolon = bytes[index ..< min(index + longestReference, bytes.endIndex)]
-                  .firstIndex(of: UInt8(ascii: ";")),
+                      .firstIndex(of: UInt8(ascii: ";")),
                   let scalar = referencedScalar(String(decoding: bytes[(index + 1) ..< semicolon], as: UTF8.self))
             else {
                 result.append(bytes[index])

@@ -84,8 +84,12 @@ public struct PenPropertyShape: Friendly {
     /// The whole shape in one clause, as a refusal prints it.
     public var prose: String {
         var text = Self.list(forms.map(\.phrase))
-        if let detail { text += " (\(detail))" }
-        if let example { text += ", for example \(example)" }
+        if let detail {
+            text += " (\(detail))"
+        }
+        if let example {
+            text += ", for example \(example)"
+        }
         return text
     }
 

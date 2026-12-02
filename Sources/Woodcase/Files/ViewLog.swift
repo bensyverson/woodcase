@@ -77,7 +77,9 @@ public struct ViewLog: Friendly {
         let newest: ViewEvent? = try? lines.newest { (row: ViewEvent) in
             row.identity == event.identity && row.file == event.file
         }
-        if let newest, newest.covers(event) { return false }
+        if let newest, newest.covers(event) {
+            return false
+        }
 
         var payload = try event.jsonLine()
         payload.append(JSONLinesFile.newline)

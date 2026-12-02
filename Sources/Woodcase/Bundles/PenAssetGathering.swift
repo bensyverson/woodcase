@@ -62,7 +62,9 @@ struct PenAssetGathering {
             missing.append(PenAssetReferences.Reference(kind: kind, value: value))
             return nil
         }
-        if let placed = placed[file.path] { return "./" + placed }
+        if let placed = placed[file.path] {
+            return "./" + placed
+        }
         let relative = destinationPath(for: file, kind: kind)
         let target = destination.appendingPathComponent(relative)
         do {
@@ -113,7 +115,9 @@ struct PenAssetGathering {
         let folder = source.appendingPathComponent(kind.directoryName).path + "/"
         if file.path.hasPrefix(folder) {
             let kept = kind.directoryName + "/" + String(file.path.dropFirst(folder.count))
-            if isFree(kept) { return kept }
+            if isFree(kept) {
+                return kept
+            }
         }
         let stem = file.deletingPathExtension().lastPathComponent
         let ext = file.pathExtension

@@ -48,8 +48,12 @@ public extension PenFormatVersion {
     /// - Returns: Where this version stands against it.
     func relation(to model: PenFormatVersion = .current) -> Relation {
         guard major == model.major else { return .differentMajor }
-        if minor < model.minor { return .older }
-        if minor > model.minor { return .newerMinor }
+        if minor < model.minor {
+            return .older
+        }
+        if minor > model.minor {
+            return .newerMinor
+        }
         return .current
     }
 }

@@ -22,7 +22,9 @@ extension PenNoteBoard {
         var orphanOrder: [String] = []
         for entry in messages {
             guard let target = entry.message.replyTo else { continue }
-            if !firstIDs.contains(target), replies[target] == nil { orphanOrder.append(target) }
+            if !firstIDs.contains(target), replies[target] == nil {
+                orphanOrder.append(target)
+            }
             replies[target, default: []].append(entry.message)
         }
         var threads: [PenCommentThread] = []
@@ -72,7 +74,9 @@ extension PenNoteBoard {
     private static func inTimeOrder(_ replies: [PenCommentThread.Message]) -> [PenCommentThread.Message] {
         var last = Date.distantPast
         let keyed = replies.map { reply in
-            if let date = reply.createdAt.flatMap(PenComment.date(createdAt:)) { last = date }
+            if let date = reply.createdAt.flatMap(PenComment.date(createdAt:)) {
+                last = date
+            }
             return (reply: reply, time: last)
         }
         return keyed.enumerated()

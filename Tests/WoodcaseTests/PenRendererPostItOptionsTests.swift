@@ -115,7 +115,9 @@ struct PenRendererPostItOptionsTests {
                 for x in stride(from: rect.x, to: rect.maxX, by: 0.5) {
                     let lhs = pixel(styled, x, y)
                     let rhs = pixel(raw, x, y)
-                    if lhs.r != rhs.r || lhs.g != rhs.g || lhs.b != rhs.b || lhs.a != rhs.a { count += 1 }
+                    if lhs.r != rhs.r || lhs.g != rhs.g || lhs.b != rhs.b || lhs.a != rhs.a {
+                        count += 1
+                    }
                 }
             }
             return count

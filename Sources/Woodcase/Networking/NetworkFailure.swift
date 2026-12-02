@@ -153,8 +153,12 @@ public struct NetworkFailure: Error, Friendly, CustomStringConvertible {
     private static func reason(domain: String, code: Int, trustEvaluationCode: Int?, proxy: String?) -> Reason {
         switch domain {
         case NSURLErrorDomain, "kCFErrorDomainCFNetwork":
-            if proxyConnectionCodes.contains(code) { return .proxyUnreachable }
-            if code == badProxyCredentialsCode { return .proxyAuthenticationFailed }
+            if proxyConnectionCodes.contains(code) {
+                return .proxyUnreachable
+            }
+            if code == badProxyCredentialsCode {
+                return .proxyAuthenticationFailed
+            }
             if certificateCodes.contains(code) {
                 return trustEvaluationCode == trustServiceUnavailableCode
                     ? .certificateTrustUnavailable : .certificateUntrusted

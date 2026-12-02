@@ -56,8 +56,12 @@ public enum IconNameMatcher {
         exact.sort()
         substring.sort(by: { closerInLength(to: needle, $0, $1) })
         fuzzy.sort {
-            if $0.overlap != $1.overlap { return $0.overlap > $1.overlap }
-            if $0.distance != $1.distance { return $0.distance < $1.distance }
+            if $0.overlap != $1.overlap {
+                return $0.overlap > $1.overlap
+            }
+            if $0.distance != $1.distance {
+                return $0.distance < $1.distance
+            }
             return $0.name < $1.name
         }
 
@@ -101,7 +105,9 @@ public enum IconNameMatcher {
     private static func closerInLength(to needle: String, _ a: String, _ b: String) -> Bool {
         let deltaA = abs(a.count - needle.count)
         let deltaB = abs(b.count - needle.count)
-        if deltaA != deltaB { return deltaA < deltaB }
+        if deltaA != deltaB {
+            return deltaA < deltaB
+        }
         return a < b
     }
 
@@ -110,8 +116,12 @@ public enum IconNameMatcher {
     static func levenshteinDistance(_ a: String, _ b: String) -> Int {
         let a = Array(a)
         let b = Array(b)
-        if a.isEmpty { return b.count }
-        if b.isEmpty { return a.count }
+        if a.isEmpty {
+            return b.count
+        }
+        if b.isEmpty {
+            return a.count
+        }
 
         var previous = Array(0 ... b.count)
         var current = [Int](repeating: 0, count: b.count + 1)

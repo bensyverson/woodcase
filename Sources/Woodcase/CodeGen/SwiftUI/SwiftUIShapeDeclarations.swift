@@ -34,7 +34,9 @@ final class SwiftUIShapeDeclarations {
     /// Declares a shape for the node `nodeID` labeled `label`, named for the label and
     /// made unique on the page; `lines` receives the name and returns the declaration.
     func declare(nodeID: String, label: String, _ lines: (String) -> [String]) -> String {
-        if let name = namesByNode[nodeID] { return name }
+        if let name = namesByNode[nodeID] {
+            return name
+        }
         let base = Self.identifier(label) + "Shape"
         var name = base
         var suffix = 2

@@ -158,7 +158,9 @@ extension EditableDocument {
     static func removingInstances(of components: Set<String>, from expanded: PenNode) -> PenNode {
         guard !components.isEmpty else { return expanded }
         return PenTreeRewrite.rewrite(expanded, context: true) { node, isRoot in
-            if !isRoot, case let .ref(data) = node.kind, components.contains(data.ref) { return .drop }
+            if !isRoot, case let .ref(data) = node.kind, components.contains(data.ref) {
+                return .drop
+            }
             return .descend(node, false)
         } ?? expanded
     }

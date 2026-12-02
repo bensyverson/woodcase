@@ -48,7 +48,9 @@ extension PenClip {
         }
         var memo: [String: [String]] = [:]
         let targets: (String) -> [String] = { vertex in
-            if let known = memo[vertex] { return known }
+            if let known = memo[vertex] {
+                return known
+            }
             var seen: Set<String> = []
             let found = registry[vertex].map(ComponentLoopIndex.renderedInSubtree(of:))?.filter { seen.insert($0).inserted } ?? []
             memo[vertex] = found
@@ -60,7 +62,9 @@ extension PenClip {
         var parents: [String] = []
         for (node, parentID) in zip(content, parentIDs) {
             guard let parentID else { continue }
-            if landing[parentID] == nil { parents.append(parentID) }
+            if landing[parentID] == nil {
+                parents.append(parentID)
+            }
             landing[parentID, default: []].append(node)
         }
         for parentID in parents {
@@ -71,7 +75,9 @@ extension PenClip {
             let sites = ([parentID] + document.componentAncestors(of: parentID)).filter { document.componentRegistry[$0] != nil }
             for site in sites {
                 for start in rendered {
-                    if let group = groups[site], groups[start] == group { continue }
+                    if let group = groups[site], groups[start] == group {
+                        continue
+                    }
                     guard let walk = start == site ? [] : ComponentLoopIndex.path(from: start, to: site, targets: targets)
                     else { continue }
                     throw PasteError.wouldCloseComponentLoop(loop([site] + walk, name: name))

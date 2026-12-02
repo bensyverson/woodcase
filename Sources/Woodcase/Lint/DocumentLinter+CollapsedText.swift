@@ -88,7 +88,9 @@ extension DocumentLinter {
     /// - Parameter sizing: The sizing mode to test.
     /// - Returns: Whether it is `fit_content` with no fallback value.
     private static func bareFitContent(_ sizing: PenSizing) -> Bool {
-        if case let .fitContent(fallback) = sizing { return fallback == nil }
+        if case let .fitContent(fallback) = sizing {
+            return fallback == nil
+        }
         return false
     }
 }

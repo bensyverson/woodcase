@@ -194,7 +194,11 @@ extension ReactEmitter {
         let halfWidth = strokeWidth / 2
         let nodeHeight = data.height?.fixedValue ?? 0
 
-        let isFillContainer = if case .fillContainer = data.width { true } else { false }
+        let isFillContainer = if case .fillContainer = data.width {
+            true
+        } else {
+            false
+        }
 
         if isFillContainer {
             // Emit as a CSS div with border-top for full-width lines

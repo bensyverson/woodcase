@@ -138,7 +138,9 @@ public struct PenValueConstraint: Friendly {
     /// - Parameter number: The number written.
     /// - Returns: The first broken rule — range before step.
     public func violation(by number: Double) -> Violation? {
-        if limitsValues, !number.isFinite { return number == .infinity ? .aboveMaximum : .belowMinimum }
+        if limitsValues, !number.isFinite {
+            return number == .infinity ? .aboveMaximum : .belowMinimum
+        }
         if let minimum, number < minimum.value || (!minimum.isInclusive && number == minimum.value) {
             return .belowMinimum
         }
@@ -147,7 +149,9 @@ public struct PenValueConstraint: Friendly {
         }
         if let step, step > 0 {
             let steps = number / step
-            if abs(steps - steps.rounded()) > 1e-9 { return .offStep }
+            if abs(steps - steps.rounded()) > 1e-9 {
+                return .offStep
+            }
         }
         return nil
     }
@@ -159,9 +163,15 @@ public struct PenValueConstraint: Friendly {
     ///   would be an exclusive bound, which has no nearest value.
     public func nearestAllowed(to number: Double) -> Double? {
         var value = number
-        if let step, step > 0 { value = (value / step).rounded() * step }
-        if let minimum, value < minimum.value { value = minimum.value }
-        if let maximum, value > maximum.value { value = maximum.value }
+        if let step, step > 0 {
+            value = (value / step).rounded() * step
+        }
+        if let minimum, value < minimum.value {
+            value = minimum.value
+        }
+        if let maximum, value > maximum.value {
+            value = maximum.value
+        }
         return violation(by: value) == nil ? value : nil
     }
 
@@ -169,7 +179,9 @@ public struct PenValueConstraint: Friendly {
     /// `"whole numbers ≥ 3, a count"`.
     public var summary: String {
         var parts: [String] = []
-        if let range = rangePhrase { parts.append(range) }
+        if let range = rangePhrase {
+            parts.append(range)
+        }
         parts.append(unit.phrase)
         return parts.joined(separator: ", ")
     }

@@ -117,8 +117,12 @@ extension SwiftUIAPIScanner {
                 rest = skipLiteral(rest)
                 continue
             }
-            if c == "(" { depth += 1 }
-            if c == ")" { depth -= 1 }
+            if c == "(" {
+                depth += 1
+            }
+            if c == ")" {
+                depth -= 1
+            }
             rest = rest.dropFirst()
         }
         return rest

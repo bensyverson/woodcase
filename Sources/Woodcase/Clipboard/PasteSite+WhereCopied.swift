@@ -22,7 +22,9 @@ extension PasteSite {
     ) -> [Placed] {
         var layout: Layout?
         func laidOut() -> Layout {
-            if let layout { return layout }
+            if let layout {
+                return layout
+            }
             let made = Layout(of: document)
             layout = made
             return made

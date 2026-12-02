@@ -80,16 +80,21 @@ extension NodePropertyCodec {
     /// - Returns: The string a number spells when the property takes text, and `value`
     ///   itself in every other case.
     private static func coercing(_ value: AnyCodable, field: String?, on kind: PenNode.Kind) -> AnyCodable {
-        if case .unknown = kind { return value }
-        guard let field, stringFields.contains(field) else { return value }
-        guard let spelled = spelling(of: value) else { return value }
+        if case .unknown = kind {
+            return value
+        }
+        guard let field, stringFields.contains(field), let spelled = spelling(of: value) else { return value }
         return .string(spelled)
     }
 
     /// The field a property path names, or `nil` when the path has neither prefix.
     static func fieldName(of path: String) -> String? {
-        if path.hasPrefix(commonPrefix) { return String(path.dropFirst(commonPrefix.count)) }
-        if path.hasPrefix(kindPrefix) { return String(path.dropFirst(kindPrefix.count)) }
+        if path.hasPrefix(commonPrefix) {
+            return String(path.dropFirst(commonPrefix.count))
+        }
+        if path.hasPrefix(kindPrefix) {
+            return String(path.dropFirst(kindPrefix.count))
+        }
         return nil
     }
 

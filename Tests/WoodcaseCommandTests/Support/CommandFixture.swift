@@ -150,9 +150,9 @@ final class CommandFixture: Sendable {
     ///   - run: What the process printed.
     ///   - arguments: The command line, for the message.
     private func checkForOutsideWriteNote(_ run: CommandRun, arguments: [String]) {
-        guard !editedOutsideWoodcase else { return }
-        guard run.stdout.contains(Self.outsideWriteNote)
-            || run.stderr.contains(Self.outsideWriteNote)
+        guard !editedOutsideWoodcase,
+              run.stdout.contains(Self.outsideWriteNote)
+              || run.stderr.contains(Self.outsideWriteNote)
         else { return }
         Issue.record("""
         `woodcase \(arguments.joined(separator: " "))` reported that the file was rewritten \

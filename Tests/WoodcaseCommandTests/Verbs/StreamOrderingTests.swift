@@ -57,7 +57,9 @@ struct StreamOrderingTests {
         let merged = try runMerged(fixture, ["tree", fixture.file.path, "--props", "content"])
 
         var lines = merged.components(separatedBy: "\n")
-        if lines.last?.isEmpty == true { lines.removeLast() }
+        if lines.last?.isEmpty == true {
+            lines.removeLast()
+        }
         let advisory = try #require(lines.firstIndex { $0.hasPrefix("--props:") })
 
         // Everything before it is the report: the header, the column names and 9 rows.

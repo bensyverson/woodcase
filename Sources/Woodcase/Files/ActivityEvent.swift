@@ -185,11 +185,19 @@ public struct ActivityEvent: Friendly {
     public static func nodeIDs(touchedBy operation: EditOperation) -> [String] {
         switch operation {
         case let .insertNode(op):
-            if let parentID = op.parentID { [op.node.id, parentID] } else { [op.node.id] }
+            if let parentID = op.parentID {
+                [op.node.id, parentID]
+            } else {
+                [op.node.id]
+            }
         case let .deleteNode(op):
             [op.nodeID]
         case let .moveNode(op):
-            if let parentID = op.newParentID { [op.nodeID, parentID] } else { [op.nodeID] }
+            if let parentID = op.newParentID {
+                [op.nodeID, parentID]
+            } else {
+                [op.nodeID]
+            }
         case let .replaceSubtree(op):
             // No parent: a replace changes what is under the node, never where the
             // node sits, so the parent's row has nothing new to show.

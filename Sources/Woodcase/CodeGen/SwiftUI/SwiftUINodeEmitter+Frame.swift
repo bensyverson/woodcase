@@ -159,11 +159,15 @@ extension SwiftUINodeEmitter {
         if layout == .horizontal {
             head = "HStack"
             let vertical = SwiftUIAlignment.vertical(align)
-            if vertical != .center { arguments.append("alignment: .\(vertical.rawValue)") }
+            if vertical != .center {
+                arguments.append("alignment: .\(vertical.rawValue)")
+            }
         } else {
             head = "VStack"
             let horizontal = SwiftUIAlignment.horizontal(align)
-            if horizontal != .center { arguments.append("alignment: .\(horizontal.rawValue)") }
+            if horizontal != .center {
+                arguments.append("alignment: .\(horizontal.rawValue)")
+            }
         }
         arguments.append("spacing: \(spacing.code)")
         return SwiftUIViewCode(head: "\(head)(\(arguments.joined(separator: ", ")))", body: body)
@@ -211,8 +215,12 @@ extension SwiftUINodeEmitter {
                 return top.isZero ? [] : [.init(".padding(\(top.code))")]
             }
             var modifiers: [SwiftUIViewCode.Modifier] = []
-            if !left.isZero { modifiers.append(.init(".padding(.horizontal, \(left.code))")) }
-            if !top.isZero { modifiers.append(.init(".padding(.vertical, \(top.code))")) }
+            if !left.isZero {
+                modifiers.append(.init(".padding(.horizontal, \(left.code))"))
+            }
+            if !top.isZero {
+                modifiers.append(.init(".padding(.vertical, \(top.code))"))
+            }
             return modifiers
         }
         return [.init(

@@ -48,7 +48,9 @@ struct PenMarkdownParser {
         while true {
             let newline = units[lineStart...].firstIndex(of: PenMarkdownUnit.newline) ?? units.count
             var contentEnd = newline
-            if contentEnd > lineStart, units[contentEnd - 1] == PenMarkdownUnit.carriageReturn { contentEnd -= 1 }
+            if contentEnd > lineStart, units[contentEnd - 1] == PenMarkdownUnit.carriageReturn {
+                contentEnd -= 1
+            }
             let open = parseLine(lineStart ..< contentEnd, into: &output)
             output.keep(contentEnd ..< min(newline + 1, units.count))
             if let open {

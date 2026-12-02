@@ -63,8 +63,7 @@ extension PenLayoutEngine {
             if let entry = finals[id], entry.answers(call) {
                 return (entry.width, entry.height)
             }
-            guard !call.isFinal, !Self.isGroup(call.node) else { return nil }
-            guard let entry = sizes[id]?.last(where: { $0.answers(call) }) else { return nil }
+            guard !call.isFinal, !Self.isGroup(call.node), let entry = sizes[id]?.last(where: { $0.answers(call) }) else { return nil }
             return (entry.width, entry.height)
         }
 
@@ -120,7 +119,9 @@ extension PenLayoutEngine {
         }
 
         private static func isGroup(_ node: PenNode) -> Bool {
-            if case .group = node.kind { return true }
+            if case .group = node.kind {
+                return true
+            }
             return false
         }
     }

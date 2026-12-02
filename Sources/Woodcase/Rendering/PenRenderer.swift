@@ -138,7 +138,9 @@ public enum PenRenderer {
     /// Searches the node tree for a node with the given ID.
     private static func findNode(id: String, in nodes: [PenNode]) -> PenNode? {
         for node in nodes {
-            if node.id == id { return node }
+            if node.id == id {
+                return node
+            }
             switch node.kind {
             case let .frame(data):
                 if let children = data.children,

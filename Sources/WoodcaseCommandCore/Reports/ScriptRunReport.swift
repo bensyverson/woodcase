@@ -45,7 +45,11 @@ struct ScriptRunReport: Friendly {
     ) {
         events = run.events.map(Event.init)
         let warnings = run.events.compactMap { event in
-            if case let .overlap(finding) = event { RootOverlapWarnings.line(of: finding) } else { nil }
+            if case let .overlap(finding) = event {
+                RootOverlapWarnings.line(of: finding)
+            } else {
+                nil
+            }
         }
         result = run.result
         documentRevision = if dryRun {

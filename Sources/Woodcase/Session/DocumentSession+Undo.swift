@@ -203,7 +203,9 @@ extension DocumentSession {
     /// one else can have written inside it.
     private func subtreeObjections(_ rootID: String, since sequence: UInt64, scope: ReversalScope) -> Objection? {
         guard document.nodes[rootID] != nil else {
-            if !scope.isMissing(rootID, in: document) { return nil }
+            if !scope.isMissing(rootID, in: document) {
+                return nil
+            }
             return objections(missing: [rootID], written: [], since: sequence)
         }
         let subtree = Set(document.descendantIDs(of: rootID))

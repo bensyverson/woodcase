@@ -56,7 +56,11 @@ struct ComponentLoopReadTests {
 
     /// Whether a node is a `ref` still, unexpanded.
     private static func isRef(_ node: PenNode?) -> Bool {
-        if case .ref? = node?.kind { true } else { false }
+        if case .ref? = node?.kind {
+            true
+        } else {
+            false
+        }
     }
 
     // MARK: - Reporting

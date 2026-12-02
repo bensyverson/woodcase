@@ -37,8 +37,12 @@ extension DocumentLinter {
         else { return [] }
 
         var axes: [String] = []
-        if collapsesToZero(PenLayoutEngine.widthSizing(of: node)) { axes.append("width") }
-        if collapsesToZero(PenLayoutEngine.heightSizing(of: node)) { axes.append("height") }
+        if collapsesToZero(PenLayoutEngine.widthSizing(of: node)) {
+            axes.append("width")
+        }
+        if collapsesToZero(PenLayoutEngine.heightSizing(of: node)) {
+            axes.append("height")
+        }
         guard !axes.isEmpty else { return [] }
 
         let settles = axes.count > 1 ? "at 0×0" : axes[0] == "width" ? "to 0pt wide" : "to 0pt tall"
@@ -59,7 +63,9 @@ extension DocumentLinter {
     /// - Parameter sizing: The sizing mode to test.
     /// - Returns: Whether the axis collapses.
     private static func collapsesToZero(_ sizing: PenSizing) -> Bool {
-        if case let .fitContent(fallback) = sizing { return (fallback ?? 0) == 0 }
+        if case let .fitContent(fallback) = sizing {
+            return (fallback ?? 0) == 0
+        }
         return false
     }
 }

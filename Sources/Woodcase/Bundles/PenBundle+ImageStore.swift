@@ -55,14 +55,18 @@ public extension PenBundle {
         let ext = (name as NSString).pathExtension
         var staged: URL?
         defer {
-            if let staged { try? FileManager.default.removeItem(at: staged) }
+            if let staged {
+                try? FileManager.default.removeItem(at: staged)
+            }
         }
         var number = 1
         while true {
             let candidate = number == 1 ? name : "\(stem)-\(number).\(ext)"
             let target = folder.appendingPathComponent(candidate)
             if FileManager.default.fileExists(atPath: target.path) {
-                if (try? Data(contentsOf: target)) == data { return reference(to: candidate) }
+                if (try? Data(contentsOf: target)) == data {
+                    return reference(to: candidate)
+                }
                 number += 1
                 continue
             }
@@ -70,7 +74,9 @@ public extension PenBundle {
                 let source = try staged ?? stage(data, in: location.temporaryDirectory)
                 staged = source
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                if try place(source, at: target) { return reference(to: candidate) }
+                if try place(source, at: target) {
+                    return reference(to: candidate)
+                }
             } catch {
                 throw PenFileError.writeFailed(url: target, reason: PenFileError.oneLineReason(error))
             }

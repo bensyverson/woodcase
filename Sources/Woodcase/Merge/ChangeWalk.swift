@@ -76,9 +76,15 @@ struct ChangeWalk {
     /// and whether it declares one.
     private static func placementKeys(_ before: NodeChange.State, _ after: NodeChange.State) -> Set<NodeChangeKey> {
         var keys: Set<NodeChangeKey> = []
-        if before.parentID != after.parentID { keys.insert(.parent) }
-        if (before.children ?? []) != (after.children ?? []) { keys.insert(.children) }
-        if (before.children == nil) != (after.children == nil) { keys.insert(.declaredChildren) }
+        if before.parentID != after.parentID {
+            keys.insert(.parent)
+        }
+        if (before.children ?? []) != (after.children ?? []) {
+            keys.insert(.children)
+        }
+        if (before.children == nil) != (after.children == nil) {
+            keys.insert(.declaredChildren)
+        }
         return keys
     }
 

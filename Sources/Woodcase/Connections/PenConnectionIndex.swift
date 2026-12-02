@@ -48,7 +48,9 @@ public struct PenConnectionIndex: Friendly {
         var connections: [(id: String, data: PenNode.ConnectionData)] = []
         var stack: [(node: PenNode, parent: String?)] = document.children.reversed().map { ($0, nil) }
         while let (node, parentID) = stack.popLast() {
-            if let parentID { parent[node.id] = parentID }
+            if let parentID {
+                parent[node.id] = parentID
+            }
             switch node.kind {
             case let .frame(data): stack += (data.children ?? []).reversed().map { ($0, node.id) }
             case let .group(data): stack += (data.children ?? []).reversed().map { ($0, node.id) }
@@ -111,7 +113,9 @@ public struct PenConnectionIndex: Friendly {
             var current: String? = segment
             while let id = current {
                 keys.insert(id)
-                if let component = componentOf[id] { keys.insert(component) }
+                if let component = componentOf[id] {
+                    keys.insert(component)
+                }
                 current = parent[id]
             }
         }

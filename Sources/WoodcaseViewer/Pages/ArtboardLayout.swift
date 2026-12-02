@@ -279,7 +279,9 @@ public struct ArtboardLayout: Friendly {
     ///   - rect: Its settled rect.
     /// - Returns: The size to test its children against, or `nil`.
     static func clipBox(of node: PenNode, rect: PenRect) -> (width: Double, height: Double)? {
-        if case .group = node.kind { return nil }
+        if case .group = node.kind {
+            return nil
+        }
         return (rect.width, rect.height)
     }
 
@@ -297,7 +299,9 @@ public struct ArtboardLayout: Friendly {
         guard let parent else { return .none }
         let outside = rect.x >= parent.width || rect.y >= parent.height
             || rect.x + rect.width <= 0 || rect.y + rect.height <= 0
-        if outside { return .full }
+        if outside {
+            return .full
+        }
         let crosses = rect.x < 0 || rect.y < 0
             || rect.x + rect.width > parent.width || rect.y + rect.height > parent.height
         return crosses ? .partial : .none

@@ -81,7 +81,9 @@ extension EditableDocument {
     /// the libraries it was read with. Built on first use and whenever `imports` has
     /// changed since.
     var importedStore: ImportedComponentStore {
-        if let cached = _importCache, cached.imports == imports { return cached }
+        if let cached = _importCache, cached.imports == imports {
+            return cached
+        }
         let store = ImportedComponentStore(
             imports: imports,
             definitions: PenImportResolver.definitions(

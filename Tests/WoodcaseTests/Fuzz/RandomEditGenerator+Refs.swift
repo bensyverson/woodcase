@@ -11,8 +11,7 @@ extension RandomEditGenerator {
     /// Overrides the name, opacity or both of one descendant of a random `ref` — an
     /// already-overridden one, or the base component's `btnL` or `btnI`.
     mutating func overrideDescendant(in doc: EditableDocument, nodeIDs: [String], label: String, index: Int) -> EditOperation? {
-        guard let refID = refs(in: doc, among: nodeIDs).randomElement(using: &rng) else { return nil }
-        guard case let .ref(refData) = doc.nodes[refID]?.kind else { return nil }
+        guard let refID = refs(in: doc, among: nodeIDs).randomElement(using: &rng), case let .ref(refData) = doc.nodes[refID]?.kind else { return nil }
 
         let descendantCandidates = ((refData.descendants?.keys).map { $0.sorted() } ?? []) + ["btnL", "btnI"]
         let descendantID = descendantCandidates.randomElement(using: &rng) ?? "btnL"

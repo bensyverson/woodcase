@@ -122,7 +122,9 @@
                 state.files[path] = arm(path)
                 return true
             }
-            if known { onEvent(path) }
+            if known {
+                onEvent(path)
+            }
         }
 
         /// The directory's source fired: re-arm every path that is missing or replaced.

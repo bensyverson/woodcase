@@ -46,9 +46,15 @@ extension EditableDocument {
         for (index, nodeID) in subjects.enumerated() {
             let old = before[index], new = after[index]
             let involved = old.isInsideComponent || new.isInsideComponent || old.isComponent || new.isComponent
-            if old.isComponent != new.isComponent { return true }
-            if old.rendered != new.rendered, involved { return true }
-            if old.parent != new.parent, involved, carriesGraphNodes(nodeID) { return true }
+            if old.isComponent != new.isComponent {
+                return true
+            }
+            if old.rendered != new.rendered, involved {
+                return true
+            }
+            if old.parent != new.parent, involved, carriesGraphNodes(nodeID) {
+                return true
+            }
         }
         return false
     }

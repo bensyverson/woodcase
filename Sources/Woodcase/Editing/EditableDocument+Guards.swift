@@ -47,7 +47,9 @@ extension EditableDocument {
     public func instanceIDs(ofComponent componentID: String) -> [String] {
         nodes
             .filter { _, node in
-                if case let .ref(refData) = node.kind { return refData.ref == componentID }
+                if case let .ref(refData) = node.kind {
+                    return refData.ref == componentID
+                }
                 return false
             }
             .map(\.key)
@@ -117,8 +119,7 @@ extension EditableDocument {
     /// - Throws: ``EditingError/overrideOnOwnSlotContent(refID:descendantKey:slotPath:)``
     ///   or ``EditingError/overrideTargetNotFound(refID:descendantKey:candidates:)``.
     func validateOverrideTarget(_ op: EditOperation.OverrideDescendant) throws {
-        guard case let .ref(refData) = nodes[op.refNodeID]?.kind else { return }
-        guard reusableComponent(refData.ref) != nil else { return }
+        guard case let .ref(refData) = nodes[op.refNodeID]?.kind, reusableComponent(refData.ref) != nil else { return }
 
         if let slot = ownSlotPath(ofInstance: op.refNodeID, descendantKey: op.descendantID) {
             throw EditingError.overrideOnOwnSlotContent(
@@ -235,7 +236,9 @@ extension EditableDocument {
         var current: String? = nodeID
         var seen: Set<String> = []
         while let id = current, seen.insert(id).inserted {
-            if let node = componentNode(id), node.common.reusable == true { return node.common.name }
+            if let node = componentNode(id), node.common.reusable == true {
+                return node.common.name
+            }
             current = componentParentID(of: id)
         }
         return nil

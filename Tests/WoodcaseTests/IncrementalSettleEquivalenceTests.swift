@@ -84,7 +84,11 @@ struct IncrementalSettleEquivalenceTests {
         coverage.comparisons[write, default: 0] += 1
         if let laidOut = after.ledger?.laidOut {
             let roots = document.rootOrder.count(where: { document.nodes[$0] != nil })
-            if laidOut.isEmpty { coverage.reusedAll += 1 } else if laidOut.count < roots { coverage.partial += 1 }
+            if laidOut.isEmpty {
+                coverage.reusedAll += 1
+            } else if laidOut.count < roots {
+                coverage.partial += 1
+            }
         }
     }
 
@@ -216,14 +220,18 @@ struct IncrementalSettleEquivalenceTests {
     }
 
     private static func isText(_ id: String, in document: EditableDocument) -> Bool {
-        if case .text = document.nodes[id]?.kind { return true }
+        if case .text = document.nodes[id]?.kind {
+            return true
+        }
         return false
     }
 
     private static func isInsideDefinition(_ id: String, in document: EditableDocument) -> Bool {
         var current: String? = id
         while let node = current {
-            if document.nodes[node]?.common.reusable == true { return true }
+            if document.nodes[node]?.common.reusable == true {
+                return true
+            }
             current = document.parents[node]
         }
         return false

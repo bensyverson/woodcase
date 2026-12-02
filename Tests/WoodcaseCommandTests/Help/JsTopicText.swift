@@ -156,11 +156,9 @@ enum JsTopicText {
         let lines = text.components(separatedBy: "\n")
         guard let start = lines.firstIndex(where: {
             $0.trimmingCharacters(in: .whitespaces) == docOpener
-        }) else { return [] }
-        guard let errorStart = lines[start...].firstIndex(where: {
+        }), let errorStart = lines[start...].firstIndex(where: {
             $0.trimmingCharacters(in: .whitespaces) == errorOpener
-        }) else { return [] }
-        guard let end = closingIndex(after: errorStart, in: lines, closer: "}") else { return [] }
+        }), let end = closingIndex(after: errorStart, in: lines, closer: "}") else { return [] }
         return dedented(lines[start ... end])
     }
 

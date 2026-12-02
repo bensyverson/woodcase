@@ -43,7 +43,9 @@ extension ReactEmitter {
         let paint = iconPaint(data.fills, family: family, nodeID: node.id, ctx: ctx)
 
         var props: [String] = []
-        if let size { props.append("size={\(size)}") }
+        if let size {
+            props.append("size={\(size)}")
+        }
         switch paint {
         case let .color(color):
             props.append("color=\"\(color)\"")

@@ -39,7 +39,9 @@ public extension GoogleFontResolver {
                 let face = family.map {
                     PenFontFace(family: $0, fontWeight: data.fontWeight?.literalValue, fontStyle: data.fontStyle?.literalValue)
                 }
-                if let face { faces.insert(face) }
+                if let face {
+                    faces.insert(face)
+                }
                 for run in node.appliedRuns {
                     guard let runFamily = run.fontFamily ?? family else { continue }
                     faces.insert(PenFontFace(

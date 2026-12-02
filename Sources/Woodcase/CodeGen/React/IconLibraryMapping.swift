@@ -239,7 +239,9 @@ public enum IconLibraryMapping {
             "", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety",
         ]
 
-        if n == 0 { return "Zero" }
+        if n == 0 {
+            return "Zero"
+        }
 
         var result = ""
         var remainder = n

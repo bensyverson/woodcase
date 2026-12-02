@@ -29,7 +29,11 @@ enum BoardScalePatchBench {
         let capture = try ScaleCapture(nodeIDs: [board], in: document, layout: layout)
         let plan = try capture.plan(factor: 1.5, anchor: .topLeft, in: document)
         let patches: [EditOperation.SetProperties] = plan.operations.compactMap {
-            if case let .setProperties(op) = $0 { op } else { nil }
+            if case let .setProperties(op) = $0 {
+                op
+            } else {
+                nil
+            }
         }
         let keys = patches.reduce(0) { $0 + $1.properties.count }
         print("PROBE perf board operations \(plan.operations.count) patches \(patches.count) keys \(keys)")

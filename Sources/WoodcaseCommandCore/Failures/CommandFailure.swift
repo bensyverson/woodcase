@@ -270,7 +270,9 @@ struct CommandFailure: Error, Friendly, CustomStringConvertible {
 
     /// A stale revision is a conflict; everything else an edit refuses is usage.
     private static func exitCode(for error: EditingError) -> ExitCode {
-        if case .revisionConflict = error { return .conflict }
+        if case .revisionConflict = error {
+            return .conflict
+        }
         return .usage
     }
 

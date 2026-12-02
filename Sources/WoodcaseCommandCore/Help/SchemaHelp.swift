@@ -26,7 +26,9 @@ enum SchemaHelp {
     /// - Throws: ``CommandFailure`` when `typeName` names no type in the format.
     static func text(for typeName: String?) throws -> String {
         guard let typeName else { return overviewText() }
-        if typeName == PenPostIt.typeValue { return postItText() }
+        if typeName == PenPostIt.typeValue {
+            return postItText()
+        }
         let type = try resolve(typeName)
         return typeText(type)
     }

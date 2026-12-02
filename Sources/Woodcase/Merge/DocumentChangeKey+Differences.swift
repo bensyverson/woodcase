@@ -19,13 +19,27 @@ extension DocumentChangeKey {
         keys.formUnion(entries(from.imports, to.imports).map(DocumentChangeKey.importAlias))
         keys.formUnion(entries(from.themes, to.themes).map(DocumentChangeKey.themeAxis))
         keys.formUnion(entries(from.extras.values, to.extras.values).map(DocumentChangeKey.extra))
-        if (from.variables == nil) != (to.variables == nil) { keys.insert(.declaredTable(.variables)) }
-        if (from.imports == nil) != (to.imports == nil) { keys.insert(.declaredTable(.imports)) }
-        if (from.themes == nil) != (to.themes == nil) { keys.insert(.declaredTable(.themes)) }
-        if from.fonts != to.fonts { keys.insert(.fonts) }
-        if from.version != to.version { keys.insert(.version) }
-        if from.fileToken != to.fileToken { keys.insert(.fileToken) }
-        if from.rootOrder != to.rootOrder { keys.insert(.rootOrder) }
+        if (from.variables == nil) != (to.variables == nil) {
+            keys.insert(.declaredTable(.variables))
+        }
+        if (from.imports == nil) != (to.imports == nil) {
+            keys.insert(.declaredTable(.imports))
+        }
+        if (from.themes == nil) != (to.themes == nil) {
+            keys.insert(.declaredTable(.themes))
+        }
+        if from.fonts != to.fonts {
+            keys.insert(.fonts)
+        }
+        if from.version != to.version {
+            keys.insert(.version)
+        }
+        if from.fileToken != to.fileToken {
+            keys.insert(.fileToken)
+        }
+        if from.rootOrder != to.rootOrder {
+            keys.insert(.rootOrder)
+        }
         return keys
     }
 

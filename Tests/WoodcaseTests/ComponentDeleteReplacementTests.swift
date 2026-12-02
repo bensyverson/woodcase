@@ -73,7 +73,9 @@ struct ComponentDeleteReplacementTests {
     private func refsWritten(in doc: EditableDocument) -> [String] {
         var refs: [String] = []
         func walk(_ node: [String: AnyCodable]) {
-            if let ref = string(node["ref"]) { refs.append(ref) }
+            if let ref = string(node["ref"]) {
+                refs.append(ref)
+            }
             for case let .dictionary(child) in children(node["children"]) {
                 walk(child)
             }
@@ -166,7 +168,9 @@ struct ComponentDeleteReplacementTests {
         var drawn: [String: String] = [:]
         var pending = doc.expandedDocument().0.children
         while let node = pending.popLast() {
-            if case let .text(data) = node.kind, let content = data.content?.literalValue { drawn[node.id] = content }
+            if case let .text(data) = node.kind, let content = data.content?.literalValue {
+                drawn[node.id] = content
+            }
             pending.append(contentsOf: node.kind.inlineChildren)
         }
         #expect(drawn.values.count(where: { $0 == "go" }) == 3)

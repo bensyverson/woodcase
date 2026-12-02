@@ -104,7 +104,9 @@ struct PropertyReadOracleTests {
 
         /// `PenSchema.field(_:for:)` as it looked up before, over freshly built tables.
         static func field(_ property: String, for type: PenNode.NodeType) -> PenSchemaTable.Property? {
-            if let row = PenSchema.woodcaseFields(for: type).first(where: { $0.path == property }) { return row }
+            if let row = PenSchema.woodcaseFields(for: type).first(where: { $0.path == property }) {
+                return row
+            }
             let path = NodePropertyCodec.fieldName(of: property) != nil
                 ? property
                 : NodePropertyCodec.path(forRawKey: property)
@@ -149,7 +151,13 @@ struct PropertyReadOracleTests {
         let nodes = try Self.fixtureNodes()
         let seen = Set(nodes.compactMap(\.kind.nodeType))
         #expect(seen == Set(PenNode.NodeType.allCases), "a node type is missing from the fixtures")
-        #expect(nodes.contains { if case .unknown = $0.kind { true } else { false } })
+        #expect(nodes.contains {
+            if case .unknown = $0.kind {
+                true
+            } else {
+                false
+            }
+        })
 
         var compared = 0
         for node in nodes {

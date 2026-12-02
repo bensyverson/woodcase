@@ -42,7 +42,9 @@ struct SwiftUIShadowCover: Friendly {
             let rects = PenLayoutEngine.layout(resolved)
             let frames = PenNode.enabledInDocumentOrder(resolved.children).filter { covered.contains($0.id) }
             covered.formIntersection(frames.filter { Self.covers($0, rects: rects) }.map(\.id))
-            if covered.isEmpty { return }
+            if covered.isEmpty {
+                return
+            }
         }
         self.covered = covered
     }
@@ -69,7 +71,9 @@ struct SwiftUIShadowCover: Friendly {
             combinations = combinations.flatMap { theme in
                 values.map { value in theme.merging([axis: value]) { _, new in new } }
             }
-            if combinations.count > maximumThemes { return [] }
+            if combinations.count > maximumThemes {
+                return []
+            }
         }
         return combinations
     }

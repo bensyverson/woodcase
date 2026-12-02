@@ -9,7 +9,9 @@ extension EditableDocument {
     /// Applies an ``EditOperation/AddThemeAxis`` operation.
     func applyAddThemeAxis(_ op: EditOperation.AddThemeAxis) throws {
         try requireNoThemeAxis(op.name)
-        if themes == nil { themes = [:] }
+        if themes == nil {
+            themes = [:]
+        }
         themes?[op.name] = op.options
         _layoutCache?.invalidateAll()
     }
@@ -25,7 +27,9 @@ extension EditableDocument {
     func applyRemoveThemeAxis(_ op: EditOperation.RemoveThemeAxis) throws {
         try requireThemeAxis(op.name)
         themes?[op.name] = nil
-        if themes?.isEmpty == true { themes = nil }
+        if themes?.isEmpty == true {
+            themes = nil
+        }
         _layoutCache?.invalidateAll()
     }
 }

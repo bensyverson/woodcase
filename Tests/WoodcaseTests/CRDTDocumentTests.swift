@@ -42,11 +42,15 @@ struct CRDTDocumentTests {
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let hasCreateNode = ops.contains { op in
-            if case .createNode = op.payload { return true }
+            if case .createNode = op.payload {
+                return true
+            }
             return false
         }
         let hasListInsert = ops.contains { op in
-            if case .listInsert = op.payload { return true }
+            if case .listInsert = op.payload {
+                return true
+            }
             return false
         }
         #expect(hasCreateNode)
@@ -62,11 +66,15 @@ struct CRDTDocumentTests {
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let hasDeleteNode = ops.contains { op in
-            if case .deleteNode = op.payload { return true }
+            if case .deleteNode = op.payload {
+                return true
+            }
             return false
         }
         let hasListDelete = ops.contains { op in
-            if case .listDelete = op.payload { return true }
+            if case .listDelete = op.payload {
+                return true
+            }
             return false
         }
         #expect(hasDeleteNode)
@@ -83,7 +91,9 @@ struct CRDTDocumentTests {
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let hasTreeMove = ops.contains { op in
-            if case .treeMove = op.payload { return true }
+            if case .treeMove = op.payload {
+                return true
+            }
             return false
         }
         #expect(hasTreeMove)
@@ -100,7 +110,9 @@ struct CRDTDocumentTests {
 
         // Should produce setProperty ops for name and opacity (at minimum)
         let propertyOps = ops.compactMap { op -> String? in
-            if case let .setProperty(p) = op.payload { return p.property }
+            if case let .setProperty(p) = op.payload {
+                return p.property
+            }
             return nil
         }
         #expect(propertyOps.contains("common.name"))
@@ -117,7 +129,9 @@ struct CRDTDocumentTests {
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let propertyOps = ops.compactMap { op -> String? in
-            if case let .setProperty(p) = op.payload { return p.property }
+            if case let .setProperty(p) = op.payload {
+                return p.property
+            }
             return nil
         }
         #expect(propertyOps.contains("kind.width"))
@@ -237,7 +251,9 @@ struct CRDTDocumentTests {
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let hasSetVar = ops.contains { op in
-            if case .setVariable = op.payload { return true }
+            if case .setVariable = op.payload {
+                return true
+            }
             return false
         }
         #expect(hasSetVar)
@@ -252,7 +268,9 @@ struct CRDTDocumentTests {
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let hasSetImport = ops.contains { op in
-            if case .setImport = op.payload { return true }
+            if case .setImport = op.payload {
+                return true
+            }
             return false
         }
         #expect(hasSetImport)
@@ -267,7 +285,9 @@ struct CRDTDocumentTests {
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let hasSetTheme = ops.contains { op in
-            if case .setThemeAxis = op.payload { return true }
+            if case .setThemeAxis = op.payload {
+                return true
+            }
             return false
         }
         #expect(hasSetTheme)

@@ -101,12 +101,16 @@ public struct PenFlatTextRuns: Friendly {
         var cursor = range.lowerBound
         for run in runs where run.end > range.lowerBound && run.start < range.upperBound {
             let lower = max(run.start, range.lowerBound)
-            if lower > cursor { stretches.append(PenTextRun.noKeys.over(cursor ..< lower)) }
+            if lower > cursor {
+                stretches.append(PenTextRun.noKeys.over(cursor ..< lower))
+            }
             let upper = min(run.end, range.upperBound)
             stretches.append(run.over(lower ..< upper))
             cursor = upper
         }
-        if cursor < range.upperBound { stretches.append(PenTextRun.noKeys.over(cursor ..< range.upperBound)) }
+        if cursor < range.upperBound {
+            stretches.append(PenTextRun.noKeys.over(cursor ..< range.upperBound))
+        }
         return stretches
     }
 

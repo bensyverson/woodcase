@@ -305,10 +305,7 @@ public enum PenVariableResolver {
     // MARK: - Core Resolve Primitive
 
     private static func resolve<T>(_ value: PenValue<T>, from table: [String: AnyCodable]) -> PenValue<T> {
-        guard let name = value.variableName else {
-            return value
-        }
-        guard let raw = table[name] else {
+        guard let name = value.variableName, let raw = table[name] else {
             return value
         }
         if let extracted: T = extract(raw) {
@@ -869,8 +866,12 @@ public enum PenVariableResolver {
         case let .string(s): return .color(s)
         case let .array(arr):
             let doubles: [Double] = arr.compactMap {
-                if case let .double(d) = $0 { return d }
-                if case let .int(i) = $0 { return Double(i) }
+                if case let .double(d) = $0 {
+                    return d
+                }
+                if case let .int(i) = $0 {
+                    return Double(i)
+                }
                 return nil
             }
             guard doubles.count == arr.count, (2 ... 4).contains(doubles.count) else { return uniform }

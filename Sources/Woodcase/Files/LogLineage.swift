@@ -141,7 +141,11 @@ public enum LogLineage: Friendly {
 
     /// Whether something rewrote the file outside woodcase.
     public var isDiverged: Bool {
-        if case .diverged = self { true } else { false }
+        if case .diverged = self {
+            true
+        } else {
+            false
+        }
     }
 
     /// The sentence a verb prints when it finds the file changed behind the log's back.

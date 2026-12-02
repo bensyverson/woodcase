@@ -141,7 +141,9 @@ struct MetadataMergeGranularityTests {
         let ops = try a.applyLocal(setMetadata(metadata(["tint": .string("#A5D6A7"), "state": .string("open")])))
 
         let paths = ops.compactMap { op -> String? in
-            if case let .setProperty(p) = op.payload { return p.property }
+            if case let .setProperty(p) = op.payload {
+                return p.property
+            }
             return nil
         }
         #expect(paths == ["common.metadata.woodcase.tint"])
@@ -215,7 +217,9 @@ struct MetadataMergeGranularityTests {
         b.applyRemote(ops)
 
         let paths = ops.compactMap { op -> String? in
-            if case let .setProperty(p) = op.payload { return p.property }
+            if case let .setProperty(p) = op.payload {
+                return p.property
+            }
             return nil
         }
         #expect(paths.contains("common.metadata.type"))

@@ -21,7 +21,9 @@ extension PenMarkdownInline {
         let end = range.upperBound
 
         func push(_ token: Token, from start: Int, to next: Int) {
-            if textStart < start { tokens.append(.text(textStart ..< start)) }
+            if textStart < start {
+                tokens.append(.text(textStart ..< start))
+            }
             tokens.append(token)
             index = next
             textStart = next
@@ -49,7 +51,9 @@ extension PenMarkdownInline {
                 index += 1
             }
         }
-        if textStart < end { tokens.append(.text(textStart ..< end)) }
+        if textStart < end {
+            tokens.append(.text(textStart ..< end))
+        }
         return (tokens, delimiters)
     }
 
@@ -67,7 +71,9 @@ extension PenMarkdownInline {
                 continue
             }
             let count = runLength(of: PenMarkdownUnit.backtick, from: index, in: units)
-            if count == length { return index + count }
+            if count == length {
+                return index + count
+            }
             index += count
         }
         return nil
@@ -98,7 +104,9 @@ extension PenMarkdownInline {
     /// character must follow it. A trailing `.` ends a sentence, not the name.
     private func mention(at start: Int, in units: [UInt16]) -> (end: Int, name: String)? {
         let before = scalar(before: start, in: units)
-        if let before, Self.isNameCharacter(before) || before == "@" { return nil }
+        if let before, Self.isNameCharacter(before) || before == "@" {
+            return nil
+        }
         var end = start + 1
         while let next = scalar(at: end, in: units), Self.isNameCharacter(next.scalar) {
             end += next.width

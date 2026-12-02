@@ -66,8 +66,12 @@ public struct RepositoryIgnoreFile: Friendly {
 
         let existing = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
         var text = existing
-        if !text.isEmpty, !text.hasSuffix("\n") { text += "\n" }
-        if !text.isEmpty { text += "\n" }
+        if !text.isEmpty, !text.hasSuffix("\n") {
+            text += "\n"
+        }
+        if !text.isEmpty {
+            text += "\n"
+        }
         text += "# \(comment)\n\(pattern)\n"
 
         do {

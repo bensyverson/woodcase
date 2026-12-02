@@ -45,7 +45,11 @@ struct CRDTOverrideKeyTests {
         let (a, _) = makePeers()
         let ops = try a.applyLocal(override("label", ["name": "OK", "opacity": 0.5]))
         let paths = ops.compactMap { op -> String? in
-            if case let .setProperty(p) = op.payload { p.property } else { nil }
+            if case let .setProperty(p) = op.payload {
+                p.property
+            } else {
+                nil
+            }
         }
         #expect(paths.sorted() == ["kind.descendants.label.name", "kind.descendants.label.opacity"])
     }

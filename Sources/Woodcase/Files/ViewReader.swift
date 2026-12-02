@@ -102,8 +102,12 @@ public struct ViewReader: Friendly {
     private func matching(file: URL?, identity: String?) -> @Sendable (ViewEvent) -> Bool {
         let wanted = log.origin.holdsOneDocument ? nil : file.map(ActivityEvent.canonicalPath(for:))
         return { view in
-            if let wanted, view.file != wanted { return false }
-            if let identity, view.identity != identity { return false }
+            if let wanted, view.file != wanted {
+                return false
+            }
+            if let identity, view.identity != identity {
+                return false
+            }
             return true
         }
     }

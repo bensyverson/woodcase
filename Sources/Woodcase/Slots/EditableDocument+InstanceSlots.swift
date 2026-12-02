@@ -65,7 +65,9 @@ public extension EditableDocument {
     /// - Returns: Whether children can go there.
     func acceptsChildren(_ containerID: String?) -> Bool {
         guard let containerID else { return true }
-        if let node = node(id: containerID) { return SlotDestination.isContainer(node) }
+        if let node = node(id: containerID) {
+            return SlotDestination.isContainer(node)
+        }
         return (try? SlotDestination(containerID, in: SlotEditSession(document: self))) != nil
     }
 }
@@ -97,7 +99,11 @@ extension EditableDocument {
     /// One site, as the public read gives it.
     private func slot(of site: SlotMap.Site, in map: SlotMap) -> InstanceSlot {
         let state: InstanceSlot.State = !site.isFilled ? .default : (site.contentKeys.isEmpty ? .empty : .filled)
-        let suggested: [String] = if case let .frame(data) = site.frame.kind { data.slot ?? [] } else { [] }
+        let suggested: [String] = if case let .frame(data) = site.frame.kind {
+            data.slot ?? []
+        } else {
+            []
+        }
         return InstanceSlot(
             id: map.expandedID(of: site.slotKey),
             instanceID: site.instanceRootID,

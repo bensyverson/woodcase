@@ -88,7 +88,9 @@ extension ReactEmitter {
             return center == .center ? "" : " at \(cssPercent(center.x)) \(cssPercent(center.y))"
         }
         let centered = outsets.left == outsets.right && outsets.top == outsets.bottom
-        if centered, center == .center { return "" }
+        if centered, center == .center {
+            return ""
+        }
         let horizontal = outsets.left + outsets.right
         let vertical = outsets.top + outsets.bottom
         return " at \(boxPoint(outsets.left, total: horizontal, center.x)) \(boxPoint(outsets.top, total: vertical, center.y))"

@@ -122,7 +122,9 @@ extension PenLayoutEngine {
     private static func subtreeContainsDirty(_ node: PenNode, dirtyNodeIDs: Set<String>) -> Bool {
         var pending = [node]
         while let next = pending.popLast() {
-            if dirtyNodeIDs.contains(next.id) { return true }
+            if dirtyNodeIDs.contains(next.id) {
+                return true
+            }
             pending.append(contentsOf: nodeChildren(next) ?? [])
         }
         return false

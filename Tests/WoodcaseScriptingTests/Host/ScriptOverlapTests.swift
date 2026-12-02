@@ -30,7 +30,11 @@ struct ScriptOverlapTests {
     /// The findings a run recorded, in order.
     private func overlaps(of run: ScriptRun) -> [LintFinding] {
         run.events.compactMap {
-            if case let .overlap(finding) = $0 { finding } else { nil }
+            if case let .overlap(finding) = $0 {
+                finding
+            } else {
+                nil
+            }
         }
     }
 

@@ -110,7 +110,9 @@ public struct PenRichTextMigrationRule: PenMigrationRule {
                     dropped.insert(key)
                 }
             }
-            if carriesStyle, length > 0 { styled.append(converted) }
+            if carriesStyle, length > 0 {
+                styled.append(converted)
+            }
         }
         return (styled, dropped)
     }
@@ -119,7 +121,9 @@ public struct PenRichTextMigrationRule: PenMigrationRule {
     ///
     /// - Returns: Whether the key was carried.
     private func carry(_ key: String, _ value: AnyCodable, onto run: inout PenTextRun) -> Bool {
-        if case let .string(text) = value, text.hasPrefix("$") { return false }
+        if case let .string(text) = value, text.hasPrefix("$") {
+            return false
+        }
         switch (key, value) {
         case let ("fontFamily", .string(family)) where !family.isEmpty:
             run.fontFamily = family

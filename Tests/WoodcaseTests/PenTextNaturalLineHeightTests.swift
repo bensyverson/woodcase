@@ -87,7 +87,9 @@ struct PenTextNaturalLineHeightTests {
         var inRun = false
         for row in 0 ..< height {
             let hasInk = (0 ..< width).contains { pixels[(row * width + $0) * 4 + 3] > 127 }
-            if hasInk, !inRun { tops.append(row) }
+            if hasInk, !inRun {
+                tops.append(row)
+            }
             inRun = hasInk
         }
         return tops

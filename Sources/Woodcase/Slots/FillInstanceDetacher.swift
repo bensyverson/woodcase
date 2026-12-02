@@ -153,7 +153,9 @@ struct FillInstanceDetacher {
     private mutating func detached(_ site: Site, chain: Set<String>) -> Outcome {
         guard let refNode = SlotJSON.node(from: .dictionary(site.node)), case let .ref(data) = refNode.kind
         else { return .keep }
-        if chain.contains(data.ref) { return .drop }
+        if chain.contains(data.ref) {
+            return .drop
+        }
         var expanded = EditableDocument.removingInstances(
             of: components,
             from: PenRefExpander.expandInstanceLevel(

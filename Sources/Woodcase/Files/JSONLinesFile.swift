@@ -64,7 +64,9 @@ struct JSONLinesFile: Friendly {
         var attempt = 1
         while true {
             let mayRetry = attempt < Self.maximumAttempts
-            if try await appendOnce(payload, timeout: timeout, mayRetry: mayRetry) { return }
+            if try await appendOnce(payload, timeout: timeout, mayRetry: mayRetry) {
+                return
+            }
             attempt += 1
         }
     }
@@ -144,7 +146,9 @@ struct JSONLinesFile: Friendly {
         } catch let error as PenFileError {
             // Another process may have renamed the file a moment ago and not yet
             // recreated it. That is a retry, not a failure.
-            if case .cannotOpen = error, mayRetry { return false }
+            if case .cannotOpen = error, mayRetry {
+                return false
+            }
             throw error
         }
         defer { lock.release() }
@@ -186,7 +190,9 @@ struct JSONLinesFile: Friendly {
         let name = base.deletingPathExtension().lastPathComponent
         for suffix in 1 ... 999 {
             let candidate = home.appendingPathComponent("\(name)-\(suffix).jsonl", isDirectory: false)
-            if !FileManager.default.fileExists(atPath: candidate.path) { return candidate }
+            if !FileManager.default.fileExists(atPath: candidate.path) {
+                return candidate
+            }
         }
         return home.appendingPathComponent("\(name)-\(UUID().uuidString).jsonl", isDirectory: false)
     }

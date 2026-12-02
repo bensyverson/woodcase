@@ -70,14 +70,22 @@ enum DecodingReason {
     /// `Dictionary<String, Any>` is an object. Anything with no JSON name — one of our
     /// own model types — is named as it is.
     private static func readable(_ type: Any.Type) -> String {
-        if type is String.Type { return "a string" }
-        if type is Bool.Type { return "a boolean" }
+        if type is String.Type {
+            return "a string"
+        }
+        if type is Bool.Type {
+            return "a boolean"
+        }
         if type is any BinaryInteger.Type || type is any BinaryFloatingPoint.Type {
             return "a number"
         }
         let name = String(describing: type)
-        if name.hasPrefix("Dictionary") { return "an object" }
-        if name.hasPrefix("Array") { return "an array" }
+        if name.hasPrefix("Dictionary") {
+            return "an object"
+        }
+        if name.hasPrefix("Array") {
+            return "an array"
+        }
         return "a \(name)"
     }
 

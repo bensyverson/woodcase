@@ -294,7 +294,11 @@ struct CollaborativeDeclaredChildrenTests {
 
         let change = try a.submit(.local(LocalEdit(operations: [retype])))
         try b.submit(.remote(change.broadcast, from: ana))
-        let isGroup = if case .group? = b.document.node(id: nodeID)?.kind { true } else { false }
+        let isGroup = if case .group? = b.document.node(id: nodeID)?.kind {
+            true
+        } else {
+            false
+        }
         let bytesA = try Self.bytes(a), bytesB = try Self.bytes(b)
 
         #expect(isGroup)

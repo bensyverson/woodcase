@@ -54,7 +54,7 @@ struct PenTextInlinePaddingTests {
     func midLine() throws {
         let plain = glyphStarts("x @ben y")
         let padded = glyphStarts("x @ben y", runs: [PenTextRun(start: 2, end: 6, inlinePadding: 3)])
-        /// How far glyph `index` moved; one typed step, so no `#expect` has to infer the arithmetic.
+        // How far glyph `index` moved; one typed step, so no `#expect` has to infer the arithmetic.
         func shift(_ index: Int) throws -> Double {
             let after: Double = try #require(padded[index])
             let before: Double = try #require(plain[index])

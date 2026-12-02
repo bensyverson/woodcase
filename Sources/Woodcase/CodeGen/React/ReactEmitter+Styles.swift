@@ -99,10 +99,8 @@ extension ReactEmitter {
             styles.append(contentsOf: emitFillStyles(fills, box: box, ctx: ctx))
         }
 
-        if let cornerRadius {
-            if let cr = emitCornerRadius(cornerRadius) {
-                styles.append(("borderRadius", cr))
-            }
+        if let cornerRadius, let cr = emitCornerRadius(cornerRadius) {
+            styles.append(("borderRadius", cr))
         }
 
         styles.append(contentsOf: emitStrokeAndEffects(
@@ -144,7 +142,9 @@ extension ReactEmitter {
         var colorLayers: Set<Int> = []
         for fill in enabledFills.reversed() {
             if let bg = emitFillAsBackgroundLayer(fill, box: box, ctx: ctx) {
-                if fill.solidColor != nil { colorLayers.insert(backgrounds.count) }
+                if fill.solidColor != nil {
+                    colorLayers.insert(backgrounds.count)
+                }
                 backgrounds.append(bg)
                 blendModes.append(fill.blendMode.map(blendModeToCSSValue) ?? "normal")
             }

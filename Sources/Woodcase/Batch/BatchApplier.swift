@@ -288,8 +288,12 @@ public enum BatchApplier {
     /// distinction a caller mapping the report onto an exit code needs without
     /// parsing the message's prose.
     private static func isRevisionConflict(_ error: any Error) -> Bool {
-        if let editing = error as? EditingError, case .revisionConflict = editing { return true }
-        if let batch = error as? BatchError, case .documentRevisionConflict = batch { return true }
+        if let editing = error as? EditingError, case .revisionConflict = editing {
+            return true
+        }
+        if let batch = error as? BatchError, case .documentRevisionConflict = batch {
+            return true
+        }
         return false
     }
 }

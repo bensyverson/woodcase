@@ -240,7 +240,13 @@ public extension NodePropertyCodec {
     private static func effectObjects(of effects: AnyCodable) -> [[String: AnyCodable]] {
         switch effects {
         case let .dictionary(object): [object]
-        case let .array(items): items.compactMap { if case let .dictionary(object) = $0 { object } else { nil } }
+        case let .array(items): items.compactMap {
+                if case let .dictionary(object) = $0 {
+                    object
+                } else {
+                    nil
+                }
+            }
         default: []
         }
     }

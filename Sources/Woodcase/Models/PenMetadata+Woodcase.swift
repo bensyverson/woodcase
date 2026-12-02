@@ -37,7 +37,9 @@ public extension PenMetadata {
             var keys = namespace
             keys[key.rawValue] = newValue
             namespace = keys
-            if !extensions.isEmpty { requireType() }
+            if !extensions.isEmpty {
+                requireType()
+            }
         }
     }
 
@@ -69,7 +71,9 @@ public extension PenMetadata {
 
     /// Gives metadata with no `type` the one Woodcase writes; any other type is kept.
     internal mutating func requireType() {
-        if type == nil { type = Self.woodcaseType }
+        if type == nil {
+            type = Self.woodcaseType
+        }
     }
 
     /// The metadata as Woodcase writes it: typed (``requireType()``), or `nil` when it
@@ -88,7 +92,9 @@ public extension PenMetadata {
     /// The metadata as one JSON object, `type` included.
     internal var object: [String: AnyCodable] {
         var object = extensions
-        if let type { object["type"] = .string(type) }
+        if let type {
+            object["type"] = .string(type)
+        }
         return object
     }
 
@@ -154,7 +160,9 @@ public extension PenMetadata {
             return nil
         case .note, .noteTextStyle:
             guard readsBareNoteKeys else { return nil }
-            if key == .type { return type == Self.oldPostItType ? .string(Self.oldPostItType) : nil }
+            if key == .type {
+                return type == Self.oldPostItType ? .string(Self.oldPostItType) : nil
+            }
             return extensions[spelling]
         }
     }

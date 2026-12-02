@@ -104,7 +104,11 @@ public enum PenLegacyMigrator {
     ) -> AnyCodable {
         guard case var .dictionary(node) = nodeValue else { return nodeValue }
 
-        let id: String? = if case let .string(value)? = node["id"] { value } else { fallbackID }
+        let id: String? = if case let .string(value)? = node["id"] {
+            value
+        } else {
+            fallbackID
+        }
         for rule in rules {
             rule.apply(toNode: &node, id: id, diagnostics: diagnostics)
         }

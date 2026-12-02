@@ -165,7 +165,9 @@ public struct PenStrokeMigrationRule: PenMigrationRule {
 
     /// Whether a legacy `thickness` writes a width per side.
     private func isPerSide(_ thickness: AnyCodable?) -> Bool {
-        if case .dictionary? = thickness { return true }
+        if case .dictionary? = thickness {
+            return true
+        }
         return false
     }
 }

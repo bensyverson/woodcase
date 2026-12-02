@@ -85,7 +85,9 @@ extension EditableDocument {
         case let .node(id): EditPlanner.PlacedNode(node: id, in: self)
         case let .instanceDescendant(refID, key): EditPlanner.PlacedNode(descendant: key, ofInstance: refID, in: self)
         }
-        if let placed { return placed.theme(axes: themes) }
+        if let placed {
+            return placed.theme(axes: themes)
+        }
         return (themes ?? [:]).compactMapValues(\.first)
     }
 

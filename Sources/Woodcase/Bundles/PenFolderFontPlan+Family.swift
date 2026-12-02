@@ -72,7 +72,9 @@ public extension PenFolderFontPlan {
             case .missing: return googleFonts == .unreachable ? .googleFontsUnreachable : .notFound
             case .declared, .installed:
                 guard isBundleable else { return source == .declared ? .declaredRemotely : .notFound }
-                if files.contains(where: { $0.embedding == nil }) { return .unreadableEmbedding }
+                if files.contains(where: { $0.embedding == nil }) {
+                    return .unreadableEmbedding
+                }
                 switch permission {
                 case .restricted?: return .restrictedEmbedding
                 case .previewAndPrint?: return .previewAndPrintEmbedding

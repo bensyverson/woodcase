@@ -185,7 +185,11 @@ struct InstanceOverrides: Friendly {
         var pending: [(node: PenNode, inFlow: Bool)] = [(root, false)]
         while let (node, inFlow) = pending.popLast() {
             nodes[node.id] = (node, inFlow)
-            let laysOut: Bool = if case let .frame(data) = node.kind { (data.layout ?? .horizontal) != .none } else { false }
+            let laysOut: Bool = if case let .frame(data) = node.kind {
+                (data.layout ?? .horizontal) != .none
+            } else {
+                false
+            }
             for child in node.kind.inlineChildrenIfPresent ?? [] {
                 pending.append((child, laysOut && child.common.layoutPosition != .absolute))
             }

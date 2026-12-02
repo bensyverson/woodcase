@@ -71,7 +71,12 @@
         ///   not be launched, and `CancellationError` when the task was canceled.
         public func fetch(url: URL) async throws -> Data {
             let proxy: String? = if case let .proxy(endpoint) = ProxyEnvironment(environment: environment)
-                .route(for: url) { endpoint.description } else { nil }
+                .route(for: url)
+            {
+                endpoint.description
+            } else {
+                nil
+            }
             let exitCode: Int32
             let output: Data
             do {
@@ -189,7 +194,9 @@
                     }
                 }
             } onCancel: {
-                if process.isRunning { process.terminate() }
+                if process.isRunning {
+                    process.terminate()
+                }
             }
             if process.terminationReason == .uncaughtSignal {
                 try Task.checkCancellation()

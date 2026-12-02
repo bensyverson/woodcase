@@ -123,7 +123,7 @@ struct NoteGrowTests {
 
     @Test("A long prompt grows to fit its text between its header and its run row")
     func promptGrows() throws {
-        let encoded = try String(data: JSONEncoder().encode(Self.long + Self.long), encoding: .utf8)!
+        let encoded = try #require(try String(data: JSONEncoder().encode(Self.long + Self.long), encoding: .utf8))
         let json = """
         {"version": "2.17", "children": [{"id": "Prm01", "type": "prompt", "x": 0, "y": 0, "content": \(encoded), "model": "m"}]}
         """

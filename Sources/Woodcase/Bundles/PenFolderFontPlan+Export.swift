@@ -37,7 +37,9 @@ public extension PenFolderFontPlan {
         }.map(\.name))
         var declarations = (document.fonts ?? []).filter { declaration in
             guard dropped.contains(declaration.name) else { return true }
-            if case .remote = GoogleFontResolver.location(of: declaration, relativeTo: nil) { return true }
+            if case .remote = GoogleFontResolver.location(of: declaration, relativeTo: nil) {
+                return true
+            }
             return false
         }
         for family in self.families where family.source == .installed && family.isBundleable && families.contains(family.name) {

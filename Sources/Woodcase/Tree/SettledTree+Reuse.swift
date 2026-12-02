@@ -123,7 +123,9 @@ extension SettledTree {
         var maps = Maps(rects: previous.rects, absoluteRects: previous.absoluteRects, nodes: previous.nodes)
         var pieces = ledger.pieces
         for id in dropped {
-            if let gone = pieces.removeValue(forKey: id) { maps.remove(gone) }
+            if let gone = pieces.removeValue(forKey: id) {
+                maps.remove(gone)
+            }
         }
         for id in stale {
             guard let piece = settled[id], maps.insert(piece) else { return nil }

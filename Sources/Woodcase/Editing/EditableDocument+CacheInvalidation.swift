@@ -142,7 +142,9 @@ extension EditableDocument {
     /// The document's ``ComponentReferrers``, built from every node on first use and kept
     /// in step by ``invalidatingCaches(touching:_:)`` after that.
     var componentReferrers: ComponentReferrers {
-        if let built = _componentReferrers { return built }
+        if let built = _componentReferrers {
+            return built
+        }
         let built = ComponentReferrers(nodes: nodes)
         _componentReferrers = built
         return built

@@ -146,8 +146,12 @@ extension DocumentLinter {
     private static func declaredScrollAxis(_ metadata: PenMetadata?) -> DeclaredScrollAxis {
         guard let raw = metadata?[woodcase: .scroll] else { return .none }
         guard case let .string(value) = raw else { return .invalid(describe(raw)) }
-        if value == TreeRow.OverflowAxis.horizontal.rawValue { return .axis(.horizontal) }
-        if value == TreeRow.OverflowAxis.vertical.rawValue { return .axis(.vertical) }
+        if value == TreeRow.OverflowAxis.horizontal.rawValue {
+            return .axis(.horizontal)
+        }
+        if value == TreeRow.OverflowAxis.vertical.rawValue {
+            return .axis(.vertical)
+        }
         return .invalid("\"\(value)\"")
     }
 

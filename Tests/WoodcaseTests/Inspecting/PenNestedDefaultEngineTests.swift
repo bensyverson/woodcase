@@ -38,8 +38,12 @@ struct PenNestedDefaultEngineTests {
         ]
         node[key] = key == "fill" ? ["#33CC6699", value] : value
         // Translucent, so a backdrop blur under the node shows through it.
-        if key != "fill" { node["fill"] = "#3366FF99" }
-        if stroked { node["stroke"] = "#FF0000" }
+        if key != "fill" {
+            node["fill"] = "#3366FF99"
+        }
+        if stroked {
+            node["stroke"] = "#FF0000"
+        }
         return ["version": "2.20", "children": .array(backdrop + [.dictionary(node)])]
     }
 

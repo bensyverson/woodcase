@@ -32,7 +32,9 @@ extension ScaleCapture {
                     code: .addressNotFound, address: id, message: "No node has the id \(id); nothing was scaled."
                 )
             }
-            if !members.contains(where: { $0.expandedID == member.expandedID }) { members.append(member) }
+            if !members.contains(where: { $0.expandedID == member.expandedID }) {
+                members.append(member)
+            }
         }
         let named = Set(members.map(\.expandedID))
         return members.filter { member in !layout.index.ancestors(of: member.expandedID).contains(where: named.contains) }
@@ -96,7 +98,9 @@ extension ScaleCapture {
         guard let root else { return nil }
         var pending = [root]
         while let node = pending.popLast() {
-            if node.id == member.expandedID { return node }
+            if node.id == member.expandedID {
+                return node
+            }
             pending += node.kind.inlineChildrenIfPresent ?? []
         }
         return nil

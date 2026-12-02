@@ -38,7 +38,9 @@ extension PenMarkdownInline {
     /// Whether a scalar is punctuation or a symbol for flanking, as CommonMark counts it.
     static func isPunctuation(_ scalar: Unicode.Scalar?) -> Bool {
         guard let scalar else { return false }
-        if scalar.isASCII { return isASCIIPunctuation(UInt16(scalar.value)) }
+        if scalar.isASCII {
+            return isASCIIPunctuation(UInt16(scalar.value))
+        }
         switch scalar.properties.generalCategory {
         case .connectorPunctuation, .dashPunctuation, .openPunctuation, .closePunctuation, .initialPunctuation,
              .finalPunctuation, .otherPunctuation, .mathSymbol, .currencySymbol, .modifierSymbol, .otherSymbol:

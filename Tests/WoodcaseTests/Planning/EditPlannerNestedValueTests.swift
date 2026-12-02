@@ -23,7 +23,9 @@ struct EditPlannerNestedValueTests {
             "gradientType": "linear",
             "colors": .array(positions.map { .dictionary(["color": "#000000", "position": $0]) }),
         ]
-        if let opacity { fill["opacity"] = opacity }
+        if let opacity {
+            fill["opacity"] = opacity
+        }
         return .array([.dictionary(fill)])
     }
 

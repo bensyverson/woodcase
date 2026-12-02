@@ -138,7 +138,9 @@ struct EditOperationDocumentPropertiesTests {
         ))
         let before = editable.materialize()
         let isMismatch = { (error: any Error) in
-            if case EditingError.documentPropertyTypeMismatch = error { return true }
+            if case EditingError.documentPropertyTypeMismatch = error {
+                return true
+            }
             return false
         }
         for value: AnyCodable in [.null, ["mode": ["light"]], "light", []] {

@@ -38,7 +38,11 @@ struct EditableDocumentExpansionParityTests {
 
     /// The ids of every node still written as a `ref`, outermost first.
     private static func refIDs(in node: PenNode) -> [String] {
-        let own = if case .ref = node.kind { [node.id] } else { [String]() }
+        let own = if case .ref = node.kind {
+            [node.id]
+        } else {
+            [String]()
+        }
         return own + children(of: node).flatMap(refIDs(in:))
     }
 

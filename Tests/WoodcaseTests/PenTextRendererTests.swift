@@ -57,7 +57,9 @@ struct PenTextRendererTests {
         func hasInkInRow(_ y: Int, fromX: Int = 0, toX: Int? = nil) -> Bool {
             let maxX = toX ?? width
             for x in fromX ..< maxX {
-                if hasInk(at: x, y) { return true }
+                if hasInk(at: x, y) {
+                    return true
+                }
             }
             return false
         }
@@ -66,7 +68,9 @@ struct PenTextRendererTests {
         func hasInkInColumn(_ x: Int, fromY: Int = 0, toY: Int? = nil) -> Bool {
             let maxY = toY ?? height
             for y in fromY ..< maxY {
-                if hasInk(at: x, y) { return true }
+                if hasInk(at: x, y) {
+                    return true
+                }
             }
             return false
         }
@@ -234,7 +238,9 @@ struct PenTextRendererTests {
                     break
                 }
             }
-            if foundRedInk { break }
+            if foundRedInk {
+                break
+            }
         }
         #expect(foundRedInk, "Text should render in the fill color (red)")
     }

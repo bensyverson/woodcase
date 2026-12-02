@@ -133,7 +133,9 @@ extension EditPlanner {
         var cursor = map.nodes[site.slotKey]?.parentKey
         var seen: Set<String> = []
         while let key = cursor, seen.insert(key).inserted, let node = map.nodes[key] {
-            if node.componentRootID != nil { names.insert(node.node.common.name ?? node.localID, at: 0) }
+            if node.componentRootID != nil {
+                names.insert(node.node.common.name ?? node.localID, at: 0)
+            }
             cursor = node.parentKey
         }
         return names

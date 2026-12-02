@@ -27,8 +27,12 @@ struct PenIconMigrationRuleTests {
             "iconFontFamily": .string(family),
             "iconFontName": .string(name),
         ]
-        if let weight { node["weight"] = .double(weight) }
-        if let fill { node["fill"] = .string(fill) }
+        if let weight {
+            node["weight"] = .double(weight)
+        }
+        if let fill {
+            node["fill"] = .string(fill)
+        }
         return node
     }
 

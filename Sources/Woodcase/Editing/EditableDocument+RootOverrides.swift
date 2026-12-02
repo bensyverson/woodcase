@@ -84,7 +84,9 @@ extension EditableDocument {
         var restorable = refData.rootOverrides ?? [:]
         for name in Set(op.properties.keys).union(op.unset) {
             guard let key = NodePropertyCodec.naturalOverrideKey(name) else { continue }
-            if let value = common.metadata?[woodcase: key] { restorable[name] = value }
+            if let value = common.metadata?[woodcase: key] {
+                restorable[name] = value
+            }
         }
         return restorable
     }

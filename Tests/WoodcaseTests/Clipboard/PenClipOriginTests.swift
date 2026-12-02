@@ -56,7 +56,13 @@ struct PenClipOriginTests {
         #expect(origin.offset == PenPoint(x: 28, y: 0))
         let parentID = try #require(origin.parentID)
         let parent = source.nodes[parentID]
-        #expect(parent == nil || parent.map { if case .ref = $0.kind { true } else { false } } == true)
+        #expect(parent == nil || parent.map {
+            if case .ref = $0.kind {
+                true
+            } else {
+                false
+            }
+        } == true)
     }
 
     @Test("The source document's id is what the copy was given, and nothing when it was given none")

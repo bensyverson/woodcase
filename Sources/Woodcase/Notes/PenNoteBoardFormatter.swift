@@ -130,7 +130,9 @@ public enum PenNoteBoardFormatter {
 
     /// A thread's state, or its misspelling flagged.
     private static func state(of thread: PenCommentThread) -> String {
-        if let written = thread.unrecognizedState { return "⚠ \(TreeFormatter.oneLine(written))" }
+        if let written = thread.unrecognizedState {
+            return "⚠ \(TreeFormatter.oneLine(written))"
+        }
         return thread.state?.rawValue ?? "-"
     }
 

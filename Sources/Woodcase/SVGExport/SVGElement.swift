@@ -38,7 +38,9 @@ struct SVGElement: Friendly {
         self.name = name
         self.children = children
         for (key, value) in attributes {
-            if let value { self[key] = value }
+            if let value {
+                self[key] = value
+            }
         }
     }
 
@@ -47,7 +49,11 @@ struct SVGElement: Friendly {
         get { attributes.first { $0.name == key }?.value }
         set {
             if let index = attributes.firstIndex(where: { $0.name == key }) {
-                if let newValue { attributes[index].value = newValue } else { attributes.remove(at: index) }
+                if let newValue {
+                    attributes[index].value = newValue
+                } else {
+                    attributes.remove(at: index)
+                }
             } else if let newValue {
                 attributes.append(Attribute(name: key, value: newValue))
             }

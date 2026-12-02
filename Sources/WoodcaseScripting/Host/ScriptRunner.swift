@@ -163,7 +163,9 @@
         /// - Parameter error: What the editing layer threw.
         /// - Returns: The refusal to throw into the script.
         func editingFailure(_ error: any Error) -> ScriptThrow {
-            if let already = error as? ScriptThrow { return already }
+            if let already = error as? ScriptThrow {
+                return already
+            }
             return ScriptThrow.editing(error, in: document, remedy: remedy)
         }
 
@@ -271,8 +273,16 @@
         /// so the bytes did not change report ``ScriptRun/Commit/unchanged``, which the
         /// host cannot see because it never encodes the file.
         private func finish(result: AnyCodable?) -> ScriptRun {
-            let wrote = events.contains { if case .write = $0 { true } else { false } }
-            if wrote { recordOverlaps() }
+            let wrote = events.contains {
+                if case .write = $0 {
+                    true
+                } else {
+                    false
+                }
+            }
+            if wrote {
+                recordOverlaps()
+            }
             return ScriptRun(
                 events: events,
                 result: result,

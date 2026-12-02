@@ -138,7 +138,9 @@ public actor RenderCache {
     /// - Throws: ``PenFileError`` if the file cannot be opened, locked or parsed.
     public func prepared(_ file: ViewerFile, theme: [String: String] = [:]) async throws -> PreparedDocument {
         let key = "\(file.id)|\(ThemeQuery.canonical(theme))"
-        if let warm = preparations[key] { return warm }
+        if let warm = preparations[key] {
+            return warm
+        }
         let prepared = try await Self.prepare(
             file: file, theme: theme, fonts: fonts, images: images
         )
@@ -172,7 +174,9 @@ public actor RenderCache {
             theme: ThemeQuery.canonical(theme),
             longestSide: cap
         )
-        if let warm = renderings[key] { return warm }
+        if let warm = renderings[key] {
+            return warm
+        }
 
         let prepared = try await prepared(file, theme: theme)
         let artboard = try prepared.artboard(id: artboardID, of: file)
@@ -248,7 +252,9 @@ public actor RenderCache {
     /// - Returns: The analysis and the emitted files, warm after the first ask.
     /// - Throws: ``Woodcase/PenFileError`` if the file cannot be opened or parsed.
     public func emission(_ file: ViewerFile) async throws -> ArtboardEmission {
-        if let warm = emissions[file.id] { return warm }
+        if let warm = emissions[file.id] {
+            return warm
+        }
         let emission = try await ArtboardEmission.of(prepared(file).generationSource)
         emissions[file.id] = emission
         return emission

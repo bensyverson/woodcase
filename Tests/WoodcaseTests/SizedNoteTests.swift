@@ -69,8 +69,12 @@ struct SizedNoteTests {
     private func notes(in nodes: [PenNode]) -> [PenNode] {
         nodes.flatMap { node -> [PenNode] in
             var found: [PenNode] = []
-            if case .note = node.kind { found.append(node) }
-            if case let .frame(frame) = node.kind { found += notes(in: frame.children ?? []) }
+            if case .note = node.kind {
+                found.append(node)
+            }
+            if case let .frame(frame) = node.kind {
+                found += notes(in: frame.children ?? [])
+            }
             return found
         }
     }

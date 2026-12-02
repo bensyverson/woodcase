@@ -168,7 +168,9 @@ public enum NodePropertyCodec {
     ///   that is not a property of this kind, a natural path among them: what it names is
     ///   stored in the node's metadata, which the kind does not hold (``naturalKey(of:on:)``).
     static func kindValue(at path: String, of kind: PenNode.Kind, nodeID: String) throws -> AnyCodable {
-        if naturalKey(of: path, on: kind) != nil { throw unknownProperty(path, nodeID, kind.typeName) }
+        if naturalKey(of: path, on: kind) != nil {
+            throw unknownProperty(path, nodeID, kind.typeName)
+        }
         let field = try kindField(of: path, in: kind, nodeID: nodeID)
 
         switch kind {
@@ -205,7 +207,9 @@ public enum NodePropertyCodec {
             throw unknownProperty(path, nodeID, kind.typeName)
         }
         let field = String(path.dropFirst(kindPrefix.count))
-        if case .unknown = kind { return field }
+        if case .unknown = kind {
+            return field
+        }
         guard PropertyDiff.allKindKeys(kind).contains(path) else {
             throw unknownProperty(path, nodeID, kind.typeName)
         }

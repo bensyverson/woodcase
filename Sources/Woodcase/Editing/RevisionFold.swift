@@ -61,7 +61,9 @@ struct RevisionFold {
     ///   - revision: Its revision, or `nil` for a node not in the document.
     ///   - cachable: Whether that revision may be memoized.
     mutating func absorb(_ revision: String?, cachable: Bool) {
-        if let revision { hasher.combine(revision) }
+        if let revision {
+            hasher.combine(revision)
+        }
         self.cachable = self.cachable && cachable
     }
 }

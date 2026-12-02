@@ -66,7 +66,9 @@ struct ViewInvariantTests {
         )
         #expect(lineage.newest?.identity == "claude")
         #expect(!lineage.isDiverged)
-        if case .current = lineage {} else { Issue.record("lineage is \(lineage), not current") }
+        if case .current = lineage {} else {
+            Issue.record("lineage is \(lineage), not current")
+        }
     }
 
     @Test("Change attribution sees only the write, however many reads follow it")

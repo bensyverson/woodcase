@@ -41,7 +41,9 @@ struct KiwiMessageDecoder {
             while true {
                 let start = reader.offset
                 let id = try reader.readVarUInt()
-                if id == 0 { break }
+                if id == 0 {
+                    break
+                }
                 guard let fieldIndex = schema.fieldIndexByValue[index][id] else {
                     throw .unknownField(message: definition.name, value: id, offset: start)
                 }
@@ -61,7 +63,9 @@ struct KiwiMessageDecoder {
             throw .missingFieldType(definition: definition, field: field.name)
         }
         guard field.isArray else { return try value(of: type) }
-        if type == .byte { return try .bytes(reader.readByteArray()) }
+        if type == .byte {
+            return try .bytes(reader.readByteArray())
+        }
         let count = try reader.readCount()
         var values: [KiwiValue] = []
         values.reserveCapacity(count)

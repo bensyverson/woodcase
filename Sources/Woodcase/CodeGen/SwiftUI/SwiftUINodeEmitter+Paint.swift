@@ -44,7 +44,9 @@ extension SwiftUINodeEmitter {
             switch fill {
             case .shorthand where bindsColor, .color where bindsColor:
                 // A color an instance passes may be translucent, so nothing under it is dropped.
-                if color?.themedDefault != nil { themeReads.note() }
+                if color?.themedDefault != nil {
+                    themeReads.note()
+                }
                 content = color.map { .style($0.themedRead) }
             case let .image(fill) where bindsImage:
                 content = image.flatMap { imageContent(fill, head: $0.name, unemitted: &unemitted) }

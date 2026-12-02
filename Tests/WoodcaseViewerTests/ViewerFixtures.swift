@@ -108,10 +108,14 @@ func waitUntil(
 ) async -> Bool {
     let deadline = ContinuousClock.now + bound
     while ContinuousClock.now < deadline {
-        if await condition() { return true }
+        if await condition() {
+            return true
+        }
         try? await Task.sleep(for: poll)
     }
-    if await condition() { return true }
+    if await condition() {
+        return true
+    }
     Issue.record("timed out waiting for \(description) after \(bound)")
     return false
 }

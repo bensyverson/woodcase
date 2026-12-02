@@ -55,7 +55,9 @@ struct ComponentReferrers: Friendly {
         guard old != rendered else { return false }
         for target in old {
             referrers[target]?.remove(nodeID)
-            if referrers[target]?.isEmpty == true { referrers[target] = nil }
+            if referrers[target]?.isEmpty == true {
+                referrers[target] = nil
+            }
         }
         for target in rendered {
             referrers[target, default: []].insert(nodeID)

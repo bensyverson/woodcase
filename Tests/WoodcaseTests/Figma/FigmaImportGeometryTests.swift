@@ -135,7 +135,13 @@ struct FigmaImportGeometryTests {
             return
         }
         let geometry = try #require(data.geometry.flatMap { PenPath(svg: $0) })
-        let subpaths = geometry.commands.filter { if case .move = $0 { true } else { false } }
+        let subpaths = geometry.commands.filter {
+            if case .move = $0 {
+                true
+            } else {
+                false
+            }
+        }
         #expect(subpaths.count == 2)
     }
 

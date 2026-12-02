@@ -23,7 +23,9 @@ public extension GoogleFontMetadata {
     func entry(weight: Int, style: PenFontFace.Style) -> FontEntry? {
         let styled = fonts.filter { $0.style == style.rawValue }
         let candidates = styled.isEmpty ? fonts.filter { $0.style != style.rawValue } : styled
-        if let exact = candidates.first(where: { $0.weight == weight }) { return exact }
+        if let exact = candidates.first(where: { $0.weight == weight }) {
+            return exact
+        }
         let lighter = candidates.filter { $0.weight < weight }.sorted { $0.weight > $1.weight }
         let heavier = candidates.filter { $0.weight > weight }.sorted { $0.weight < $1.weight }
         switch weight {

@@ -316,7 +316,9 @@ struct RenderGradientsDevice: View {
 /// Inter with optical sizing pinned off, the way a browser-less Skia draws a variable font.
 func interNoOpsz(_ size: CGFloat, bold: Bool = false) -> Font {
     var attrs: [CFString: Any] = [kCTFontFamilyNameAttribute: "Inter", kCTFontOpticalSizeAttribute: "none"]
-    if bold { attrs[kCTFontVariationAttribute] = [0x7767_6874: 700] } // 'wght'
+    if bold {
+        attrs[kCTFontVariationAttribute] = [0x7767_6874: 700]
+    } // 'wght'
     let d = CTFontDescriptorCreateWithAttributes(attrs as CFDictionary)
     return Font(CTFontCreateWithFontDescriptor(d, size, nil))
 }
@@ -380,7 +382,9 @@ let args = CommandLine.arguments
 let outDir = args.firstIndex(of: "--out").map { args[$0 + 1] } ?? NSTemporaryDirectory() + "swiftui-fixture-probe"
 MainActor.assumeIsolated {
     let fonts = NSHomeDirectory() + "/.woodcase/fonts/inter"
-    if !FileManager.default.fileExists(atPath: fonts) { print("note: no Inter at \(fonts); text rows will use a fallback font") }
+    if !FileManager.default.fileExists(atPath: fonts) {
+        print("note: no Inter at \(fonts); text rows will use a fallback font")
+    }
     registerFonts(fonts)
     try? FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
     let text = fixtures + "/render-text.png", grad = fixtures + "/render-gradients.png"

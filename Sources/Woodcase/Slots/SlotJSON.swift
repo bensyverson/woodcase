@@ -56,7 +56,9 @@ enum SlotJSON {
     /// - Returns: The node, or `nil` when the list holds none of that id.
     static func node(_ id: String, in list: [AnyCodable]) -> [String: AnyCodable]? {
         for case let .dictionary(node) in list {
-            if node[idKey] == .string(id) { return node }
+            if node[idKey] == .string(id) {
+                return node
+            }
             guard !isRef(node), let children = children(of: node), let found = self.node(id, in: children)
             else { continue }
             return found
@@ -98,7 +100,9 @@ enum SlotJSON {
         var pending = Array(list.reversed())
         while let next = pending.popLast() {
             guard case let .dictionary(node) = next else { continue }
-            if case let .string(id)? = node[idKey] { result.append(id) }
+            if case let .string(id)? = node[idKey] {
+                result.append(id)
+            }
             var nested: [AnyCodable] = children(of: node) ?? []
             if case let .dictionary(map)? = node[descendantsKey] {
                 for key in map.keys.sorted() {
@@ -123,7 +127,9 @@ enum SlotJSON {
     static func remove(_ id: String, from list: inout [AnyCodable]) -> AnyCodable? {
         for index in list.indices {
             guard case var .dictionary(node) = list[index] else { continue }
-            if node[idKey] == .string(id) { return list.remove(at: index) }
+            if node[idKey] == .string(id) {
+                return list.remove(at: index)
+            }
             guard !isRef(node), var children = children(of: node),
                   let removed = remove(id, from: &children)
             else { continue }
@@ -214,7 +220,9 @@ enum SlotJSON {
     ) -> (parentID: String?, index: Int)? {
         for (index, value) in list.enumerated() {
             guard case let .dictionary(node) = value else { continue }
-            if node[idKey] == .string(id) { return (parentID, index) }
+            if node[idKey] == .string(id) {
+                return (parentID, index)
+            }
             guard !isRef(node), let children = children(of: node), case let .string(own)? = node[idKey],
                   let found = position(of: id, in: children, parentID: own)
             else { continue }

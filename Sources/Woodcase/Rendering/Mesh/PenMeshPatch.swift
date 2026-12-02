@@ -112,8 +112,8 @@ public struct PenMeshPatch: Friendly {
     public func color(u: Double, v: Double) -> PenMeshColor {
         let s = Self.ease(u)
         let t = Self.ease(v)
-        /// Nested linear interpolation, not four weights: a channel equal at all four
-        /// corners comes out bit-for-bit equal, so a uniform translucent mesh stays uniform.
+        // Nested linear interpolation, not four weights: a channel equal at all four
+        // corners comes out bit-for-bit equal, so a uniform translucent mesh stays uniform.
         func blend(_ channel: KeyPath<PenMeshColor, Double>) -> Double {
             let top = topLeftColor[keyPath: channel] + s * (topRightColor[keyPath: channel] - topLeftColor[keyPath: channel])
             let bottom = bottomLeftColor[keyPath: channel] + s * (bottomRightColor[keyPath: channel] - bottomLeftColor[keyPath: channel])

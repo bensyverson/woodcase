@@ -53,7 +53,9 @@
                 let emitted = try board.emitPage(named: type)
                 try emitted.page.content.write(to: sources.appendingPathComponent("\(type).swift"), atomically: true, encoding: .utf8)
                 entries.append("        (\"\(board.id)\", \(scale), AnyView(\(type)())),")
-                if support.isEmpty { support = emitted.support }
+                if support.isEmpty {
+                    support = emitted.support
+                }
             }
             for file in support {
                 let name = URL(fileURLWithPath: file.path).lastPathComponent

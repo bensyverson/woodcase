@@ -36,7 +36,9 @@ public extension PenFontRegistry {
     /// - Returns: The family names, each once.
     static func availableFamilies(cache: GoogleFontCache = GoogleFontCache()) -> [String] {
         let key = CatalogKey(generation: generation, cacheRoot: cache.rootDirectory.path)
-        if let cached = catalog.withLock({ $0.families[key] }) { return cached }
+        if let cached = catalog.withLock({ $0.families[key] }) {
+            return cached
+        }
         var families = Set(registeredFamilies().filter { !$0.hasPrefix(hiddenPrefix) })
         families.formUnion(cachedFaces(in: cache).keys)
         families.insert(PenTextStyle.defaultFontFamily)
@@ -60,7 +62,9 @@ public extension PenFontRegistry {
     /// - Returns: The faces, empty for a family Woodcase cannot draw.
     static func faces(of family: String, cache: GoogleFontCache = GoogleFontCache()) -> [PenFontFace] {
         let key = CatalogKey(generation: generation, cacheRoot: cache.rootDirectory.path)
-        if let cached = catalog.withLock({ $0.faces[key]?[family] }) { return cached }
+        if let cached = catalog.withLock({ $0.faces[key]?[family] }) {
+            return cached
+        }
         let registered = FontRegistryGate.withAccess {
             registeredFonts(of: family).flatMap { faces(of: $0, as: family) }
         }
@@ -68,7 +72,9 @@ public extension PenFontRegistry {
         let cached = cachedFaces(inDirectories: [directory])[family] ?? []
         let faces = Set(registered).union(cached).sorted()
         catalog.withLock { state in
-            if state.faces[key] == nil { state.faces = [key: [:]] }
+            if state.faces[key] == nil {
+                state.faces = [key: [:]]
+            }
             state.faces[key]?[family] = faces
         }
         return faces

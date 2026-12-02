@@ -111,7 +111,9 @@ public enum PenFontRegistry {
     public static func registerFont(at url: URL) -> Registration {
         let registration: Registration = FontRegistryGate.withAccess {
             var error: Unmanaged<CFError>?
-            if CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) { return .added }
+            if CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
+                return .added
+            }
             guard let code = (error?.takeRetainedValue()).map(CFErrorGetCode) else { return .refused }
             switch code {
             case CTFontManagerError.alreadyRegistered.rawValue, CTFontManagerError.duplicatedName.rawValue:
@@ -121,7 +123,9 @@ public enum PenFontRegistry {
             }
         }
         // Any resolution cached before this point predates these faces.
-        if registration == .added { didRegisterFonts() }
+        if registration == .added {
+            didRegisterFonts()
+        }
         return registration
     }
 }

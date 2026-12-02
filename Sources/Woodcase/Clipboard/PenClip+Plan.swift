@@ -150,7 +150,7 @@ public extension PenClip {
                 + Self.rects(of: onCanvas.map(\.0.node), sized: onCanvas.map(\.1), from: clipRects)
         )
 
-        /// Each copied root's size as the clip draws it.
+        // Each copied root's size as the clip draws it.
         func drawnSizes() -> [PenSize?] {
             let laidOut = PenLayoutEngine.layout(PenVariableResolver.resolve(self.document))
             return contentIDs.map { laidOut[$0]?.drawnSize }

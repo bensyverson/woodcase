@@ -93,7 +93,9 @@ struct FigmaTransform: Friendly {
         let dot = m00 * m01 + m10 * m11
         let isSkewed = abs(lengthX - 1) > Self.tolerance || abs(lengthY - 1) > Self.tolerance || abs(dot) > Self.tolerance
         var rotation = -theta * 180 / .pi
-        if abs(rotation) < 1e-9 { rotation = 0 }
+        if abs(rotation) < 1e-9 {
+            rotation = 0
+        }
         return Placement(x: m02, y: m12, rotation: rotation, flipX: flipX, flipY: flipY, isSkewed: isSkewed)
     }
 

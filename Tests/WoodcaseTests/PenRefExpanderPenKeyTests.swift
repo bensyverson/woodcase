@@ -42,7 +42,9 @@ struct PenRefExpanderPenKeyTests {
     private static func node(_ id: String, in document: PenDocument) -> PenNode? {
         var pending = document.children
         while let next = pending.popLast() {
-            if next.id == id { return next }
+            if next.id == id {
+                return next
+            }
             pending.append(contentsOf: next.kind.inlineChildren)
         }
         return nil

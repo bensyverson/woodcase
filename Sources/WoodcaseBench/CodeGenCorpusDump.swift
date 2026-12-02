@@ -51,7 +51,9 @@ enum CodeGenCorpusDump {
         let enumerator = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: nil)
         var found: [URL] = []
         while let url = enumerator?.nextObject() as? URL {
-            if url.pathExtension == "pen" { found.append(url) }
+            if url.pathExtension == "pen" {
+                found.append(url)
+            }
         }
         return found.sorted { $0.path < $1.path }
     }

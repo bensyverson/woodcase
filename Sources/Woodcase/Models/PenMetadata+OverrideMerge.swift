@@ -31,9 +31,17 @@ public extension PenMetadata {
         var merged = base?.object ?? [:]
         for (key, value) in entries {
             if key == woodcaseNamespace, case let .dictionary(keys) = value {
-                let current: [String: AnyCodable] = if case let .dictionary(existing)? = merged[key] { existing } else { [:] }
+                let current: [String: AnyCodable] = if case let .dictionary(existing)? = merged[key] {
+                    existing
+                } else {
+                    [:]
+                }
                 let laid = overlayingKeys(keys, onto: current)
-                if laid.isEmpty { merged.removeValue(forKey: key) } else { merged[key] = .dictionary(laid) }
+                if laid.isEmpty {
+                    merged.removeValue(forKey: key)
+                } else {
+                    merged[key] = .dictionary(laid)
+                }
             } else if value == .null {
                 merged.removeValue(forKey: key)
             } else {
@@ -64,7 +72,11 @@ public extension PenMetadata {
     ) -> [String: AnyCodable] {
         var laid = current
         for (key, value) in keys {
-            if value == .null { laid.removeValue(forKey: key) } else { laid[key] = value }
+            if value == .null {
+                laid.removeValue(forKey: key)
+            } else {
+                laid[key] = value
+            }
         }
         return laid
     }

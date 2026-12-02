@@ -259,10 +259,7 @@
 
         /// Records one JSON entry from `PageHost.consoleMessageName`.
         func record(_ text: String) {
-            guard let message = try? JSONDecoder().decode(ConsoleMessage.self, from: Data(text.utf8)) else {
-                return
-            }
-            guard message.level == .error else { return }
+            guard let message = try? JSONDecoder().decode(ConsoleMessage.self, from: Data(text.utf8)), message.level == .error else { return }
             messages.append("\(message.label): \(message.text)")
         }
     }

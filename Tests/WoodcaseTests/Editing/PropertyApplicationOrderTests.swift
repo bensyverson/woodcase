@@ -178,7 +178,9 @@ struct PropertyApplicationOrderTests {
             let document = EditableDocument(from: Self.penDocument(), peerID: PeerID(rawValue: "aaa"))
             let ops = try document.applyLocal(.setProperties(EditOperation.SetProperties(nodeID: "c", properties: map)))
             return ops.compactMap { op -> String? in
-                if case let .setProperty(write) = op.payload { return write.property }
+                if case let .setProperty(write) = op.payload {
+                    return write.property
+                }
                 return nil
             }
         }

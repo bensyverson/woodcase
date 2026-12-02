@@ -24,15 +24,21 @@ extension SymbolicLength {
     /// unary minus in front of `var()`, which `calc()` rejects.
     var css: String {
         let parts = cssParts
-        if parts.isEmpty { return "0" }
-        if terms.isEmpty { return parts[0] }
+        if parts.isEmpty {
+            return "0"
+        }
+        if terms.isEmpty {
+            return parts[0]
+        }
         return "calc(\(parts.joined(separator: " + ")))"
     }
 
     /// The length as an operand inside another `calc()`, parenthesized when compound.
     var operand: String {
         let parts = cssParts
-        if parts.isEmpty { return "0px" }
+        if parts.isEmpty {
+            return "0px"
+        }
         return parts.count == 1 ? parts[0] : "(\(parts.joined(separator: " + ")))"
     }
 

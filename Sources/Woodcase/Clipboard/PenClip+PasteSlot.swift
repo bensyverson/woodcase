@@ -88,7 +88,9 @@ extension PenClip {
                 roots, into: site.parentID, at: site.index, reserving: reserving, in: document
             )
         } catch {
-            if case let .componentLoop(loop)? = error.detail { throw PasteError.wouldCloseComponentLoop(loop) }
+            if case let .componentLoop(loop)? = error.detail {
+                throw PasteError.wouldCloseComponentLoop(loop)
+            }
             throw PasteError.slotRefused(error)
         }
         var inline: Set<String> = []

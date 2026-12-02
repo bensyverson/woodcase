@@ -42,7 +42,11 @@ struct PenMarkdownListItem {
         var spaces = 0
         var tabs = 0
         while index < end, units[index] == PenMarkdownUnit.space || units[index] == PenMarkdownUnit.tab {
-            if units[index] == PenMarkdownUnit.space { spaces += 1 } else { tabs += 1 }
+            if units[index] == PenMarkdownUnit.space {
+                spaces += 1
+            } else {
+                tabs += 1
+            }
             index += 1
         }
         level = spaces / PenNoteMarkdown.spacesPerLevel + tabs

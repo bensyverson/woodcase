@@ -149,7 +149,9 @@ public enum ActivityUndo {
                 try recorder.apply(event.inverse, as: .undo)
                 unfolding?.replay(event.inverse)
                 undone.append(event)
-                if !continues { steps += 1 }
+                if !continues {
+                    steps += 1
+                }
                 // An external row is nobody's command, so nothing rides along with it.
                 continuing = event.op == .external ? nil : event.batch
             case .stepOverUndo:

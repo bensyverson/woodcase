@@ -104,7 +104,9 @@
                     return
                 }
                 DispatchQueue.global().asyncAfter(deadline: .now() + 600) {
-                    if process.isRunning { process.terminate() }
+                    if process.isRunning {
+                        process.terminate()
+                    }
                 }
             }
             return (status, (try? String(contentsOf: log, encoding: .utf8)) ?? "")

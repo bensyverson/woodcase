@@ -52,7 +52,9 @@ extension DocumentMerge {
         result.conflicts += left
         // A change of theirs left out is a difference from the file, whatever the last
         // pass compared against.
-        if !left.isEmpty { result.keepsLocalChanges = true }
+        if !left.isEmpty {
+            result.keepsLocalChanges = true
+        }
         return result
     }
 
@@ -99,7 +101,9 @@ extension DocumentMerge {
             let local = Set(before.edges[source] ?? [])
             for target in targets where after.groupOf[target] == group && !local.contains(target) {
                 let looped = before.groupOf[source].map { before.groupOf[target] == $0 } ?? false
-                if !looped { return (source, target) }
+                if !looped {
+                    return (source, target)
+                }
             }
         }
         return nil
@@ -126,7 +130,9 @@ extension DocumentMerge {
             var cursor: String? = witness
             while let id = cursor {
                 candidates.append(id)
-                if id == edge.source { break }
+                if id == edge.source {
+                    break
+                }
                 cursor = merged.parents[id]
             }
         }
@@ -143,7 +149,9 @@ extension DocumentMerge {
         var pending = [component]
         while !pending.isEmpty {
             let id = pending.removeFirst()
-            if let node = merged.nodes[id], node.renderedComponentIDs.contains(target) { return id }
+            if let node = merged.nodes[id], node.renderedComponentIDs.contains(target) {
+                return id
+            }
             pending += merged.children[id] ?? []
         }
         return nil

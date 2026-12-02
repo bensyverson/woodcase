@@ -153,6 +153,10 @@ struct SharedHistoryReaderTests {
 private extension UndoStep {
     /// Whether the walk stopped at another identity's row.
     var isBlockedByOther: Bool {
-        if case .blockedByOther = self { true } else { false }
+        if case .blockedByOther = self {
+            true
+        } else {
+            false
+        }
     }
 }

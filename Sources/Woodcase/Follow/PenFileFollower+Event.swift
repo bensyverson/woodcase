@@ -23,17 +23,29 @@ public extension PenFileFollower {
 
         /// The change, if this is ``changed(_:)``.
         public var change: FileChange? {
-            if case let .changed(change) = self { change } else { nil }
+            if case let .changed(change) = self {
+                change
+            } else {
+                nil
+            }
         }
 
         /// The read, if this is ``viewed(_:)``.
         public var view: ViewEvent? {
-            if case let .viewed(view) = self { view } else { nil }
+            if case let .viewed(view) = self {
+                view
+            } else {
+                nil
+            }
         }
 
         /// The row, if this is ``activity(_:)``.
         public var activity: ActivityEvent? {
-            if case let .activity(event) = self { event } else { nil }
+            if case let .activity(event) = self {
+                event
+            } else {
+                nil
+            }
         }
     }
 }

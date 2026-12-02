@@ -1162,8 +1162,12 @@ struct PenVariableResolverTests {
         if case let .rectangle(data) = resolved.children[0].kind,
            case let .multiple(fills) = data.fills
         {
-            if case let .color(c1) = fills[0] { #expect(c1.color == .literal("#FF0000")) }
-            if case let .color(c2) = fills[1] { #expect(c2.color == .literal("#00FF00")) }
+            if case let .color(c1) = fills[0] {
+                #expect(c1.color == .literal("#FF0000"))
+            }
+            if case let .color(c2) = fills[1] {
+                #expect(c2.color == .literal("#00FF00"))
+            }
         } else {
             Issue.record("Expected resolved multiple fills")
         }
@@ -1190,8 +1194,12 @@ struct PenVariableResolverTests {
         if case let .rectangle(data) = resolved.children[0].kind,
            case let .multiple(effects) = data.effects
         {
-            if case let .blur(b1) = effects[0] { #expect(b1.radius == .literal(5)) }
-            if case let .blur(b2) = effects[1] { #expect(b2.radius == .literal(10)) }
+            if case let .blur(b1) = effects[0] {
+                #expect(b1.radius == .literal(5))
+            }
+            if case let .blur(b2) = effects[1] {
+                #expect(b2.radius == .literal(10))
+            }
         } else {
             Issue.record("Expected resolved multiple effects")
         }

@@ -57,7 +57,11 @@ struct DocumentSessionInvalidationTests {
             .detachRef(EditOperation.DetachRef(refNodeID: "ref1")),
         ])))
         let inserted = change.applied.flatMap(\.inverse).compactMap { step -> String? in
-            if case let .deleteNode(op) = step.operation { op.nodeID } else { nil }
+            if case let .deleteNode(op) = step.operation {
+                op.nodeID
+            } else {
+                nil
+            }
         }
         #expect(change.invalidation.nodes.contains("ref1"))
         #expect(!inserted.isEmpty)

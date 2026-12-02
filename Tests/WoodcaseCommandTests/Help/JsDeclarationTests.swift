@@ -95,7 +95,9 @@ struct JsDeclarationTests {
 
             for line in JsTopicText.blockBody(in: lines, openedBy: JsTopicText.docOpener) {
                 let text = line.trimmingCharacters(in: .whitespaces)
-                if text.isEmpty || text.hasPrefix("/*") || text.hasPrefix("*") { continue }
+                if text.isEmpty || text.hasPrefix("/*") || text.hasPrefix("*") {
+                    continue
+                }
                 if let opened = text.firstMatch(of: /^(?<name>\w+): \{$/) {
                     namespace = String(opened.output.name)
                     namespaces.insert(String(opened.output.name))

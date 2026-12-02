@@ -99,7 +99,9 @@ extension EditPlanner {
             var pending: [[PenNode]] = [[root]]
             while let trail = pending.popLast() {
                 let last = trail[trail.count - 1]
-                if last.id == id { return trail }
+                if last.id == id {
+                    return trail
+                }
                 for child in (last.kind.inlineChildrenIfPresent ?? []).reversed() {
                     pending.append(trail + [child])
                 }

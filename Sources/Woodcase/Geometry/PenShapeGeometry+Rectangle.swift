@@ -24,7 +24,7 @@ extension PenShapeGeometry {
         let w = rect.width
         let h = rect.height
 
-        /// The corner itself, rounded toward the next edge when its radius is positive.
+        // The corner itself, rounded toward the next edge when its radius is positive.
         func corner(_ vertex: PenPoint, toward next: PenPoint, radius: Double) -> PenShapeOutline.Element {
             radius > 0
                 ? .tangentArc(tangent1End: vertex, tangent2End: next, radius: radius)

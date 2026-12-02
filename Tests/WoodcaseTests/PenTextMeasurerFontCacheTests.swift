@@ -45,7 +45,9 @@ struct PenTextMeasurerFontCacheTests {
             let cache = FontResolutionCache()
             let before = PenFontRegistry.generation
             let value = body(cache)
-            if PenFontRegistry.generation == before { return (cache, value) }
+            if PenFontRegistry.generation == before {
+                return (cache, value)
+            }
         }
         // Out of retries: report the last window's count and let the case judge it.
         let cache = FontResolutionCache()

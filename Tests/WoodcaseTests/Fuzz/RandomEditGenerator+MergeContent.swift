@@ -64,7 +64,9 @@ extension RandomEditGenerator {
     /// have more to work with.
     mutating func makeReusable(in doc: EditableDocument, nodeIDs: [String]) -> EditOperation? {
         let frames = nodeIDs.filter { id in
-            if case .frame = doc.nodes[id]?.kind { return doc.nodes[id]?.common.reusable != true }
+            if case .frame = doc.nodes[id]?.kind {
+                return doc.nodes[id]?.common.reusable != true
+            }
             return false
         }
         guard let nodeID = frames.randomElement(using: &rng) else { return nil }

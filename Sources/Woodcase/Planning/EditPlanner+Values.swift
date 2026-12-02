@@ -46,10 +46,16 @@ extension EditPlanner {
         address: String,
         in document: EditableDocument
     ) throws {
-        if case .unknown = kind { return }
+        if case .unknown = kind {
+            return
+        }
         for write in writes {
-            if case .null = write.value { continue }
-            if write.value == write.current { continue }
+            if case .null = write.value {
+                continue
+            }
+            if write.value == write.current {
+                continue
+            }
             guard let shape = NodePropertyCodec.shape(of: write.field) else { continue }
             let nested = changedNestedValues(write, forms: shape.forms)
             try checkBindings(write, shape: shape, nested: nested, address: address, in: document)
@@ -126,7 +132,9 @@ extension EditPlanner {
             guard let expected = shape.variable else { return }
             // Text content alone reads a `$word` the document defines nowhere as the
             // words it is — `$30.00` is a price — so only a name it defines is judged.
-            if forgivesUndefined(write.field), document.variable(named: name) == nil { return }
+            if forgivesUndefined(write.field), document.variable(named: name) == nil {
+                return
+            }
             try checkBinding(write.key, to: name, expecting: expected, address: address, in: document)
             return
         }

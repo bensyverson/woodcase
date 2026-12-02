@@ -93,7 +93,9 @@ struct SlotMap {
         let prefix = refID + String(NodeAddress.separator)
         guard id.hasPrefix(prefix) else { return nil }
         let key = String(id.dropFirst(prefix.count))
-        if nodes[key] != nil { return key }
+        if nodes[key] != nil {
+            return key
+        }
         // An instance root answers to its ref's key and its component root's id.
         var steps = key.split(separator: NodeAddress.separator).map(String.init)
         guard steps.count > 1 else { return nil }
@@ -107,7 +109,9 @@ struct SlotMap {
         var cursor: String? = key
         var seen: Set<String> = []
         while let current = cursor, seen.insert(current).inserted {
-            if current == ancestor { return true }
+            if current == ancestor {
+                return true
+            }
             cursor = nodes[current]?.parentKey
         }
         return false

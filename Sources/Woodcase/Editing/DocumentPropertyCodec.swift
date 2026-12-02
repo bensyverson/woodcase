@@ -114,7 +114,9 @@ public enum DocumentPropertyCodec {
         ] {
             guard let count else { continue }
             declared.insert(table)
-            if count > 0 { populated.insert(table) }
+            if count > 0 {
+                populated.insert(table)
+            }
         }
         return Root(
             fonts: document.fonts, version: document.version, fileToken: document.fileToken, extras: document.extras,

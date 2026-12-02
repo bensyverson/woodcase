@@ -35,7 +35,9 @@ extension ReactEmitter {
     static func emitFontWeight(_ value: PenValue<String>) -> String {
         switch value {
         case let .literal(weight):
-            if let num = Int(weight) { return String(num) }
+            if let num = Int(weight) {
+                return String(num)
+            }
             return "\"\(weight)\""
         case let .variable(name): return "\"var(--\(name))\""
         }
@@ -44,7 +46,9 @@ extension ReactEmitter {
     static func emitSizing(_ sizing: PenSizing) -> String? {
         switch sizing {
         case let .fixed(v):
-            if v == v.rounded() { return String(Int(v)) }
+            if v == v.rounded() {
+                return String(Int(v))
+            }
             return String(v)
         case .fitContent: return "\"fit-content\""
         case .fillContainer: return "\"100%\""
@@ -55,7 +59,9 @@ extension ReactEmitter {
     static func emitPenValueRaw(_ value: PenValue<Double>) -> String {
         switch value {
         case let .literal(v):
-            if v == v.rounded(), !v.isInfinite { return "\(Int(v))px" }
+            if v == v.rounded(), !v.isInfinite {
+                return "\(Int(v))px"
+            }
             return "\(v)px"
         case let .variable(name): return "var(--\(name))"
         }

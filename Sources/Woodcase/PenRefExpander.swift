@@ -127,14 +127,18 @@ public enum PenRefExpander {
         expandingOnly components: Set<String>? = nil
     ) -> [PenNode] {
         PenTreeRewrite.rewrite(nodes, context: visited) { node, visited in
-            if strippingDefinitions, node.common.reusable == true { return .drop }
+            if strippingDefinitions, node.common.reusable == true {
+                return .drop
+            }
             guard case let .ref(refData) = node.kind else {
                 // A definition drawn where it is written is its component, entered: what
                 // it holds stops where an instance of it would.
                 guard node.common.reusable == true else { return .descend(node, visited) }
                 return .descend(node, visited.union([node.id]))
             }
-            if let components, !components.contains(refData.ref) { return .keep(node) }
+            if let components, !components.contains(refData.ref) {
+                return .keep(node)
+            }
             guard let instance = prepareInstance(
                 refNode: node, refData: refData, registry: registry, visited: visited, cache: cache
             ) else { return .keep(node) }
@@ -204,15 +208,33 @@ public enum PenRefExpander {
         to componentCommon: PenNodeCommon
     ) -> PenNodeCommon {
         var result = componentCommon
-        if refCommon.name != nil { result.name = refCommon.name }
-        if refCommon.x != nil { result.x = refCommon.x }
-        if refCommon.y != nil { result.y = refCommon.y }
-        if refCommon.rotation != nil { result.rotation = refCommon.rotation }
-        if refCommon.opacity != nil { result.opacity = refCommon.opacity }
-        if refCommon.enabled != nil { result.enabled = refCommon.enabled }
-        if refCommon.flipX != nil { result.flipX = refCommon.flipX }
-        if refCommon.flipY != nil { result.flipY = refCommon.flipY }
-        if refCommon.theme != nil { result.theme = refCommon.theme }
+        if refCommon.name != nil {
+            result.name = refCommon.name
+        }
+        if refCommon.x != nil {
+            result.x = refCommon.x
+        }
+        if refCommon.y != nil {
+            result.y = refCommon.y
+        }
+        if refCommon.rotation != nil {
+            result.rotation = refCommon.rotation
+        }
+        if refCommon.opacity != nil {
+            result.opacity = refCommon.opacity
+        }
+        if refCommon.enabled != nil {
+            result.enabled = refCommon.enabled
+        }
+        if refCommon.flipX != nil {
+            result.flipX = refCommon.flipX
+        }
+        if refCommon.flipY != nil {
+            result.flipY = refCommon.flipY
+        }
+        if refCommon.theme != nil {
+            result.theme = refCommon.theme
+        }
         // The ref's own Woodcase-owned keys — an instance's lock, a dash it overrides on its
         // root — are laid over the component root's key by key (rule 6).
         result.metadata = PenMetadata.instanceRoot(of: componentCommon.metadata, under: refCommon.metadata)

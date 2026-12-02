@@ -121,7 +121,9 @@ extension ThreeWayResolver {
 
     /// A node's ref payload, or `nil` for any other kind.
     private static func refData(_ node: PenNode) -> PenNode.RefData? {
-        if case let .ref(data) = node.kind { return data }
+        if case let .ref(data) = node.kind {
+            return data
+        }
         return nil
     }
 }

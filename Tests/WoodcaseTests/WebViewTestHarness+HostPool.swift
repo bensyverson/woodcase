@@ -63,7 +63,9 @@
         ///
         /// - Returns: a host with no load in flight.
         static func checkOutHost(budget: TimeInterval, viewportSize: CGSize) -> PageHost {
-            if !isPoolingDisabled, let reused = idleHosts[budget]?.popLast() { return reused }
+            if !isPoolingDisabled, let reused = idleHosts[budget]?.popLast() {
+                return reused
+            }
             let options = LoadOptions(
                 size: ViewportSize(width: Int(viewportSize.width), height: Int(viewportSize.height)),
                 scripts: [readyOnErrorScript, readySignalScript],

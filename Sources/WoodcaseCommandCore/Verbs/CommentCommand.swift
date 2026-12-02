@@ -114,8 +114,12 @@ struct CommentCommand: AsyncParsableCommand {
 
     /// The point to mark: `--at`, else a node's top-left; a canvas comment must say where.
     private func point(on node: String?, inline: String?) throws -> CommentPoint {
-        if let at { return at }
-        if node != nil { return CommentPoint(x: 0, y: 0) }
+        if let at {
+            return at
+        }
+        if node != nil {
+            return CommentPoint(x: 0, y: 0)
+        }
         let mistaken = inline.map { " To comment on `\($0)`, put the text after it: woodcase comment <file> \($0) \"…\"." }
         throw CommandFailure(
             message: "With no node the comment is on the page, and needs --at x,y in page coordinates."

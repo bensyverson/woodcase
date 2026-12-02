@@ -24,7 +24,9 @@ public extension EditableDocument {
     func lockingNodeID(of nodeID: String) -> String? {
         var current: String? = nodeID
         while let id = current {
-            if node(id: id)?.isLocked == true { return id }
+            if node(id: id)?.isLocked == true {
+                return id
+            }
             current = parentID(of: id)
         }
         return nil

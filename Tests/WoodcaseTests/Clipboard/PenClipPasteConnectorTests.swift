@@ -16,7 +16,9 @@ struct PenClipPasteConnectorTests {
     private func connectionInserts(_ plan: PastePlan) -> [String: EditOperation.InsertNode] {
         var found: [String: EditOperation.InsertNode] = [:]
         for insert in PasteFixture.inserts(plan) {
-            if case .connection = insert.node.kind { found[insert.node.id] = insert }
+            if case .connection = insert.node.kind {
+                found[insert.node.id] = insert
+            }
         }
         return found
     }

@@ -183,9 +183,15 @@ struct PasteCommand: AsyncParsableCommand {
                 exitCode: .usage
             )
         }
-        if let into { return try .into(AddressArgument.node(into)) }
-        if let after { return try .after(AddressArgument.node(after)) }
-        if let at { return try .at(Self.point(at)) }
+        if let into {
+            return try .into(AddressArgument.node(into))
+        }
+        if let after {
+            return try .after(AddressArgument.node(after))
+        }
+        if let at {
+            return try .at(Self.point(at))
+        }
         return .inPlace
     }
 

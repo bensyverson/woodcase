@@ -64,8 +64,12 @@ public extension NodePropertyCodec {
         let current = definition.flatMap { try? encode($0) }
         for key in properties.keys.sorted() {
             let value = properties[key] ?? .null
-            if case .null = value { continue }
-            if case let .dictionary(stored)? = current, stored[key] == value { continue }
+            if case .null = value {
+                continue
+            }
+            if case let .dictionary(stored)? = current, stored[key] == value {
+                continue
+            }
             do {
                 if key == PenNodePatcher.childrenKey {
                     try decodeAuthoredChildren(value)

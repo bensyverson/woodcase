@@ -17,7 +17,9 @@ struct PenPathSVGArcTests {
     }
 
     private func isCubic(_ command: PenPathCommand) -> Bool {
-        if case .cubicCurve = command { return true }
+        if case .cubicCurve = command {
+            return true
+        }
         return false
     }
 

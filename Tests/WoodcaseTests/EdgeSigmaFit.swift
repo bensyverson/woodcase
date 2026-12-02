@@ -43,7 +43,9 @@ struct EdgeSigmaFit {
                 for si in 0 ... steps {
                     let sigma = sRange.0 + (sRange.1 - sRange.0) * Double(si) / Double(steps)
                     let error = sse(c, sigma)
-                    if error < best.error { best = (c, sigma, error) }
+                    if error < best.error {
+                        best = (c, sigma, error)
+                    }
                 }
             }
             let cSpan = (cRange.1 - cRange.0) / Double(steps) * 3

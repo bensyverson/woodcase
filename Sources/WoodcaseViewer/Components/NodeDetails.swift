@@ -284,7 +284,11 @@ public struct NodeDetails: Friendly, Identifiable {
         case let .instanceDescendant(refID, _):
             refID
         case let .node(id):
-            if case .ref = document.node(id: id)?.kind { id } else { nil }
+            if case .ref = document.node(id: id)?.kind {
+                id
+            } else {
+                nil
+            }
         }
     }
 
@@ -296,8 +300,12 @@ public struct NodeDetails: Friendly, Identifiable {
     /// The first node with an id, in document order.
     private static func first(in nodes: [PenNode], id: String) -> PenNode? {
         for node in nodes {
-            if node.id == id { return node }
-            if let hit = first(in: node.kind.inlineChildren, id: id) { return hit }
+            if node.id == id {
+                return node
+            }
+            if let hit = first(in: node.kind.inlineChildren, id: id) {
+                return hit
+            }
         }
         return nil
     }

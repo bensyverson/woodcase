@@ -153,7 +153,9 @@ public enum PenValueForm: Friendly {
 
     /// The variable type this form accepts, or `nil` if it is not a variable reference.
     public var variableType: PenVariableType? {
-        if case let .variable(type) = self { return type }
+        if case let .variable(type) = self {
+            return type
+        }
         return nil
     }
 
@@ -192,7 +194,13 @@ public enum PenValueForm: Friendly {
     /// - Parameter forms: The forms a property accepts.
     /// - Returns: The unquoted spellings, empty for a property no enumeration decides.
     public static func spellings(of forms: [PenValueForm]) -> [String] {
-        forms.compactMap { if case let .spelling(value) = $0 { value } else { nil } }
+        forms.compactMap {
+            if case let .spelling(value) = $0 {
+                value
+            } else {
+                nil
+            }
+        }
     }
 
     /// The variable type the forms accept, or `nil` if none of them is a reference.

@@ -177,7 +177,9 @@ public struct PerformanceBudget: Friendly {
     ///   caller prints or records.
     public func verdict(_ sample: PerformanceSample) -> Verdict {
         guard !admits(sample.best) else { return .pass }
-        if standing == .target { return .target(targetNote(sample)) }
+        if standing == .target {
+            return .target(targetNote(sample))
+        }
         return Self.isStrict ? .failure(report(sample)) : .advisory(advisory(sample))
     }
 

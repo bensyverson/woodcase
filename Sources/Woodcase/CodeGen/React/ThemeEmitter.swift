@@ -102,7 +102,9 @@ extension ThemeEmitter {
         var conditions: [String: String]
 
         var selectorString: String {
-            if conditions.isEmpty { return ":root" }
+            if conditions.isEmpty {
+                return ":root"
+            }
             return conditions.sorted { $0.key < $1.key }
                 .map { "[data-\($0.key)=\"\($0.value)\"]" }
                 .joined()

@@ -65,7 +65,9 @@ final class ScriptWatchdog: Sendable {
         let thread = Thread { [self] in
             while ContinuousClock.now < deadline {
                 Thread.sleep(forTimeInterval: Self.pollInterval)
-                if canceled.withLock({ $0 }) { return }
+                if canceled.withLock({ $0 }) {
+                    return
+                }
             }
             fire()
         }

@@ -103,7 +103,9 @@ public struct PreparedDocument: Sendable {
     ///   frames, or ``ViewerError/unknownArtboard(id:file:available:)`` listing the ones
     ///   it does have.
     public func artboard(id: String, of file: ViewerFile) throws -> Artboard {
-        if let artboard = artboard(id: id) { return artboard }
+        if let artboard = artboard(id: id) {
+            return artboard
+        }
         guard !artboards.isEmpty else {
             throw ViewerError.noArtboards(file: file.id)
         }
@@ -146,7 +148,9 @@ public struct PreparedDocument: Sendable {
 
     /// Whether a subtree holds any of the wanted ids.
     private static func subtree(_ node: PenNode, contains wanted: Set<String>) -> Bool {
-        if matches(node.id, wanted) { return true }
+        if matches(node.id, wanted) {
+            return true
+        }
         return node.kind.inlineChildren.contains { subtree($0, contains: wanted) }
     }
 
@@ -156,7 +160,9 @@ public struct PreparedDocument: Sendable {
     /// the node itself — so any step matching is the node, or an instance of it, being
     /// on this artboard.
     private static func matches(_ id: String, _ wanted: Set<String>) -> Bool {
-        if wanted.contains(id) { return true }
+        if wanted.contains(id) {
+            return true
+        }
         guard id.contains("/") else { return false }
         return id.split(separator: "/").contains { wanted.contains(String($0)) }
     }

@@ -132,10 +132,18 @@ struct PenFileFollowerReplayCostProbe {
         var iterator = PenFileFollower(file: history.file, log: history.log, from: start).makeAsyncIterator()
         while rows.count + views.count < expected, let event = await iterator.next() {
             if let row = event.activity {
-                if row.time >= history.cutoff { rows.append(row) } else { older += 1 }
+                if row.time >= history.cutoff {
+                    rows.append(row)
+                } else {
+                    older += 1
+                }
             }
             if let view = event.view {
-                if view.time >= history.cutoff { views.append(view) } else { older += 1 }
+                if view.time >= history.cutoff {
+                    views.append(view)
+                } else {
+                    older += 1
+                }
             }
         }
         return (rows, views, older, clock.now - began)

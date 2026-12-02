@@ -47,7 +47,11 @@ struct SwiftUISlot: Friendly {
 
     /// The frame's layout, which places the content a caller passes.
     var layout: PenLayoutDirection {
-        if case let .frame(data) = frame.kind { data.layout ?? .horizontal } else { .none }
+        if case let .frame(data) = frame.kind {
+            data.layout ?? .horizontal
+        } else {
+            .none
+        }
     }
 
     /// What the content's views sit in: the slot frame's stack.

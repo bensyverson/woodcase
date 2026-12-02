@@ -50,7 +50,9 @@ struct CRDTSetPropertiesTests {
         ]))
 
         let setProps = ops.compactMap { op -> CRDTOperation.SetProperty? in
-            if case let .setProperty(p) = op.payload { return p }
+            if case let .setProperty(p) = op.payload {
+                return p
+            }
             return nil
         }
         #expect(ops.count == 3)

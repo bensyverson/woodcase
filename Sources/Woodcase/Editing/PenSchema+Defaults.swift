@@ -26,9 +26,13 @@ extension PenSchema {
     ///     same on every type.
     /// - Returns: The default.
     static func unsetDefault(of path: String, on type: PenNode.NodeType?) -> PenPropertyDefault? {
-        if let common = commonDefaults[path] { return common }
+        if let common = commonDefaults[path] {
+            return common
+        }
         guard let type else { return nil }
-        if postItTypes.contains(type), let postIt = postItDefaults(of: path, on: type) { return postIt }
+        if postItTypes.contains(type), let postIt = postItDefaults(of: path, on: type) {
+            return postIt
+        }
         if path == widthPath || path == heightPath {
             return fitContentTypes.contains(type) ? .string(fitContent) : nil
         }

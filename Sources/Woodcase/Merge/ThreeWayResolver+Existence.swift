@@ -100,7 +100,9 @@ extension ThreeWayResolver {
     /// Whether an external insert survives: its parent is the top level, a node the
     /// local side holds that stays a container, or another insert that survives.
     private func isTakenInsert(_ id: String, fate: inout [String: Bool]) -> Bool {
-        if let known = fate[id] { return known }
+        if let known = fate[id] {
+            return known
+        }
         var chain: [String] = []
         var current = id
         var taken = true

@@ -45,7 +45,9 @@ extension DocumentSession {
 
     /// Whether the editable merge base has been built.
     var hasBuiltBase: Bool {
-        if case .built = mergeBase { return true }
+        if case .built = mergeBase {
+            return true
+        }
         return false
     }
 }

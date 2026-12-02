@@ -40,7 +40,13 @@ struct ShadowSpreadInspectionTests {
         case let .dictionary(object)?: [.dictionary(object)]
         default: []
         }
-        return effects.map { if case let .dictionary(object) = $0 { object["spread"] } else { nil } }
+        return effects.map {
+            if case let .dictionary(object) = $0 {
+                object["spread"]
+            } else {
+                nil
+            }
+        }
     }
 
     @Test("A descendant's override of kind.effects is listed with the spread its own metadata stores")

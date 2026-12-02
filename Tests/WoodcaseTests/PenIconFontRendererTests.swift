@@ -41,7 +41,9 @@ struct PenIconFontRendererTests {
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
 
         for i in stride(from: 3, to: pixels.count, by: 4) {
-            if pixels[i] > 0 { return true }
+            if pixels[i] > 0 {
+                return true
+            }
         }
         return false
     }

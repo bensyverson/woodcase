@@ -59,7 +59,11 @@ extension EditPlanner {
 
         let widthWrite = props[strokeWidthPath]
         let perSide: Bool = if let widthWrite {
-            if case .dictionary = widthWrite { true } else { false }
+            if case .dictionary = widthWrite {
+                true
+            } else {
+                false
+            }
         } else {
             node.hasPerSideStroke
         }

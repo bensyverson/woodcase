@@ -9,7 +9,9 @@ extension PenShapeGeometry {
     static func fillRule(for node: PenNode) -> PenFillRule {
         switch node.kind {
         case let .ellipse(data):
-            if let inner = data.innerRadius?.literalValue, inner > 0 { return .evenodd }
+            if let inner = data.innerRadius?.literalValue, inner > 0 {
+                return .evenodd
+            }
             return .nonzero
         case let .path(data):
             return data.fillRule == .evenodd ? .evenodd : .nonzero

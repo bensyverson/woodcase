@@ -60,7 +60,9 @@ extension BatchApplier {
             return node
         }
         // A connection is drawn from where its ends are: a position would only be ignored.
-        if RootOverlap.isConnection(node) { return node }
+        if RootOverlap.isConnection(node) {
+            return node
+        }
 
         // A connection is no artboard: its x and y mean nothing, so it never pushes one along.
         let roots = RootOverlap.roots(in: document)

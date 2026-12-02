@@ -72,7 +72,9 @@ public enum Follow: Friendly {
 
     /// Whether a change can move the page right now.
     public var isFollowing: Bool {
-        if case .following = self { return true }
+        if case .following = self {
+            return true
+        }
         return false
     }
 

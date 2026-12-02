@@ -78,7 +78,9 @@ struct RootRectsEquivalenceTests {
         coverage.documents += 1
         for root in reference {
             guard let node = document.nodes[root.id] else { continue }
-            if node.common.rotation?.literalValue ?? 0 != 0 { coverage.rotated += 1 }
+            if node.common.rotation?.literalValue ?? 0 != 0 {
+                coverage.rotated += 1
+            }
             if case .ref = node.kind {
                 coverage.instances += 1
             } else if case .fixed = PenLayoutEngine.widthSizing(of: node),

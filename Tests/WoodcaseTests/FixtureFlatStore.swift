@@ -44,13 +44,17 @@ enum FixtureFlatStore {
 
     /// Whether a node is a text.
     static func isText(_ id: String, in document: EditableDocument) -> Bool {
-        if case .text = document.nodes[id]?.kind { return true }
+        if case .text = document.nodes[id]?.kind {
+            return true
+        }
         return false
     }
 
     /// Whether a node is a frame.
     static func isFrame(_ id: String, in document: EditableDocument) -> Bool {
-        if case .frame = document.nodes[id]?.kind { return true }
+        if case .frame = document.nodes[id]?.kind {
+            return true
+        }
         return false
     }
 
@@ -58,7 +62,9 @@ enum FixtureFlatStore {
     static func isInsideDefinition(_ id: String, in document: EditableDocument) -> Bool {
         var current: String? = id
         while let node = current {
-            if document.nodes[node]?.common.reusable == true { return true }
+            if document.nodes[node]?.common.reusable == true {
+                return true
+            }
             current = document.parents[node]
         }
         return false

@@ -12,8 +12,7 @@ extension PenFillRenderer {
         onto target: Target,
         in context: CGContext
     ) {
-        guard gradient.enabled?.literalValue != false else { return }
-        guard let cgGradient = buildCGGradient(from: gradient) else { return }
+        guard gradient.enabled?.literalValue != false, let cgGradient = buildCGGradient(from: gradient) else { return }
 
         let frame = gradient.frameTransform(in: target.domain)
         // A zero `size` or an empty domain collapses the gradient; there is nothing to lay out.

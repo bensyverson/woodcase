@@ -88,7 +88,9 @@ extension ScaleCapture.Entry {
             for variable in scaler.takeBound() {
                 unscaled.append(ScalePlan.BoundValue(nodeID: expandedID, property: value.path, variable: variable))
             }
-            if scaled != value.held, scaled != value.drawn { properties[value.path] = scaled }
+            if scaled != value.held, scaled != value.drawn {
+                properties[value.path] = scaled
+            }
         }
         return properties
     }

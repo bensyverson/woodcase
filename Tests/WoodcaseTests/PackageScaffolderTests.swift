@@ -199,9 +199,15 @@ struct PackageScaffolderTests {
         var inDependencies = false
         var clsxInDeps = false
         for line in lines {
-            if line.contains("\"dependencies\"") { inDependencies = true }
-            if line.contains("\"devDependencies\"") { inDependencies = false }
-            if inDependencies, line.contains("\"clsx\"") { clsxInDeps = true }
+            if line.contains("\"dependencies\"") {
+                inDependencies = true
+            }
+            if line.contains("\"devDependencies\"") {
+                inDependencies = false
+            }
+            if inDependencies, line.contains("\"clsx\"") {
+                clsxInDeps = true
+            }
         }
         #expect(clsxInDeps, "clsx should be in dependencies, not devDependencies")
     }

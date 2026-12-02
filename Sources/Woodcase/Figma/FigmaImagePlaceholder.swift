@@ -36,7 +36,11 @@ public enum FigmaImagePlaceholder {
     ///   (bound to a variable) cannot be baked into a color, and is dropped.
     /// - Returns: The fill.
     public static func fill(replacing image: PenFill.PenImageFill) -> PenFill.PenColorFill {
-        let opacity: Double = if case let .literal(value)? = image.opacity { value } else { 1 }
+        let opacity: Double = if case let .literal(value)? = image.opacity {
+            value
+        } else {
+            1
+        }
         return fill(enabled: image.enabled, blendMode: image.blendMode, opacity: opacity)
     }
 }

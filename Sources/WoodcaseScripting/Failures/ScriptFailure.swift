@@ -88,7 +88,7 @@
             guard let found = value.objectForKeyedSubscript("candidates"), found.isArray,
                   let context = value.context,
                   let json = context.objectForKeyedSubscript("JSON")?
-                  .invokeMethod("stringify", withArguments: [found])?.toString()
+                      .invokeMethod("stringify", withArguments: [found])?.toString()
             else { return [] }
             return (try? JSONDecoder().decode([NodeAddressCandidate].self, from: Data(json.utf8))) ?? []
         }

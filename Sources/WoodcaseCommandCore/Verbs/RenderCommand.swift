@@ -85,7 +85,9 @@ struct Render: AsyncParsableCommand {
         // same file name in every theme's subdirectory, even in a combination where
         // it happens to be the only one that matches.
         let isMultiFrame = document.children.count { node in
-            if case .frame = node.kind { return true }
+            if case .frame = node.kind {
+                return true
+            }
             return false
         } > 1
 

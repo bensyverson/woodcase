@@ -44,7 +44,9 @@ public extension PenNoteBoard {
     func identity(_ value: String, for option: String) throws -> IdentityCheck {
         let name = value.hasPrefix("@") ? String(value.dropFirst()) : value
         let known = identities
-        if known.contains(name) { return .known(name) }
+        if known.contains(name) {
+            return .known(name)
+        }
         let needle = name.lowercased()
         let closest = known
             .map { (name: $0, distance: Self.typoDistance(needle, $0.lowercased())) }

@@ -36,7 +36,9 @@ extension PenSVGPathWriter {
             move(point)
             return
         }
-        if current != point { line(point) }
+        if current != point {
+            line(point)
+        }
     }
 
     /// An SVG arc: `large` is the large-arc flag, `sweep` the sweep flag — the direction of
@@ -54,7 +56,9 @@ extension PenSVGPathWriter {
         lead(to: point(start))
         let turn = 2 * Double.pi
         var extent = (clockwise ? start - end : end - start).truncatingRemainder(dividingBy: turn)
-        if extent < 0 { extent += turn }
+        if extent < 0 {
+            extent += turn
+        }
         guard extent > 1e-12 else { return }
         if turn - extent < 1e-9 {
             // A whole turn cannot be one SVG arc: go halfway round, then the rest.

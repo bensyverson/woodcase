@@ -31,9 +31,7 @@ public extension PenTextRenderer {
                 let runRange = CTRunGetStringRange(run)
                 let attrs = CTRunGetAttributes(run) as NSDictionary
 
-                guard attrs[strikethroughKey] != nil else { continue }
-
-                guard let font = attrs[kCTFontAttributeName] as! CTFont? else { continue }
+                guard attrs[strikethroughKey] != nil, let font = attrs[kCTFontAttributeName] as! CTFont? else { continue }
 
                 // Get the color for this run
                 let color = attrs[kCTForegroundColorAttributeName] as! CGColor?

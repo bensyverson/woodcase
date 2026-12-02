@@ -43,9 +43,21 @@ struct CRDTListMoveTests {
         let editOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: nil))
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
-        let listMoveCount = ops.count { if case .listMove = $0.payload { return true }; return false }
-        let listDeleteCount = ops.count { if case .listDelete = $0.payload { return true }; return false }
-        let listInsertCount = ops.count { if case .listInsert = $0.payload { return true }; return false }
+        let listMoveCount = ops.count {
+            if case .listMove = $0.payload {
+                return true
+            }; return false
+        }
+        let listDeleteCount = ops.count {
+            if case .listDelete = $0.payload {
+                return true
+            }; return false
+        }
+        let listInsertCount = ops.count {
+            if case .listInsert = $0.payload {
+                return true
+            }; return false
+        }
 
         #expect(listMoveCount == 1, "Expected exactly one listMove op")
         #expect(listDeleteCount == 0, "Expected no listDelete ops")
@@ -63,7 +75,9 @@ struct CRDTListMoveTests {
 
         // The listMove should reference sourceListID "f1" (from tree CRDT, where r1's parent is f1)
         let listMoveOp = ops.compactMap { op -> CRDTOperation.ListMove? in
-            if case let .listMove(lm) = op.payload { return lm }
+            if case let .listMove(lm) = op.payload {
+                return lm
+            }
             return nil
         }.first
 
@@ -80,7 +94,9 @@ struct CRDTListMoveTests {
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let listMoveOp = ops.compactMap { op -> CRDTOperation.ListMove? in
-            if case let .listMove(lm) = op.payload { return lm }
+            if case let .listMove(lm) = op.payload {
+                return lm
+            }
             return nil
         }.first
 
@@ -97,7 +113,9 @@ struct CRDTListMoveTests {
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let listMoveOp = ops.compactMap { op -> CRDTOperation.ListMove? in
-            if case let .listMove(lm) = op.payload { return lm }
+            if case let .listMove(lm) = op.payload {
+                return lm
+            }
             return nil
         }.first
 
@@ -115,7 +133,9 @@ struct CRDTListMoveTests {
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let listMoveOp = ops.compactMap { op -> CRDTOperation.ListMove? in
-            if case let .listMove(lm) = op.payload { return lm }
+            if case let .listMove(lm) = op.payload {
+                return lm
+            }
             return nil
         }.first
 

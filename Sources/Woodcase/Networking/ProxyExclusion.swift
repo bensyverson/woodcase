@@ -36,7 +36,9 @@ public enum ProxyExclusion: Friendly {
             return
         }
         var name = Substring(trimmed)
-        if name.hasPrefix("*.") { name = name.dropFirst(2) }
+        if name.hasPrefix("*.") {
+            name = name.dropFirst(2)
+        }
         while name.hasPrefix(".") {
             name = name.dropFirst()
         }
@@ -94,7 +96,9 @@ public enum ProxyExclusion: Friendly {
         for (left, right) in zip(lhs, rhs) where remaining > 0 {
             let bits = min(remaining, 8)
             let mask = UInt8(truncatingIfNeeded: 0xFF << (8 - bits))
-            if left & mask != right & mask { return false }
+            if left & mask != right & mask {
+                return false
+            }
             remaining -= bits
         }
         return true

@@ -164,7 +164,11 @@ struct KitLibraryFixtureTests {
     private static func color(_ fills: PenFills?) -> String? {
         switch fills?.all.first {
         case let .shorthand(value): value.lowercased()
-        case let .color(fill): if case let .literal(value) = fill.color { value.lowercased() } else { nil }
+        case let .color(fill): if case let .literal(value) = fill.color {
+                value.lowercased()
+            } else {
+                nil
+            }
         default: nil
         }
     }

@@ -64,7 +64,9 @@ extension ReactEmitter {
     static func warnApproximatedBlends(_ node: PenNode, ctx: EmitContext) {
         let stack = PenPaintStack(node)
         let shadows: [PenBlendMode] = PenRenderer.effects(for: node)?.all.compactMap {
-            if case let .shadow(shadow) = $0, shadow.enabled?.literalValue != false { return shadow.blendMode }
+            if case let .shadow(shadow) = $0, shadow.enabled?.literalValue != false {
+                return shadow.blendMode
+            }
             return nil
         } ?? []
         let modes = [node.blendMode].compactMap(\.self) + stack.drawn.compactMap(\.paint.blendMode) + shadows

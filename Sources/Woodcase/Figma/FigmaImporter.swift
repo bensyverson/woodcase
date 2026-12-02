@@ -110,6 +110,8 @@ public struct FigmaImporter: Friendly {
                 throw .missingComponent(node)
             }
         }
-        if !unsupported.isEmpty { throw .unsupportedNodes(unsupported) }
+        if !unsupported.isEmpty {
+            throw .unsupportedNodes(unsupported)
+        }
     }
 }

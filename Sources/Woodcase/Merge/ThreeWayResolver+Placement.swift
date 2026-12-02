@@ -65,7 +65,9 @@ extension ThreeWayResolver {
         var seen: Set<String> = []
         var current = finalParent(of: id)
         while let parent = current {
-            if parent == id { return true }
+            if parent == id {
+                return true
+            }
             guard seen.insert(parent).inserted else { return false }
             current = finalParent(of: parent)
         }
@@ -97,7 +99,11 @@ extension ThreeWayResolver {
         let leaving = parentOf.keys.compactMap { ours.nodes[$0] == nil ? nil : Optional(ours.parents[$0]) }
             + removed.map { ours.parents[$0] }
         for parent in parentOf.keys.map(finalParent(of:)) + leaving {
-            if let parent { lists.insert(parent) } else { topLevel = true }
+            if let parent {
+                lists.insert(parent)
+            } else {
+                topLevel = true
+            }
         }
 
         for id in lists.sorted() where survives(id) {
@@ -105,7 +111,9 @@ extension ThreeWayResolver {
         }
         if topLevel {
             let outcome = mergeOrder(of: nil, base: base.rootOrder, ours: ours.rootOrder, theirs: theirs.rootOrder)
-            if outcome != ours.rootOrder { rootOrder = outcome }
+            if outcome != ours.rootOrder {
+                rootOrder = outcome
+            }
         }
     }
 

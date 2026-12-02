@@ -84,8 +84,12 @@ extension DocumentLinter {
         let vertices = columns * rows
         if points.count != vertices || colors.count != vertices {
             var counts: [String] = []
-            if points.count != vertices { counts.append("\(points.count) points") }
-            if colors.count != vertices { counts.append("\(colors.count) colors") }
+            if points.count != vertices {
+                counts.append("\(points.count) points")
+            }
+            if colors.count != vertices {
+                counts.append("\(colors.count) colors")
+            }
             return "with \(counts.joined(separator: " and ")) for a \(grid) grid of \(vertices) vertices; "
                 + "Pen removes the whole fill when it opens the file."
         }

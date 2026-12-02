@@ -24,8 +24,12 @@ extension EditableDocument {
         mutating func add(_ key: String, isRoot: Bool = false, isOwn: Bool) -> Bool {
             guard !keys.contains(key) else { return false }
             keys.append(key)
-            if isRoot { roots.insert(key) }
-            if isOwn { own.insert(key) }
+            if isRoot {
+                roots.insert(key)
+            }
+            if isOwn {
+                own.insert(key)
+            }
             return true
         }
     }
@@ -104,7 +108,9 @@ extension EditableDocument {
         var steps = descendantKey.split(separator: NodeAddress.separator).map(String.init)
         while !steps.isEmpty {
             let key = steps.joined(separator: String(NodeAddress.separator))
-            if let slot = injectionPoint(ofInstance: refNodeID, descendantKey: key) { return slot }
+            if let slot = injectionPoint(ofInstance: refNodeID, descendantKey: key) {
+                return slot
+            }
             steps.removeLast()
         }
         return nil

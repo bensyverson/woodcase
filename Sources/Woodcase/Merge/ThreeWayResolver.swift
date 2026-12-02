@@ -93,7 +93,9 @@ struct ThreeWayResolver {
     ///
     /// - Parameter id: The node's id.
     func survives(_ id: String) -> Bool {
-        if ours.nodes[id] != nil { return !removed.contains(id) }
+        if ours.nodes[id] != nil {
+            return !removed.contains(id)
+        }
         return theirs.nodes[id] != nil && base.nodes[id] == nil && !dropped.contains(id)
     }
 
@@ -113,7 +115,9 @@ struct ThreeWayResolver {
     ///
     /// - Parameter id: The node's id.
     func finalParent(of id: String) -> String? {
-        if let entry = parentOf[id] { return entry }
+        if let entry = parentOf[id] {
+            return entry
+        }
         return ours.nodes[id] != nil ? ours.parents[id] : theirs.parents[id]
     }
 
@@ -124,7 +128,9 @@ struct ThreeWayResolver {
     /// - Parameter change: The node's change from the base, held on both sides.
     func isEdited(_ change: NodeChange) -> Bool {
         guard change.existence == .kept else { return false }
-        if change.keys.contains(where: { $0 != .children }) { return true }
+        if change.keys.contains(where: { $0 != .children }) {
+            return true
+        }
         guard change.keys.contains(.children) else { return false }
         let before = change.from?.children ?? []
         let after = change.to?.children ?? []

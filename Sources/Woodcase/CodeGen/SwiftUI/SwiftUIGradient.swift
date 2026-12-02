@@ -127,9 +127,15 @@ enum SwiftUIGradient {
         if geometry.center != .center {
             arguments.append("center: \(SwiftUILiteral.unitPoint(geometry.center))")
         }
-        if geometry.width != 1 { arguments.append("width: \(SwiftUILiteral.number(geometry.width))") }
-        if geometry.height != 1 { arguments.append("height: \(SwiftUILiteral.number(geometry.height))") }
-        if geometry.rotation != 0 { arguments.append("rotation: \(SwiftUILiteral.number(geometry.rotation))") }
+        if geometry.width != 1 {
+            arguments.append("width: \(SwiftUILiteral.number(geometry.width))")
+        }
+        if geometry.height != 1 {
+            arguments.append("height: \(SwiftUILiteral.number(geometry.height))")
+        }
+        if geometry.rotation != 0 {
+            arguments.append("rotation: \(SwiftUILiteral.number(geometry.rotation))")
+        }
         return "PenGradient(\(arguments.joined(separator: ", ")))"
     }
 

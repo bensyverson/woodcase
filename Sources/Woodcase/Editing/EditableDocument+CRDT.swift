@@ -82,7 +82,11 @@ public extension EditableDocument {
             // reconciliation handles parents/children/rootOrder, but nodes created by
             // processLocal must be added explicitly.
             let created: [PenNode] = ops.compactMap { op in
-                if case let .createNode(p) = op.payload { p.node } else { nil }
+                if case let .createNode(p) = op.payload {
+                    p.node
+                } else {
+                    nil
+                }
             }
             invalidatingCaches(touching: created.map(\.id)) {
                 for node in created {

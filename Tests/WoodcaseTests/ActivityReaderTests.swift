@@ -219,7 +219,9 @@ struct ActivityReaderTests {
         var seen: [String] = []
         for await event in follow {
             seen.append(event.revision)
-            if seen.count == count { break }
+            if seen.count == count {
+                break
+            }
         }
         return seen
     }

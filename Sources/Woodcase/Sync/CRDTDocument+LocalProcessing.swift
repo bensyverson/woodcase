@@ -287,8 +287,12 @@ extension CRDTDocument {
         // So do a ref's override maps, entry by entry.
         ops += processLocalOverrideEntries(nodeID: op.nodeID, from: node.kind, to: patched.kind)
         for (path, value) in op.orderedProperties where !NodePropertyCodec.isExtrasPath(path) {
-            if NodePropertyCodec.writesMetadata(at: path, on: node.kind) { continue }
-            if Self.isReplicatedByEntry(path, from: node.kind, to: patched.kind) { continue }
+            if NodePropertyCodec.writesMetadata(at: path, on: node.kind) {
+                continue
+            }
+            if Self.isReplicatedByEntry(path, from: node.kind, to: patched.kind) {
+                continue
+            }
             let normalized = (try? NodePropertyCodec.value(at: path, of: patched)) ?? value
             let crdtOp = makeOp(.setProperty(CRDTOperation.SetProperty(
                 nodeID: op.nodeID,
@@ -310,8 +314,7 @@ extension CRDTDocument {
         _ op: EditOperation.OverrideDescendant,
         document: EditableDocument
     ) -> [CRDTOperation] {
-        guard let node = document.nodes[op.refNodeID] else { return [] }
-        guard case var .ref(refData) = node.kind else { return [] }
+        guard let node = document.nodes[op.refNodeID], case var .ref(refData) = node.kind else { return [] }
 
         // Merge the override into the ref's descendants, then drop what it unsets
         var descendants = refData.descendants ?? [:]

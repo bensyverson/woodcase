@@ -43,7 +43,9 @@ struct EditPlannerUngroupConnectorTests {
     /// The connectors still in the document, in document order.
     private func connectors(in document: EditableDocument) -> [String] {
         document.nodeIDsInDocumentOrder().filter { id in
-            if case .connection = document.node(id: id)?.kind { return true }
+            if case .connection = document.node(id: id)?.kind {
+                return true
+            }
             return false
         }
     }
@@ -74,7 +76,9 @@ struct EditPlannerUngroupConnectorTests {
         )
 
         let deletes = operations.compactMap { operation -> String? in
-            if case let .deleteNode(op) = operation { return op.nodeID }
+            if case let .deleteNode(op) = operation {
+                return op.nodeID
+            }
             return nil
         }
         #expect(deletes == ["Pair"])

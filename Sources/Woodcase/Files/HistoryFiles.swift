@@ -136,7 +136,9 @@ struct HistoryFiles: Friendly {
         var positions: [String: ActivityCursor] = [:]
         for writer in writers() {
             let end = file(stem: writer).endCursor()
-            if end != .start { positions[writer] = end }
+            if end != .start {
+                positions[writer] = end
+            }
         }
         return ActivityCursor(writers: positions)
     }
@@ -227,7 +229,9 @@ struct HistoryFiles: Friendly {
             heads[index] += 1
         }
         for (writer, page) in pages {
-            if let end = page.cursor, end != .start { positions[writer] = end }
+            if let end = page.cursor, end != .start {
+                positions[writer] = end
+            }
             merged.skippedLines += page.skippedLines
         }
         merged.cursor = ActivityCursor(writers: positions)

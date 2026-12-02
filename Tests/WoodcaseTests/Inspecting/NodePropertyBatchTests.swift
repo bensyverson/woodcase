@@ -102,7 +102,13 @@ struct NodePropertyBatchTests {
     @Test("Every path written back with its own value, all at once, matches the per-key writes")
     func wholeVocabularyRoundTrip() {
         #expect(Set(Self.fixtureNodes.compactMap(\.node.kind.nodeType)) == Set(PenNode.NodeType.allCases))
-        #expect(Self.fixtureNodes.contains { if case .unknown = $0.node.kind { true } else { false } })
+        #expect(Self.fixtureNodes.contains {
+            if case .unknown = $0.node.kind {
+                true
+            } else {
+                false
+            }
+        })
         for (file, node) in Self.fixtureNodes {
             let entries = NodePropertyCodec.paths(for: node).map { path in
                 (path, (try? NodePropertyCodec.value(at: path, of: node)) ?? .null)
@@ -144,7 +150,9 @@ struct NodePropertyBatchTests {
                     guard !entries.contains(where: { $0.0 == path }) else { continue }
                     entries.append((path, shapes[(index + round + offset) % shapes.count]))
                 }
-                if round == 3 { entries.append((strays[index % strays.count], .int(1))) }
+                if round == 3 {
+                    entries.append((strays[index % strays.count], .int(1)))
+                }
                 Self.expectEquivalent(entries, on: node, "\(file) \(node.id) round \(round)")
             }
         }

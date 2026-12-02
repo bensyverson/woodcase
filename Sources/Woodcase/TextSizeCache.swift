@@ -118,7 +118,9 @@ public final class TextSizeCache: Sendable {
         { [self] request in
             let key = request.ignoringColor
             let before = generation()
-            if let hit = state.withLock({ $0.value(for: key, at: before) }) { return (hit.width, hit.height) }
+            if let hit = state.withLock({ $0.value(for: key, at: before) }) {
+                return (hit.width, hit.height)
+            }
 
             let measured = base(request)
             let after = generation()

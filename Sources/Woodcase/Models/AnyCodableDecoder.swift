@@ -145,7 +145,9 @@ struct AnyCodableDecoder: Decoder {
             codingPath: path,
             debugDescription: "Found " + kind(of: value) + " instead."
         )
-        if case .null = value { return .valueNotFound(type, context) }
+        if case .null = value {
+            return .valueNotFound(type, context)
+        }
         return .typeMismatch(type, context)
     }
 

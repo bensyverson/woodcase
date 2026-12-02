@@ -4,10 +4,10 @@
 //
 
 import Foundation
+import Synchronization
 #if canImport(FoundationNetworking)
     import FoundationNetworking
 #endif
-import Synchronization
 
 extension URLSessionDataFetcher {
     /// Which pooled session a request goes through.
@@ -32,8 +32,14 @@ extension URLSessionDataFetcher {
     /// The pooled session for `route`, made on first use.
     static func pooledSession(_ route: SessionRoute) -> URLSession {
         pool.withLock { sessions in
-            if let session = sessions[route] { return session }
-            let proxy: ProxyEndpoint? = if case let .proxy(endpoint) = route { endpoint } else { nil }
+            if let session = sessions[route] {
+                return session
+            }
+            let proxy: ProxyEndpoint? = if case let .proxy(endpoint) = route {
+                endpoint
+            } else {
+                nil
+            }
             let session = URLSession(configuration: configuration(through: proxy))
             sessions[route] = session
             return session

@@ -52,7 +52,9 @@ extension SwiftUINodeEmitter {
     static func castsPaint(_ fills: PenFills?) -> Bool {
         fills?.all.contains { fill in
             guard fill.isEnabled else { return false }
-            if case .variable = fill.solidColor { return true }
+            if case .variable = fill.solidColor {
+                return true
+            }
             return PenFills.single(fill).hasVisiblePaint
         } ?? false
     }

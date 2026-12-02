@@ -48,7 +48,11 @@ public enum PenGlyphPaint: Friendly {
     /// The color Core Text is handed for the glyphs: the solid's, or opaque black for any
     /// other paint, where Core Text draws only color-font glyphs, which keep their own.
     var coreTextColor: CGColor {
-        let color = if case let .solid(color) = self { color } else { Self.black }
+        let color = if case let .solid(color) = self {
+            color
+        } else {
+            Self.black
+        }
         return color.sRGBColor
     }
 

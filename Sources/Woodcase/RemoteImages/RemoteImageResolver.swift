@@ -106,7 +106,9 @@ public final class RemoteImageResolver: Sendable {
     /// - Parameter urlString: The image fill's URL, exactly as the .pen file spells it.
     /// - Returns: The image bytes, or `nil` if the URL is unusable or the fetch failed.
     public func resolve(urlString: String) async -> Data? {
-        if let cached = cachedData(for: urlString) { return cached }
+        if let cached = cachedData(for: urlString) {
+            return cached
+        }
 
         let shouldFetch = state.withLock { !$0.failedURLs.contains(urlString) }
         guard shouldFetch, let url = URL(string: urlString) else { return nil }

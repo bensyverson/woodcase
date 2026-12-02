@@ -90,7 +90,13 @@ struct OpSequencerTests {
             F.frame("page", F.frame("box", "") + "," + F.frame("other", nil)),
             F.frame("page", F.rect("box") + "," + F.frame("other", ""))
         )
-        #expect(!operations.contains { if case .replaceSubtree = $0 { true } else { false } })
+        #expect(!operations.contains {
+            if case .replaceSubtree = $0 {
+                true
+            } else {
+                false
+            }
+        })
     }
 
     @Test("A container's declared children: [] is added and dropped")

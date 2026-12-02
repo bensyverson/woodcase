@@ -52,7 +52,9 @@ struct CommentWriteReport: Friendly {
     /// The outline form.
     var text: String {
         var lines: [String] = []
-        if dryRun { lines.append(DryRunOption.marker) }
+        if dryRun {
+            lines.append(DryRunOption.marker)
+        }
         switch action {
         case _ where unchanged:
             lines.append("\(thread) is already \(action.rawValue); nothing written")
@@ -63,8 +65,12 @@ struct CommentWriteReport: Friendly {
         case .resolved, .open:
             lines.append("\(action.rawValue)  \(thread)")
         }
-        if let rev { lines.append("rev  \(rev)") }
-        if let documentRevision { lines.append("document  \(documentRevision)") }
+        if let rev {
+            lines.append("rev  \(rev)")
+        }
+        if let documentRevision {
+            lines.append("document  \(documentRevision)")
+        }
         return lines.joined(separator: "\n")
     }
 

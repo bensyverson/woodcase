@@ -105,7 +105,9 @@ extension NodePropertyCodec {
         on kind: PenNode.Kind,
         nodeID: String
     ) throws -> PenNode.Kind {
-        if naturalKey(of: path, on: kind) != nil { throw unknownProperty(path, nodeID, kind.typeName) }
+        if naturalKey(of: path, on: kind) != nil {
+            throw unknownProperty(path, nodeID, kind.typeName)
+        }
         let field = try kindField(of: path, in: kind, nodeID: nodeID)
 
         switch kind {

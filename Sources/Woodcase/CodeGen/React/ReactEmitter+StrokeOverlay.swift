@@ -136,7 +136,9 @@ extension ReactEmitter {
         // No width is no stroke, as Pen draws it.
         guard stroke.strokeWidth != nil else { return nil }
         let route = PaintRoute(stroke.stroke)
-        if let layered = route.layeredFills { return layered }
+        if let layered = route.layeredFills {
+            return layered
+        }
         guard let color = route.plainColor, case .perSide = stroke.strokeWidth else {
             return nil
         }
@@ -166,7 +168,9 @@ extension ReactEmitter {
         case .box(nil):
             return nil
         case let .box(.uniform(value)?):
-            if value.literalValue == 0 { return nil }
+            if value.literalValue == 0 {
+                return nil
+            }
             let radius = SymbolicLength(value)
             if outsets.isUniform {
                 let grown = radius + outsets.top

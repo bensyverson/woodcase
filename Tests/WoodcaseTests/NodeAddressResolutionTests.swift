@@ -261,7 +261,9 @@ struct NodeAddressResolutionTests {
 
 private extension EditingError {
     var isAddressNotFound: Bool {
-        if case .addressNotFound = self { return true }
+        if case .addressNotFound = self {
+            return true
+        }
         return false
     }
 }

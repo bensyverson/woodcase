@@ -178,7 +178,11 @@ struct ComponentDeleteFillConnectorTests {
         let doc = try editable()
         let keys = try Set(ChangeKey.keys(of: deleteBtn, in: doc))
         let touched = Set(keys.compactMap { key -> String? in
-            if case let .property(node, _) = key { node } else { nil }
+            if case let .property(node, _) = key {
+                node
+            } else {
+                nil
+            }
         })
 
         #expect(touched.isSuperset(of: ["KRoot", "KLbl", "KNest"]))

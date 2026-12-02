@@ -76,7 +76,9 @@ extension FigmaImportSession {
                 data.startAngle = start == 0 ? nil : .literal(-start * 180 / .pi)
                 data.sweepAngle = .literal(-(end - start) * 180 / .pi)
             }
-            if inner > 0 { data.innerRadius = .literal(inner) }
+            if inner > 0 {
+                data.innerRadius = .literal(inner)
+            }
         }
         return .ellipse(data)
     }

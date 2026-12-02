@@ -100,7 +100,11 @@ extension ChangeKey {
 
     /// A node's ref payload, if it is an instance.
     private static func refData(_ node: PenNode) -> PenNode.RefData? {
-        if case let .ref(data) = node.kind { data } else { nil }
+        if case let .ref(data) = node.kind {
+            data
+        } else {
+            nil
+        }
     }
 
     /// The element at a position of a replicated children list.

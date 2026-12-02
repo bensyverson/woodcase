@@ -92,7 +92,9 @@ extension NodePropertyCodec {
     /// - Returns: The key's JSON value, or ``AnyCodable/null`` when the payload does not
     ///   write it.
     static func singleValue(forKey key: String, in payload: some Encodable) throws -> AnyCodable {
-        if let value = try SingleKeyEncoder.value(forKey: key, in: payload) { return value }
+        if let value = try SingleKeyEncoder.value(forKey: key, in: payload) {
+            return value
+        }
         return try dictionary(from: payload)[key] ?? .null
     }
 

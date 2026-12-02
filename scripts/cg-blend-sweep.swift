@@ -58,8 +58,12 @@ func lum(_ c: [Double]) -> Double {
 func clip(_ c: [Double]) -> [Double] {
     let l = lum(c), n = c.min()!, x = c.max()!
     var r = c
-    if n < 0 { r = r.map { l + ($0 - l) * l / (l - n) } }
-    if x > 1 { r = r.map { l + ($0 - l) * (1 - l) / (x - l) } }
+    if n < 0 {
+        r = r.map { l + ($0 - l) * l / (l - n) }
+    }
+    if x > 1 {
+        r = r.map { l + ($0 - l) * (1 - l) / (x - l) }
+    }
     return r
 }
 
@@ -114,7 +118,9 @@ for (name, mode) in modes {
         let a = cg(mode, src: src, dst: dst)
         let b = w3c(name, src: src, dst: dst)
         let err = zip(a, b).map { abs($0 - $1) }.max()!
-        if err > worst { worst = err; worstCase = "src \(src) dst \(dst) cg \(a) w3c \(b.map { ($0 * 10).rounded() / 10 })" }
+        if err > worst {
+            worst = err; worstCase = "src \(src) dst \(dst) cg \(a) w3c \(b.map { ($0 * 10).rounded() / 10 })"
+        }
     }
     print(name, String(format: "%.1f", worst), worst > 1.6 ? worstCase : "")
 }

@@ -46,9 +46,13 @@ extension ZstdDecoder {
                 throw .exceedsLimit(limit: maxDecodedSize)
             }
             decoded.append(contentsOf: chunk[..<produced])
-            if remaining == 0 { return decoded }
+            if remaining == 0 {
+                return decoded
+            }
             // Input spent and the output not full: zstd wants bytes the frame lacks.
-            if input.pos == input.size, produced < chunk.count { throw .truncated }
+            if input.pos == input.size, produced < chunk.count {
+                throw .truncated
+            }
         }
     }
 }

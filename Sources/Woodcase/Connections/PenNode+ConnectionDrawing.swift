@@ -95,8 +95,12 @@ public extension PenNode.ConnectionData {
         let startHead = Self.direction(into: reversed).flatMap {
             style.startArrowhead.shape(at: line[0], direction: $0, width: width, join: strokeLinejoin)
         }
-        if let cut = endHead?.cut { line = Self.cutting(line, by: cut) }
-        if let cut = startHead?.cut { line = Self.cutting(line.reversed(), by: cut).reversed() }
+        if let cut = endHead?.cut {
+            line = Self.cutting(line, by: cut)
+        }
+        if let cut = startHead?.cut {
+            line = Self.cutting(line.reversed(), by: cut).reversed()
+        }
         return Drawing(
             route: route, line: line, start: startHead?.shape, end: endHead?.shape,
             strokeWidth: width, strokeLinecap: strokeLinecap, strokeLinejoin: strokeLinejoin
@@ -110,7 +114,9 @@ public extension PenNode.ConnectionData {
         for point in points.dropLast().reversed() {
             let (dx, dy) = (last.x - point.x, last.y - point.y)
             let length = (dx * dx + dy * dy).squareRoot()
-            if length > 0 { return PenPoint(x: dx / length, y: dy / length) }
+            if length > 0 {
+                return PenPoint(x: dx / length, y: dy / length)
+            }
         }
         return nil
     }
@@ -135,7 +141,9 @@ public extension PenNode.ConnectionData {
                 remaining -= length
             }
         }
-        if points.count == 1 { points.append(points[0]) }
+        if points.count == 1 {
+            points.append(points[0])
+        }
         return points
     }
 }

@@ -35,8 +35,12 @@ struct MergeOracle {
     /// The value a key takes: theirs where only theirs changed it, else ours; contested
     /// when both changed it to different values.
     static func pick<Value: Equatable>(_ base: Value?, _ ours: Value?, _ theirs: Value?) -> (value: Value?, contested: Bool) {
-        if ours == base { return (theirs, false) }
-        if theirs == base || theirs == ours { return (ours, false) }
+        if ours == base {
+            return (theirs, false)
+        }
+        if theirs == base || theirs == ours {
+            return (ours, false)
+        }
         return (ours, true)
     }
 
@@ -60,18 +64,26 @@ struct MergeOracle {
             let (inBase, inOurs, inTheirs, inMerged) = (base.nodes[id] != nil, ours.nodes[id] != nil, theirs.nodes[id] != nil, merged.nodes[id] != nil)
             switch (inBase, inOurs, inTheirs) {
             case (_, true, true), (false, true, false):
-                if !inMerged { out.append("\(id): ours holds it, the merge dropped it") }
+                if !inMerged {
+                    out.append("\(id): ours holds it, the merge dropped it")
+                }
             case (true, false, _):
-                if inMerged { out.append("\(id): ours deleted it, the merge kept it") }
+                if inMerged {
+                    out.append("\(id): ours deleted it, the merge kept it")
+                }
             case (false, false, true):
                 let orphaned = ancestors(of: id, in: theirs).contains { reported(.existence(nodeID: $0), [.orphanedExternalInsert]) }
-                if !inMerged, !orphaned { out.append("\(id): theirs added it, the merge dropped it unreported") }
+                if !inMerged, !orphaned {
+                    out.append("\(id): theirs added it, the merge dropped it unreported")
+                }
             case (true, true, false):
                 let kept: Set<MergeConflict.Kind> = [.editedLocallyDeletedExternally, .componentKeptForLocalInstance]
                 // Kept for a local edit at or below it, or inside a component kept whole.
                 let explained = merged.descendantIDs(of: id).contains { reported(.existence(nodeID: $0), kept) }
                     || ancestors(of: id, in: merged).contains { reported(.existence(nodeID: $0), [.componentKeptForLocalInstance]) }
-                if inMerged, !explained { out.append("\(id): theirs deleted it, the merge kept it unreported") }
+                if inMerged, !explained {
+                    out.append("\(id): theirs deleted it, the merge kept it unreported")
+                }
             case (false, false, false):
                 break
             }
@@ -94,8 +106,12 @@ struct MergeOracle {
         var out: [String] = []
         func check(_ name: String, _ subject: MergeConflict.Subject, _ value: (EditableDocument) -> (some Equatable)?) {
             let (expected, contested) = Self.pick(value(base), value(ours), value(theirs))
-            if value(merged) != expected { out.append("document \(name): expected \(String(describing: expected)), got \(String(describing: value(merged)))") }
-            if contested, !reported(subject, [.bothChanged]) { out.append("document \(name): both changed it, unreported") }
+            if value(merged) != expected {
+                out.append("document \(name): expected \(String(describing: expected)), got \(String(describing: value(merged)))")
+            }
+            if contested, !reported(subject, [.bothChanged]) {
+                out.append("document \(name): both changed it, unreported")
+            }
         }
         for name in keys(\.variables) {
             check("variable \(name)", .variable(name)) { $0.variables?[name] }
@@ -114,9 +130,15 @@ struct MergeOracle {
         check("fileToken", .document(key: "fileToken")) { $0.fileToken }
         // A table holding entries is declared whatever the sides said; only an empty one
         // shows the declaration.
-        if merged.variables?.isEmpty ?? true { check("variables declared", .document(key: "variables")) { $0.variables != nil } }
-        if merged.imports?.isEmpty ?? true { check("imports declared", .document(key: "imports")) { $0.imports != nil } }
-        if merged.themes?.isEmpty ?? true { check("themes declared", .document(key: "themes")) { $0.themes != nil } }
+        if merged.variables?.isEmpty ?? true {
+            check("variables declared", .document(key: "variables")) { $0.variables != nil }
+        }
+        if merged.imports?.isEmpty ?? true {
+            check("imports declared", .document(key: "imports")) { $0.imports != nil }
+        }
+        if merged.themes?.isEmpty ?? true {
+            check("themes declared", .document(key: "themes")) { $0.themes != nil }
+        }
         return out
     }
 

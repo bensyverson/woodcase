@@ -64,8 +64,8 @@ extension PenMeshPoint.Vector {
     /// The vector rounded to Pen's serialized precision, with `-0` written as `0`.
     func rounded() -> PenMeshPoint.Vector {
         let scale = pow(10, Double(PenMeshPoint.serializedDecimalPlaces))
-        /// Rounds one component; the `+ 0` turns the `-0` a tiny negative rounds to into
-        /// `+0`, which encodes as `0`.
+        // Rounds one component; the `+ 0` turns the `-0` a tiny negative rounds to into
+        // `+0`, which encodes as `0`.
         func round(_ value: Double) -> Double {
             (value * scale).rounded() / scale + 0
         }

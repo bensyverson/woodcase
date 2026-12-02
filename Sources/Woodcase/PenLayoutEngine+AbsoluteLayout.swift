@@ -81,7 +81,9 @@ extension PenLayoutEngine {
         /// probe). Every other sizing resolves as a container's does; `fill_container`
         /// with no room and no fallback still reads the extent, where Pen is unmeasured.
         private static func size(_ sizing: PenSizing, extent: Double, available: Double?) -> Double {
-            if case let .fitContent(fallback) = sizing { return fallback ?? 0 }
+            if case let .fitContent(fallback) = sizing {
+                return fallback ?? 0
+            }
             return PenLayoutEngine.resolveContainerSize(sizing, contentSize: extent, available: available).size
         }
 

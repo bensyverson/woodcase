@@ -67,7 +67,11 @@ extension PenNode.Kind {
 
     /// Sets the sizings given on one payload.
     private static func set(_ payload: inout some PenLayoutSized, _ width: PenSizing?, _ height: PenSizing?) {
-        if let width { payload.width = width }
-        if let height { payload.height = height }
+        if let width {
+            payload.width = width
+        }
+        if let height {
+            payload.height = height
+        }
     }
 }

@@ -30,7 +30,9 @@ enum DictionaryOrderings {
                     map[key] = value
                 }
                 let keys = Array(map.keys)
-                if found[keys] == nil { found[keys] = map }
+                if found[keys] == nil {
+                    found[keys] = map
+                }
             }
         }
         return found.sorted { $0.key.lexicographicallyPrecedes($1.key) }.map(\.value)

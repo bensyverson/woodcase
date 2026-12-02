@@ -38,7 +38,9 @@ struct RevisionCycleTests {
 
     /// Every node's revision, asked in sorted order after `first`.
     private static func revisions(of document: EditableDocument, askingFirst first: String? = nil) -> [String: String] {
-        if let first { _ = document.revision(of: first) }
+        if let first {
+            _ = document.revision(of: first)
+        }
         return Dictionary(uniqueKeysWithValues: document.allNodeIDs.sorted().compactMap { id in
             document.revision(of: id).map { (id, $0) }
         })

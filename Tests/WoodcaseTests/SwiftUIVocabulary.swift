@@ -126,8 +126,12 @@ struct SwiftUIVocabulary: Friendly {
         var current = ""
         var depth = 0
         for c in path {
-            if c == "(" { depth += 1 }
-            if c == ")" { depth -= 1 }
+            if c == "(" {
+                depth += 1
+            }
+            if c == ")" {
+                depth -= 1
+            }
             if c == ".", depth == 0 {
                 components.append(current)
                 current = ""

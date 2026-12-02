@@ -88,7 +88,9 @@ public struct DeflateDecoder: Friendly {
             case COMPRESSION_STATUS_OK:
                 // The step not filled, yet no end: the framework has stopped, on input cut
                 // short or malformed, and another step would make no progress.
-                if produced < step.count { throw .malformed }
+                if produced < step.count {
+                    throw .malformed
+                }
             default:
                 throw .malformed
             }

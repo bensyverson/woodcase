@@ -37,7 +37,9 @@ struct KiwiTestBytes {
             written += 1
             var byte = UInt8(rest & 0x7F)
             rest >>= 7
-            if rest != 0 { byte |= 0x80 }
+            if rest != 0 {
+                byte |= 0x80
+            }
             bytes.append(byte)
         } while rest != 0
     }

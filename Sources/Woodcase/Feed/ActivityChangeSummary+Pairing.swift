@@ -194,7 +194,9 @@ extension ActivityChangeSummary {
             case let .slot(slot):
                 let new = after[slot]?.value
                 let old = before.held(slot) ?? wholeBefore(slot)
-                if let old, old.value == new { return nil }
+                if let old, old.value == new {
+                    return nil
+                }
                 return Self.change(slot, kind: kinds[slot] ?? event.op, old: old?.value, new: new, paths: paths)
             }
         }

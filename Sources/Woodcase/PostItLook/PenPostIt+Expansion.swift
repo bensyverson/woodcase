@@ -42,7 +42,9 @@ public extension PenPostIt {
     ) -> PenPostItExpansion? {
         guard let variant = Variant(node.kind), let chrome = Chrome(of: node, style: style) else { return nil }
         let metadata = Metadata(node)
-        if metadata?.type == .valid(.comment) { return nil }
+        if metadata?.type == .valid(.comment) {
+            return nil
+        }
         let drawing = Drawing(
             chrome: chrome, measure: measure, labels: labels,
             identityColors: identityColor, bodyText: body
@@ -154,7 +156,9 @@ extension PenPostIt {
     /// - Returns: The effects, or `nil` for a node that is not a note, prompt or context.
     static func paperEffects(of node: PenNode, style: Style = .standard) -> [PenEffect]? {
         guard let variant = Variant(node.kind) else { return nil }
-        if variant == .context || Metadata(node)?.type == .valid(.comment) { return [] }
+        if variant == .context || Metadata(node)?.type == .valid(.comment) {
+            return []
+        }
         let scale = node.noteScale ?? 1
         return style.shadows.map { $0.scaled(by: scale).effect }
     }

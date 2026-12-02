@@ -23,9 +23,15 @@ enum PenMigrationMetadata {
     ///   - key: The Woodcase key that holds it.
     ///   - node: The node's JSON object, or a descendant patch.
     static func keep(_ value: AnyCodable, as key: PenMetadata.WoodcaseKey, in node: inout [String: AnyCodable]) {
-        let existing: [String: AnyCodable] = if case let .dictionary(object)? = node["metadata"] { object } else { [:] }
+        let existing: [String: AnyCodable] = if case let .dictionary(object)? = node["metadata"] {
+            object
+        } else {
+            [:]
+        }
         var metadata = PenMetadata(object: existing)
-        if metadata.type == nil { metadata.type = PenMetadata.woodcaseType }
+        if metadata.type == nil {
+            metadata.type = PenMetadata.woodcaseType
+        }
         metadata[woodcase: key] = value
         node["metadata"] = .dictionary(metadata.object)
     }

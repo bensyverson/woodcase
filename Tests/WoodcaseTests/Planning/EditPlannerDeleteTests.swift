@@ -62,7 +62,9 @@ struct EditPlannerDeleteTests {
     /// The ids a plan's operations delete, in order.
     private func deleted(_ plan: DeletionPlan) -> [String] {
         plan.operations.compactMap { operation in
-            if case let .deleteNode(op) = operation { return op.nodeID }
+            if case let .deleteNode(op) = operation {
+                return op.nodeID
+            }
             return nil
         }
     }
@@ -70,7 +72,9 @@ struct EditPlannerDeleteTests {
     /// The connectors still in the document, in document order.
     private func connectors(in document: EditableDocument) -> [String] {
         document.nodeIDsInDocumentOrder().filter { id in
-            if case .connection = document.node(id: id)?.kind { return true }
+            if case .connection = document.node(id: id)?.kind {
+                return true
+            }
             return false
         }
     }

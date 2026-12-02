@@ -82,7 +82,9 @@ extension SwiftUIEmitter {
         case .focused: return ["\(type)()", "    .penControlState(.focused)"]
         case .disabled: return ["\(type)()", "    .disabled(true)"]
         case .attribute:
-            if control.kind == .toggle, state.name == "off" { return ["\(type)(isOn: .constant(false))"] }
+            if control.kind == .toggle, state.name == "off" {
+                return ["\(type)(isOn: .constant(false))"]
+            }
             guard control.cases.contains(identifier) else { return nil }
             return ["\(type)(\(control.enumProperty): .\(identifier))"]
         }

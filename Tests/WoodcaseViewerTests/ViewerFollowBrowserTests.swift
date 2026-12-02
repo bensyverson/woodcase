@@ -82,7 +82,9 @@
             ) async {
                 let deadline = ContinuousClock.now + bound
                 while ContinuousClock.now < deadline {
-                    if await ask(body) == "true" { return }
+                    if await ask(body) == "true" {
+                        return
+                    }
                     try? await Task.sleep(for: .milliseconds(100))
                 }
                 Issue.record("timed out waiting for \(description)")

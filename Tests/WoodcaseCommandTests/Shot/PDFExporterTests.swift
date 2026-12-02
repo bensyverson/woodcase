@@ -39,7 +39,7 @@ struct PDFExporterTests {
         try PDFExporter.writePDF(pages: pages, to: outputURL)
 
         let data = try Data(contentsOf: outputURL)
-        let provider = CGDataProvider(data: data as CFData)!
+        let provider = try #require(CGDataProvider(data: data as CFData))
         let pdf = try #require(CGPDFDocument(provider))
         #expect(pdf.numberOfPages == 3)
     }

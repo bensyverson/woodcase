@@ -67,7 +67,9 @@ struct FontGenerationStore<Key: Hashable, Value> {
             old.removeAll()
             fontGeneration = generation
         }
-        if let value = young[key] { return value }
+        if let value = young[key] {
+            return value
+        }
         guard let value = old.removeValue(forKey: key) else { return nil }
         insert(value, for: key)
         return value

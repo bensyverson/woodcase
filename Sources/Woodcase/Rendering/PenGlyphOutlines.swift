@@ -105,7 +105,9 @@ public struct PenGlyphOutlines {
         let attributes = CTRunGetAttributes(run) as NSDictionary
         guard let value = attributes[kCTFontAttributeName] else { return true }
         let font = value as! CTFont
-        if CTFontGetSymbolicTraits(font).contains(.traitColorGlyphs) { return false }
+        if CTFontGetSymbolicTraits(font).contains(.traitColorGlyphs) {
+            return false
+        }
 
         let count = CTRunGetGlyphCount(run)
         var glyphs = [CGGlyph](repeating: 0, count: count)
