@@ -114,12 +114,15 @@ struct FillInstanceDetacher {
     ///   - entry: The entry's raw properties.
     ///   - key: Its key in the ref's `descendants` map.
     ///   - base: The expanded-id prefix the ref's own nodes answer to.
+    ///   - applies: Which entries of a filled instance's own map to read; every one by
+    ///     default.
     /// - Returns: Each instance's site, in tree order.
     static func instances(
-        of components: Set<String>, inEntry entry: [String: AnyCodable], key: String, base: String
+        of components: Set<String>, inEntry entry: [String: AnyCodable], key: String, base: String,
+        applies: KeyFilter = { _, _, _ in true }
     ) -> [Site] {
         var found: [Site] = []
-        _ = visit(entry: entry, key: key, base: base, components: components) { site in
+        _ = visit(entry: entry, key: key, base: base, components: components, applies: applies) { site in
             found.append(site)
             return .keep
         }

@@ -126,4 +126,40 @@ struct DroppedKeyPreservationTests {
         #expect(after["In/Gg"] == nil)
         #expect(after["In/Hole"] != nil)
     }
+
+    private static let droppedInnerEntry = """
+    {"id": "Use", "name": "Use", "type": "ref", "ref": "Slot1", "descendants": {"Hole1": {"children": [
+      {"id": "Wr", "type": "ref", "ref": "Wrap", "descendants": {
+        "In/Hole/Fr": {"children": [{"id": "Kin", "type": "ref", "ref": "Kay"}]}}}]}}}
+    """
+
+    @Test("A detaching delete does not report an instance under a dropped inner entry as detached")
+    func removeDetachReportsOnlyDetached() throws {
+        let doc = try document(Self.droppedInnerEntry + """
+        , {"id": "Other", "name": "Other", "type": "ref", "ref": "Kay"}
+        """)
+
+        let result = try BatchApplier.applyOne(
+            .rm(BatchOperation.RemoveOp(target: #require(NodeAddress("Kay")), detach: true)), to: doc
+        )
+
+        let detached = try #require(result.divergences.first { $0.kind == .detachedInstances })
+        #expect(detached.applied.hasPrefix("detaching 1 instance"), "\(detached.applied)")
+        #expect(!detached.note.contains("Kin"), "\(detached.note)")
+    }
+
+    @Test("A detaching delete of a frame holding a component succeeds beside a dropped inner entry")
+    func removeDetachOfHolderBesideDroppedInnerEntry() throws {
+        let doc = try document("""
+        {"id": "Shelf", "type": "frame", "children": [
+          {"id": "Held", "type": "frame", "reusable": true, "width": 5, "height": 5}]},
+        \(Self.droppedInnerEntry.replacingOccurrences(of: #""ref": "Kay""#, with: #""ref": "Held""#))
+        """)
+        let before = stored("Use", in: doc)
+
+        try remove("Shelf", detach: true, in: doc)
+
+        #expect(doc.nodes["Held"] == nil)
+        #expect(stored("Use", in: doc) == before)
+    }
 }

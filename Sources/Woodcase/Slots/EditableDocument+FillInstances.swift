@@ -56,22 +56,39 @@ extension EditableDocument {
     }
 
     /// ``instanceIDsInFills(of:outside:)``, leaving out those under an entry the
-    /// expansion does not apply: the instances a detaching delete rewrites.
+    /// expansion does not apply, at any depth: the instances a detaching delete rewrites.
     func appliedInstanceIDsInFills(of components: Set<String>, outside skipped: Set<String>) -> [String] {
-        fillInstances(of: components, in: appliedFillHosts(outside: skipped)).map(\.address)
+        fillInstances(of: components, in: appliedFillHosts(outside: skipped)) { ref, key, map in
+            appliesFillKey(key, among: map, onInstanceOf: ref)
+        }.map(\.address)
+    }
+
+    /// Whether the expansion applies a key of the `descendants` map of an instance
+    /// written inside a fill. A component this document cannot read has no key that can
+    /// be judged, and answers `true`.
+    private func appliesFillKey(_ key: String, among map: [String: [String: AnyCodable]], onInstanceOf ref: String) -> Bool {
+        guard let componentID = componentRootID(of: PenNode.RefData(ref: ref)),
+              let resolver = overrideKeyResolver(ofComponent: componentID)
+        else { return true }
+        return resolver.applies(key, among: map)
     }
 
     /// ``instanceIDsInFills(of:outside:)``, each with its ref and placement.
-    private func fillInstances(of components: Set<String>, in hosts: [SlotFillHost]) -> [FillInstance] {
+    private func fillInstances(
+        of components: Set<String>, in hosts: [SlotFillHost],
+        applies: FillInstanceDetacher.KeyFilter = { _, _, _ in true }
+    ) -> [FillInstance] {
         hosts.flatMap { host in
             host.fills.flatMap { fill in
-                FillInstanceDetacher.instances(of: components, inEntry: fill.entry, key: fill.key, base: host.base)
-                    .map { site in
-                        FillInstance(
-                            address: site.address, refID: host.refID,
-                            placement: site.replaces ? .replacement : .fill
-                        )
-                    }
+                FillInstanceDetacher.instances(
+                    of: components, inEntry: fill.entry, key: fill.key, base: host.base, applies: applies
+                )
+                .map { site in
+                    FillInstance(
+                        address: site.address, refID: host.refID,
+                        placement: site.replaces ? .replacement : .fill
+                    )
+                }
             }
         }
     }
