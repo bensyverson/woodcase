@@ -1,30 +1,96 @@
 #!/usr/bin/env python3
-"""layout-diff — compare Pen's layout (pen-oracle's <name>.layout.json) with the rects
+"""layout-diff — compare Pen's layout (pen-oracle's or pen-settle's output) with the rects
 `woodcase tree --json` prints, id by id; print every rect that differs by more than
 0.01 pt (every rect with --all), then a count.
 
 Usage:
-    scripts/layout-diff <pen.layout.json> <woodcase-tree.json> [--all]
+    scripts/layout-diff <pen.layout.json | pen.boards.json> <woodcase-tree.json>... [--all]
 
-Both files are parent-relative. Standard library only; runs sandboxed.
+A <name>.layout.json is compared with the trees' rows id by id. A <name>.boards.json (a
+file with more than one page) is compared board by board: each board is looked up by id
+among the trees' top-level rows, where its rect is page-relative as Pen's is, and its
+nodes are compared with that tree's rows. Pass as many trees as the boards need.
+
+Woodcase cannot read paged (.pen 2.26) files yet: its tree of one shows each page as an
+empty node. Compare against a tree of a file that holds the boards at its top level (the
+pre-2.26 source, say). A board no tree holds is reported as not compared.
+
+Exits 0 when everything asked for was compared (differences included), 2 on usage, 3 when
+a board was not compared. Both sides are parent-relative. Standard library only; runs
+sandboxed.
 """
-import json, sys
-pen = json.load(open(sys.argv[1]))
-tree = json.load(open(sys.argv[2]))
-show_all = "--all" in sys.argv
-wc = {row["id"]: row["rect"] for row in tree["rows"]}
-keys = ["x", "y", "width", "height"]
-n = bad = 0
-for id, p in pen.items():
-    w = wc.get(id)
-    if w is None:
-        print("%-8s missing in woodcase" % id)
-        continue
-    n += 1
-    diff = max(abs(p[k] - w[k]) for k in keys)
-    if diff > 0.01 or show_all:
-        bad += diff > 0.01
-        print("%-8s pen %8.2f %8.2f %7.2f %7.2f | wc %8.2f %8.2f %7.2f %7.2f%s" % (
-            id, *[p[k] for k in keys], *[w[k] for k in keys],
-            "  unturned=%sx%s" % (w["unturnedSize"]["width"], w["unturnedSize"]["height"]) if "unturnedSize" in w else ""))
-print("%d rects compared, %d differ by more than 0.01 pt" % (n, bad))
+import json
+import sys
+
+KEYS = ["x", "y", "width", "height"]
+
+
+def compare(pen, rows, show_all):
+    """`pen` ({id: rect}) against `rows`: the lines to print, how many rects were compared
+    and how many differ."""
+    lines, compared, differing = [], 0, 0
+    for node, p in pen.items():
+        row = rows.get(node)
+        if row is None:
+            lines.append("%-8s missing in woodcase" % node)
+            continue
+        w = row["rect"]
+        compared += 1
+        diff = max(abs(p[k] - w[k]) for k in KEYS)
+        differing += diff > 0.01
+        if diff > 0.01 or show_all:
+            unturned = "  unturned=%sx%s" % (
+                w["unturnedSize"]["width"], w["unturnedSize"]["height"]) if "unturnedSize" in w else ""
+            lines.append("%-8s pen %8.2f %8.2f %7.2f %7.2f | wc %8.2f %8.2f %7.2f %7.2f%s" % (
+                node, *[p[k] for k in KEYS], *[w[k] for k in KEYS], unturned))
+    return lines, compared, differing
+
+
+def compare_boards(pages, trees, show_all):
+    if any(row.get("type") == "page" for rows in trees for row in rows.values()):
+        print("unsupported: Woodcase cannot read paged (.pen 2.26) files yet; a tree of one shows "
+              "its pages as empty nodes. Pass a tree of a file that holds the boards at its top level.")
+    boards = [(page, board) for page in pages for board in page["boards"]]
+    done = compared = differing = 0
+    for page, board in boards:
+        label = "%s / %s (%s)" % (page.get("name") or page["id"], board.get("name") or board["id"], board["id"])
+        rows = next((rows for rows in trees if rows.get(board["id"], {}).get("depth") == 0), None)
+        if rows is None:
+            print("%s: not compared: no top-level node %s in the Woodcase tree" % (label, board["id"]))
+            continue
+        lines, n, bad = compare(board["layout"], rows, show_all)
+        print("\n".join(["%s: %d rects compared, %d differ" % (label, n, bad), *lines]))
+        done, compared, differing = done + 1, compared + n, differing + bad
+    print("%d of %d boards compared; %d rects compared, %d differ by more than 0.01 pt"
+          % (done, len(boards), compared, differing))
+    return 0 if done == len(boards) else 3
+
+
+def main(argv):
+    args = argv[1:]
+    unknown = [a for a in args if a.startswith("-") and a != "--all"]
+    files = [a for a in args if not a.startswith("-")]
+    if unknown or len(files) < 2:
+        if unknown:
+            print("layout-diff: unknown flag %s" % unknown[0], file=sys.stderr)
+        print(__doc__.strip().split("\n\n")[1], file=sys.stderr)
+        return 2
+    show_all = "--all" in args
+    with open(files[0]) as f:
+        pen = json.load(f)
+    trees = []
+    for path in files[1:]:
+        with open(path) as f:
+            trees.append({row["id"]: row for row in json.load(f)["rows"]})
+    if isinstance(pen.get("pages"), list):
+        return compare_boards(pen["pages"], trees, show_all)
+    rows = {}
+    for tree in trees:
+        rows.update(tree)
+    lines, compared, differing = compare(pen, rows, show_all)
+    print("\n".join([*lines, "%d rects compared, %d differ by more than 0.01 pt" % (compared, differing)]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

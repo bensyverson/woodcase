@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+#
+# test-layout-diff — Regression test for scripts/layout-diff: flat layouts compared id by
+# id, and pen-oracle's <name>.boards.json compared board by board against the
+# `woodcase tree --json` outputs given. Standard library only; run directly.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+LAYOUT_DIFF="$SCRIPT_DIR/layout-diff"
+
+WORKDIR="${TMPDIR:-/tmp}/layout-diff-test.$$"
+rm -rf "$WORKDIR"
+mkdir -p "$WORKDIR"
+trap 'rm -rf "$WORKDIR"' EXIT
+
+fail() {
+    echo "FAIL: $1" >&2
+    exit 1
+}
+
+assert_contains() {
+    grep -qF -- "$2" "$1" || fail "expected output to contain: $2 (got: $(cat "$1"))"
+}
+
+assert_not_contains() {
+    if grep -qF -- "$2" "$1"; then
+        fail "expected output NOT to contain: $2 (got: $(cat "$1"))"
+    fi
+}
+
+run() {
+    # run <output-file> <expected-exit> <args...>
+    local out="$1" expected="$2" status=0
+    shift 2
+    "$LAYOUT_DIFF" "$@" >"$out" 2>&1 || status=$?
+    [ "$status" -eq "$expected" ] || fail "$*: expected exit $expected, got $status: $(cat "$out")"
+}
+
+# row <id> <depth> <x> <y> <width> <height> [type]
+row() {
+    printf '{"id":"%s","depth":%s,"type":"%s","rect":{"x":%s,"y":%s,"width":%s,"height":%s}}' \
+        "$1" "$2" "${7:-frame}" "$3" "$4" "$5" "$6"
+}
+
+cat >"$WORKDIR/two.boards.json" <<'EOF'
+{"pages":[
+ {"id":"pgA","name":"Page 1","boards":[
+  {"id":"brdA","name":"Board","layout":{"brdA":{"x":10,"y":20,"width":200,"height":100},"rA":{"x":10,"y":10,"width":40,"height":30}}}]},
+ {"id":"pgB","name":"Page 2","boards":[
+  {"id":"brdB","name":"Board","layout":{"brdB":{"x":10,"y":20,"width":120,"height":80},"rB":{"x":0,"y":0,"width":5,"height":6}}}]}]}
+EOF
+
+echo "{\"rows\":[$(row brdA 0 10 20 200 100),$(row rA 1 10 10 40 30),$(row brdB 0 10 20 120 80),$(row rB 1 0 0 5 9)]}" >"$WORKDIR/flat-tree.json"
+echo "{\"rows\":[$(row brdA 0 10 20 200 100),$(row rA 1 10 10 40 30)]}" >"$WORKDIR/tree-a.json"
+echo "{\"rows\":[$(row brdB 0 10 20 120 80),$(row rB 1 0 0 5 6)]}" >"$WORKDIR/tree-b.json"
+echo "{\"rows\":[$(row pgA 0 0 0 0 0 page),$(row pgB 0 0 0 0 0 page)]}" >"$WORKDIR/paged-tree.json"
+echo "{\"rows\":[$(row wrap 0 0 0 500 500),$(row brdB 1 10 20 120 80),$(row rB 2 0 0 5 6)]}" >"$WORKDIR/nested-tree.json"
+echo '{"brdA":{"x":10,"y":20,"width":200,"height":100},"rA":{"x":10,"y":10,"width":40,"height":30}}' >"$WORKDIR/a.layout.json"
+
+# --- Scenario 1: a flat layout compares id by id, as before -------------------
+
+run "$WORKDIR/out1" 0 "$WORKDIR/a.layout.json" "$WORKDIR/tree-a.json"
+assert_contains "$WORKDIR/out1" "2 rects compared, 0 differ"
+echo "Scenario 1 (flat layout) OK"
+
+# --- Scenario 2: a boards file compares board by board ------------------------
+
+run "$WORKDIR/out2" 0 "$WORKDIR/two.boards.json" "$WORKDIR/flat-tree.json"
+assert_contains "$WORKDIR/out2" "Page 1 / Board (brdA): 2 rects compared, 0 differ"
+assert_contains "$WORKDIR/out2" "Page 2 / Board (brdB): 2 rects compared, 1 differ"
+assert_contains "$WORKDIR/out2" "rB       pen"
+assert_contains "$WORKDIR/out2" "2 of 2 boards compared; 4 rects compared, 1 differ"
+echo "Scenario 2 (boards compared by id) OK"
+
+# --- Scenario 3: boards may come from different trees --------------------------
+
+run "$WORKDIR/out3" 0 "$WORKDIR/two.boards.json" "$WORKDIR/tree-a.json" "$WORKDIR/tree-b.json"
+assert_contains "$WORKDIR/out3" "2 of 2 boards compared; 4 rects compared, 0 differ"
+echo "Scenario 3 (several trees) OK"
+
+# --- Scenario 4: a tree of the paged file itself is named as unsupported -------
+
+run "$WORKDIR/out4" 3 "$WORKDIR/two.boards.json" "$WORKDIR/paged-tree.json"
+assert_contains "$WORKDIR/out4" "Woodcase cannot read paged (.pen 2.26) files yet"
+assert_contains "$WORKDIR/out4" "Page 2 / Board (brdB): not compared"
+assert_contains "$WORKDIR/out4" "0 of 2 boards compared"
+assert_not_contains "$WORKDIR/out4" "missing in woodcase"
+echo "Scenario 4 (paged Woodcase tree) OK"
+
+# --- Scenario 5: a missing board is reported and fails; the rest compare -------
+
+run "$WORKDIR/out5" 3 "$WORKDIR/two.boards.json" "$WORKDIR/tree-a.json"
+assert_contains "$WORKDIR/out5" "Page 1 / Board (brdA): 2 rects compared, 0 differ"
+assert_contains "$WORKDIR/out5" "Page 2 / Board (brdB): not compared: no top-level node brdB in the Woodcase tree"
+assert_contains "$WORKDIR/out5" "1 of 2 boards compared"
+echo "Scenario 5 (missing board) OK"
+
+# --- Scenario 6: a board nested in the Woodcase tree is not page-relative -------
+
+run "$WORKDIR/out6" 3 "$WORKDIR/two.boards.json" "$WORKDIR/tree-a.json" "$WORKDIR/nested-tree.json"
+assert_contains "$WORKDIR/out6" "Page 2 / Board (brdB): not compared"
+echo "Scenario 6 (nested board) OK"
+
+# --- Scenario 7: --all prints matching rects too -------------------------------
+
+run "$WORKDIR/out7" 0 "$WORKDIR/two.boards.json" "$WORKDIR/tree-a.json" "$WORKDIR/tree-b.json" --all
+assert_contains "$WORKDIR/out7" "rA       pen"
+echo "Scenario 7 (--all) OK"
+
+# --- Scenario 8: usage errors ---------------------------------------------------
+
+run "$WORKDIR/out8" 2 "$WORKDIR/a.layout.json"
+assert_contains "$WORKDIR/out8" "Usage:"
+run "$WORKDIR/out8b" 2 "$WORKDIR/a.layout.json" "$WORKDIR/tree-a.json" --bogus
+assert_contains "$WORKDIR/out8b" "--bogus"
+echo "Scenario 8 (usage) OK"
+
+echo "All layout-diff tests passed."

@@ -1,0 +1,276 @@
+#!/usr/bin/env bash
+#
+# test-pen-oracle — Regression test for scripts/pen-oracle and scripts/pen-settle on
+# paged documents, against a stub `pen` CLI rather than the real one.
+#
+# The stub runs the JavaScript the scripts send in Node, against a small fake of Pen's
+# `Get`, `Pages`, `Export`, `Update` and `Print` over the input file's own JSON: each
+# node's `x`, `y`, `width` and `height` are its bounds. A node with `"settles": n` grows
+# `width` by n once any node is updated, standing in for a layout that moves on relayout.
+# What the fake assumes of the real engine: pages are depth 0, their children boards,
+# and `ctx.bounds` is parent-relative.
+#
+# Needs node on PATH. Run directly; it exits non-zero on the first failed assertion.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+command -v node >/dev/null 2>&1 || {
+    echo "test-pen-oracle: needs node on PATH" >&2
+    exit 5
+}
+
+WORKDIR="${TMPDIR:-/tmp}/pen-oracle-test.$$"
+rm -rf "$WORKDIR"
+mkdir -p "$WORKDIR/bin"
+trap 'rm -rf "$WORKDIR"' EXIT
+
+fail() {
+    echo "FAIL: $1" >&2
+    exit 1
+}
+
+assert_file() {
+    [ -s "$1" ] || fail "expected file $1 (have: $(ls "$(dirname "$1")" 2>/dev/null | tr '\n' ' '))"
+}
+
+assert_no_file() {
+    [ ! -e "$1" ] || fail "expected no file $1"
+}
+
+assert_contains() {
+    grep -qF -- "$2" "$1" || fail "expected $1 to contain: $2 (got: $(cat "$1"))"
+}
+
+# assert_json <file> <python expression over `d`>
+assert_json() {
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if eval(sys.argv[2]) else 1)' \
+        "$1" "$2" || fail "expected in $1: $2 (got: $(cat "$1"))"
+}
+
+cat >"$WORKDIR/bin/pen" <<'STUB'
+#!/usr/bin/env node
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const args = process.argv.slice(2);
+if (args[0] === "status") { console.log("Active as stub@example.com"); process.exit(0); }
+const flag = (name) => args[args.indexOf(name) + 1];
+const doc = JSON.parse(fs.readFileSync(flag("--in"), "utf8"));
+for (const line of doc.logs || []) console.log(line);
+let updated = false;
+let printed = [];
+function Get(visit) {
+  const out = [];
+  const walk = (node, depth, page, parentCtx) => {
+    let skip = false;
+    const grow = updated ? node.settles || 0 : 0;
+    const ctx = { node, depth, page, parentCtx, skipChildren: () => { skip = true; },
+      bounds: { x: node.x || 0, y: node.y || 0, width: (node.width || 0) + grow, height: node.height || 0 } };
+    const result = visit(node, ctx);
+    if (result !== undefined) out.push(result);
+    if (!skip) for (const child of node.children || []) walk(child, depth + 1, page, ctx);
+  };
+  for (const page of doc.children) walk(page, 0, page.id, undefined);
+  return out;
+}
+const sandbox = {
+  Get,
+  Pages: () => doc.children.map((p, i) => ({ id: p.id, name: p.name, isActive: i === 0 })),
+  Update: () => { updated = true; },
+  Print: (...values) => printed.push(values.map((v) => typeof v === "string" ? v : JSON.stringify(v)).join(" ")),
+  Export: (ids, format, dir, options) => {
+    fs.mkdirSync(dir, { recursive: true });
+    for (const id of ids) {
+      const file = path.join(dir, id + "." + format);
+      fs.writeFileSync(file, "png " + id + " @" + options.scale + "\n");
+      printed.push("Exported " + file);
+    }
+  },
+};
+vm.createContext(sandbox);
+for (const line of fs.readFileSync(0, "utf8").split("\n")) {
+  const match = line.match(/^execute\((.*)\)$/);
+  if (match) {
+    printed = [];
+    const { input } = vm.runInNewContext("(" + match[1] + ")");
+    vm.runInContext("{" + input + "}", sandbox);
+    console.log("OK");
+    if (printed.length) console.log("\n## Print output\n" + printed.join("\n"));
+  } else if (line === "save()") {
+    fs.writeFileSync(flag("--out"), JSON.stringify(doc));
+  }
+}
+STUB
+chmod +x "$WORKDIR/bin/pen"
+export PATH="$WORKDIR/bin:$PATH"
+
+# ---- fixtures -----------------------------------------------------------
+
+cat >"$WORKDIR/two.pen" <<'EOF'
+{"version":"2.26","children":[
+ {"type":"page","id":"pgA","name":"Page 1","x":10,"y":20,"width":320,"height":100,"children":[
+  {"type":"frame","id":"brdA","name":"Board","x":10,"y":20,"width":200,"height":100,"gap":8,"children":[
+    {"type":"rectangle","id":"rA","x":10,"y":10,"width":40,"height":30,"settles":5}]}]},
+ {"type":"page","id":"pgB","name":"Page 2","x":10,"y":20,"width":120,"height":80,"children":[
+  {"type":"frame","id":"brdB","name":"Board","x":10,"y":20,"width":120,"height":80,"children":[
+    {"type":"frame","id":"mid","x":1,"y":2,"width":50,"height":40,"children":[
+      {"type":"rectangle","id":"deep","x":3,"y":4,"width":5,"height":6}]}]}]}]}
+EOF
+
+cat >"$WORKDIR/one.pen" <<'EOF'
+{"version":"2.26","children":[
+ {"type":"page","id":"page","name":"Page 1","width":300,"height":100,"children":[
+  {"type":"frame","id":"solo","name":"Only","x":0,"y":0,"width":300,"height":100}]}]}
+EOF
+
+cat >"$WORKDIR/pair.pen" <<'EOF'
+{"version":"2.26","children":[
+ {"type":"page","id":"page","name":"Page 1","width":300,"height":100,"children":[
+  {"type":"frame","id":"left","name":"Left Side","x":0,"y":0,"width":100,"height":100},
+  {"type":"frame","id":"right","name":"Right","x":200,"y":0,"width":100,"height":100}]}]}
+EOF
+
+cat >"$WORKDIR/twins.pen" <<'EOF'
+{"version":"2.26","children":[
+ {"type":"page","id":"page","name":"Page 1","width":300,"height":100,"children":[
+  {"type":"frame","id":"first","name":"Card","x":0,"y":0,"width":100,"height":100},
+  {"type":"frame","id":"second","name":"card","x":200,"y":0,"width":100,"height":100},
+  {"type":"frame","id":"third","name":"Other","x":400,"y":0,"width":100,"height":100}]}]}
+EOF
+
+cat >"$WORKDIR/empty.pen" <<'EOF'
+{"version":"2.26","children":[{"type":"page","id":"page","name":"Page 1","children":[]}]}
+EOF
+
+run() {
+    # run <output-file> <command...>
+    local out="$1"
+    shift
+    set +e
+    "$@" >"$out" 2>&1
+    echo $? >"$out.status"
+    set -e
+}
+
+assert_ok() {
+    [ "$(cat "$1.status")" -eq 0 ] || fail "expected exit 0, got $(cat "$1.status"): $(cat "$1")"
+}
+
+# --- Scenario 1: two pages export per board, with page-relative layouts ------
+
+out="$WORKDIR/o1"
+run "$WORKDIR/log1" "$SCRIPT_DIR/pen-oracle" "$WORKDIR/two.pen" --out "$out"
+assert_ok "$WORKDIR/log1"
+assert_file "$out/two-Page-1-Board.png"
+assert_file "$out/two-Page-2-Board.png"
+assert_contains "$out/two-Page-1-Board.png" "png brdA @2"
+assert_contains "$out/two-Page-2-Board.png" "png brdB @2"
+assert_no_file "$out/two-Page-1.png"
+assert_json "$out/two.layout.json" 'sorted(d) == ["brdA","brdB","deep","mid","rA"]'
+assert_json "$out/two.layout.json" 'd["brdB"] == {"x":10,"y":20,"width":120,"height":80}'
+assert_json "$out/two.boards.json" '[p["id"] for p in d["pages"]] == ["pgA","pgB"]'
+assert_json "$out/two.boards.json" '[p["name"] for p in d["pages"]] == ["Page 1","Page 2"]'
+assert_json "$out/two.boards.json" 'd["pages"][1]["boards"][0]["id"] == "brdB"'
+assert_json "$out/two.boards.json" 'd["pages"][1]["boards"][0]["png"] == ["two-Page-2-Board.png"]'
+assert_json "$out/two.boards.json" 'sorted(d["pages"][1]["boards"][0]["layout"]) == ["brdB","deep","mid"]'
+assert_json "$out/two.boards.json" 'd["pages"][1]["boards"][0]["layout"]["deep"] == {"x":3,"y":4,"width":5,"height":6}'
+assert_file "$out/two.pen-saved.pen"
+assert_contains "$WORKDIR/log1" "two.boards.json"
+echo "Scenario 1 (two pages: a PNG and a layout per board) OK"
+
+# --- Scenario 2: several scales keep the scale suffix ------------------------
+
+out="$WORKDIR/o2"
+run "$WORKDIR/log2" "$SCRIPT_DIR/pen-oracle" "$WORKDIR/two.pen" --out "$out" --scale 1,2
+assert_ok "$WORKDIR/log2"
+assert_contains "$out/two-Page-2-Board@1x.png" "png brdB @1"
+assert_contains "$out/two-Page-2-Board@2x.png" "png brdB @2"
+assert_json "$out/two.boards.json" 'd["pages"][0]["boards"][0]["png"] == ["two-Page-1-Board@1x.png","two-Page-1-Board@2x.png"]'
+echo "Scenario 2 (multi-scale names) OK"
+
+# --- Scenario 3: one page, one board keeps the plain names -------------------
+
+out="$WORKDIR/o3"
+mkdir -p "$out"
+echo stale >"$out/one.boards.json"
+run "$WORKDIR/log3" "$SCRIPT_DIR/pen-oracle" "$WORKDIR/one.pen" --out "$out"
+assert_ok "$WORKDIR/log3"
+assert_file "$out/one.png"
+assert_json "$out/one.layout.json" 'list(d) == ["solo"]'
+assert_no_file "$out/one.boards.json"
+echo "Scenario 3 (one board: plain names, no page entry, no boards file) OK"
+
+# --- Scenario 4: one page, several boards keep <name>-<board> ----------------
+
+out="$WORKDIR/o4"
+run "$WORKDIR/log4" "$SCRIPT_DIR/pen-oracle" "$WORKDIR/pair.pen" --out "$out"
+assert_ok "$WORKDIR/log4"
+assert_contains "$out/pair-Left-Side.png" "png left"
+assert_contains "$out/pair-Right.png" "png right"
+assert_no_file "$out/pair.boards.json"
+echo "Scenario 4 (one page, several boards) OK"
+
+# --- Scenario 5: boards whose names collide never overwrite each other -------
+
+out="$WORKDIR/o5"
+run "$WORKDIR/log5" "$SCRIPT_DIR/pen-oracle" "$WORKDIR/twins.pen" --out "$out"
+assert_ok "$WORKDIR/log5"
+assert_contains "$out/twins-Card-first.png" "png first"
+assert_contains "$out/twins-card-second.png" "png second"
+assert_contains "$out/twins-Other.png" "png third"
+echo "Scenario 5 (colliding names take the id) OK"
+
+# --- Scenario 6: --no-layout on two pages writes the PNGs only ---------------
+
+out="$WORKDIR/o6"
+run "$WORKDIR/log6" "$SCRIPT_DIR/pen-oracle" "$WORKDIR/two.pen" --out "$out" --no-layout
+assert_ok "$WORKDIR/log6"
+assert_file "$out/two-Page-2-Board.png"
+assert_no_file "$out/two.layout.json"
+assert_no_file "$out/two.boards.json"
+echo "Scenario 6 (--no-layout) OK"
+
+# --- Scenario 7: --settle relays out before reading --------------------------
+
+out="$WORKDIR/o7"
+run "$WORKDIR/log7" "$SCRIPT_DIR/pen-oracle" "$WORKDIR/two.pen" --out "$out" --settle
+assert_ok "$WORKDIR/log7"
+assert_json "$out/two.layout.json" 'd["rA"]["width"] == 45'
+echo "Scenario 7 (--settle) OK"
+
+# --- Scenario 8: a document with no boards is an error -----------------------
+
+run "$WORKDIR/log8" "$SCRIPT_DIR/pen-oracle" "$WORKDIR/empty.pen" --out "$WORKDIR/o8"
+[ "$(cat "$WORKDIR/log8.status")" -eq 5 ] || fail "empty document: expected exit 5, got $(cat "$WORKDIR/log8.status")"
+assert_contains "$WORKDIR/log8" "no boards"
+echo "Scenario 8 (no boards) OK"
+
+# --- Scenario 9: pen-settle reads boards across pages ------------------------
+
+out="$WORKDIR/o9"
+run "$WORKDIR/log9" "$SCRIPT_DIR/pen-settle" "$WORKDIR/two.pen" --out "$out"
+assert_ok "$WORKDIR/log9"
+assert_json "$out/two.first.layout.json" 'sorted(d) == ["brdA","brdB","deep","mid","rA"]'
+assert_json "$out/two.first.boards.json" 'd["pages"][0]["boards"][0]["layout"]["rA"]["width"] == 40'
+assert_json "$out/two.settled.boards.json" 'd["pages"][0]["boards"][0]["layout"]["rA"]["width"] == 45'
+assert_contains "$WORKDIR/log9" "Page 1 / Board (brdA)"
+assert_contains "$WORKDIR/log9" "5 rects, 1 move"
+echo "Scenario 9 (pen-settle on two pages) OK"
+
+# --- Scenario 10: --accept-invalid waives 0.3.22's prefixed override errors ---
+
+cat >"$WORKDIR/badkey.pen" <<'EOF'
+{"version":"2.26","logs":["[ERROR] [pencil-editor:file-manager] Invalid override path 'Pln01' for 'Scr01'","[ERROR] Document is not valid:"],"children":[
+ {"type":"page","id":"page","name":"Page 1","children":[{"type":"frame","id":"solo","width":3,"height":4}]}]}
+EOF
+
+run "$WORKDIR/log10" "$SCRIPT_DIR/pen-oracle" "$WORKDIR/badkey.pen" --out "$WORKDIR/o10"
+[ "$(cat "$WORKDIR/log10.status")" -eq 5 ] || fail "an invalid file without --accept-invalid: expected exit 5"
+run "$WORKDIR/log10b" "$SCRIPT_DIR/pen-oracle" "$WORKDIR/badkey.pen" --out "$WORKDIR/o10" --accept-invalid
+assert_ok "$WORKDIR/log10b"
+assert_file "$WORKDIR/o10/badkey.png"
+echo "Scenario 10 (--accept-invalid) OK"
+
+echo "All pen-oracle tests passed."

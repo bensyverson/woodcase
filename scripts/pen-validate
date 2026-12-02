@@ -3,10 +3,12 @@
 # pen-validate — validate .pen files against Pen's own validator, as a black
 # box, via the headless `pen` CLI. For each file it round-trips
 # `pen interactive --in <file> --out <scratch>` (a plain `save()`), reports
-# PASS or FAIL with the validator's own messages, and — on a PASS — diffs
-# the file Pen re-saved against the one it was given, so a silent rewrite
-# (a migration, a dropped key, a materialized default) shows up as data
-# instead of going unnoticed. See project/2026-09-26-pen-1.2.14-compatibility.md
+# PASS, LOSS or FAIL with the validator's own messages, and compares the
+# file Pen re-saved with the one it was given (scripts/pen_diff.py), so a
+# silent rewrite (a migration, a dropped key, a materialized default) shows
+# up as data instead of going unnoticed. LOSS is a file the validator let
+# through whose re-save dropped a node, property or override key: Pen drops
+# some without logging anything. See project/2026-09-26-pen-1.2.14-compatibility.md
 # §"Which engine produced which evidence" and its appendix A2.
 #
 # Pen's engine logs "Document is not valid" and the validator's own error
@@ -35,9 +37,10 @@
 #   scripts/pen-validate [--allow-unknowns] <file.pen> [<file.pen> ...]
 #
 # Exit codes:
-#   0  every file validated (PASS)
+#   0  every file validated and kept everything (PASS)
 #   1  at least one file failed validation (FAIL) — a clean negative, not a
 #      script error
+#   3  no FAIL, but at least one file's save dropped something (LOSS)
 #   2  usage error
 #   4  a named file does not exist or is not a .pen file
 #   5  environment error: `pen` is missing or not authenticated
@@ -47,26 +50,30 @@
 
 set -euo pipefail
 
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+
 usage() {
     cat <<'EOF'
 usage: pen-validate [--allow-unknowns] <file.pen> [<file.pen> ...]
 
 Round-trips each file through Pen's own headless engine (`pen interactive`)
-and reports PASS/FAIL with the validator's messages. A FAIL covers a load
+and reports PASS/LOSS/FAIL with the validator's messages. A FAIL covers a load
 failure and a non-empty validator error list alike — Pen's engine can log
 "Document is not valid" and still load and save the file, silently dropping
 whatever it flagged, so a clean exit and a written output are not proof the
-validator was happy. On a PASS, also prints what Pen's own save changed (a
-migration, a dropped key, a materialized default), diffed against the
-input — ignoring the per-session `fileToken`.
+validator was happy. Whenever Pen saved, also prints what the save changed,
+node by node against the input (ignoring the per-session `fileToken`). LOSS
+means the validator allowed the file but the save dropped a node, property or
+override key, which Pen does not always log.
 
 --allow-unknowns treats a file's validator errors as non-fatal when every
 one of them is an unrecognized property or an unrecognized enum/node-type
 value (the shape a deliberate-unknowns fixture is built to produce, on
-purpose) — the errors are still printed, but the file PASSes. Any other
+purpose) — the errors are still printed, and the file is judged by what the
+save dropped. Any other
 violation in the same file still FAILs even with the flag.
 
-Exit codes: 0 all PASS, 1 any FAIL, 2 usage, 4 missing input, 5 `pen` missing
+Exit codes: 0 all PASS, 1 any FAIL, 3 any LOSS and no FAIL, 2 usage, 4 missing input, 5 `pen` missing
 or unauthenticated. See scripts/pen-validate's header comment for the full
 contract.
 EOF
@@ -183,64 +190,33 @@ PYEOF
 # violation — still fails even under --allow-unknowns.
 ALLOWED_UNKNOWN_PATTERN='unexpected property, got "|expected one of: .*got "|has no type|has missing child|Unsupported (effect|fill) type:|Failed to open document:|Document is not valid:$'
 
-# ---- the JSON diff, run once per PASS file ----
-# Reports every path where the re-saved file differs from the input, other
-# than the per-session `fileToken` Pen mints on every save. This is a
-# generic structural diff, not a hardcoded check for the shadow/spread
-# migration — whatever Pen's save silently changes shows up here, migration
-# or not.
+# ---- what the save did ----
+# Pen drops some things without logging a line (a path-shaped `descendants`
+# key, say), so a silent save proves nothing: scripts/pen_diff.py compares the
+# re-save with the input node by node. Sets `report` and `dropped`.
 
-diff_json() {
-    python3 - "$1" "$2" <<'PYEOF'
-import json
-import sys
+compare_save() {
+    local status=0
+    report="$(python3 "$script_dir/pen_diff.py" "$1" "$2")" || status=$?
+    dropped=0
+    case "$status" in
+        0) ;;
+        3) dropped=1 ;;
+        *)
+            echo "pen-validate: could not compare '$1' with Pen's re-save of it" >&2
+            exit 5
+            ;;
+    esac
+}
 
-before_path, after_path = sys.argv[1], sys.argv[2]
-with open(before_path) as f:
-    before = json.load(f)
-with open(after_path) as f:
-    after = json.load(f)
-
-
-def walk(a, b, path, diffs):
-    if isinstance(a, dict) and isinstance(b, dict):
-        for key in sorted(set(a) | set(b)):
-            if key == "fileToken":
-                continue
-            p = f"{path}/{key}"
-            if key not in a:
-                diffs.append((p, "added", None, b[key]))
-            elif key not in b:
-                diffs.append((p, "removed", a[key], None))
-            else:
-                walk(a[key], b[key], p, diffs)
-    elif isinstance(a, list) and isinstance(b, list):
-        for i in range(max(len(a), len(b))):
-            p = f"{path}/{i}"
-            if i >= len(a):
-                diffs.append((p, "added", None, b[i]))
-            elif i >= len(b):
-                diffs.append((p, "removed", a[i], None))
-            else:
-                walk(a[i], b[i], p, diffs)
-    else:
-        if a != b:
-            diffs.append((path, "changed", a, b))
-
-
-diffs = []
-walk(before, after, "", diffs)
-if not diffs:
-    print("  (byte-for-byte identical besides fileToken)")
-    sys.exit(0)
-for path, kind, old, new in diffs:
-    if kind == "added":
-        print(f"  + {path} = {json.dumps(new)}")
-    elif kind == "removed":
-        print(f"  - {path} (was {json.dumps(old)})")
-    else:
-        print(f"  ~ {path}: {json.dumps(old)} -> {json.dumps(new)}")
-PYEOF
+# PASS, or LOSS when the validator allowed the file but the save dropped part of it.
+print_verdict() {
+    if [ "$dropped" -eq 1 ]; then
+        echo "LOSS $1"
+        lost=1
+    else
+        echo "PASS $1"
+    fi
 }
 
 # ---- validate each file ----
@@ -249,6 +225,7 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/pen-validate.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
 overall=0
+lost=0
 for input in "${inputs[@]}"; do
     name="$(basename "$input" .pen)"
     out="$work/$name.out.pen"
@@ -272,19 +249,25 @@ for input in "${inputs[@]}"; do
         fi
     fi
 
+    report=""
+    dropped=0
+    if [ "$load_failed" -eq 0 ]; then
+        compare_save "$input" "$out"
+    fi
+
     if [ -z "$errors" ] && [ "$load_failed" -eq 0 ]; then
-        echo "PASS $input"
-        diff_json "$input" "$out"
+        print_verdict "$input"
+        echo "$report"
         continue
     fi
 
     if [ "$all_allowed" -eq 1 ]; then
-        echo "PASS $input"
+        print_verdict "$input"
         error_count="$(printf '%s\n' "$errors" | grep -c .)"
         echo "  --allow-unknowns: validator reported $error_count error line(s), all unrecognized properties/types — allowed"
         printf '%s\n' "$errors" | sed 's/^/  /'
         if [ "$load_failed" -eq 0 ]; then
-            diff_json "$input" "$out"
+            echo "$report"
         else
             echo "  (no re-saved output: Pen's engine did not load this document)"
         fi
@@ -296,7 +279,14 @@ for input in "${inputs[@]}"; do
         echo "  Pen's validator reported a non-empty error list even though the document still loaded and saved:"
     fi
     print_transcript "$transcript"
+    if [ "$load_failed" -eq 0 ]; then
+        echo "  What the save did:"
+        echo "$report"
+    fi
     overall=1
 done
 
+if [ "$overall" -eq 0 ] && [ "$lost" -eq 1 ]; then
+    exit 3
+fi
 exit "$overall"

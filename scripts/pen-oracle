@@ -60,11 +60,24 @@
 # missing or unauthenticated: that is the by-hand gate; there is no
 # test-side skip.
 #
-# A .pen file with more than one top-level node (multiple artboards) gets
-# one PNG per node, named <name>-<node name, sanitized>[@Nx].png. The
-# layout JSON and the canonical re-save always cover the whole file.
+# What is written. A *board* is a page's child (every file is paged in format
+# 2.26; an older one loads as one page).
 #
-# Every output file is verified non-empty before exiting 0.
+#   <name>.layout.json    {id: {x, y, width, height}} for every node of every
+#                         page, parent-relative, so a board's rect is
+#                         page-relative. Pages themselves are left out.
+#   <name>.png            One board in a one-page file.
+#   <name>-<board>.png    Several boards in a one-page file.
+#   <name>-<page>-<board>.png, <name>.boards.json
+#                         A file with more than one page. boards.json lists
+#                         {pages: [{id, name, boards: [{id, name, png, layout}]}]};
+#                         scripts/layout-diff compares it board by board. Pages
+#                         share coordinates, so only this says which board is where.
+#   <name>.pen-saved.pen  Pen's re-save of the whole file.
+#
+# Boards whose file names would collide (ignoring case) take their id too.
+# scripts/test-pen-oracle covers this against a stub `pen`. A run that writes no
+# non-empty export for some board exits 5.
 
 set -euo pipefail
 
@@ -85,6 +98,7 @@ project/2026-08-29-pen-cli.md for how `pen interactive` behaves headless.
 EOF
 }
 
+script_dir="$(cd "$(dirname "$0")" && pwd)"
 input=""
 out_dir=""
 scale_list="2"
@@ -205,37 +219,19 @@ session_out="$work/session.pen"
 stdin_file="$work/stdin.txt"
 transcript="$work/transcript.log"
 
-{
-    # Top-level node ids/names: a whole-document visitor that skips into no
-    # children collects one row per node directly under `document`.
-    echo 'execute({input: "topLevel=Get((n,c)=>{c.skipChildren();return {id:n.id,name:n.name}});Print(JSON.stringify(topLevel))"})'
-    if [ "$settle" -eq 1 ]; then
-        # An export waits for the document's web fonts, so text is measured in its
-        # real face before the nudges relay it out (see the layout note below).
-        mkdir -p "$work/warm"
-        echo "execute({input: \"Export(topLevel.map(t=>t.id),'png','$work/warm',{scale:1})\"})"
-        echo 'execute({input: "frames=Get((n,c)=>n.type===\x27frame\x27&&typeof (n.gap??0)===\x27number\x27?{id:n.id,gap:n.gap??0}:null).filter(Boolean)"})'
-        for _ in 1 2 3; do
-            echo 'execute({input: "for(const f of frames){Update(f.id,{gap:f.gap+1});Update(f.id,{gap:f.gap});}"})'
-        done
-    fi
-    for s in "${scales[@]}"; do
-        mkdir -p "$work/scale-$s"
-        echo "execute({input: \"Export(topLevel.map(t=>t.id),'png','$work/scale-$s',{scale:$s})\"})"
-    done
-    # Settled layout for every node, in the [id: {x,y,width,height}] shape
-    # PenLayoutEngineTests reads: ctx.bounds is parent-local, same as PenRect.
-    # It is read *after* the export: Pen loads a document's web fonts
-    # asynchronously, and a `Get` issued first sometimes measures text in a
-    # fallback face (IBM Plex Sans 14: 19 pt lines, not 18) while the export,
-    # which waits for the fonts, draws the real layout — the two disagreed on
-    # three of eight layout-text-* fixtures across four runs (2026-09-26).
-    if [ "$no_layout" -eq 0 ]; then
-        echo 'execute({input: "Print(JSON.stringify(Object.fromEntries(Get((n,c)=>[n.id,{x:c.bounds.x,y:c.bounds.y,width:c.bounds.width,height:c.bounds.height}]))))"})'
-    fi
-    echo 'save()'
-    echo 'exit()'
-} >"$stdin_file"
+session_flags=(--work "$work" --scales "$scale_list")
+[ "$settle" -eq 1 ] && session_flags+=(--settle)
+output_flags=(--work "$work" --out "$out_dir_abs" --name "$name" --scales "$scale_list")
+if [ "$no_layout" -eq 1 ]; then
+    session_flags+=(--no-layout)
+    output_flags+=(--no-layout)
+fi
+for s in "${scales[@]}"; do
+    mkdir -p "$work/scale-$s"
+done
+mkdir -p "$work/warm"
+
+python3 "$script_dir/pen_pages.py" session "${session_flags[@]}" >"$stdin_file"
 
 if ! pen interactive --in "$input_abs" --out "$session_out" <"$stdin_file" >"$transcript" 2>&1; then
     echo "pen-oracle: 'pen interactive' exited non-zero; transcript follows" >&2
@@ -246,10 +242,11 @@ fi
 errors="$(grep '^\[ERROR\]' "$transcript" || true)"
 if [ "$accept_invalid" -eq 1 ]; then
     # Pen's validation report is one "[ERROR] Document is not valid:" line, and
-    # each override key naming nothing is one "[ERROR] Invalid override path"
-    # line; the file still loads. Only those lines are waived.
+    # an override key naming nothing may be one "[ERROR] Invalid override path"
+    # line (prefixed "[pencil-editor:file-manager]" from CLI 0.3.22); the file
+    # still loads. Only those lines are waived.
     errors="$(printf '%s\n' "$errors" \
-        | grep -v -e '^\[ERROR\] Document is not valid:' -e '^\[ERROR\] Invalid override path ' || true)"
+        | grep -v -E '^\[ERROR\] (\[[^]]*\] )?(Document is not valid:|Invalid override path )' || true)"
 fi
 if [ -n "$errors" ]; then
     echo "pen-oracle: 'pen interactive' reported an error; transcript follows" >&2
@@ -257,101 +254,17 @@ if [ -n "$errors" ]; then
     exit 5
 fi
 
-# ---- pull the two Print()'d JSON blobs out of the transcript ----
-# Every execute() response that Prints puts its output on the line right
-# after a "## Print output" header. The topLevel call is the first execute()
-# and the layout call the last, so theirs are the first and the last match;
-# anything the Export calls print in between is ignored here — the files
-# themselves are verified directly below.
+# ---- write the layout, the boards file and the PNGs; copy the re-save ----
 
-expected_prints=$((2 - no_layout))
-mapfile -t print_lines < <(awk '/^## Print output$/{getline; print}' "$transcript")
-if [ "${#print_lines[@]}" -lt "$expected_prints" ]; then
-    echo "pen-oracle: expected at least $expected_prints Print() blocks in the transcript, found ${#print_lines[@]}; transcript follows" >&2
-    cat "$transcript" >&2
-    exit 5
-fi
-top_level_json="${print_lines[0]}"
-
-# ---- write <name>.layout.json ----
-
-written=()
-if [ "$no_layout" -eq 0 ]; then
-    layout_json="${print_lines[${#print_lines[@]} - 1]}"
-    layout_path="$out_dir_abs/$name.layout.json"
-    python3 -c '
-import json, sys
-data = json.loads(sys.argv[1])
-with open(sys.argv[2], "w") as f:
-    json.dump(data, f, indent=2)
-    f.write("\n")
-' "$layout_json" "$layout_path"
-    written+=("$layout_path")
-fi
-
-# ---- rename the PNG export(s) from <nodeId>.png to the fixture's naming ----
-
-mapfile -t top_ids < <(python3 -c '
-import json, sys
-for item in json.loads(sys.argv[1]):
-    print(item["id"])
-' "$top_level_json")
-mapfile -t top_names < <(python3 -c '
-import json, re, sys
-for item in json.loads(sys.argv[1]):
-    n = item.get("name") or item["id"]
-    n = re.sub(r"[^A-Za-z0-9_-]+", "-", n).strip("-") or item["id"]
-    print(n)
-' "$top_level_json")
-
-if [ "${#top_ids[@]}" -eq 0 ]; then
-    echo "pen-oracle: '$input' has no top-level nodes to export" >&2
-    exit 5
-fi
-
-multi_top=0
-[ "${#top_ids[@]}" -gt 1 ] && multi_top=1
-multi_scale=0
-[ "${#scales[@]}" -gt 1 ] && multi_scale=1
-
-png_paths=()
-for s in "${scales[@]}"; do
-    src_dir="$work/scale-$s"
-    for i in "${!top_ids[@]}"; do
-        id="${top_ids[$i]}"
-        src="$src_dir/$id.png"
-        if [ ! -s "$src" ]; then
-            echo "pen-oracle: expected export '$src' was not written" >&2
-            exit 5
-        fi
-        base="$name"
-        [ "$multi_top" -eq 1 ] && base="$name-${top_names[$i]}"
-        if [ "$multi_scale" -eq 1 ]; then
-            dest="$out_dir_abs/$base@${s}x.png"
-        else
-            dest="$out_dir_abs/$base.png"
-        fi
-        cp "$src" "$dest"
-        png_paths+=("$dest")
-    done
-done
-
-# ---- copy the canonical re-save ----
+written="$(python3 "$script_dir/pen_pages.py" outputs "$transcript" "${output_flags[@]}")"
 
 saved_path="$out_dir_abs/$name.pen-saved.pen"
 cp "$session_out" "$saved_path"
-
-# ---- verify everything landed, non-empty ----
-
-for f in "${written[@]}" "$saved_path" "${png_paths[@]}"; do
-    if [ ! -s "$f" ]; then
-        echo "pen-oracle: '$f' was not written" >&2
-        exit 5
-    fi
-done
+if [ ! -s "$saved_path" ]; then
+    echo "pen-oracle: '$saved_path' was not written" >&2
+    exit 5
+fi
 
 echo "pen-oracle: wrote"
-for f in "${written[@]}" "${png_paths[@]}"; do
-    echo "  $f"
-done
+echo "$written"
 echo "  $saved_path"

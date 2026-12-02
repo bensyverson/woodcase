@@ -124,6 +124,17 @@ case "$1" in
                 echo "[ERROR] Fatal error: Error: Failed to open document: $infile"
                 exit 1
                 ;;
+            omits-defaults.pen | drops-lookalikes.pen | drops-slot-key.pen | drops-node.pen | drops-property.pen | migrates.pen | changes.pen | duplicate-id.pen | page-strip.pen)
+                # A silent save: no log line, and whatever `<name>.saved` holds.
+                cp "${infile%.pen}.saved" "$outfile"
+                exit 0
+                ;;
+            soft-lossy.pen)
+                echo "[ERROR] Document is not valid:"
+                echo "- /futureKey - unexpected property, got \"futureKey\""
+                cp "${infile%.pen}.saved" "$outfile"
+                exit 0
+                ;;
             *)
                 echo "stub-pen: unrecognized fixture $base" >&2
                 exit 9
@@ -255,5 +266,154 @@ run "$WORKDIR/out11b.txt" --bogus "$WORKDIR/clean.pen"
 assert_exit "unknown flag" 2 "$(cat "$WORKDIR/out11b.txt.status")"
 assert_contains "$WORKDIR/out11b.txt" "unknown flag"
 echo "Scenario 11 (--help documents the flag; an unknown flag still errors) OK"
+
+# ---- what the save itself loses ----------------------------------------
+# Pen drops some things without a log line, so each scenario here saves
+# silently: only the comparison can tell.
+
+pair() {
+    # pair <name> <input-json> <saved-json>
+    printf '%s\n' "$2" >"$WORKDIR/$1.pen"
+    printf '%s\n' "$3" >"$WORKDIR/$1.saved"
+}
+
+paged() {
+    # paged <version> <page-children-json>
+    printf '{"version":"%s","children":[{"type":"page","id":"page","name":"Page 1","children":[%s]}]}' "$1" "$2"
+}
+
+pair drops-slot-key \
+    "$(paged 2.26 '{"type":"ref","id":"To002","ref":"Scr01","descendants":{"Inj1":{"fill":"#0000FF"},"Ins0A/Inj1":{"fill":"#00FF00"}}}')" \
+    "$(paged 2.26 '{"type":"ref","id":"To002","ref":"Scr01","descendants":{"Inj1":{"fill":"#0000FF"}}}')"
+pair drops-node \
+    '{"version":"2.21","children":[{"type":"frame","id":"a"},{"type":"connection","id":"conn1"}]}' \
+    "$(paged 2.26 '{"type":"frame","id":"a"}')"
+pair drops-property \
+    "$(paged 2.26 '{"type":"frame","id":"a","children":[{"type":"text","id":"t","content":"x","layoutIncludeStroke":true}]}')" \
+    "$(paged 2.26 '{"type":"frame","id":"a","children":[{"type":"text","id":"t","content":"x"}]}')"
+pair migrates \
+    '{"version":"2.21","children":[{"type":"frame","id":"a","children":[]},{"type":"frame","id":"b"}]}' \
+    "$(paged 2.26 '{"type":"frame","id":"a"},{"type":"frame","id":"b"}')"
+pair changes \
+    "$(paged 2.26 '{"type":"frame","id":"a","width":10},{"type":"frame","id":"b"}')" \
+    "$(paged 2.26 '{"type":"frame","id":"b"},{"type":"frame","id":"a","width":12,"x":0}')"
+pair duplicate-id \
+    "$(paged 2.26 '{"type":"frame","id":"a"},{"type":"frame","id":"a","name":"twin"}')" \
+    "$(paged 2.26 '{"type":"frame","id":"a"},{"type":"frame","id":"zz","name":"twin"}')"
+pair page-strip \
+    '{"version":"2.26","fileToken":"x","children":[{"type":"page","id":"page","name":"Page 1","metadata":{"k":1},"children":[]}]}' \
+    '{"version":"2.26","fileToken":"y","children":[{"type":"page","id":"page","name":"Page 1"}]}'
+pair soft-lossy \
+    "$(paged 2.26 '{"type":"frame","id":"a","futureKey":1}')" \
+    "$(paged 2.26 '{"type":"frame","id":"a"}')"
+
+# --- Scenario 12: a silently dropped slot override key is a LOSS ------------
+
+run "$WORKDIR/out12.txt" "$WORKDIR/drops-slot-key.pen"
+assert_exit "dropped override key" 3 "$(cat "$WORKDIR/out12.txt.status")"
+assert_first_line "$WORKDIR/out12.txt" "LOSS"
+assert_contains "$WORKDIR/out12.txt" '- #To002 override "Ins0A/Inj1" (was {"fill": "#00FF00"})'
+assert_contains "$WORKDIR/out12.txt" "dropped 1 override key"
+assert_not_contains "$WORKDIR/out12.txt" "identical"
+echo "Scenario 12 (a silently dropped override key is a LOSS) OK"
+
+# --- Scenario 13: a dropped node is named, not shown as index churn ----------
+
+run "$WORKDIR/out13.txt" "$WORKDIR/drops-node.pen"
+assert_exit "dropped node" 3 "$(cat "$WORKDIR/out13.txt.status")"
+assert_first_line "$WORKDIR/out13.txt" "LOSS"
+assert_contains "$WORKDIR/out13.txt" "- #conn1 node (connection)"
+assert_contains "$WORKDIR/out13.txt" "dropped 1 node"
+assert_not_contains "$WORKDIR/out13.txt" "#a/"
+echo "Scenario 13 (a dropped node across the page migration) OK"
+
+# --- Scenario 14: a dropped property is named by node ------------------------
+
+run "$WORKDIR/out14.txt" "$WORKDIR/drops-property.pen"
+assert_exit "dropped property" 3 "$(cat "$WORKDIR/out14.txt.status")"
+assert_contains "$WORKDIR/out14.txt" "- #t /layoutIncludeStroke (was true)"
+assert_contains "$WORKDIR/out14.txt" "dropped 1 property"
+echo "Scenario 14 (a dropped property) OK"
+
+# --- Scenario 15: the page migration alone loses nothing ---------------------
+
+run "$WORKDIR/out15.txt" "$WORKDIR/migrates.pen"
+assert_exit "migration only" 0 "$(cat "$WORKDIR/out15.txt.status")"
+assert_first_line "$WORKDIR/out15.txt" "PASS"
+assert_contains "$WORKDIR/out15.txt" '~ /version: "2.21" -> "2.26"'
+assert_contains "$WORKDIR/out15.txt" "top-level nodes moved into page #page"
+assert_contains "$WORKDIR/out15.txt" "nothing dropped"
+assert_not_contains "$WORKDIR/out15.txt" "moved from"
+echo "Scenario 15 (migration into a page is not a loss) OK"
+
+# --- Scenario 16: changes, additions and reorders are listed, not losses -----
+
+run "$WORKDIR/out16.txt" "$WORKDIR/changes.pen"
+assert_exit "changes only" 0 "$(cat "$WORKDIR/out16.txt.status")"
+assert_first_line "$WORKDIR/out16.txt" "PASS"
+assert_contains "$WORKDIR/out16.txt" "~ #a /width: 10 -> 12"
+assert_contains "$WORKDIR/out16.txt" "+ #a /x = 0"
+assert_contains "$WORKDIR/out16.txt" "~ #page children reordered"
+echo "Scenario 16 (changes, additions, reorders) OK"
+
+# --- Scenario 17: a renamed duplicate id is a loss of the original id --------
+
+run "$WORKDIR/out17.txt" "$WORKDIR/duplicate-id.pen"
+assert_exit "renamed duplicate" 3 "$(cat "$WORKDIR/out17.txt.status")"
+assert_contains "$WORKDIR/out17.txt" "- #a node (frame, \"twin\"), the second with this id"
+assert_contains "$WORKDIR/out17.txt" "+ #zz node (frame, \"twin\")"
+echo "Scenario 17 (a renamed duplicate id) OK"
+
+# --- Scenario 18: page metadata Pen strips is a loss; fileToken is not -------
+
+run "$WORKDIR/out18.txt" "$WORKDIR/page-strip.pen"
+assert_exit "page metadata" 3 "$(cat "$WORKDIR/out18.txt.status")"
+assert_contains "$WORKDIR/out18.txt" '- #page /metadata (was {"k": 1})'
+assert_not_contains "$WORKDIR/out18.txt" "fileToken"
+echo "Scenario 18 (page metadata) OK"
+
+# --- Scenario 19: --allow-unknowns forgives the validator, not the loss ------
+
+run "$WORKDIR/out19.txt" --allow-unknowns "$WORKDIR/soft-lossy.pen"
+assert_exit "allowed unknown, dropped" 3 "$(cat "$WORKDIR/out19.txt.status")"
+assert_first_line "$WORKDIR/out19.txt" "LOSS"
+assert_contains "$WORKDIR/out19.txt" "- #a /futureKey (was 1)"
+echo "Scenario 19 (--allow-unknowns still reports the loss) OK"
+
+# --- Scenario 20: a FAIL outranks a LOSS in the exit status ------------------
+
+run "$WORKDIR/out20.txt" "$WORKDIR/drops-node.pen" "$WORKDIR/soft-allowed.pen"
+assert_exit "loss and fail" 1 "$(cat "$WORKDIR/out20.txt.status")"
+assert_contains "$WORKDIR/out20.txt" "LOSS $WORKDIR/drops-node.pen"
+assert_contains "$WORKDIR/out20.txt" "FAIL $WORKDIR/soft-allowed.pen"
+echo "Scenario 20 (exit status with both) OK"
+
+# --- Scenario 21: omitting a value equal to the default is not a loss --------
+
+pair omits-defaults \
+    "$(paged 2.26 '{"type":"frame","id":"a","x":0,"y":0,"layout":"horizontal","width":"fit_content","height":"fit_content","alignItems":"start","justifyContent":"start","gap":0,"padding":[0,0],"strokeAlignment":"center","strokeWidth":{"top":2,"left":0}},{"type":"text","id":"t","fontWeight":"400","textGrowth":"auto"},{"type":"ellipse","id":"e","startAngle":0}')" \
+    "$(paged 2.26 '{"type":"frame","id":"a","strokeWidth":{"top":2}},{"type":"text","id":"t"},{"type":"ellipse","id":"e"}')"
+
+run "$WORKDIR/out21.txt" "$WORKDIR/omits-defaults.pen"
+assert_exit "defaults omitted" 0 "$(cat "$WORKDIR/out21.txt.status")"
+assert_first_line "$WORKDIR/out21.txt" "PASS"
+assert_contains "$WORKDIR/out21.txt" '~ #a /layout: default "horizontal" no longer written'
+assert_contains "$WORKDIR/out21.txt" "nothing dropped"
+echo "Scenario 21 (omitted defaults) OK"
+
+# --- Scenario 22: the same keys are losses where they are not defaults -------
+
+pair drops-lookalikes \
+    "$(paged 2.26 '{"type":"frame","id":"a","layout":"vertical"},{"type":"group","id":"g","width":"fit_content"},{"type":"ref","id":"r","ref":"a","x":3,"descendants":{"k":{"layout":"horizontal","x":0}}}')" \
+    "$(paged 2.26 '{"type":"frame","id":"a"},{"type":"group","id":"g"},{"type":"ref","id":"r","ref":"a","descendants":{"k":{"layout":"horizontal"}}}')"
+
+run "$WORKDIR/out22.txt" "$WORKDIR/drops-lookalikes.pen"
+assert_exit "not defaults" 3 "$(cat "$WORKDIR/out22.txt.status")"
+assert_contains "$WORKDIR/out22.txt" '- #a /layout (was "vertical")'
+assert_contains "$WORKDIR/out22.txt" '- #g /width (was "fit_content")'
+assert_contains "$WORKDIR/out22.txt" "- #r /x (was 3)"
+assert_contains "$WORKDIR/out22.txt" "- #r /descendants/k/x (was 0)"
+assert_contains "$WORKDIR/out22.txt" "dropped 4 properties"
+echo "Scenario 22 (lookalikes of defaults) OK"
 
 echo "All pen-validate tests passed."
