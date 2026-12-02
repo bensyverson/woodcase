@@ -41,7 +41,7 @@ extension EditableDocument {
     /// - Parameter componentID: The component's node id.
     /// - Returns: The instances, as ``instanceIDsInFills(ofComponent:)`` orders them.
     public func instancesInFills(ofComponent componentID: String) -> [FillInstance] {
-        fillInstances(of: [componentID], outside: [])
+        fillInstances(of: [componentID], in: fillHosts(outside: []))
     }
 
     /// The addresses of the instances of some components that stored refs' overrides
@@ -52,12 +52,18 @@ extension EditableDocument {
     ///   - skipped: Stored refs whose overrides are not read — ones a change removes.
     /// - Returns: The addresses, as ``instanceIDsInFills(ofComponent:)`` orders them.
     func instanceIDsInFills(of components: Set<String>, outside skipped: Set<String>) -> [String] {
-        fillInstances(of: components, outside: skipped).map(\.address)
+        fillInstances(of: components, in: fillHosts(outside: skipped)).map(\.address)
+    }
+
+    /// ``instanceIDsInFills(of:outside:)``, leaving out those under an entry the
+    /// expansion does not apply: the instances a detaching delete rewrites.
+    func appliedInstanceIDsInFills(of components: Set<String>, outside skipped: Set<String>) -> [String] {
+        fillInstances(of: components, in: appliedFillHosts(outside: skipped)).map(\.address)
     }
 
     /// ``instanceIDsInFills(of:outside:)``, each with its ref and placement.
-    private func fillInstances(of components: Set<String>, outside skipped: Set<String>) -> [FillInstance] {
-        fillHosts(outside: skipped).flatMap { host in
+    private func fillInstances(of components: Set<String>, in hosts: [SlotFillHost]) -> [FillInstance] {
+        hosts.flatMap { host in
             host.fills.flatMap { fill in
                 FillInstanceDetacher.instances(of: components, inEntry: fill.entry, key: fill.key, base: host.base)
                     .map { site in
@@ -86,6 +92,9 @@ extension EditableDocument {
     /// The overrides that detach, in place, every instance of the components a delete
     /// removes that a surviving ref's overrides write: one per stored ref and
     /// `descendants` key.
+    ///
+    /// An entry under a spelling Pen drops draws nothing, so it is left as written
+    /// (``appliesOverrideKey(_:ofInstance:)``).
     ///
     /// A fill on a ref the delete removes goes with it, and one on an instance the delete
     /// detaches as a stored node is detached by that expansion
@@ -128,7 +137,7 @@ extension EditableDocument {
         avoiding taken: Set<String>
     ) -> [PlannedFillDetach] {
         guard !components.isEmpty else { return [] }
-        let hosts = fillHosts(outside: skipped)
+        let hosts = appliedFillHosts(outside: skipped)
         // Most documents write no instance of the component into any override: answer
         // them without materializing the registry an expansion needs.
         guard hosts.contains(where: { host in
@@ -166,6 +175,16 @@ extension EditableDocument {
             }
         }
         return result
+    }
+
+    /// ``fillHosts(outside:)``, with only the entries the expansion applies: one under a
+    /// spelling Pen drops draws nothing, and no edit rewrites it.
+    private func appliedFillHosts(outside skipped: Set<String>) -> [SlotFillHost] {
+        fillHosts(outside: skipped).compactMap { host in
+            var applied = host
+            applied.fills = host.fills.filter { appliesOverrideKey($0.key, ofInstance: host.refID) }
+            return applied.fills.isEmpty ? nil : applied
+        }
     }
 
     /// A stored ref whose overrides write nodes — slot fills, or replacements — and the

@@ -20,6 +20,9 @@ Read the key from the component the instance places:
 - A **component root** has no key, at any depth. The instance's own properties override it.
 - Content an instance writes into a slot **itself** still takes no key (rule 5, unchanged).
 
+A node written **in place of another** is keyed by its own id, and counts as written by
+whoever wrote the entry (see *Replacements and fills by Pen's key* below).
+
 Since a node has one key, rule 4 (two keys naming one node) has nothing left to decide: the
 other spelling is simply not a key.
 
@@ -89,11 +92,52 @@ Before this change Woodcase's render of this fixture differed from Pen's on `inj
 `swift test --filter SlotOverrideKeysSnapshotTests` with the fixtures on the old code. The
 `repointed-replace-path` replacement places its instance at 0,0, so the export stays on the board.
 
+## Replacements and fills by Pen's key (leaf `J0qblk`, review revb)
+
+A node written **in place of another** (a `descendants` entry naming `type`) is a node like
+any other: its key spells **its own id**, and whoever wrote the entry wrote it. The replaced
+node's id is no longer a key, though an address, and the expansion, still spell it. A
+`children` fill or a replacement a component writes under Pen's key for a node of a nested
+instance, however deep, is applied, and what it writes is that component's own.
+
+Verdicts are `slot-override-replacements.pen`, one artboard per row, from Pen's exports and
+re-save, which agree:
+
+```
+scripts/pen-oracle Tests/WoodcaseTests/Fixtures/slot-override-replacements.pen --scale 1 --accept-invalid --no-layout
+```
+
+| Written by | Instance key | Pen 0.3.22 |
+|---|---|---|
+| a component replaces `Xx` of a nested instance `Mm` with an instance `Xe` | `Xe`, `Xe/Ee1` | kept |
+| | `Mm/Xx`, `Mm/Xx/Ee1`, `Mm/Xe/Ee1` | dropped |
+| seen from a component placing that one as `Pp` | `Pp/Mm/Xe`, `Pp/Mm/Xe/Ee1` | kept |
+| | `Pp/Xe/Ee1` | dropped |
+| a frame replacement `Xr` holding `Yy` | `Xr`, `Yy` | kept |
+| | `Nn/Xx`, `Nn/Yy` | dropped |
+| a frame replacement holding an instance `Rr` | `Rr`, `Rr/Ee1` | kept |
+| | `Fx/Rr/Ee1` | dropped |
+| a component replaces another's replacement `Xe` with `Zr` | `Zr` | kept |
+| a component fills another's frame replacement `Xr` with `Wy` | `Wy`, `Q8/Nn/Xr` | kept |
+| a component fills a nested instance's slot under `InsB/Hole2`, writing `Wr9` | `Wr9` | kept, drawn |
+| | `Out9/Ins0A/InsB/Wr9` | dropped |
+| a component fills a frame injected deeper, by that frame's id | the new child's bare id | kept, drawn |
+
+A replacement that reuses an id already in the file is a duplicate id, which Pen renames;
+it was not probed further.
+
+`PenOverrideKeyResolver` applies every map it walks past, so it places these nodes where the
+expansion does, and holds each one's expansion path beside its key: that is the one mapping
+between an address and a key. An entry under a spelling Pen drops is left byte for byte by a
+detaching delete and by slot writes, which succeed beside it; a refusing delete still counts
+an instance it writes. A stored instance that is itself detached goes whole, dropped entries
+included.
+
 ## What Woodcase does now
 
 - `PenOverrideKeyResolver` holds one key per node and answers nothing else.
   `PenRefExpander.OverridePlan` hands a key naming a nested component's node to the instance the
-  key starts at, which may sit in slot content.
+  key starts at, which may sit in slot content or in a replacement.
 - **Writes.** An address still spells the expansion path (`Use/Ins0A/Inj1`). The planner stores
   Pen's key (`Inj1`), a slot fill rewrite and `SlotMap` locations do the same, and every read of
   an instance's own map looks under it (`EditableDocument+PenKeyRule`). A raw

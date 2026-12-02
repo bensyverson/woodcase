@@ -18,7 +18,9 @@ import Foundation
 /// the fills the expansion's own instances write are detached by the same rule — so no
 /// `ref` survives that names a removed component.
 ///
-/// Every other byte of a fill stays as written, as ``SlotJSON`` keeps it. The ids a
+/// Every other byte of a fill stays as written, as ``SlotJSON`` keeps it, and so does
+/// every entry of a filled instance's own `descendants` that the expansion does not
+/// apply (``PenOverrideKeyResolver/applies(_:among:)``). The ids a
 /// detach takes are derived, as a stored detach's are
 /// (``SubtreeIDPlan/detaching(_:refID:replica:avoiding:)``), namespaced by the instance's
 /// expanded address, so the same document detaches to the same ids. A replacement keeps
@@ -142,9 +144,22 @@ struct FillInstanceDetacher {
     private mutating func detaching(
         entry: [String: AnyCodable], key: String, base: String, chain: Set<String>, found: inout [String]
     ) -> [String: AnyCodable]? {
-        Self.visit(entry: entry, key: key, base: base, components: components) { site in
+        let applies = applying
+        return Self.visit(entry: entry, key: key, base: base, components: components, applies: applies) { site in
             found.append(site.address)
             return detached(site, chain: chain)
+        }
+    }
+
+    /// Answers whether the expansion applies a key of an instance's `descendants`, for
+    /// the instance of one component. A component the registry does not hold has no key
+    /// that can be judged, and every one counts as applied.
+    private var applying: KeyFilter {
+        { [registry, cache] ref, key, map in
+            guard let (component, _) = PenRefExpander.resolveChain(
+                of: ref, registry: registry, visited: [], loops: cache.loops
+            ) else { return true }
+            return cache.resolver(for: ref, component: component, registry: registry).applies(key, among: map)
         }
     }
 
@@ -195,8 +210,9 @@ struct FillInstanceDetacher {
                 return .descend(current, ())
             }
             var changed = false
+            let map = descendants.mapValues(\.properties)
             for key in descendants.keys.sorted() {
-                guard let entry = descendants[key]?.properties else { continue }
+                guard let entry = descendants[key]?.properties, applying(data.ref, key, map) else { continue }
                 var found: [String] = []
                 let rewritten = detaching(
                     entry: entry, key: key, base: "\(current.id)\(NodeAddress.separator)", chain: chain, found: &found
@@ -213,6 +229,10 @@ struct FillInstanceDetacher {
 
     // MARK: - Walking
 
+    /// Whether to walk one key of the `descendants` map written on an instance of the
+    /// component `ref` names: `(ref, key, map)`.
+    typealias KeyFilter = (String, String, [String: [String: AnyCodable]]) -> Bool
+
     /// Walks one `descendants` entry, handing each instance of `components` it writes to
     /// `outcome`, which answers what becomes of it.
     ///
@@ -227,6 +247,8 @@ struct FillInstanceDetacher {
     ///   - key: Its key.
     ///   - base: The expanded-id prefix the ref's own nodes answer to.
     ///   - components: The components whose instances `outcome` sees.
+    ///   - applies: Which entries of a filled instance's own map to walk; every one by
+    ///     default. Those left out stay as written.
     ///   - outcome: Answers what becomes of an instance.
     /// - Returns: The entry with the replacements made, or `nil` for a replacement
     ///   `outcome` drops.
@@ -235,6 +257,7 @@ struct FillInstanceDetacher {
         key: String,
         base: String,
         components: Set<String>,
+        applies: KeyFilter = { _, _, _ in true },
         _ outcome: (Site) -> Outcome
     ) -> [String: AnyCodable]? {
         let separator = String(NodeAddress.separator)
@@ -245,7 +268,9 @@ struct FillInstanceDetacher {
         guard SlotJSON.isRef(entry) else {
             guard let fill = SlotJSON.children(of: entry) else { return entry }
             var rewritten = entry
-            rewritten[SlotJSON.childrenKey] = .array(visit(fill, base: entryBase, components: components, outcome))
+            rewritten[SlotJSON.childrenKey] = .array(
+                visit(fill, base: entryBase, components: components, applies: applies, outcome)
+            )
             return rewritten
         }
         // The expansion gives a replacement the replaced node's id, so that is the id it
@@ -261,7 +286,9 @@ struct FillInstanceDetacher {
             case .drop: return nil
             }
         } else {
-            result = visitingFills(of: node, base: entryBase + last + separator, components: components, outcome)
+            result = visitingFills(
+                of: node, base: entryBase + last + separator, components: components, applies: applies, outcome
+            )
         }
         var restored = result
         restored[SlotJSON.idKey] = entry[SlotJSON.idKey]
@@ -279,12 +306,14 @@ struct FillInstanceDetacher {
     ///   - list: The node JSONs.
     ///   - base: The expanded-id prefix the list's nodes answer to.
     ///   - components: The components whose instances `outcome` sees.
+    ///   - applies: Which entries of a filled instance's own map to walk.
     ///   - outcome: Answers what becomes of an instance.
     /// - Returns: The list with the replacements made.
     static func visit(
         _ list: [AnyCodable],
         base: String,
         components: Set<String>,
+        applies: KeyFilter = { _, _, _ in true },
         _ outcome: (Site) -> Outcome
     ) -> [AnyCodable] {
         var result: [AnyCodable] = []
@@ -304,12 +333,14 @@ struct FillInstanceDetacher {
                     }
                     continue
                 }
-                result.append(.dictionary(
-                    visitingFills(of: node, base: base + id + separator, components: components, outcome)
-                ))
+                result.append(.dictionary(visitingFills(
+                    of: node, base: base + id + separator, components: components, applies: applies, outcome
+                )))
             } else if let children = SlotJSON.children(of: node) {
                 var rewritten = node
-                rewritten[SlotJSON.childrenKey] = .array(visit(children, base: base, components: components, outcome))
+                rewritten[SlotJSON.childrenKey] = .array(
+                    visit(children, base: base, components: components, applies: applies, outcome)
+                )
                 result.append(.dictionary(rewritten))
             } else {
                 result.append(value)
@@ -318,16 +349,23 @@ struct FillInstanceDetacher {
         return result
     }
 
-    /// An instance's JSON with every entry of its `descendants` walked.
+    /// An instance's JSON with the entries of its `descendants` that `applies` admits
+    /// walked.
     private static func visitingFills(
-        of node: [String: AnyCodable], base: String, components: Set<String>, _ outcome: (Site) -> Outcome
+        of node: [String: AnyCodable], base: String, components: Set<String>, applies: KeyFilter,
+        _ outcome: (Site) -> Outcome
     ) -> [String: AnyCodable] {
         guard case let .dictionary(map)? = node[SlotJSON.descendantsKey] else { return node }
+        let entries = SlotFillLocation.descendantEntries(of: node)
         var rewritten = map
         for key in map.keys.sorted() {
             guard case let .dictionary(entry)? = map[key] else { continue }
-            rewritten[key] = visit(entry: entry, key: key, base: base, components: components, outcome)
-                .map(AnyCodable.dictionary)
+            if case let .string(ref)? = node[refKey], !applies(ref, key, entries) {
+                continue
+            }
+            rewritten[key] = visit(
+                entry: entry, key: key, base: base, components: components, applies: applies, outcome
+            ).map(AnyCodable.dictionary)
         }
         var result = node
         result[SlotJSON.descendantsKey] = .dictionary(rewritten)

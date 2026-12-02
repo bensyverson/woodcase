@@ -51,12 +51,14 @@ extension EditableDocument {
     /// - Throws: Whatever `body` throws. The caches are still checked, because a
     ///   throwing operation may have written before it threw.
     func invalidatingCaches<T>(touching subjects: [String], _ body: () throws -> T) rethrows -> T {
+        _overrideKeys.beginMutation()
         forgetDependents(of: subjects)
         let sitesBefore = componentGraphSites(of: subjects)
         let placesBefore = subjects.map(place(of:))
         let writesBefore = cacheWrites
         let rootsBefore = materializedRootsToForget(touching: subjects)
         defer {
+            _overrideKeys.endMutation()
             forgetMaterializedRoots(rootsBefore, touching: subjects)
             let renderingChanged = reindexReferrers(of: subjects)
             // The closure after differs from the one already forgotten only if a subject

@@ -19,34 +19,28 @@ public extension EditableDocument {
     /// A `descendants` entry that names `type` *replaces* the node outright
     /// (``PenDescendantOverride/isObjectReplacement``) — most often with a `type: ref`,
     /// which places another component there. Like a slot fill, the replacement lives in
-    /// no store: it is the override's own JSON under the node's id, and it is what the
-    /// expansion draws. It is read from the same two overrides as
+    /// no store: it is the override's own JSON under the node's key, and it is what the
+    /// expansion draws. It is read from the same overrides as
     /// ``injectedChildren(of:insideInstances:)``, merged as ``PenRefExpander`` hands an
     /// outer one down: an outer replacement wins whole, and an outer patch lays its keys
     /// over an inner replacement.
     ///
     /// - Parameters:
-    ///   - nodeID: The replaced node, by the id its instance's map keys it under.
+    ///   - nodeID: The replaced node, by the id an address spells it with.
     ///   - chain: The `ref` node ids it sits inside, outermost first.
-    /// - Returns: The node the expansion puts there, or `nil` when no override replaces
-    ///   it, or the node is not in the store.
+    /// - Returns: The node the expansion puts there, under the replaced node's id, or
+    ///   `nil` when no override replaces it, or the node is not in the store.
     func replacementNode(of nodeID: String, insideInstances chain: [String]) -> PenNode? {
-        guard let outermost = chain.first, let innermost = chain.last else { return nil }
-        var override = refData(of: innermost, insideInstances: Array(chain.dropLast()))?.descendants?[nodeID]
-        if chain.count > 1 {
-            let crossKey = (chain.dropFirst() + [nodeID]).joined(separator: String(NodeAddress.separator))
-            if let outer = storedOverride(
-                at: crossKey, ofInstance: outermost, in: effectiveRefData(of: outermost, insideInstances: [])
-            ) {
-                override = if let inner = override, !outer.isObjectReplacement {
-                    PenDescendantOverride(properties: inner.properties.merging(outer.properties) { _, new in new })
-                } else {
-                    outer
-                }
+        var merged: PenDescendantOverride?
+        for override in overrides(of: nodeID, insideInstances: chain) {
+            merged = if let inner = merged, !override.isObjectReplacement {
+                PenDescendantOverride(properties: inner.properties.merging(override.properties) { _, new in new })
+            } else {
+                override
             }
         }
-        guard let override, override.isObjectReplacement, let stored = componentNode(nodeID) else { return nil }
-        return PenNodePatcher.applyOverride(to: stored, override: override)
+        guard let merged, merged.isObjectReplacement, let stored = componentNode(nodeID) else { return nil }
+        return PenNodePatcher.applyOverride(to: stored, override: merged)
     }
 
     /// Whether the replacement ``replacementNode(of:insideInstances:)`` answers was

@@ -15,14 +15,20 @@ extension EditableDocument {
     /// - Parameters:
     ///   - path: The node's expansion path below the instance, or Pen's key already.
     ///   - refNodeID: The instance's `ref` node id.
-    /// - Returns: Pen's key; `path` when the document cannot say, as for an unresolved
-    ///   import.
+    /// - Returns: Pen's key; `path` when the instance's component holds no node there,
+    ///   as for an unresolved import.
     func penKey(forDescendantPath path: String, ofInstance refNodeID: String) -> String {
         guard path.contains(NodeAddress.separator),
-              let componentID = componentRoot(ofInstanceChain: [refNodeID]),
-              let component = materializedComponent(componentID)
+              let componentID = componentRoot(ofInstanceChain: [refNodeID])
         else { return path }
-        return PenOverrideKeyResolver.penKey(forPath: path, in: component)
+        return penKey(forDescendantPath: path, inComponent: componentID)
+    }
+
+    /// ``penKey(forDescendantPath:ofInstance:)``, for an instance already resolved to
+    /// the component it places.
+    func penKey(forDescendantPath path: String, inComponent componentID: String) -> String {
+        guard path.contains(NodeAddress.separator) else { return path }
+        return overrideKeyResolver(ofComponent: componentID)?.penKey(forPath: path) ?? path
     }
 
     /// The override an instance's own map holds for the node at an expansion path.
@@ -36,14 +42,7 @@ extension EditableDocument {
     func storedOverride(
         at path: String, ofInstance refNodeID: String, in data: PenNode.RefData?
     ) -> PenDescendantOverride? {
-        guard let descendants = data?.descendants else { return nil }
-        // Pen's key is always the tail of the path, so a map holding no tail of it needs
-        // no component read.
-        var tail = Substring(path)
-        while descendants[String(tail)] == nil {
-            guard let seam = tail.firstIndex(of: NodeAddress.separator) else { return nil }
-            tail = tail[tail.index(after: seam)...]
-        }
+        guard let descendants = data?.descendants, !descendants.isEmpty else { return nil }
         return descendants[penKey(forDescendantPath: path, ofInstance: refNodeID)]
     }
 
@@ -55,10 +54,15 @@ extension EditableDocument {
     /// - Returns: The path an address reaches the node by, or `nil` when the key names
     ///   no node of the instance.
     func descendantPath(forPenKey key: String, ofInstance refNodeID: String) -> String? {
-        let tail = String(NodeAddress.separator) + key
-        return addressableDescendantKeys(ofInstance: refNodeID).first { path in
-            (path == key || path.hasSuffix(tail)) && penKey(forDescendantPath: path, ofInstance: refNodeID) == key
+        guard let componentID = componentRoot(ofInstanceChain: [refNodeID]) else { return nil }
+        let resolver = overrideKeyResolver(ofComponent: componentID)
+        let addressable = addressableDescendantKeys(ofInstance: refNodeID)
+        if let path = resolver?.path(forKey: key), addressable.contains(path) {
+            return path
         }
+        // A path the component's own walk does not hold, such as one into a nested
+        // `ref` the instance repoints.
+        return addressable.first { (resolver?.penKey(forPath: $0) ?? $0) == key }
     }
 
     /// An instance's `descendants`, as entries keyed by expansion path, for the walks
@@ -74,6 +78,22 @@ extension EditableDocument {
         return result
     }
 
+    /// Whether the expansion applies a key an instance's map holds, so that an edit may
+    /// rewrite or remove its entry.
+    ///
+    /// An entry under a spelling Pen drops draws nothing, and is left in the file as
+    /// written. An instance of a component this document cannot read, such as an
+    /// unresolved import, has no key that can be judged, and answers `true`.
+    ///
+    /// - Parameters:
+    ///   - key: The stored key.
+    ///   - refNodeID: The instance's `ref` node id.
+    /// - Returns: `false` for a dropped spelling.
+    func appliesOverrideKey(_ key: String, ofInstance refNodeID: String) -> Bool {
+        guard case let .ref(data)? = nodes[refNodeID]?.kind, reusableComponent(data.ref) != nil else { return true }
+        return isPenOverrideKey(key, ofInstance: refNodeID)
+    }
+
     /// Whether a key is one Pen keeps for a node this instance can override.
     func isPenOverrideKey(_ key: String, ofInstance refNodeID: String) -> Bool {
         if let path = descendantPath(forPenKey: key, ofInstance: refNodeID),
@@ -84,10 +104,7 @@ extension EditableDocument {
         // The key list holds one path per node. A node it leaves out — content written
         // as a nested `ref`'s own `children` — is the component's to place.
         guard let componentID = componentRoot(ofInstanceChain: [refNodeID]) else { return false }
-        let registry = materializedComponents()
-        guard let component = registry[componentID] else { return false }
-        return PenOverrideKeyResolver(component: component, registry: registry, loops: componentLoopIndex)
-            .target(of: key) != nil
+        return overrideKeyResolver(ofComponent: componentID)?.target(of: key) != nil
     }
 
     /// What Pen calls the node a key it drops was evidently meant for.
@@ -108,10 +125,5 @@ extension EditableDocument {
         }
         guard spellings.count == 1, let found = spellings.first, found.key != key else { return nil }
         return (found.key, found.value)
-    }
-
-    /// One component with its children, from the store or an import.
-    private func materializedComponent(_ componentID: String) -> PenNode? {
-        (try? materializeSubtree(rootID: componentID)) ?? importedStore.expansionRegistry[componentID]
     }
 }

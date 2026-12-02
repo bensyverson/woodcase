@@ -728,14 +728,21 @@ component *wrote* — its own tree, and the content it writes into a nested inst
 at any depth — is its bare id. Any other node is the key of the innermost instance around
 it, `/`, then its id. So `Use/Ins/Chip`, naming a chip the component wrote into `Ins`'s
 slot, is stored as `Chip`, and a node of an instance `Sub` written there as `Sub/Own`. A
-component root has no key at any depth. Writes translate an address to Pen's key and reads
+component root has no key at any depth. A node written in place of another (a
+`descendants` entry naming `type`) has an address and a key that differ in its id: the
+address spells the id of the node it replaced, the key the replacement's own. So
+`Use/Mm/Xx/Ee1`, a node of the instance `Xe` a component put where `Xx` was, is stored as
+`Xe/Ee1`. Every instance's map is read the same way, so a fill or a replacement a component
+writes under Pen's key for a node of a nested instance is what the tree, the resolver and
+the expansion all show. Writes translate an address to Pen's key and reads
 look under it (``EditableDocument``'s override operations take Pen's key, and refuse any
 other). ``PenRefExpander`` and the override guard read the same rule: a key on slot content
 is written into that content before the nested instance expands
 (``PenNodePatcher/applySlotContentOverrides(to:overrides:)``), and a key naming a node
 another component wrote is handed to the instance it starts at, which applies it as one of
 its own before its nested refs expand. A key Pen would drop draws nothing and stays in the
-file as written; the one exception is a path through a nested `ref` the instance repoints,
+file as written, and a detaching delete or a slot write beside it neither rewrites nor
+removes it; the one exception is a path through a nested `ref` the instance repoints,
 which Woodcase still applies.
 
 **Failures teach.** More than one match throws
@@ -979,6 +986,11 @@ with) — before the stored instances are detached. That override is what is rec
 replicated and undone. A connector end naming the instance, or a node drawn inside it
 (`Card1/Btn2/Label`), is rewritten to the detached copy (`Card1/<label copy>`) right after
 the overrides, as a stored detach rewrites its ends, and the inverse puts it back.
+
+An entry under a spelling Pen drops draws nothing, so a detaching delete leaves it byte for
+byte, any instance it writes included; a refusing delete still counts that instance, and
+`lint` reports the entry. (A stored instance that is itself detached goes as a whole, its
+dropped entries with it: the expansion that replaces it has nowhere to hold them.)
 
 ```swift
 // Refused, naming the instances:

@@ -7,7 +7,7 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// The two override-key fixtures, read as authored and as Pen 0.3.22 re-saved them.
+/// The override-key fixtures, read as authored and as Pen 0.3.22 re-saved them.
 ///
 /// Each holds one artboard per key form, named for it, whose first child is an instance
 /// carrying one override or a few.
@@ -32,7 +32,9 @@ enum SlotOverrideKeyCases {
         }
     }
 
-    static let fixtures = [SlotOverrideKeysSnapshotTests.fixture, "slot-override-key-forms"]
+    static let fixtures = [
+        SlotOverrideKeysSnapshotTests.fixture, "slot-override-key-forms", "slot-override-replacements",
+    ]
 
     static func url(_ file: String) -> URL {
         SlotOverrideKeysSnapshotTests.fixturesDir.appendingPathComponent(file)

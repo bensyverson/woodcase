@@ -230,7 +230,8 @@ final class SlotEditSession {
 
     /// Copies a site's default content into a fill: its overrides folded in, fresh ids,
     /// and the keys that named the default content removed, since nothing they name is
-    /// drawn any more.
+    /// drawn any more. A key under a spelling Pen drops drew nothing to fold in, and
+    /// stays as written.
     private func materialize(_ site: SlotMap.Site, in map: SlotMap) {
         let separator = String(NodeAddress.separator)
         let base = map.refID + separator + site.contentPrefix
@@ -244,9 +245,13 @@ final class SlotEditSession {
             fill.append(SlotJSON.renumbered(json, oldBase: base, newBase: base, taken: &taken, renames: &renames))
         }
         let ownerPrefix = String(site.location.key.dropLast(site.componentSlotID.count))
+        let applies = keyFilter(for: site.location)
         rewrite(map.refID) { entries in
             site.location.modifyMap(in: &entries) { owner in
-                for key in owner.keys where Self.names(key, anyOf: localIDs, under: ownerPrefix) {
+                let before = owner
+                for key in before.keys
+                    where Self.names(key, anyOf: localIDs, under: ownerPrefix) && applies(key, before)
+                {
                     owner.removeValue(forKey: key)
                 }
             }
@@ -254,6 +259,23 @@ final class SlotEditSession {
         }
         renamedIDs.merge(renames) { _, new in new }
         materializedSlotIDs.append(map.expandedID(of: site.slotKey))
+    }
+
+    /// Whether the expansion applies a key of the map a location's key lives in: the
+    /// outermost instance's, or that of an instance inside one of its fills.
+    private func keyFilter(for location: SlotFillLocation) -> (String, SlotFillLocation.Entries) -> Bool {
+        guard let hop = location.hops.last else {
+            return { [document] key, _ in document.appliesOverrideKey(key, ofInstance: location.refID) }
+        }
+        var outer = location
+        outer.hops.removeLast()
+        outer.key = hop.key
+        guard let fill = outer.fill(in: currentEntries(of: location.refID)),
+              case let .string(ref)? = SlotJSON.node(hop.refID, in: fill)?[PenNodePatcher.refKey],
+              let componentID = document.componentRootID(of: PenNode.RefData(ref: ref)),
+              let resolver = document.overrideKeyResolver(ofComponent: componentID)
+        else { return { _, _ in true } }
+        return { resolver.applies($0, among: $1) }
     }
 
     /// Whether a `descendants` key names one of some nodes, or a node inside one.

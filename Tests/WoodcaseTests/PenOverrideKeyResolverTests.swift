@@ -65,4 +65,14 @@ struct PenOverrideKeyResolverTests {
         #expect(scr01.target(of: "Ins0A/NoSuch") == nil)
         #expect(scr01.target(of: "") == nil)
     }
+
+    @Test("A path below the last node the component's expansion holds is spelled from that node's key")
+    func pathsBelowAKnownNodeKeepItsKey() throws {
+        let scr01 = try Self.resolver("Scr01", in: SlotOverrideKeysSnapshotTests.fixture)
+
+        // Such as a path into a nested `ref` the instance repoints.
+        #expect(scr01.penKey(forPath: "Ins0A/InsB/Other") == "InsB/Other")
+        #expect(scr01.penKey(forPath: "Ins0A/Inj1") == "Inj1")
+        #expect(scr01.penKey(forPath: "Nowhere/Inj1") == "Nowhere/Inj1")
+    }
 }

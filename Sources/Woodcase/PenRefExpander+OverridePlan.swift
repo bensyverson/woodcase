@@ -39,9 +39,10 @@ extension PenRefExpander {
             guard !overrides.isEmpty else { return }
             let resolver = resolver()
 
-            for (key, override) in overrides {
+            var unresolved: [(key: String, override: PenDescendantOverride)] = []
+            for (key, override) in overrides.sorted(by: { $0.key < $1.key }) {
                 guard let target = resolver.target(of: key) else {
-                    fileRepointed(override, under: key, among: overrides)
+                    unresolved.append((key, override))
                     continue
                 }
                 switch target.site {
@@ -51,6 +52,11 @@ extension PenRefExpander {
                     guard let handOff = resolver.handOff(of: key) else { continue }
                     nested[handOff.instanceID, default: [:]][handOff.key] = override
                 }
+            }
+            // Filed last: where a repointed path and a key of the component repointed
+            // away from reach one entry, the path names what is drawn.
+            for (key, override) in unresolved {
+                fileRepointed(override, under: key, among: overrides)
             }
         }
 

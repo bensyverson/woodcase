@@ -40,12 +40,9 @@ public extension EditableDocument {
     /// A `children` entry in a `descendants` map *replaces* the node's own subtree when
     /// the instance expands — which is how a component's slot frame is filled.
     ///
-    /// Two overrides can carry them, and they are read in the order ``PenRefExpander``
-    /// applies them: the instance the node sits *directly* inside, keyed by the node's
-    /// own id, and then the outermost instance keyed by the whole id path — the
-    /// cross-ref form, applied after expansion, which therefore wins. The inner one is
-    /// read from the node's payload when the enclosing ref is itself injected, because
-    /// then there is no node in the flat store to ask.
+    /// Any instance on the chain can carry them, and they are read in the order
+    /// ``PenRefExpander`` applies them (``overrides(of:insideInstances:)``): an outer
+    /// instance's entry wins over an inner one's.
     ///
     /// - Parameters:
     ///   - nodeID: The node being filled, by the id its instance's map keys it under.
@@ -53,20 +50,11 @@ public extension EditableDocument {
     ///     document's own tree, where no override reaches.
     /// - Returns: The children as written, or `nil` when no override names any.
     func injectedChildren(of nodeID: String, insideInstances chain: [String]) -> [PenNode]? {
-        guard let outermost = chain.first, let innermost = chain.last else { return nil }
-        let outer = Array(chain.dropLast())
         var found: [PenNode]?
-        if let override = refData(of: innermost, insideInstances: outer)?.descendants?[nodeID] {
-            found = Self.children(of: override) ?? found
-        }
-        guard chain.count > 1 else { return found }
-
-        let crossKey = (chain.dropFirst() + [nodeID])
-            .joined(separator: String(NodeAddress.separator))
-        if let override = storedOverride(
-            at: crossKey, ofInstance: outermost, in: effectiveRefData(of: outermost, insideInstances: [])
-        ) {
-            found = Self.children(of: override) ?? found
+        for override in overrides(of: nodeID, insideInstances: chain) {
+            // A replacement stands in whole: what an inner entry wrote goes with the node.
+            let children = Self.children(of: override)
+            found = override.isObjectReplacement ? children : children ?? found
         }
         return found
     }

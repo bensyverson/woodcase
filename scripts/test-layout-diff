@@ -116,4 +116,26 @@ run "$WORKDIR/out8b" 2 "$WORKDIR/a.layout.json" "$WORKDIR/tree-a.json" --bogus
 assert_contains "$WORKDIR/out8b" "--bogus"
 echo "Scenario 8 (usage) OK"
 
+# --- Scenario 9: a node missing from Woodcase's tree fails ----------------------
+
+echo "{\"rows\":[$(row brdA 0 10 20 200 100)]}" >"$WORKDIR/short-tree.json"
+run "$WORKDIR/out9" 3 "$WORKDIR/a.layout.json" "$WORKDIR/short-tree.json"
+assert_contains "$WORKDIR/out9" "rA       missing in woodcase"
+assert_contains "$WORKDIR/out9" "1 rects compared, 0 differ"
+run "$WORKDIR/out9b" 3 "$WORKDIR/two.boards.json" "$WORKDIR/short-tree.json" "$WORKDIR/tree-b.json"
+assert_contains "$WORKDIR/out9b" "rA       missing in woodcase"
+echo "Scenario 9 (missing node) OK"
+
+# --- Scenario 10: nothing compared fails -----------------------------------------
+
+echo '{"x1":{"x":0,"y":0,"width":1,"height":1}}' >"$WORKDIR/x.layout.json"
+echo '{"rows":[]}' >"$WORKDIR/empty-tree.json"
+run "$WORKDIR/out10" 3 "$WORKDIR/x.layout.json" "$WORKDIR/empty-tree.json"
+assert_contains "$WORKDIR/out10" "0 rects compared"
+echo '{}' >"$WORKDIR/none.layout.json"
+run "$WORKDIR/out10b" 3 "$WORKDIR/none.layout.json" "$WORKDIR/tree-a.json"
+echo '{"pages":[{"id":"pgA","name":"Page 1","boards":[]}]}' >"$WORKDIR/none.boards.json"
+run "$WORKDIR/out10c" 3 "$WORKDIR/none.boards.json" "$WORKDIR/tree-a.json"
+echo "Scenario 10 (nothing compared) OK"
+
 echo "All layout-diff tests passed."

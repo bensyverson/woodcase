@@ -39,10 +39,12 @@ extension DocumentLinter {
         var found = spansStaleMessage(node, id: row.id, remedy: .set).map { [finding(.spansStale, row, $0)] } ?? []
         guard let instance = context.authored(row), case let .ref(data) = instance.kind else { return found }
         for key in (data.descendants ?? [:]).keys.sorted() where overridesSpans(data.descendants?[key]) {
-            let id = "\(row.id)\(NodeAddress.separator)\(key)"
+            // A key Pen drops names no node, and is `override-target-not-found`'s to report.
+            guard let path = context.document.descendantPath(forPenKey: key, ofInstance: row.id) else { continue }
+            let id = "\(row.id)\(NodeAddress.separator)\(path)"
             guard let shown = context.settled.nodes[id], let message = spansStaleMessage(shown, id: id, remedy: .override)
             else { continue }
-            let name = shown.common.name ?? key
+            let name = shown.common.name ?? path
             found.append(LintFinding(
                 check: .spansStale, nodeID: id, path: "\(row.address)\(NodeAddress.separator)\(name)", message: message
             ))
@@ -89,19 +91,24 @@ extension DocumentLinter {
     ///
     /// - Parameters:
     ///   - refID: The instance's `ref` node.
-    ///   - descendantKey: The text's key in the instance's `descendants`.
+    ///   - descendantKey: The text's expansion path below the instance, or its key in
+    ///     the instance's `descendants`.
     ///   - document: The document.
     /// - Returns: The finding, or `nil`.
     public static func spansStaleFinding(
         instance refID: String, descendantKey: String, in document: EditableDocument
     ) -> LintFinding? {
-        guard case let .ref(data)? = document.node(id: refID)?.kind, overridesSpans(data.descendants?[descendantKey]),
-              let shown = EditPlanner.PlacedNode(descendant: descendantKey, ofInstance: refID, in: document)?.node
+        let key = document.penKey(forDescendantPath: descendantKey, ofInstance: refID)
+        guard case let .ref(data)? = document.node(id: refID)?.kind, overridesSpans(data.descendants?[key]) else {
+            return nil
+        }
+        let path = document.descendantPath(forPenKey: key, ofInstance: refID) ?? descendantKey
+        guard let shown = EditPlanner.PlacedNode(descendant: path, ofInstance: refID, in: document)?.node
         else { return nil }
-        let id = "\(refID)\(NodeAddress.separator)\(descendantKey)"
+        let id = "\(refID)\(NodeAddress.separator)\(path)"
         guard let message = spansStaleMessage(shown, id: id, remedy: .override) else { return nil }
         return LintFinding(
-            check: .spansStale, nodeID: id, path: document.namePath(ofDescendant: descendantKey, in: refID), message: message
+            check: .spansStale, nodeID: id, path: document.namePath(ofDescendant: path, in: refID), message: message
         )
     }
 

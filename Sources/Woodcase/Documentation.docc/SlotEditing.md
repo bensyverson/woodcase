@@ -93,7 +93,8 @@ While a slot shows its component's default content, those nodes are the componen
 first structural change on that slot copies the content — its overrides folded in — into a
 fill, then applies the change, in the same plan (spec §13.5 rule 6). The copies take fresh
 ids, and the keys that named the default content are removed, since nothing they name is
-drawn any more. ``StructuralEditPlan/renamedIDs`` and ``StructuralEditPlan/renamed(_:)``
+drawn any more. A key under a spelling Pen drops (<doc:EditingDocuments>) drew nothing to
+fold in, and stays in the file as written. ``StructuralEditPlan/renamedIDs`` and ``StructuralEditPlan/renamed(_:)``
 carry a selection across, and ``StructuralEditPlan/materializedSlotIDs`` names the slots
 copied.
 

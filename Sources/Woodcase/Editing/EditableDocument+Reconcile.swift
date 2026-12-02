@@ -32,6 +32,7 @@ extension EditableDocument {
         _placementUnsettled = false
         _revisionCache?.invalidateAll()
         _expansionCache?.invalidateAll()
+        _overrideKeys.removeAll()
         _layoutCache?.invalidateAll()
         _materializedRoots.forgetAll()
         if let crdtDocument {

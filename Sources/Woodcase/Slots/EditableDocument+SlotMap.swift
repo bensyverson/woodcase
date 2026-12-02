@@ -175,7 +175,7 @@ private struct SlotMapWalk {
         if pending.siteIndex == nil, case let .frame(frame) = node.kind, frame.slot != nil {
             let path = context.keyPrefix + localID
             let location = context.owner.location(refID: map.refID, key: registry[context.ownerComponentID].map {
-                PenOverrideKeyResolver.penKey(forPath: path, in: $0)
+                cache.resolver(for: context.ownerComponentID, component: $0, registry: registry).penKey(forPath: path)
             } ?? path)
             map.sites.append(SlotMap.Site(
                 slotKey: key,

@@ -18,7 +18,8 @@ import Testing
 /// scripts/pen-oracle Tests/WoodcaseTests/Fixtures/slot-override-keys.pen --scale 1 --accept-invalid --no-layout
 /// ```
 ///
-/// and the same for `slot-override-key-forms.pen` (`pen` CLI 0.3.22, sandbox off; the
+/// and the same for `slot-override-key-forms.pen` and `slot-override-replacements.pen`
+/// (`pen` CLI 0.3.22, sandbox off; the
 /// component exports are deleted, and Pen cannot settle the layout of
 /// `bare-ref-children`, hence `--no-layout`). The rule they establish is in
 /// `project/2026-12-02-slot-override-keys-0.3.22.md`.
@@ -51,6 +52,14 @@ struct SlotOverrideKeysSnapshotTests {
 
     @Test("Each further key form draws what Pen draws", arguments: try SlotOverrideKeyCases.cases(in: "slot-override-key-forms"))
     func formsMatchPen(_ instance: SlotOverrideKeyCases.Case) throws {
+        try Self.compare(artboard: instance.artboard, in: instance.fixture)
+    }
+
+    @Test(
+        "Replacements and fills written by Pen's key draw what Pen draws",
+        arguments: try SlotOverrideKeyCases.cases(in: "slot-override-replacements")
+    )
+    func replacementsMatchPen(_ instance: SlotOverrideKeyCases.Case) throws {
         try Self.compare(artboard: instance.artboard, in: instance.fixture)
     }
 

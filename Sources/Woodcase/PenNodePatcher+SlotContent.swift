@@ -7,11 +7,12 @@ import Foundation
 
 public extension PenNodePatcher {
     /// Applies overrides to the nodes a component writes into its nested instances'
-    /// slots.
+    /// slots, or in place of their nodes.
     ///
     /// Slot content is not in the component's tree: it is a `children` value — in a
     /// `descendants` entry on a nested `ref`, or on the `ref` node itself, which fills
-    /// its component's root — and it becomes nodes only when that ref expands. Pen lets
+    /// its component's root — or a whole node a `descendants` entry writes in place of
+    /// another, and it becomes nodes only when that ref expands. Pen lets
     /// the outer instance name such a node by its bare id, so the override is written
     /// into the slot content itself, before the nested ref expands — which is also what
     /// lets it change a nested `ref` the component wrote there.
@@ -37,8 +38,8 @@ public extension PenNodePatcher {
 }
 
 extension PenNodePatcher {
-    /// Rewrites each node a `ref` writes into slots: the `children` of its
-    /// `descendants` entries, and its own.
+    /// Rewrites each node a `ref` writes: the `children` of its `descendants` entries,
+    /// the nodes its entries replace others with, and its own `children`.
     ///
     /// - Parameters:
     ///   - data: The ref's payload, rewritten in place.
@@ -49,7 +50,10 @@ extension PenNodePatcher {
         if let descendants = data.descendants {
             data.descendants = descendants.mapValues { entry in
                 var patched = entry
-                if let properties = rewritingChildren(of: entry.properties, transform) {
+                let rewritten = entry.isObjectReplacement
+                    ? rewritingReplacement(entry.properties, transform)
+                    : rewritingChildren(of: entry.properties, transform)
+                if let properties = rewritten {
                     patched.properties = properties
                     changed = true
                 }
@@ -61,6 +65,21 @@ extension PenNodePatcher {
             changed = true
         }
         return changed
+    }
+
+    /// A replacement entry with the node it writes rewritten, or `nil` when it writes
+    /// none that decodes or nothing changes.
+    private static func rewritingReplacement(
+        _ properties: [String: AnyCodable],
+        _ transform: (PenNode) -> PenNode
+    ) -> [String: AnyCodable]? {
+        guard let node = decoded(PenNode.self, from: .dictionary(properties)) else { return nil }
+        let patched = transform(node)
+        guard patched != node,
+              let encoded = try? JSONEncoder().encode(patched),
+              let rewritten = try? JSONDecoder().decode([String: AnyCodable].self, from: encoded)
+        else { return nil }
+        return rewritten
     }
 
     /// Properties that may write slot content — a `descendants` entry, or a `ref`

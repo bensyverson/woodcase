@@ -384,6 +384,10 @@ the instance wrote into a slot itself, which exists and draws but which Pen neve
 same instance override, is one too. Woodcase never writes either: `override` on such an
 address stores Pen's key, or rewrites the change into the slot's `children`.
 
+For a node a component wrote in place of another, Pen's key is the replacement's id, not
+the replaced node's that the address spells, and the finding names it. `spans-stale` and
+`override-key-unread` read a stored key the same way, and print the node's address.
+
 All three read a ref's own `descendants` map, the same way `unresolved-variable` does —
 see Instances, below — rather than expanding the instance, so a component is still
 linted once, at every `ref` node that carries one, wherever in the document it sits.

@@ -93,7 +93,7 @@ extension BatchApplier {
         let fills = op.detach
             ? document.fillDetaches(of: [id], outside: removed, avoiding: document.idsInUse)
             : []
-        let filled = op.detach ? document.instanceIDsInFills(of: [id], outside: removed) : []
+        let filled = op.detach ? document.appliedInstanceIDsInFills(of: [id], outside: removed) : []
         // A fill detach is an override, which rewrites no connector itself: the ends into
         // the instances it detaches are rewritten after it, before the stored detaches,
         // which then read the rewritten ends.
@@ -101,6 +101,9 @@ extension BatchApplier {
             + document.connectorRewrites(for: fills)
             + detached.map { .detachRef(EditOperation.DetachRef(refNodeID: $0)) }
         var deletion = try EditPlanner.planDelete(nodeIDs: [id], in: document)
+        if op.detach, document.detachingStrandsNothingElse(than: id, removing: removed) {
+            deletion.operations = deletion.operations.map { $0.detachingInstances(ofDelete: id) }
+        }
         // The deletion is planned before the detaches run, so it takes a connector into
         // an instance (`Chip/Label`) that the detach rewrites to the detached copy.
         let kept = try document.connectorsKept(

@@ -130,6 +130,9 @@ public final class EditableDocument {
     /// edit has touched them since.
     let _materializedRoots = MaterializedRootCache()
 
+    /// The override-key resolvers built since the last edit.
+    let _overrideKeys = OverrideKeyResolverCache()
+
     /// Backing storage for ``componentReferrers``, built the first time an edit has a
     /// warm cache to scope.
     var _componentReferrers: ComponentReferrers?

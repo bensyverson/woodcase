@@ -19,6 +19,7 @@ public extension EditableDocument {
             _readContextSerial = Self.nextReadContextSerial()
             _importCache = nil
             _expansionCache?.invalidateAll()
+            _overrideKeys.removeAll()
             _layoutCache?.invalidateAll()
         }
     }

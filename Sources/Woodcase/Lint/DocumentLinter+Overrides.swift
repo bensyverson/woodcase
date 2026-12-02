@@ -182,7 +182,9 @@ extension DocumentLinter {
         override: PenDescendantOverride,
         in context: Context
     ) -> [LintFinding] {
-        override.properties.keys.sorted().compactMap { key in
+        lazy var address = context.document.descendantPath(forPenKey: descendantKey, ofInstance: refID)
+            ?? descendantKey
+        return override.properties.keys.sorted().compactMap { key in
             guard key.hasPrefix(NodePropertyCodec.commonPrefix) || key.hasPrefix(NodePropertyCodec.kindPrefix)
             else { return nil }
             let raw = NodePropertyCodec.rawKey(for: key)
@@ -190,10 +192,10 @@ extension DocumentLinter {
                 check: .overrideKeyUnread,
                 nodeID: row.id,
                 path: row.address,
-                message: "stores `\(key)` on \(context.document.namePath(ofDescendant: descendantKey, in: refID)) "
+                message: "stores `\(key)` on \(context.document.namePath(ofDescendant: address, in: refID)) "
                     + "as an override, but a `descendants` map is keyed by the raw .pen name, not a property "
                     + "path — the merge does not read `\(key)` and silently drops it. Run `woodcase override "
-                    + "<file> \(refID)\(NodeAddress.separator)\(descendantKey) \(raw)=<value>` to store it under "
+                    + "<file> \(refID)\(NodeAddress.separator)\(address) \(raw)=<value>` to store it under "
                     + "the name the merge reads."
             )
         }

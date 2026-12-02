@@ -16,7 +16,7 @@ empty node. Compare against a tree of a file that holds the boards at its top le
 pre-2.26 source, say). A board no tree holds is reported as not compared.
 
 Exits 0 when everything asked for was compared (differences included), 2 on usage, 3 when
-a board was not compared. Both sides are parent-relative. Standard library only; runs
+a node or a board was not compared, or nothing was. Both sides are parent-relative. Standard library only; runs
 sandboxed.
 """
 import json
@@ -26,13 +26,14 @@ KEYS = ["x", "y", "width", "height"]
 
 
 def compare(pen, rows, show_all):
-    """`pen` ({id: rect}) against `rows`: the lines to print, how many rects were compared
-    and how many differ."""
-    lines, compared, differing = [], 0, 0
+    """`pen` ({id: rect}) against `rows`: the lines to print, how many rects were compared,
+    how many differ and how many nodes `rows` lacks."""
+    lines, compared, differing, missing = [], 0, 0, 0
     for node, p in pen.items():
         row = rows.get(node)
         if row is None:
             lines.append("%-8s missing in woodcase" % node)
+            missing += 1
             continue
         w = row["rect"]
         compared += 1
@@ -43,7 +44,12 @@ def compare(pen, rows, show_all):
                 w["unturnedSize"]["width"], w["unturnedSize"]["height"]) if "unturnedSize" in w else ""
             lines.append("%-8s pen %8.2f %8.2f %7.2f %7.2f | wc %8.2f %8.2f %7.2f %7.2f%s" % (
                 node, *[p[k] for k in KEYS], *[w[k] for k in KEYS], unturned))
-    return lines, compared, differing
+    return lines, compared, differing, missing
+
+
+def status(compared, uncompared):
+    """0 only when something was compared and nothing asked for was left out."""
+    return 0 if compared and not uncompared else 3
 
 
 def compare_boards(pages, trees, show_all):
@@ -51,19 +57,19 @@ def compare_boards(pages, trees, show_all):
         print("unsupported: Woodcase cannot read paged (.pen 2.26) files yet; a tree of one shows "
               "its pages as empty nodes. Pass a tree of a file that holds the boards at its top level.")
     boards = [(page, board) for page in pages for board in page["boards"]]
-    done = compared = differing = 0
+    done = compared = differing = missing = 0
     for page, board in boards:
         label = "%s / %s (%s)" % (page.get("name") or page["id"], board.get("name") or board["id"], board["id"])
         rows = next((rows for rows in trees if rows.get(board["id"], {}).get("depth") == 0), None)
         if rows is None:
             print("%s: not compared: no top-level node %s in the Woodcase tree" % (label, board["id"]))
             continue
-        lines, n, bad = compare(board["layout"], rows, show_all)
+        lines, n, bad, gone = compare(board["layout"], rows, show_all)
         print("\n".join(["%s: %d rects compared, %d differ" % (label, n, bad), *lines]))
-        done, compared, differing = done + 1, compared + n, differing + bad
+        done, compared, differing, missing = done + 1, compared + n, differing + bad, missing + gone
     print("%d of %d boards compared; %d rects compared, %d differ by more than 0.01 pt"
           % (done, len(boards), compared, differing))
-    return 0 if done == len(boards) else 3
+    return status(compared, missing + len(boards) - done)
 
 
 def main(argv):
@@ -87,9 +93,9 @@ def main(argv):
     rows = {}
     for tree in trees:
         rows.update(tree)
-    lines, compared, differing = compare(pen, rows, show_all)
+    lines, compared, differing, missing = compare(pen, rows, show_all)
     print("\n".join([*lines, "%d rects compared, %d differ by more than 0.01 pt" % (compared, differing)]))
-    return 0
+    return status(compared, missing)
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ extension EditableDocument {
         }
         imports?[op.alias] = op.path
         _expansionCache?.invalidateAll()
+        _overrideKeys.removeAll()
         _layoutCache?.invalidateAll()
     }
 
@@ -22,6 +23,7 @@ extension EditableDocument {
         try requireImport(op.alias)
         imports?[op.alias] = op.path
         _expansionCache?.invalidateAll()
+        _overrideKeys.removeAll()
         _layoutCache?.invalidateAll()
     }
 
@@ -33,6 +35,7 @@ extension EditableDocument {
             imports = nil
         }
         _expansionCache?.invalidateAll()
+        _overrideKeys.removeAll()
         _layoutCache?.invalidateAll()
     }
 }
