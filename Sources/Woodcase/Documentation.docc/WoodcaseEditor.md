@@ -295,14 +295,15 @@ cover every page, `tree` heads each page's rows with a `page` line, and `--page`
   that works. A first segment that is both a page's name and a first-page node's is
   ambiguous; each is then printed and written by id (`#pgTwo/Dot`, `#prt01/Dot`).
 
-A document of one page lists and prints exactly as it always has.
+A document of one page lists and prints exactly as it always has: a node named like its
+page, or like the page's id, is still what that name means.
 
 On the write side, a page stands wherever a parent does: `"parent":"Parts"` in a batch
 line puts a node at the top level of that page, placed clear of its boards alone, and a
 `rev` or guard naming the page pins it. `document` is the first page to an `add` or a
 `cp`; to an `mv` it keeps the node's page. An `mv` to another page keeps a board's `x`/`y`
-unless it would cover a board there, takes the connectors that lie wholly inside it, and
-notes any it leaves joining two pages. A comment lands on the page of the node it is
+unless it would cover a board there, takes the connectors whose two ends are then both on
+that page, and notes any it leaves joining two pages. A comment lands on the page of the node it is
 about, and a reply on its thread's. The editing verbs and scripts still refuse to write a
 file of several pages.
 

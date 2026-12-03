@@ -54,6 +54,7 @@ public extension EditableDocument {
     /// node on that page (`Parts/Button/Label`). In a document of several pages, a first
     /// segment that is both a page's name and a first-page node's is ambiguous. A name
     /// found only on a later page fails, and the near misses give its `Page/Name` path.
+    /// In a document of one page, a segment any node answers to is never read as the page.
     ///
     /// ## Tags
     ///
@@ -138,7 +139,8 @@ extension EditableDocument {
         let isID = matched.contains { $0 == first || $0 == NodeAddress.forcedID(in: first) }
         let paged = pages.count > 1
         let onFirst = isID || !paged ? matched : matched.filter { pageID(containing: $0) == firstPageID }
-        let named = isID ? [] : pageMatches(first)
+        // On one page a node's name beats the page's, so no path there changes meaning.
+        let named = isID || (!paged && !matched.isEmpty) ? [] : pageMatches(first)
 
         if paged, !onFirst.isEmpty, !named.isEmpty, !named.contains(where: { isPageID(first, of: $0) }) {
             throw ambiguity(of: written, pages: named, nodes: onFirst, rest: rest)

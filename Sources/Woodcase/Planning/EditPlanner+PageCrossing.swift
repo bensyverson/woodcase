@@ -12,7 +12,7 @@ extension EditPlanner {
         /// the new place of each board that would have covered another.
         var operations: [EditOperation] = []
 
-        /// The connectors left joining the two pages, one end moved and one not.
+        /// The connectors the move leaves joining two pages.
         var splitConnectorIDs: [String] = []
 
         /// Each board given a new place, as it will be.
@@ -21,8 +21,8 @@ extension EditPlanner {
 
     /// Plans what goes with moving nodes to another page.
     ///
-    /// A top-level connector whose two ends are both inside the moved nodes moves with
-    /// them, since a connector never joins two pages. A moved board keeps its `x`/`y`, as
+    /// A top-level connector whose two ends will both be on the target page goes there,
+    /// since a connector never joins two pages. A moved board keeps its `x`/`y`, as
     /// in Pen, unless it would cover a board of the page it arrives on, when it goes past
     /// the rightmost one, as `add` places a root that says nowhere. A nested node that
     /// becomes a board is always placed so: its coordinates were its parent's.
@@ -38,13 +38,28 @@ extension EditPlanner {
         var crossing = PageCrossing()
         let moved = ids.reduce(into: Set<String>()) { $0.formUnion(document.descendantIDs(of: $1)) }
             .union(ids)
-        let enclosed = connectorIDs(enclosedBy: ids, in: document).filter { id in
-            document.parentID(of: id) == nil && document.pageID(containing: id) != pageID && !moved.contains(id)
+        for id in connectorIDs(attachedTo: moved, in: document) {
+            guard case let .connection(data) = document.node(id: id)?.kind else { continue }
+            // An end is drawn by the stored node its path starts with: a path into an
+            // instance stays with the instance, wherever the component goes.
+            let ends = [data.source.path, data.target.path].map { path in
+                let first = String(path.prefix { $0 != NodeAddress.separator })
+                return moved.contains(first) ? pageID : document.pageID(containing: first)
+            }
+            let current = document.pageID(containing: id)
+            if ends.allSatisfy({ $0 == pageID }) {
+                if current == pageID {
+                    continue
+                }
+                if document.parentID(of: id) == nil {
+                    crossing.operations.append(.moveNode(EditOperation.MoveNode(nodeID: id, pageID: pageID)))
+                    continue
+                }
+            } else if ends.allSatisfy({ $0 == current }) {
+                continue
+            }
+            crossing.splitConnectorIDs.append(id)
         }
-        crossing.operations = enclosed.map {
-            .moveNode(EditOperation.MoveNode(nodeID: $0, pageID: pageID))
-        }
-        crossing.splitConnectorIDs = connectorIDs(attachedTo: moved, in: document).filter { !enclosed.contains($0) }
         guard asBoards else { return crossing }
 
         func boards(_ page: String?) -> [RootOverlap.Root] {

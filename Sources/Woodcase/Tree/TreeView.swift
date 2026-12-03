@@ -184,11 +184,10 @@ public enum TreeView {
             return ids.map { Start(source: .stored($0), prefix: [], scope: .document) }
         }
         let target = try document.resolve(root)
-        if let page, document.pageID(containing: target.targetID) != page,
-           case let .node(id) = target, document.pageID(containing: id) != page
-        {
+        if let page, document.pageID(containing: target.targetID) != page {
             throw EditingError.addressNotFound(
-                address: root, nearMisses: [NodeAddressCandidate(id: id, path: document.namePath(of: id))]
+                address: root,
+                nearMisses: [NodeAddressCandidate(id: target.address, path: document.namePath(of: target))]
             )
         }
         switch target {
