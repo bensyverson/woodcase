@@ -445,3 +445,4 @@
 {"v":1,"rep":"H8WKij","seq":445,"ts":1796330964606,"actor":"claude","type":"labeled","task":"2isZDS","data":{"names":["reviewed"],"existing":[]}}
 {"v":1,"rep":"H8WKij","seq":446,"ts":1796330964607,"actor":"claude","type":"labeled","task":"7WehwO","data":{"names":["reviewed"],"existing":[]}}
 {"v":1,"rep":"H8WKij","seq":447,"ts":1796330964608,"actor":"claude","type":"labeled","task":"Rn6vqR","data":{"names":["reviewed"],"existing":[]}}
+{"v":1,"rep":"H8WKij","seq":448,"ts":1796331291478,"actor":"claude","type":"noted","task":"gD06sh","data":{"text":"Handoff: project/2026-12-03-pen-2.0-wave-four-handoff.md. Left: paste readers, byte-identity test, lifting the refusal (after tPP8Lb, J2oQWF), page verbs, scripting, help, DocC."}}
