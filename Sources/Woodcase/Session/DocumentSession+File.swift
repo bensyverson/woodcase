@@ -28,13 +28,12 @@ extension DocumentSession {
     /// the ones before it are taken back, the base does not move, and the error is
     /// rethrown.
     ///
-    /// Documents of several pages are not merged yet. When the file changed and any side
-    /// has more than one page, a session with nothing unsynced and no collaborators
-    /// takes the file's document whole: the invalidation is full, and the undo and redo
-    /// stacks are cleared (``CommittedChange/UndoEffect/clearedHistory``). Otherwise,
-    /// and for any change of page in a collaborative session, nothing is applied, the
-    /// base does not move and the change reports
-    /// ``MergeConflict/Kind/pagesNotMerged``, so no later save writes over the file.
+    /// Pages merge as nodes do. Collaborators cannot receive a change of page yet, so a
+    /// shared session whose file changed in a way that involves pages — any side holds
+    /// several, or the merge would write one — applies nothing, keeps its base and
+    /// reports ``MergeConflict/Kind/pagesNotMerged``, so no later save writes over the
+    /// file. A file that holds exactly the session's document needs none of that: the
+    /// session is simply in sync with it.
     ///
     /// - Parameters:
     ///   - written: The document the file holds now.
@@ -50,19 +49,14 @@ extension DocumentSession {
         guard let base else { throw SessionError.fileStateUnknown }
         let writer = writer ?? .external
         let theirs = EditableDocument(from: written)
-        let severalPages = [base, document, theirs].contains { $0.pages.count > 1 }
-        if severalPages, base.materialize() != theirs.materialize() {
-            guard document.crdtDocument == nil, !hasUnsyncedChanges else {
-                return refusedFile(by: writer)
-            }
-            return replaceDocument(with: written, adopting: theirs, by: writer)
-        }
-        // A file that did not change on several pages leaves nothing to merge.
-        let result = severalPages ? MergeResult(keepsLocalChanges: hasUnsyncedChanges)
-            : merger.merge(base: base, ours: document, theirs: theirs)
-        if result.conflicts.contains(where: { $0.kind == .pagesNotMerged })
-            || (document.crdtDocument != nil && result.operations.contains { $0.subjectPageID != nil })
+        let shared = document.crdtDocument != nil
+        if shared, [base, document, theirs].contains(where: { $0.pages.count > 1 }),
+           base.materialize() != theirs.materialize(), document.materialize() != theirs.materialize()
         {
+            return refusedFile(by: writer)
+        }
+        let result = merger.merge(base: base, ours: document, theirs: theirs)
+        if shared, result.operations.contains(where: { $0.subjectPageID != nil }) {
             return refusedFile(by: writer)
         }
 
@@ -86,42 +80,15 @@ extension DocumentSession {
         return change
     }
 
-    /// The change for a file that cannot be followed: nothing applied, the base kept so
-    /// a save still finds the file changed, and the session marked as differing from it.
+    /// The change for a file a shared session cannot follow: nothing applied, the base
+    /// kept so a save still finds the file changed, and the session marked as differing
+    /// from it.
     private func refusedFile(by writer: Author) -> CommittedChange {
         fileDiffersFromDocument = true
         var change = emptyChange(origin: .file)
         change.author = writer
-        change.conflicts = MergeResult.pagesNotMerged.conflicts
+        change.conflicts = [MergeConflict(subject: .document(key: "children"), kind: .pagesNotMerged)]
         return change
-    }
-
-    /// Takes the file's document whole, as a session with nothing to lose may.
-    private func replaceDocument(
-        with written: PenDocument, adopting theirs: EditableDocument, by writer: Author
-    ) -> CommittedChange {
-        let documentLevel = DocumentChangeKey.differences(from: document, to: theirs)
-        let ids = Set(document.nodes.keys).union(theirs.nodes.keys)
-        document.replaceContents(with: written)
-        sequence += 1
-        syncedSequence = sequence
-        fileDiffersFromDocument = false
-        mergeBase = .built(theirs)
-        history = UndoHistory()
-        ledger = ChangeLedger()
-        var invalidation = ChangeInvalidation(nodes: ids, category: .structural, structural: true, full: true)
-        invalidation.documentLevel = documentLevel
-        return CommittedChange(
-            origin: .file,
-            author: writer,
-            applied: [],
-            invalidation: invalidation,
-            sequence: sequence,
-            documentRevision: document.documentRevision,
-            isUndoable: false,
-            isDirtying: false,
-            undoEffect: .clearedHistory
-        )
     }
 
     /// Applies a merge's operations under the file's writer, all of them or none.

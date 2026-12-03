@@ -14,9 +14,9 @@ import Foundation
 ///
 /// Values are ``AnyCodable`` in the .pen file's own JSON shape: a property's value as
 /// ``NodePropertyCodec`` reads it, a node's whole subtree for an existence conflict, a
-/// list of ids for a child order. `nil` means the side does not hold the subject at all;
-/// ``AnyCodable/null`` means it holds it unset — or, for a ``Subject/parent(nodeID:)``,
-/// that the node is top-level.
+/// list of ids for a child or page order. A ``Subject/parent(nodeID:)`` is the parent
+/// node's id, or the page's for a top-level node. `nil` means the side does not hold the
+/// subject at all; ``AnyCodable/null`` means it holds it unset.
 public struct MergeConflict: Friendly {
     /// What the conflict is about.
     public enum Subject: Friendly {
@@ -36,11 +36,12 @@ public struct MergeConflict: Friendly {
         /// Whether a node exists at all.
         case existence(nodeID: String)
 
-        /// Which node a node sits under.
+        /// What a node sits under: a node, or — for a top-level node — a page.
         case parent(nodeID: String)
 
-        /// The order of a container's children, or of the top-level nodes when `nil`.
-        case childOrder(parentID: String?)
+        /// The order of a container's children, or of a page's top-level nodes, by the
+        /// container's or the page's id.
+        case childOrder(parentID: String)
 
         /// A node's type, standing for every `kind.*` property.
         case nodeType(nodeID: String)
@@ -54,9 +55,17 @@ public struct MergeConflict: Friendly {
         /// A theme axis, by axis.
         case themeAxis(String)
 
-        /// A page's header — its id, name and extras — as one value, by the page's local
-        /// id.
-        case pageHeader(pageID: String)
+        /// Whether a page exists at all.
+        case pageExistence(pageID: String)
+
+        /// A page's name.
+        case pageName(pageID: String)
+
+        /// One unmodeled key of a page, preserved from the file that wrote it.
+        case pageExtra(pageID: String, key: String)
+
+        /// The order of the pages.
+        case pageOrder
 
         /// A document-level property, by its ``DocumentPropertyCodec`` key (`fonts`,
         /// `version`, `fileToken`, `extras.<key>`), or by table name (`variables`,
@@ -99,9 +108,13 @@ public struct MergeConflict: Friendly {
         /// `reusable`). Every other change of theirs is taken.
         case wouldCloseComponentLoop
 
-        /// Merging would have to merge pages, which no merge does yet: one of the documents
-        /// has several, or the change of page would reach collaborators. Nothing was
-        /// applied.
+        /// The external side deleted every page the merge would otherwise hold, so its
+        /// last deletion was not taken: a document keeps at least one page.
+        case lastPageKept
+
+        /// A shared session's file changed in a way that involves pages, which
+        /// collaborators cannot receive yet, so the session applied nothing. Reported by
+        /// ``DocumentSession`` alone; ``DocumentMerge`` merges pages.
         case pagesNotMerged
     }
 

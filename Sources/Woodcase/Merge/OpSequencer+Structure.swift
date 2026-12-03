@@ -13,21 +13,21 @@ extension OpSequencer {
     /// ancestors' lists are made first, and an unchanged list never loses a member —
     /// so a node moved into it is never one of its ancestors.
     mutating func buildStructure() {
-        if resolution.rootOrder != nil {
-            makeList(of: nil)
+        for page in finalPages {
+            makeList(of: .page(page.id))
         }
         var depths: [String: Int] = [:]
         let containers = resolution.nodes.keys.filter(listChanges)
         let ordered = containers.map { (id: $0, depth: depth(of: $0, memo: &depths)) }
             .sorted { ($0.depth, $0.id) < ($1.depth, $1.id) }
         for (id, _) in ordered {
-            makeList(of: id)
+            makeList(of: .node(id))
         }
     }
 
     /// Whether a node's merged child list is one the structural pass must make.
     private func listChanges(_ id: String) -> Bool {
-        let wanted = finalChildren(of: id)
+        let wanted = finalChildren(of: .node(id))
         guard !isNew(id) else { return wanted.contains { !isNew($0) } }
         return wanted != (ours.children[id] ?? [])
     }
@@ -51,22 +51,23 @@ extension OpSequencer {
         return memo[id] ?? 0
     }
 
-    /// Makes one list — a container's, or the top level's for `nil` — match the merged
+    /// Makes one list — a container's, or a page's top-level nodes — match the merged
     /// one from the left, inserting what is new and moving what sits elsewhere.
-    private mutating func makeList(of parent: String?) {
-        for (index, id) in finalChildren(of: parent).enumerated() {
-            let now = parent.map { list(of: $0) ?? [] } ?? (topLevel ?? ours.firstPageRootIDs)
+    private mutating func makeList(of slot: ThreeWayResolver.Slot) {
+        for (index, id) in finalChildren(of: slot).enumerated() {
+            let now = listNow(of: slot)
             if index < now.count, now[index] == id {
                 continue
             }
             if isNew(id), placedParent[id] == nil {
                 let subtree = buildSubtree(id)
-                operations.append(.insertNode(EditOperation.InsertNode(node: subtree, parentID: parent, index: index, pageID: nil)))
-                attach(id, to: parent, at: index)
+                operations.append(.insertNode(EditOperation.InsertNode(
+                    node: subtree, parentID: slot.parentID, index: index,
+                    pageID: slot.pageID.map { stagedPages[$0] ?? $0 }
+                )))
+                attach(id, to: slot, at: index)
             } else {
-                operations.append(.moveNode(EditOperation.MoveNode(nodeID: id, newParentID: parent, index: index, pageID: nil)))
-                detach(id)
-                attach(id, to: parent, at: index)
+                move(id, to: slot, at: index)
             }
         }
     }

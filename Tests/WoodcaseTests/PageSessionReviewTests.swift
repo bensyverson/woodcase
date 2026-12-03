@@ -53,10 +53,7 @@ struct PageSessionReviewTests {
         #expect(change.invalidation.documentLevel.contains(.pageList))
     }
 
-    @Test(
-        "A file of several pages that holds exactly the document leaves the session in sync",
-        .disabled("Issue 7ijzgC")
-    )
+    @Test("A file of several pages that holds exactly the document leaves the session in sync")
     func fileAgreeingWithDocument() throws {
         let session = try Self.session(Self.twoPages())
         try session.submit(.local(LocalEdit(operations: [.deletePage(EditOperation.DeletePage(pageID: "pgTwo"))])))
@@ -72,7 +69,7 @@ struct PageSessionReviewTests {
 
     @Test("A refused follow leaves a file of several pages unapplied again when it changes again")
     func refusedTwice() throws {
-        let session = try Self.session(Self.file([("pgOne", "Home", Self.rect)]))
+        let session = try Self.session(Self.file([("pgOne", "Home", Self.rect)]), collaborative: true)
         try session.submit(.local(LocalEdit(operations: [Self.rename("rect1", "Mine")])))
         let base = session.syncedRevision
 
@@ -158,6 +155,21 @@ struct PageSessionReviewTests {
 
         #expect(change.unrestored == [.page(id: "pgNew", field: .existence)])
         #expect(session.document.pages.map(\.id) == ["pgNew"])
+    }
+
+    @Test("A shared session whose file holds exactly its document is in sync, pages and all")
+    func sharedFileAgreeingWithDocument() throws {
+        let session = try Self.session(Self.file([("pgOne", "Home", Self.rect)]))
+        try session.submit(.local(LocalEdit(operations: [
+            .insertPage(EditOperation.InsertPage(page: PenPage(id: "pgNew", name: "New"))),
+        ])))
+        let written = session.document.materialize()
+        session.makeCollaborative()
+
+        let change = try session.commitFile(written, author: nil)
+
+        #expect(change.conflicts.isEmpty)
+        #expect(!session.hasUnsyncedChanges)
     }
 
     @Test("A session joined over a file of several pages never saves its one page over it")

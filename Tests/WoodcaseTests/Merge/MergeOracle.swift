@@ -27,7 +27,7 @@ struct MergeOracle {
 
     /// Every rule the merged document breaks, one line each.
     func violations() -> [String] {
-        existence() + nodeKeys() + placement() + childOrder() + documentKeys()
+        pages() + existence() + nodeKeys() + placement() + childOrder() + documentKeys()
     }
 
     // MARK: - The rule
@@ -72,7 +72,7 @@ struct MergeOracle {
                     out.append("\(id): ours deleted it, the merge kept it")
                 }
             case (false, false, true):
-                let orphaned = ancestors(of: id, in: theirs).contains { reported(.existence(nodeID: $0), [.orphanedExternalInsert]) }
+                let orphaned = ancestors(of: id, in: theirs).contains { reported(.existence(nodeID: $0), [.orphanedExternalInsert, .wouldCloseComponentLoop, .addedTwice]) }
                 if !inMerged, !orphaned {
                     out.append("\(id): theirs added it, the merge dropped it unreported")
                 }
@@ -155,7 +155,7 @@ extension MergeConflict.Subject {
         case let .property(id, _), let .descendantOverride(id, _, _), let .rootOverride(id, _),
              let .existence(id), let .parent(id), let .nodeType(id):
             id
-        case .childOrder, .variable, .importAlias, .themeAxis, .document, .pageHeader:
+        case .childOrder, .variable, .importAlias, .themeAxis, .document, .pageExistence, .pageName, .pageExtra, .pageOrder:
             nil
         }
     }

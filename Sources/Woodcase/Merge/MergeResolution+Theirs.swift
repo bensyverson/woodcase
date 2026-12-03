@@ -21,7 +21,7 @@ extension MergeResolution {
         for key in gap.document {
             switch key {
             case .rootOrder, .pageList, .page:
-                guard rootOrder == theirs.firstPageRootIDs else { return false }
+                guard (pages ?? ours.pages) == theirs.pages else { return false }
             default:
                 guard document.contains(key) else { return false }
             }

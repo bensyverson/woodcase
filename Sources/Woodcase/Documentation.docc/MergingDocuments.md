@@ -108,7 +108,7 @@ in theirs reads as a delete of the instance plus an insert of the copy.
 - **Children of a leaf.** A container theirs retyped to a leaf, which in the merge still
   holds children that ours gave it, keeps ours' type; the clash is reported as
   ``MergeConflict/Subject/nodeType(nodeID:)``.
-- **Sibling order.** In each merged child list (and the top-level order), the members
+- **Sibling order.** In each merged child list (and each page's boards), the members
   every side holds keep one relative order: theirs' when only theirs reordered them,
   otherwise ours'. When both reordered them it is reported as
   ``MergeConflict/Subject/childOrder(parentID:)``. Every other member goes right after
@@ -151,19 +151,27 @@ result, checked whole, holds none. See <doc:ComponentLoops>.
 
 ## Pages
 
-Documents of several pages are not merged yet: when any of the three has more than one page and `theirs` differs from the base, ``DocumentMerge/merge(base:ours:theirs:)`` applies nothing and reports one ``MergeConflict/Kind/pagesNotMerged``.
+Pages are matched by id, and boards are matched by id across all of them, so a board theirs moved to another page is one board with a new place: an edit ours made to it applies to that one board. A node's place is its parent or, for a top-level node, its page, and its index there. In a conflict, ``MergeConflict/Subject/parent(nodeID:)`` carries the page's id for a top-level node, and ``MergeConflict/Subject/childOrder(parentID:)`` takes a page's id for a page's boards.
 
-The header of a one-page document (its page's id, name and extras) merges as one value: theirs is taken when ours equals the base's, else ours is kept, with a ``MergeConflict/Subject/pageHeader(pageID:)`` conflict when both changed it. A new page id arrives as an insert of the page, a move of every board and a delete of the old page.
+- **Header.** A page's name and each of its extras merge apart, local changes winning (``MergeConflict/Subject/pageName(pageID:)``, ``MergeConflict/Subject/pageExtra(pageID:key:)``).
+- **Order.** Pages order by the sibling rule, reported as ``MergeConflict/Subject/pageOrder``.
+- **Deleted by theirs.** The page goes, unless ours changed its header or a node the merge keeps is on it: one ours edited, added or moved there, or a component kept for a local instance. Then the page stays, with what must stay on it (``MergeConflict/Subject/pageExistence(pageID:)``).
+- **Deleted by ours.** The page stays deleted. When theirs edited or added to it, the conflict carries theirs' page. A board theirs moved onto it stays where ours has it, and is never deleted for that.
+- **The last page.** When the two sides delete every page between them, theirs' last deletion is not taken (``MergeConflict/Kind/lastPageKept``).
+- **One id, two kinds.** A page one side adds under an id the merge holds as a node, or the reverse, is left out as ``MergeConflict/Kind/addedTwice``; the local side is kept.
 
-A ``DocumentSession`` following a file of several pages takes it whole when nothing local is unsynced and it is not collaborative, with a full invalidation and the undo history cleared (``CommittedChange/UndoEffect/clearedHistory``). Otherwise, and for any change of page in a collaborative session, it applies nothing and keeps its merge base, so a save never writes over the file.
+A component ours deleted that theirs newly instances stays deleted: the instance is taken, dangling, and the conflict carries the component.
+
+A ``DocumentSession`` follows a file of several pages with an ordinary merge, so the change is invalidated, broadcast and kept out of the undo history like any other. A shared session is the exception, until collaborators can receive pages: when its file changed and any side holds several pages, or the merge would change a page, it applies nothing, keeps its merge base and reports ``MergeConflict/Kind/pagesNotMerged``, so no save writes over the file. A file that holds exactly the session's document leaves it in sync.
 
 ## The operations
 
 The operations are ordered so each one applies when its turn comes:
 
-1. Imports, theme axes and variables added or changed, then the root's properties.
+1. Imports, theme axes and variables added or changed, then the root's properties. Then
+   changed page headers, and new pages, empty.
 2. Nodes that become containers are retyped.
-3. Every changed child list is built left to right, parents first: new subtrees are
+3. Every page's boards, then every changed child list, is built left to right, parents first: new subtrees are
    inserted whole, and existing nodes are moved to absolute indices. A node leaving a
    list drifts to its tail until it is moved or deleted. Because a container's own place
    is final before its list is built, no move puts a node under itself; a parent and
@@ -178,7 +186,10 @@ The operations are ordered so each one applies when its turn comes:
    container left empty then gets or loses its declared `"children": []`, through
    ``EditOperation/UpdateKind/emptyChildren``, which a collaborative session replicates
    like any other declaration (<doc:CRDTArchitecture#Declared-Child-Lists>).
-7. Variables, imports and theme axes removed, then each table's declaration.
+7. The removed pages, empty by now, are deleted, and the pages moved into order.
+8. Variables, imports and theme axes removed, then each table's declaration.
+
+An id can pass from a page to a node or back, and a delete frees it first. A page whose id a new node takes is emptied onto a holding page and deleted before the structure is built. A new page whose id a doomed node still holds is built on a holding page of its own, and inserted once the node is deleted. Holding pages are deleted with the removed ones.
 
 ``MergeResult/keepsLocalChanges`` says whether the merged document still differs from
 theirs, meaning local work survived. A session that adopted the file then stays dirty.
@@ -196,6 +207,8 @@ It then checks that:
 - the result satisfies a per-key oracle that restates the rules above independently of
   the resolver;
 - a second merge emits nothing;
+- `PageMergeFuzzTests` does the same on a three-page document, with page operations and
+  boards moved between pages;
 - when ours equals base, the merge reproduces theirs exactly, and when theirs equals
   base, it emits nothing;
 - edits confined to disjoint subtrees merge to the same document as replaying theirs'

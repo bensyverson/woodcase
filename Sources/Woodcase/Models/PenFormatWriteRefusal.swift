@@ -5,10 +5,10 @@
 
 import Foundation
 
-/// A write refused because this build may read the document but not write it: it
-/// declares a format version the model does not cover — a newer minor, or another
-/// major (``PenFormatVersion/Relation/isReadOnly``) — or it has more than one page,
-/// which the editing store cannot write yet.
+/// A write refused because it could lose part of a document: it declares a format
+/// version the model does not cover — a newer minor, or another major
+/// (``PenFormatVersion/Relation/isReadOnly``) — which no writer may write; or it has
+/// more than one page, which some writers cannot write yet.
 ///
 /// Reading such a file is a best effort through this build's model; writing it back would
 /// silently drop or reshape part of it. So every writer refuses before anything is
@@ -22,7 +22,7 @@ public struct PenFormatWriteRefusal: Error, Friendly, CustomStringConvertible {
     public enum Reason: Friendly {
         /// It declares a format version this build may not write.
         case formatVersion(PenFormatVersion)
-        /// It has more than one page.
+        /// It has more than one page, and the writer is not audited for pages.
         case multiplePages(count: Int)
     }
 
@@ -54,7 +54,7 @@ public struct PenFormatWriteRefusal: Error, Friendly, CustomStringConvertible {
             "it declares .pen format \(declared), \(Self.difference(of: declared)) the "
                 + "\(PenFormatVersion.current) this build models"
         case let .multiplePages(count):
-            "it has \(count) pages, and this build can write only a document of one page"
+            "it has \(count) pages, and this writer can write only a document of one page"
         }
     }
 

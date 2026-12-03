@@ -41,15 +41,9 @@ struct ChangeWalk {
     ///
     /// - Returns: The change set from ``from`` to ``to``.
     mutating func run() -> DocumentChanges {
-        // The merge reads one page a side: its top-level list differs or it does not,
-        // whatever the page's id. The header merges apart (``DocumentMerge``).
-        var document = DocumentChangeKey.differences(from: from, to: to).filter { !$0.isAboutPages }
-        if from.firstPageRootIDs != to.firstPageRootIDs {
-            document.insert(.rootOrder(page: from.firstPageID))
-        }
-        var changes = DocumentChanges(document: document)
+        var changes = DocumentChanges(document: DocumentChangeKey.differences(from: from, to: to))
         var visited: Set<String> = []
-        var pending: [String] = Self.union(from.firstPageRootIDs, to.firstPageRootIDs).reversed()
+        var pending: [String] = Self.union(from.allRootIDs, to.allRootIDs).reversed()
 
         while let id = pending.popLast() {
             guard visited.insert(id).inserted else { continue }
@@ -78,11 +72,11 @@ struct ChangeWalk {
         return changes
     }
 
-    /// The keys of a node's place in the tree that differ: its parent, its child list
-    /// and whether it declares one.
+    /// The keys of a node's place in the tree that differ: its parent (or, for a
+    /// top-level node, its page), its child list and whether it declares one.
     private static func placementKeys(_ before: NodeChange.State, _ after: NodeChange.State) -> Set<NodeChangeKey> {
         var keys: Set<NodeChangeKey> = []
-        if before.parentID != after.parentID {
+        if before.parentID != after.parentID || before.pageID != after.pageID {
             keys.insert(.parent)
         }
         if (before.children ?? []) != (after.children ?? []) {
@@ -97,7 +91,9 @@ struct ChangeWalk {
     /// A node as `document` holds it, or `nil` if it holds none.
     private static func state(of id: String, in document: EditableDocument) -> NodeChange.State? {
         guard let node = document.nodes[id] else { return nil }
-        return NodeChange.State(node: node, parentID: document.parents[id], children: document.children[id])
+        return NodeChange.State(
+            node: node, parentID: document.parents[id], pageID: document.rootPages[id], children: document.children[id]
+        )
     }
 
     /// The ids of `first`, then those of `second` that `first` lacks, each in order.

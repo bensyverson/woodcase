@@ -19,12 +19,13 @@ struct MergeResolution: Friendly {
     /// The local nodes the merge removes, whole subtrees listed node by node.
     var removed: Set<String> = []
 
-    /// The merged order of the top-level nodes, or `nil` when it is the local order.
-    var rootOrder: [String]?
+    /// The merged pages in order, each with its header and its top-level nodes, or
+    /// `nil` when they are the local ones.
+    var pages: [EditablePage]?
 
     /// The document-level keys that take the external document's value.
     /// No page key (``DocumentChangeKey/rootOrder(page:)`` and its kin) is among them:
-    /// the top-level order is ``rootOrder``, and the page's header merges apart.
+    /// the pages are ``pages``.
     var document: Set<DocumentChangeKey> = []
 
     /// Everything the merge could not take from both sides, in a stable order.

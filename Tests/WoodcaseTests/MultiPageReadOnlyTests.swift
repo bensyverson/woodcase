@@ -7,9 +7,9 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// A document of more than one page is read-only: the editing store still rebuilds a
-/// file from one list of roots, so every writer refuses it, and every path that
-/// rebuilds a document carries the other pages along rather than dropping them.
+/// A document of more than one page is written by an app's save, a create and a
+/// migration, and refused by every writer not yet audited for pages: a write
+/// transaction and the bundle writers. Nothing drops a page on the way through.
 ///
 /// A document of one page is written with that page's id and name as they were.
 struct MultiPageReadOnlyTests {
@@ -109,95 +109,133 @@ struct MultiPageReadOnlyTests {
         #expect(try Data(contentsOf: url) == Self.twoPages)
     }
 
-    @Test("An app's save over a file that has gained a page is refused")
+    @Test("An edit that gives a one-page file a second page is refused by a write transaction")
+    func transactionAddingPage() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let url = try scratch.write(Self.onePage)
+        await Self.expectRefusal {
+            try await PenFileTransaction.run(at: url, identity: "ana", log: scratch.log) { _, recorder in
+                try recorder.apply(.insertPage(EditOperation.InsertPage(page: PenPage(id: "pgNew", name: "New"))))
+            }
+        }
+        #expect(try Data(contentsOf: url) == Self.onePage)
+    }
+
+    @Test("Moving old-style metadata, which runs a write transaction, is refused")
+    func oldStyleKeys() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let url = try scratch.write(Self.twoPages)
+        await Self.expectRefusal {
+            try await PenFileTransaction.moveOldStyleWoodcaseKeys(at: url, identity: "ana", log: scratch.log)
+        }
+        #expect(try Data(contentsOf: url) == Self.twoPages)
+    }
+
+    @Test("A file of several pages with no old-style metadata has nothing to move")
+    func nothingToMove() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let original = try PenParser.encodeCanonical(PenDocument(pages: [
+            PenPage(id: "pgOne", name: "Home"), PenPage(id: "pgTwo", name: "Parts"),
+        ]))
+        let url = try scratch.write(original)
+
+        let outcome = try await PenFileTransaction.moveOldStyleWoodcaseKeys(at: url, identity: "ana", log: scratch.log)
+
+        #expect(outcome.value == 0)
+        #expect(!outcome.wouldWrite)
+        #expect(try Data(contentsOf: url) == original)
+    }
+
+    // MARK: - The writers that take pages
+
+    @Test("An app's save over a file that has gained a page merges it, then writes both")
     func saveOverTwoPages() async throws {
         let scratch = try Scratch()
         defer { scratch.remove() }
         let url = try scratch.write(Self.onePage)
         let session = try DocumentSession(
-            document: PenParser.parse(contentsOf: url), author: Self.author(), file: url, merger: .threeWay
+            document: PenParser.parse(Self.onePage), author: Self.author(), file: url, merger: .threeWay
         )
         let change = try session.submit(.local(LocalEdit(operations: [
             .setProperties(EditOperation.SetProperties(nodeID: "rect1", properties: ["common.name": .string("New")])),
         ])))
-        try Self.twoPages.write(to: url)
-        await Self.expectRefusal {
-            try await PenFileTransaction.save(session.snapshot(), changes: [change], to: url, log: scratch.log)
+        var grown = try PenParser.parse(Self.onePage)
+        grown.pages.append(PenPage(id: "pgTwo", name: "Parts", children: [
+            PenNode(id: "comp1", common: PenNodeCommon(), kind: .rectangle(.init())),
+        ]))
+        try PenParser.encodeCanonical(grown).write(to: url)
+
+        let first = try await PenFileTransaction.save(session.snapshot(), changes: [change], to: url, log: scratch.log)
+        guard case let .fileChanged(found, lineage) = first else {
+            Issue.record("expected a changed file, got \(first)")
+            return
         }
-        #expect(try Data(contentsOf: url) == Self.twoPages)
+        let merge = try session.submit(.file(found, author: lineage.writer))
+        let second = try await PenFileTransaction.save(
+            session.snapshot(), changes: [change, merge], to: url, log: scratch.log
+        )
+
+        #expect(second == .wrote)
+        let written = try PenParser.parse(contentsOf: url)
+        #expect(written.pages.map(\.id) == ["pgOne", "pgTwo"])
+        #expect(try PenParser.encodeCanonical(PenDocument(version: "2.26", pages: [written.pages[1]]))
+            == PenParser.encodeCanonical(PenDocument(version: "2.26", pages: [grown.pages[1]])))
+        #expect(written.pages[0].children.first?.common.name == "New")
     }
 
-    @Test("A session over two pages cannot save, and its snapshot keeps both")
+    @Test("A session over two pages saves, and the page it did not edit keeps its bytes")
     func saveOfTwoPages() async throws {
         let scratch = try Scratch()
         defer { scratch.remove() }
-        let url = try scratch.write(Self.onePage)
+        let original = try PenParser.encodeCanonical(PenParser.parse(Self.twoPages))
+        let url = try scratch.write(original)
         let session = try DocumentSession(
-            document: PenParser.parse(Self.twoPages), author: Self.author(), file: url, merger: .threeWay
+            document: PenParser.parse(original), author: Self.author(), file: url, merger: .threeWay
         )
-        let snapshot = session.snapshot()
-        #expect(snapshot.document.pages.map(\.id) == ["pgOne", "pgTwo"])
-        await #expect(throws: PenFormatWriteRefusal.self) {
-            try await PenFileTransaction.save(snapshot, changes: [], to: url, log: scratch.log)
-        }
-        #expect(try Data(contentsOf: url) == Self.onePage)
+        let change = try session.submit(.local(LocalEdit(operations: [
+            .setProperties(EditOperation.SetProperties(nodeID: "rect1", properties: ["common.name": .string("New")])),
+        ])))
+
+        let outcome = try await PenFileTransaction.save(session.snapshot(), changes: [change], to: url, log: scratch.log)
+
+        #expect(outcome == .wrote)
+        var expected = try PenParser.parse(original)
+        expected.pages[0].children[0].common.name = "New"
+        #expect(try Data(contentsOf: url) == PenParser.encodeCanonical(expected))
     }
 
-    @Test("A session that merges in a file that gained a page takes the pages, and cannot drop them")
-    func mergeTakesPages() throws {
-        let session = try DocumentSession(
-            document: PenParser.parse(Self.onePage), author: Self.author(), merger: .threeWay
-        )
-        _ = try session.submit(.file(PenParser.parse(Self.twoPages), author: nil))
-        #expect(session.snapshot().document.pages.map(\.id) == ["pgOne", "pgTwo"])
-        #expect(throws: PenFormatWriteRefusal.self) {
-            try PenParser.encodeForFile(session.snapshot().document)
-        }
-    }
-
-    @Test("A merge takes a renamed page, so the next save keeps the name")
-    func mergeTakesPageName() throws {
-        let session = try DocumentSession(
-            document: PenParser.parse(Self.onePage), author: Self.author(), merger: .threeWay
-        )
-        var renamed = try PenParser.parse(Self.onePage)
-        renamed.pages[0].name = "Start"
-        _ = try session.submit(.file(renamed, author: nil))
-        #expect(session.snapshot().document.pages[0].name == "Start")
-    }
-
-    @Test("Creating a file from two pages is refused, and nothing is created")
+    @Test("A file of two pages can be created")
     func create() async throws {
         let scratch = try Scratch()
         defer { scratch.remove() }
         let url = scratch.directory.appendingPathComponent("new.pen")
         let document = try PenParser.parse(Self.twoPages)
-        await Self.expectRefusal {
-            try await PenFileTransaction.create(at: url, document: document, identity: "ana", log: scratch.log)
-        }
-        #expect(!FileManager.default.fileExists(atPath: url.path))
+        try await PenFileTransaction.create(at: url, document: document, identity: "ana", log: scratch.log)
+        #expect(try Data(contentsOf: url) == PenParser.encodeCanonical(document))
     }
 
-    @Test("Migrating, forced or not, and moving old-style metadata are refused", arguments: [false, true])
-    func migrate(force: Bool) async throws {
+    @Test("A file of two pages can be migrated, keeping both")
+    func migrate() async throws {
         let scratch = try Scratch()
         defer { scratch.remove() }
         let url = try scratch.write(Self.twoPages)
-        await Self.expectRefusal {
-            try await PenFileTransaction.migrate(at: url, identity: "ana", log: scratch.log, rewritingCurrent: force)
-        }
-        await Self.expectRefusal {
-            try await PenFileTransaction.moveOldStyleWoodcaseKeys(at: url, identity: "ana", log: scratch.log)
-        }
-        await Self.expectRefusal { try PenFileMigrator.migrate(Self.twoPages, from: url) }
-        #expect(try Data(contentsOf: url) == Self.twoPages)
+        let expected = try PenParser.encodeCanonical(PenParser.parse(Self.twoPages))
+        #expect(try PenFileMigrator.migrate(Self.twoPages, from: url).data == expected)
+        let outcome = try await PenFileTransaction.migrate(
+            at: url, identity: "ana", log: scratch.log, rewritingCurrent: true
+        )
+        #expect(outcome.didWrite)
+        #expect(try Data(contentsOf: url) == expected)
     }
 
-    @Test("encodeForFile refuses two pages: what an app's Save To, Duplicate and autosave call")
-    func encodeForFile() async throws {
+    @Test("encodeForFile takes two pages: what an app's Save To, Duplicate and autosave call")
+    func encodeForFile() throws {
         let document = try PenParser.parse(Self.twoPages)
-        await Self.expectRefusal { try PenParser.encodeForFile(document) }
-        await Self.expectRefusal { try PenParser.encodeForFile(EditableDocument(from: document).materialize()) }
+        #expect(document.writeRefusal() == nil)
+        #expect(try PenParser.encodeForFile(document) == PenParser.encodeCanonical(document))
     }
 
     @Test("Converting, exporting and embedding a two-page document are refused")

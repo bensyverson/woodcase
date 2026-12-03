@@ -7,7 +7,7 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// How a session follows its file while pages are not yet merged.
+/// How a session follows a file whose pages changed.
 @MainActor
 struct PageFileFollowTests {
     private static func file(_ pages: [(id: String, name: String, nodes: String)]) throws -> PenDocument {
@@ -31,43 +31,54 @@ struct PageFileFollowTests {
         ])))
     }
 
-    @Test("A synced session takes a file of several pages whole, clearing its history")
-    func replacedWhole() throws {
+    @Test("A synced session merges a file of several pages and keeps its history")
+    func merged() throws {
         let before = try Self.file([("pgOne", "Home", Self.rect)])
         let after = try Self.file([("pgOne", "Home", Self.rect), ("pgTwo", "Parts", Self.frame)])
         let session = Self.session(before)
         try Self.rename(session)
         session.noteSynced(session.snapshot())
-        let renamed = session.document.materialize()
         session.noteSynced(before, through: session.sequence)
 
         let change = try session.commitFile(after, author: nil)
 
-        #expect(renamed != after)
-        #expect(session.document.materialize() == after)
-        #expect(change.invalidation.full)
+        #expect(change.conflicts.isEmpty)
         #expect(change.invalidation.documentLevel.contains(.pageList))
-        #expect(change.undoEffect == .clearedHistory)
-        #expect(!session.canUndo)
-        #expect(!session.hasUnsyncedChanges)
+        #expect(change.undoEffect.isEmpty)
+        #expect(session.canUndo)
+        #expect(session.document.pages.map(\.id) == ["pgOne", "pgTwo"])
     }
 
-    @Test("Unsynced work, or collaborators, leave a file of several pages unapplied", arguments: [false, true])
-    func refused(collaborative: Bool) throws {
+    @Test("Unsynced work survives a file that gained a page, and undo takes it back")
+    func mergedIntoUnsyncedWork() throws {
         let before = try Self.file([("pgOne", "Home", Self.rect)])
         let after = try Self.file([("pgOne", "Home", Self.rect), ("pgTwo", "Parts", Self.frame)])
-        let session = Self.session(before, collaborative: collaborative)
-        if !collaborative {
-            try Self.rename(session)
-        }
-        let ours = session.document.materialize()
+        let session = Self.session(before)
+        try Self.rename(session)
+
+        let change = try session.commitFile(after, author: nil)
+
+        #expect(change.conflicts.isEmpty)
+        #expect(session.document.nodes["rect1"]?.common.name == "Mine")
+        #expect(session.document.nodes["frm01"] != nil)
+        #expect(session.syncedRevision == EditableDocument(from: after).documentRevision)
+        #expect(session.hasUnsyncedChanges)
+        try session.submit(.undo)
+        #expect(session.document.materialize() == after)
+    }
+
+    @Test("Collaborators leave a file of several pages unapplied")
+    func refusedWhenShared() throws {
+        let before = try Self.file([("pgOne", "Home", Self.rect)])
+        let after = try Self.file([("pgOne", "Home", Self.rect), ("pgTwo", "Parts", Self.frame)])
+        let session = Self.session(before, collaborative: true)
         let base = session.syncedRevision
 
         let change = try session.commitFile(after, author: nil)
 
         #expect(change.conflicts.map(\.kind) == [.pagesNotMerged])
         #expect(change.broadcast.isEmpty)
-        #expect(session.document.materialize() == ours)
+        #expect(session.document.materialize() == before)
         #expect(session.syncedRevision == base)
         #expect(session.hasUnsyncedChanges)
     }
@@ -96,7 +107,7 @@ struct PageFileFollowTests {
 
         let change = try session.commitFile(after, author: nil)
 
-        #expect(change.conflicts.map(\.subject) == [.pageHeader(pageID: "pgOne")])
+        #expect(change.conflicts.map(\.subject) == [.pageName(pageID: "pgOne")])
         #expect(session.document.pages[0].name == "Ours")
     }
 

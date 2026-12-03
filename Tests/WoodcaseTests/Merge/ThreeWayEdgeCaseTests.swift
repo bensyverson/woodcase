@@ -65,7 +65,7 @@ struct ThreeWayEdgeCaseTests {
             theirs: F.frame("page")
         )
         #expect(result.removed.isEmpty)
-        #expect(result.rootOrder == nil, "library stays where ours has it")
+        #expect(result.pages == nil, "library stays where ours has it")
         #expect(result.conflicts == [
             MergeConflict(subject: .existence(nodeID: "comp"), kind: .componentKeptForLocalInstance),
             MergeConflict(subject: .existence(nodeID: "library"), kind: .componentKeptForLocalInstance),

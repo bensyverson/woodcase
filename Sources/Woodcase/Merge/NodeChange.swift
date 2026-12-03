@@ -30,6 +30,9 @@ public struct NodeChange: Friendly {
         /// The parent's id, or `nil` for a top-level node.
         public var parentID: String?
 
+        /// The page a top-level node is on; `nil` for any other.
+        public var pageID: String?
+
         /// The ids of the node's children in order, or `nil` when it declares none — so
         /// `[]` is a declared `"children": []`. Always `nil` for a leaf type.
         public var children: [String]?
@@ -39,10 +42,12 @@ public struct NodeChange: Friendly {
         /// - Parameters:
         ///   - node: The node, children stripped.
         ///   - parentID: The parent's id, or `nil` for a top-level node.
+        ///   - pageID: The page of a top-level node, `nil` for any other.
         ///   - children: The ordered child ids, or `nil` when none are declared.
-        public init(node: PenNode, parentID: String?, children: [String]?) {
+        public init(node: PenNode, parentID: String?, pageID: String? = nil, children: [String]?) {
             self.node = node
             self.parentID = parentID
+            self.pageID = pageID
             self.children = children
         }
     }

@@ -46,7 +46,7 @@ extension MergeOracle {
     func placement() -> [String] {
         var out: [String] = []
         for id in sharedNodeIDs {
-            let parents = [base, ours, theirs, merged].map { $0.nodes[id] == nil ? nil : $0.parents[id] ?? "" }
+            let parents = [base, ours, theirs, merged].map { $0.nodes[id] == nil ? nil : $0.parents[id] ?? $0.pageID(containing: id) }
             let (expected, contested) = Self.pick(parents[0], parents[1], parents[2])
             let subject = MergeConflict.Subject.parent(nodeID: id)
             if parents[3] != expected, !reported(subject) {
@@ -63,18 +63,19 @@ extension MergeOracle {
     /// order among the members that landed in it.
     func childOrder() -> [String] {
         var out: [String] = []
-        let parents: [String?] = [nil] + base.nodes.keys.filter { ours.nodes[$0] != nil && theirs.nodes[$0] != nil && merged.nodes[$0] != nil }.sorted()
+        let sharedPages = base.pages.map(\.id).filter { id in [ours, theirs, merged].allSatisfy { $0.page(id: id) != nil } }
+        let parents = sharedPages + base.nodes.keys.filter { ours.nodes[$0] != nil && theirs.nodes[$0] != nil && merged.nodes[$0] != nil }.sorted()
         for parent in parents {
             let lists = [base, ours, theirs, merged].map { Self.children(of: parent, in: $0) }
             if reported(.childOrder(parentID: parent)) {
                 continue
             }
             for (side, other) in [(2, 1), (1, 2)] where lists[other] == lists[0] {
-                let members = lists[side].filter { merged.nodes[$0] != nil && merged.parents[$0] == parent }
+                let members = lists[side].filter { merged.nodes[$0] != nil && (merged.parents[$0] ?? merged.pageID(containing: $0)) == parent }
                 guard members.count == lists[side].count else { continue }
                 let kept = lists[3].filter(members.contains)
                 if kept != members {
-                    out.append("children of \(parent ?? "root"): expected \(members), got \(kept)")
+                    out.append("children of \(parent): expected \(members), got \(kept)")
                 }
             }
         }
@@ -102,8 +103,8 @@ extension MergeOracle {
         return keys
     }
 
-    /// A container's child ids, or the top-level ids for `nil`.
-    static func children(of parent: String?, in document: EditableDocument) -> [String] {
-        parent.map { document.children[$0] ?? [] } ?? document.rootIDs(onPage: document.firstPageID)
+    /// A container's child ids, or a page's top-level ids.
+    static func children(of parent: String, in document: EditableDocument) -> [String] {
+        document.page(id: parent)?.rootIDs ?? document.children[parent] ?? []
     }
 }

@@ -19,7 +19,6 @@ public extension CommittedChange {
     /// | ``consumedEntry`` | lets its own undo or redo action stand as taken |
     /// | ``filedReversal`` | registers the opposite action — a redo while undoing, an undo while redoing |
     /// | ``clearedRedo`` | drops its redo actions, which a platform undo manager cannot do alone without registering an undo |
-    /// | ``clearedHistory`` | drops every undo and redo action |
     ///
     /// A local edit reports ``openedEntry`` or ``joinedEntry`` as its
     /// ``UndoGroup`` decided — neither for ``UndoGroup/none`` — and ``clearedRedo`` when
@@ -56,9 +55,5 @@ public extension CommittedChange {
 
         /// A local edit emptied a redo stack that held entries.
         public static let clearedRedo = UndoEffect(rawValue: 1 << 4)
-
-        /// Both stacks were emptied: the session took a file's document whole, so no
-        /// earlier edit can be taken back.
-        public static let clearedHistory = UndoEffect(rawValue: 1 << 5)
     }
 }

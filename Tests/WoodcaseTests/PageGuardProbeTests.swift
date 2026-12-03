@@ -7,8 +7,8 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// Red probes for open findings about component guards and merges across pages, each
-/// disabled until its finding is fixed.
+/// Probes for findings about component guards and merges across pages, an open one
+/// disabled until it is fixed.
 @MainActor
 struct PageGuardProbeTests {
     private static func file(_ first: [String], _ second: [String] = []) throws -> PenDocument {
@@ -60,9 +60,7 @@ struct PageGuardProbeTests {
         try session.submit(.local(LocalEdit(operations: [.deleteNode(EditOperation.DeleteNode(nodeID: id))])))
     }
 
-    @Test(
-        "A peer that only receives a file merge's operations keeps a component the file moved to page two"
-    )
+    @Test("A peer that only receives a file merge's operations keeps a component the file moved to page two")
     func peerKeepsMovedComponent() throws {
         let before = try Self.file([Self.frame("comp1", reusable: true), Self.ref("inst1", "comp1")])
         let after = try Self.file([Self.ref("inst1", "comp1")], [Self.frame("comp1", reusable: true)])
@@ -77,9 +75,7 @@ struct PageGuardProbeTests {
         #expect(a.document.materialize() == b.document.materialize())
     }
 
-    @Test(
-        "A replica joined after a board moved to page two holds one copy when the file moves it back"
-    )
+    @Test("A replica joined after a board moved to page two holds one copy when the file moves it back")
     func joinedReplicaFollowsMoveBack() throws {
         let before = try Self.file([Self.frame("comp1", reusable: true), Self.ref("inst1", "comp1")])
         let away = try Self.file([Self.ref("inst1", "comp1")], [Self.frame("comp1", reusable: true)])
@@ -93,62 +89,51 @@ struct PageGuardProbeTests {
         #expect(Self.duplicates(b.document.materialize()) == [])
     }
 
-    @Test(
-        "A frame the file moved to page two is not brought back for a component deleted inside it",
-        .disabled("Issue hi6yVV, leaf yf1Xqz: pages are not merged yet")
-    )
+    @Test("A frame the file moved to page two is not brought back for a component deleted inside it")
     func movedFrameNotResurrected() throws {
         let before = try Self.file([Self.frame("frm01", [Self.frame("comp1", reusable: true), Self.rect])])
         let after = try Self.file([], [Self.frame("frm01", [Self.rect])])
         let session = Self.session(before)
         try Self.insertInstance(of: "comp1", into: session)
         _ = try session.commitFile(after, author: nil)
+        #expect(session.document.pages.map(\.id) == ["pgOne", "pgTwo"])
         #expect(Self.duplicates(session.document.materialize()) == [])
     }
 
-    @Test(
-        "A component kept for an instance does not copy a node the file moved out of it to page two",
-        .disabled("Issue hi6yVV, leaf yf1Xqz: pages are not merged yet")
-    )
+    @Test("A component kept for an instance does not copy a node the file moved out of it to page two")
     func keptComponentWithMovedChild() throws {
         let before = try Self.file([Self.frame("comp1", reusable: true, [Self.frame("sub01", [Self.rect])])])
         let after = try Self.file([], [Self.frame("sub01", [Self.rect])])
         let session = Self.session(before)
         try Self.insertInstance(of: "comp1", into: session)
         _ = try session.commitFile(after, author: nil)
+        #expect(session.document.pages.map(\.id) == ["pgOne", "pgTwo"])
         #expect(Self.duplicates(session.document.materialize()) == [])
     }
 
-    @Test(
-        "A component the file moved to page two and made plain is not kept as a second copy",
-        .disabled("Issue hi6yVV, leaf yf1Xqz: pages are not merged yet")
-    )
+    @Test("A component the file moved to page two and made plain is not kept as a second copy")
     func movedAndNoLongerReusable() throws {
         let before = try Self.file([Self.frame("comp1", reusable: true)])
         let after = try Self.file([], [Self.frame("comp1")])
         let session = Self.session(before)
         try Self.insertInstance(of: "comp1", into: session)
         _ = try session.commitFile(after, author: nil)
+        #expect(session.document.pages.map(\.id) == ["pgOne", "pgTwo"])
         #expect(Self.duplicates(session.document.materialize()) == [])
     }
 
-    @Test(
-        "A local delete pending when the file moved the board to page two is reported",
-        .disabled("Issue lFZA0n, leaf yf1Xqz: pages are not merged yet")
-    )
+    @Test("A local delete pending when the file moved the board to page two is reported")
     func pendingDeleteOfMovedBoard() throws {
         let before = try Self.file([Self.rect, Self.frame("frm01")])
         let after = try Self.file([Self.rect], [Self.frame("frm01")])
         let session = Self.session(before)
         try Self.delete("frm01", in: session)
         let change = try session.commitFile(after, author: nil)
-        #expect(!change.conflicts.isEmpty)
+        #expect(change.conflicts.map(\.subject) == [.existence(nodeID: "frm01")])
+        #expect(session.document.nodes["frm01"] == nil)
     }
 
-    @Test(
-        "Moving two components that use each other leaves a fill instance on page one linked",
-        .disabled("Issue JHV1aR, leaf yf1Xqz: pages are not merged yet")
-    )
+    @Test("Moving two components that use each other leaves a fill instance on page one linked")
     func movedCycleKeepsFillInstance() throws {
         let x = Self.frame("boxX1", [Self.frame("cmpX1", reusable: true), Self.ref("useY1", "cmpY1")])
         let y = Self.frame("boxY1", [Self.frame("cmpY1", reusable: true), Self.ref("useX1", "cmpX1")])
@@ -178,7 +163,6 @@ struct PageGuardProbeTests {
 
     @Test(
         "A merge reports a component ours deleted that the file now instances",
-        .disabled("Issue TCS39c: an external instance of a locally deleted component dangles without a conflict"),
         arguments: [false, true]
     )
     func externalInstanceOfLocallyDeletedComponent(onLaterPage: Bool) throws {
@@ -191,13 +175,11 @@ struct PageGuardProbeTests {
         let session = Self.session(before)
         try Self.delete("comp1", in: session)
         let change = try session.commitFile(after, author: nil)
-        #expect(!change.conflicts.isEmpty)
+        #expect(change.conflicts.map(\.subject) == [.existence(nodeID: "comp1")])
+        #expect(session.document.nodes["inst1"] != nil)
     }
 
-    @Test(
-        "Undo restores a delete made while a component is on both pages",
-        .disabled("Issue lFZA0n, leaf yf1Xqz: pages are not merged yet")
-    )
+    @Test("Undo restores a delete made while a component is on both pages")
     func undoInDuplicateState() throws {
         let before = try Self.file([Self.frame("comp1", reusable: true)])
         let after = try Self.file([], [Self.frame("comp1", reusable: true)])
@@ -206,6 +188,8 @@ struct PageGuardProbeTests {
         common.name = "Mine"
         try session.submit(.local(LocalEdit(operations: [.updateCommon(EditOperation.UpdateCommon(nodeID: "comp1", common: common))])))
         _ = try session.commitFile(after, author: nil)
+        #expect(session.document.pageID(containing: "comp1") == "pgTwo")
+        #expect(session.document.nodes["comp1"]?.common.name == "Mine")
         try Self.delete("comp1", in: session)
         try session.submit(.undo)
         #expect(session.document.nodes["comp1"] != nil)

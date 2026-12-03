@@ -115,7 +115,8 @@ struct DocumentChangesTests {
         #expect(result.nodes["r1"]?.keys == [.parent])
         #expect(result.nodes["r1"]?.from?.parentID == "page")
         #expect(result.nodes["r1"]?.to?.parentID == "side")
-        #expect(result.document == [.rootOrder(page: "page2")])
+        // With no node holding `page`, the target's page takes that id, so the pages differ too.
+        #expect(result.document == [.pageList, .rootOrder(page: "page2"), .rootOrder(page: "page")])
     }
 
     @Test("A node promoted to a root changes parent to nil")

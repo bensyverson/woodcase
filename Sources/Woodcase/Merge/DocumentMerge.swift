@@ -39,11 +39,8 @@ public enum DocumentMerge {
     /// Pure and synchronous: none of the three documents is changed. The inputs'
     /// revision caches are read, and warmed.
     ///
-    /// Documents of several pages are not merged yet: when any of the three has more than
-    /// one page and the external side differs from the base, nothing is merged, and the
-    /// result has no operations and one ``MergeConflict/Kind/pagesNotMerged``
-    /// (<doc:MergingDocuments>). The header of a one-page document — its page's id, name
-    /// and extras — merges as one value, local changes winning.
+    /// Pages merge as nodes do (<doc:MergingDocuments>, *Pages*): they are matched by
+    /// id, boards are matched across them, and the merged document keeps at least one.
     ///
     /// When the two sides together would make components contain each other, the local
     /// side is kept and the external change that closes the loop is reported as a
@@ -58,20 +55,9 @@ public enum DocumentMerge {
     ///   - theirs: The external version being folded in.
     /// - Returns: The operations, the conflicts, and whether local work survived.
     public static func merge(base: EditableDocument, ours: EditableDocument, theirs: EditableDocument) -> MergeResult {
-        if [base, ours, theirs].contains(where: { $0.pages.count > 1 }) {
-            guard base.materialize() != theirs.materialize() else {
-                return MergeResult(keepsLocalChanges: ours.materialize() != theirs.materialize())
-            }
-            return .pagesNotMerged
-        }
-        guard let header = mergePageHeader(base: base, ours: ours, theirs: theirs) else { return .pagesNotMerged }
-        var result = keepingComponentLoopsOut(base: base, ours: ours, theirs: theirs) { external in
+        keepingComponentLoopsOut(base: base, ours: ours, theirs: theirs) { external in
             mergeOnce(base: base, ours: ours, theirs: external)
         }
-        result.operations = header.operations + result.operations
-        result.conflicts += header.conflict.map { [$0] } ?? []
-        result.keepsLocalChanges = result.keepsLocalChanges || header.keepsLocalChanges
-        return result
     }
 
     /// One merge, without the component-loop rule.
@@ -92,11 +78,9 @@ public enum DocumentMerge {
         )
     }
 
-    /// The operations that turn one document into another: a merge in which the local
-    /// side changed nothing.
-    ///
-    /// Both documents must be of one page; between documents of several, there are no
-    /// operations yet.
+    // The operations that turn one document into another: a merge in which the local
+    // side changed nothing.
+
     ///
     /// - Parameters:
     ///   - from: The document the operations apply to.

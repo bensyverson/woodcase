@@ -76,13 +76,18 @@ struct ComponentLoopRevert {
             copy.children[original, default: []].append(id)
             copy.parents[id] = original
         } else {
-            copy.addRoot(id, toPage: nil)
+            let page = base.nodes[id] != nil ? base.rootPages[id] : ours.rootPages[id]
+            // The external side may have dropped that page along with the move.
+            if let page, !copy.isIDInUse(page) {
+                copy.pages.append(EditablePage(id: page))
+            }
+            copy.addRoot(id, toPage: page)
             copy.parents[id] = nil
         }
         let conflict = MergeConflict(
             subject: .parent(nodeID: id), kind: .wouldCloseComponentLoop,
-            base: base.nodes[id].map { _ in Self.parentValue(base.parents[id]) },
-            ours: Self.parentValue(ours.parents[id]), theirs: Self.parentValue(theirs.parents[id])
+            base: base.nodes[id].map { _ in Self.parentValue(of: id, in: base) },
+            ours: Self.parentValue(of: id, in: ours), theirs: Self.parentValue(of: id, in: theirs)
         )
         return (copy, conflict)
     }
@@ -122,8 +127,8 @@ struct ComponentLoopRevert {
         return local.kind.typeName == external.kind.typeName ? "kind.ref" : "type"
     }
 
-    /// A parent as a conflict carries it: its id, or `null` for the top level.
-    private static func parentValue(_ parent: String?) -> AnyCodable {
-        parent.map(AnyCodable.string) ?? .null
+    /// Where a node sits as a conflict carries it: its parent's id, or its page's.
+    private static func parentValue(of id: String, in document: EditableDocument) -> AnyCodable {
+        (document.parents[id] ?? document.rootPages[id]).map(AnyCodable.string) ?? .null
     }
 }

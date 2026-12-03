@@ -143,7 +143,7 @@ $ woodcase tree broken.pen
 Cannot read /w/broken.pen: not a .pen document — children[0].id should be a string — check the file's JSON with `python3 -m json.tool /w/broken.pen`.
 ```
 
-A file with more than one page is read-only too: the read verbs list, draw and generate only its first page, each saying so, and every write verb refuses it.
+A file with more than one page is read-only to the editing verbs too: the read verbs list, draw and generate only its first page, each saying so, and every verb that edits it, or converts, embeds or exports it, refuses it. `woodcase migrate` rewrites its format, but refuses to move old-style metadata keys in it.
 
 A document whose `version` is not a `major.minor` string says so instead. A file from a newer Pen of the same major — 2.27 while this build models 2.26 — is
 **read-only**: the read verbs work, each printing one `notice: [migration]` line on

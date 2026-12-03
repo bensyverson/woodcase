@@ -132,6 +132,11 @@ import Foundation
 ///
 /// ## Newer and foreign versions
 ///
+/// A document of several pages is read here and written by ``save(_:changes:to:log:timeout:)``,
+/// ``create(at:document:identity:log:effect:)`` and
+/// ``migrate(at:identity:log:timeout:effect:rewritingCurrent:diagnostics:)``, but `run`
+/// refuses it, before its body or, when the body added the page, before the write.
+///
 /// A file of a newer minor than the model, or of another major, is read-only:
 /// ``read(at:timeout:diagnostics:fonts:isolation:_:)`` works, and every `run` throws
 /// ``PenFormatWriteRefusal`` before its body runs — a dry run too, since the write it
@@ -320,6 +325,8 @@ public enum PenFileTransaction {
         // Before the body, not before the write: a verb refused here has done nothing,
         // and a dry run is refused too, because the write it rehearses would be.
         try parsed.requireWritableFormat(at: url)
+        // The verbs and scripts a body runs are not yet audited for pages.
+        try parsed.requireSinglePage(at: url)
         let batch = UUID().uuidString
         let editable = editableDocument(from: parsed, at: url, fonts: fonts)
         let activity = log ?? ActivityLogLocation.log(for: url)
@@ -335,6 +342,7 @@ public enum PenFileTransaction {
         }
         let value = try body(editable, recorder)
         let materialized = editable.materialize()
+        try materialized.requireSinglePage(at: url)
         let events = recorder.events
 
         let updated = try encode(materialized, for: url)

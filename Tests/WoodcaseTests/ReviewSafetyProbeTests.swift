@@ -123,6 +123,7 @@ struct ReviewSafetyProbeTests {
         let ids = merged.pages.map { page in "\(page.id): \(page.children.map(\.id))" }
         #expect(merged == pair.1, "conflicts \(change.conflicts), ops \(change.applied.count), pages \(ids)")
         #expect(!session.hasUnsyncedChanges)
+        #expect(!change.applied.isEmpty)
     }
 
     @Test("a replica can join after the file moved a board to a later page")
@@ -140,10 +141,7 @@ struct ReviewSafetyProbeTests {
         #expect(joined.materialize() == before)
     }
 
-    @Test(
-        "a change confined to later pages or the page name is not an empty change nobody hears of",
-        .disabled("Issue b4qdav: a page-only file change is announced as no change")
-    )
+    @Test("a change confined to later pages or the page name is not an empty change nobody hears of")
     func pageOnlyChangeIsAnnounced() throws {
         let before = try Self.file(Self.page("pgOne", "Home", Self.box))
         let after = try Self.file(Self.page("pgOne", "Home", Self.box), Self.page("pgTwo", "Parts", Self.frame))
@@ -151,17 +149,26 @@ struct ReviewSafetyProbeTests {
         let change = try session.commitFile(after, author: nil)
         #expect(session.document.materialize() == after)
         #expect(change.sequence > 0, "sequence \(change.sequence), session \(session.sequence)")
+        #expect(!change.applied.isEmpty)
+        #expect(change.invalidation.documentLevel.contains(.pageList))
     }
 
-    @Test(
-        "merging a one-page file Pen renamed does not silently keep the old name",
-        .disabled("Issue wC94Qk: a direct merge drops a one-page document's page rename")
-    )
-    func directMergeRenamedPage() throws {
-        let base = try EditableDocument(from: Self.file(Self.page("pgOne", "Home", Self.box)))
-        let theirs = try EditableDocument(from: Self.file(Self.page("pgOne", "Renamed", Self.box)))
-        let result = DocumentMerge.merge(base: base, ours: base, theirs: theirs)
-        #expect(result.keepsLocalChanges || !result.conflicts.isEmpty)
+    @Test("a direct merge takes a page rename", arguments: [false, true])
+    func directMergeRenamedPage(laterPage: Bool) throws {
+        let first = Self.page("pgOne", "Home", Self.box)
+        let base = try EditableDocument(from: Self.file(first, Self.page("pgTwo", "Parts", Self.frame)))
+        let theirs = try EditableDocument(from: laterPage
+            ? Self.file(first, Self.page("pgTwo", "Renamed", Self.frame))
+            : Self.file(Self.page("pgOne", "Renamed", Self.box), Self.page("pgTwo", "Parts", Self.frame)))
+        let ours = EditableDocument(from: base.materialize())
+
+        let result = DocumentMerge.merge(base: base, ours: ours, theirs: theirs)
+        for operation in result.operations {
+            try ours.apply(operation)
+        }
+
+        #expect(ours.materialize() == theirs.materialize())
+        #expect(!result.keepsLocalChanges)
     }
 
     @Test("a session merges a one-page file Pen renamed, keeping pending edits")
@@ -179,22 +186,17 @@ struct ReviewSafetyProbeTests {
         #expect(merged.firstPageChildren.first?.common.name == "Mine")
     }
 
-    @Test(
-        "a diff between documents with different page ids applies",
-        .disabled("Issue DjPdQy: a diff across different page ids throws duplicateNodeID")
-    )
+    @Test("a diff between documents with different page ids applies")
     func diffDifferentPageIDs() throws {
         let from = try EditableDocument(from: Self.file(Self.page("page", "Page 1", Self.box)))
         let to = try EditableDocument(from: Self.file(Self.page("pgOther", "Page 1", [Self.box, #"{"id":"page","type":"rectangle"}"#].joined(separator: ","))))
         for operation in DocumentMerge.diff(from: from, to: to) {
             try from.apply(operation)
         }
+        #expect(from.materialize() == to.materialize())
     }
 
-    @Test(
-        "undo of a delete is refused once the file's later page holds the id",
-        .disabled("Leaf yf1Xqz: a file of several pages is not merged into unsynced work yet")
-    )
+    @Test("undo of a delete is refused once the file's later page holds the id")
     func undoAfterGainingPage() throws {
         let before = try Self.file(Self.page("pgOne", "Home", [Self.box, Self.frame].joined(separator: ",")))
         let session = Self.session(before)
@@ -207,10 +209,7 @@ struct ReviewSafetyProbeTests {
         #expect(merged.firstPageChildren.map(\.id).filter { $0 == "frm01" }.count == 1)
     }
 
-    @Test(
-        "a local edit pending when the file moved its board to a later page leaves one copy",
-        .disabled("Issue lFZA0n: a pending edit on a board the file moved leaves two copies")
-    )
+    @Test("a local edit pending when the file moved its board to a later page leaves one copy")
     func pendingEditOnMovedBoard() throws {
         let before = try Self.file(Self.page("pgOne", "Home", [Self.box, Self.frame].joined(separator: ",")))
         let session = Self.session(before)

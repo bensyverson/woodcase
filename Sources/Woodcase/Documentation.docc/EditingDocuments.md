@@ -35,8 +35,7 @@ once (``EditableDocument/strandedInstances(deletingPage:)``), under the same pol
 node delete. ``EditOperation/InsertNode`` and ``EditOperation/MoveNode`` take a `pageID`
 for a top-level node: `nil` on an insert means the first page, on a move the node's own.
 ``EditableDocument/revision(of:)`` answers a page id too. A collaborative document
-refuses page operations, and every edit while it has several pages. No file of several
-pages can be written yet.
+refuses page operations, and every edit while it has several pages. An app's save writes every page; the editing verbs and the bundle writers do not yet (<doc:PenEngine>, *Pages*).
 
 This separation makes structural edits (reparenting, reordering, subtree deletion) simple
 dictionary operations rather than recursive tree transformations.

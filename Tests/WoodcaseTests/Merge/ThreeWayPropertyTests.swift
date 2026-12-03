@@ -220,7 +220,7 @@ struct ThreeWayPropertyTests {
             theirs: "\(F.frame("two")),\(F.frame("one"))"
         )
         // mine follows two, its nearest preceding sibling on ours' side
-        #expect(result.rootOrder == ["two", "mine", "one"])
+        #expect(result.pages?.first?.rootIDs == ["two", "mine", "one"])
     }
 
     // MARK: - Document keys

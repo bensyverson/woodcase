@@ -20,18 +20,21 @@ public struct DocumentSnapshot: Friendly {
     ///   - syncedRevision: The revision of what the file held as far as the session
     ///     knew, or `nil` when it never knew.
     ///   - author: Who edits through the session, or `nil` when unknown.
+    ///   - unreplicatedPages: The pages of a synced file a shared session cannot hold.
     public init(
         document: PenDocument,
         sequence: UInt64,
         documentRevision: String,
         syncedRevision: String? = nil,
-        author: Author? = nil
+        author: Author? = nil,
+        unreplicatedPages: Int? = nil
     ) {
         self.document = document
         self.sequence = sequence
         self.documentRevision = documentRevision
         self.syncedRevision = syncedRevision
         self.author = author
+        self.unreplicatedPages = unreplicatedPages
     }
 
     /// The document, materialized.
@@ -52,4 +55,9 @@ public struct DocumentSnapshot: Friendly {
     /// Who edits through the session the snapshot came from — the identity a save
     /// records its own rows under — or `nil` when unknown.
     public var author: Author?
+
+    /// How many pages the file held when a shared session last synced it, when that is
+    /// more than one: a replica holds one page, so ``PenFileTransaction/save(_:changes:to:log:timeout:)``
+    /// refuses to write the snapshot over the file.
+    public var unreplicatedPages: Int?
 }

@@ -335,12 +335,16 @@ mirror acts on the flags instead of inferring them:
 | An undo or a redo that applied something | ``CommittedChange/UndoEffect/consumedEntry`` and ``CommittedChange/UndoEffect/filedReversal`` | registers the opposite action from inside the one being performed |
 | An undo or a redo whose every step was kept | ``CommittedChange/UndoEffect/consumedEntry`` only | registers no opposite action: the entry is gone and nothing replaces it |
 | Nothing to undo or redo, an edit that applied nothing, a collaborator's change, a file merge | empty | does nothing |
-| A file of several pages taken whole (<doc:MergingDocuments>, *Pages*) | ``CommittedChange/UndoEffect/clearedHistory`` | drops every undo and redo action |
 
-Documents of several pages are not merged yet. A session following such a file takes it
-whole only when nothing local is unsynced and it is not collaborative; both stacks are
-emptied, since no earlier entry describes the new document. Otherwise it applies nothing
-and reports ``MergeConflict/Kind/pagesNotMerged``.
+### Pages and saving
+
+A file of several pages merges into the session like any other (<doc:MergingDocuments>,
+*Pages*), and ``PenFileTransaction/save(_:changes:to:log:timeout:)`` writes every page. A
+shared session is the exception, since a replica holds one page: it applies no file
+change that involves pages, and a snapshot of it whose synced file had several
+(``DocumentSnapshot/unreplicatedPages``) is refused by the save with
+``PenFormatWriteRefusal``. An app that draws one page keeps its own rule about editing a
+document of several: the format check (``PenDocument/writeRefusal(at:)``) does not make it.
 
 ### Keep theirs
 

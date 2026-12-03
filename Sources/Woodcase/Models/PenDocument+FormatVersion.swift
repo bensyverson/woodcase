@@ -22,22 +22,19 @@ public extension PenDocument {
 
     /// Why this build may only read the document, or `nil` when it may write it.
     ///
-    /// An editor asks this to open a document view-only.
+    /// An editor asks this to open a document view-only. The reason is the declared
+    /// format version: a document of several pages may be written, though not by every
+    /// writer (<doc:PenEngine>, *Pages*), so an app that shows one page keeps its own
+    /// rule.
     ///
     /// - Parameter url: The file a write would replace, for the refusal; `nil` for bytes
     ///   with no file behind them.
     func writeRefusal(at url: URL? = nil) -> PenFormatWriteRefusal? {
-        if let declared = formatVersion, declared.relation().isReadOnly {
-            return PenFormatWriteRefusal(url: url, reason: .formatVersion(declared))
-        }
-        if pages.count > 1 {
-            return PenFormatWriteRefusal(url: url, reason: .multiplePages(count: pages.count))
-        }
-        return nil
+        guard let declared = formatVersion, declared.relation().isReadOnly else { return nil }
+        return PenFormatWriteRefusal(url: url, reason: .formatVersion(declared))
     }
 
-    /// Refuses a write to a document this build may only read: a format it does not
-    /// cover, or more than one page.
+    /// Refuses a write to a document of a format this build does not cover.
     ///
     /// Every writer calls this before it writes: ``PenFileTransaction`` before running
     /// a write body and again on what it is about to write, ``PenFileMigrator`` before
@@ -51,5 +48,18 @@ public extension PenDocument {
         if let refusal = writeRefusal(at: url) {
             throw refusal
         }
+    }
+}
+
+extension PenDocument {
+    /// Refuses a document of several pages, for a writer that is not yet audited for
+    /// them and could leave all but the first behind: a write transaction and the
+    /// bundle writers.
+    ///
+    /// - Parameter url: The file the write would replace, for the error.
+    /// - Throws: ``PenFormatWriteRefusal``.
+    func requireSinglePage(at url: URL?) throws {
+        guard pages.count > 1 else { return }
+        throw PenFormatWriteRefusal(url: url, reason: .multiplePages(count: pages.count))
     }
 }

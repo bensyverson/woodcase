@@ -8,7 +8,7 @@ import Foundation
 /// The document-level keys, merged by the same rule as a node's properties.
 extension ThreeWayResolver {
     /// Takes every document key only theirs changed, and reports one both changed
-    /// differently, keeping ours'. The top-level order is merged with the child lists.
+    /// differently, keeping ours'. The pages are merged apart (``resolvePages()``).
     mutating func resolveDocument() {
         let keys = theirsChanges.document.filter { !$0.isAboutPages }
         for key in keys.sorted(by: { String(describing: $0) < String(describing: $1) }) {
@@ -33,7 +33,9 @@ extension ThreeWayResolver {
         case .version: .document(key: DocumentPropertyCodec.versionKey)
         case .fileToken: .document(key: DocumentPropertyCodec.fileTokenKey)
         case let .extra(name): .document(key: DocumentPropertyCodec.extrasPrefix + name)
-        case .rootOrder, .pageList, .page: .childOrder(parentID: nil)
+        case .pageList: .pageOrder
+        case let .page(id): .pageName(pageID: id)
+        case let .rootOrder(page): .childOrder(parentID: page)
         case let .declaredTable(table): .document(key: table.rawValue)
         }
     }
@@ -49,7 +51,7 @@ extension ThreeWayResolver {
         case .version: .string(document.version)
         case .fileToken: document.fileToken.map(AnyCodable.string)
         case let .extra(name): document.extras[name]
-        case .rootOrder, .pageList, .page: .array(document.firstPageRootIDs.map(AnyCodable.string))
+        case .rootOrder, .pageList, .page: nil
         case .declaredTable(.variables): encoded(document.variables)
         case .declaredTable(.imports): encoded(document.imports)
         case .declaredTable(.themes): encoded(document.themes)

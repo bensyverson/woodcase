@@ -75,7 +75,8 @@ extension DocumentChangeKey {
 }
 
 extension DocumentChangeKey {
-    /// Whether the key is about the pages and their top-level lists.
+    /// Whether the key is about the pages and their top-level lists, which a merge
+    /// resolves apart from the other document members.
     var isAboutPages: Bool {
         switch self {
         case .rootOrder, .pageList, .page: true

@@ -16,10 +16,11 @@ extension ThreeWayResolver {
     /// - A node ours deleted stays deleted. When theirs edited it or anything under it,
     ///   the topmost node ours deleted is reported as
     ///   ``MergeConflict/Kind/deletedLocallyEditedExternally``, carrying both subtrees.
-    /// - A node only theirs added is inserted, unless its parent does not survive or
-    ///   becomes a leaf — ours deleted it or retyped it — then the topmost such insert is
-    ///   dropped and reported as ``MergeConflict/Kind/orphanedExternalInsert``, carrying
-    ///   its subtree.
+    /// - A node only theirs added is inserted, unless its parent or page does not
+    ///   survive, or the parent becomes a leaf — ours deleted it or retyped it — then the
+    ///   topmost such insert is dropped and reported as
+    ///   ``MergeConflict/Kind/orphanedExternalInsert``, carrying its subtree. One whose
+    ///   id a page of the merge holds is dropped as ``MergeConflict/Kind/addedTwice``.
     mutating func resolveExistence() {
         removed = Set(theirsChanges.nodes.lazy.filter { $0.value.existence == .removed }.map(\.key))
             .filter { ours.nodes[$0] != nil }
@@ -63,7 +64,12 @@ extension ThreeWayResolver {
     /// Whether a node both sides hold moved in theirs only, so the merge takes theirs' parent.
     private func takesTheirsParent(_ id: String) -> Bool {
         guard base.nodes[id] != nil, theirs.nodes[id] != nil else { return false }
-        return theirs.parents[id] != base.parents[id] && ours.parents[id] == base.parents[id]
+        let original = slot(of: id, in: base)
+        let external = slot(of: id, in: theirs)
+        if let page = external.pageID, !takesExternalNodes(page: page) {
+            return false
+        }
+        return external != original && slot(of: id, in: ours) == original
     }
 
     /// Reports each topmost node ours deleted under which theirs edited something.
@@ -91,14 +97,17 @@ extension ThreeWayResolver {
         for id in inserts.sorted() {
             guard !isTakenInsert(id, fate: &fate) else { continue }
             dropped.insert(id)
-            if let parent = theirs.parents[id], !inserts.contains(parent) {
+            if excludedNodes.contains(id) {
+                report(.existence(nodeID: id), .addedTwice, theirs: subtree(id, of: theirs))
+            } else if theirs.parents[id].map({ !inserts.contains($0) }) ?? true {
                 report(.existence(nodeID: id), .orphanedExternalInsert, theirs: subtree(id, of: theirs))
             }
         }
     }
 
-    /// Whether an external insert survives: its parent is the top level, a node the
-    /// local side holds that stays a container, or another insert that survives.
+    /// Whether an external insert survives: its parent is a page that takes it, a node
+    /// the local side holds that stays a container, or another insert that survives —
+    /// and no page holds its id.
     private func isTakenInsert(_ id: String, fate: inout [String: Bool]) -> Bool {
         if let known = fate[id] {
             return known
@@ -112,8 +121,15 @@ extension ThreeWayResolver {
                 taken = known
                 break
             }
+            if excludedNodes.contains(current) {
+                taken = false
+                break
+            }
             chain.append(current)
-            guard let parent = theirs.parents[current] else { break }
+            guard let parent = theirs.parents[current] else {
+                taken = theirs.rootPages[current].map(takesExternalNodes(page:)) ?? false
+                break
+            }
             if ours.nodes[parent] != nil {
                 taken = canHoldChildren(parent)
                 break
@@ -127,6 +143,7 @@ extension ThreeWayResolver {
         for link in chain {
             fate[link] = taken
         }
+        fate[id] = taken
         return taken
     }
 
@@ -163,5 +180,26 @@ extension ThreeWayResolver {
             found.insert(data.ref)
         }
         return found
+    }
+
+    /// Reports a component ours deleted that the external side newly instances: the
+    /// instance is taken and dangles, and the conflict carries the component to bring
+    /// back.
+    mutating func reportInstancesOfLocallyDeletedComponents() {
+        var targets: Set<String> = []
+        for (id, node) in contents where survives(id) {
+            let held = Set(ours.nodes[id]?.renderedComponentIDs ?? [])
+            for target in node.renderedComponentIDs
+                where !held.contains(target) && base.componentRegistry[target] != nil && ours.nodes[target] == nil
+            {
+                targets.insert(target)
+            }
+        }
+        for target in targets.sorted() where !conflicts.contains(where: { $0.subject == .existence(nodeID: target) }) {
+            report(
+                .existence(nodeID: target), .deletedLocallyEditedExternally,
+                base: subtree(target, of: base), theirs: theirs.nodes[target].flatMap { _ in subtree(target, of: theirs) }
+            )
+        }
     }
 }

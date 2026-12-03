@@ -91,6 +91,10 @@ struct Migrate: AsyncParsableCommand {
                     at: url, identity: writer, effect: dryRun ? .dryRun : .commit
                 ).value
             } catch {
+                // The format rewrite landed even though the keys could not move.
+                if transaction.wouldWrite {
+                    reportRewrite(transaction.value, of: url)
+                }
                 report(error, for: url)
                 failed += 1
                 continue
@@ -102,9 +106,7 @@ struct Migrate: AsyncParsableCommand {
             }
             let verb = dryRun ? "would migrate" : "migrated"
             if transaction.wouldWrite {
-                let outcome = transaction.value
-                let from = outcome.declaredVersion ?? "no version"
-                print("\(verb) \(url.path) (\(from) → \(outcome.writtenVersion))")
+                reportRewrite(transaction.value, of: url)
             }
             if moved > 0 {
                 print("\(verb) \(url.path) (old-style metadata on \(moved) node(s) → metadata.\(PenMetadata.woodcaseNamespace))")
@@ -121,6 +123,13 @@ struct Migrate: AsyncParsableCommand {
             // answered no, and which a script would read as "nothing to do".
             throw ExitCode.targetFailure
         }
+    }
+
+    /// Prints the line for a file whose format was, or would be, rewritten.
+    private func reportRewrite(_ outcome: PenFileMigrator.Outcome, of url: URL) {
+        let verb = dryRun ? "would migrate" : "migrated"
+        let from = outcome.declaredVersion ?? "no version"
+        print("\(verb) \(url.path) (\(from) → \(outcome.writtenVersion))")
     }
 
     // MARK: - Discovery

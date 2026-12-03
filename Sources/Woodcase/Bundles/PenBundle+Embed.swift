@@ -48,6 +48,7 @@ public extension PenBundle {
         let document = try await PenFileTransaction.read(at: location.document) { $0.materialize() }.value
         // Asked before the downloads, which write into the bundle.
         try document.requireWritableFormat(at: location.document)
+        try document.requireSinglePage(at: location.document)
 
         var downloads = EmbeddedDownloads(bundle: location.resourceDirectory)
         for reference in try PenAssetReferences.collect(from: document)

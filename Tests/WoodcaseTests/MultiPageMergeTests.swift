@@ -7,10 +7,8 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// A three-way merge has no operation that changes a page, so a merge that would leave
-/// the other side's pages behind refuses instead of losing them. A session takes the
-/// file's pages itself and merges the first page as usual, and a replica joining a
-/// session gets every page.
+/// A three-way merge takes pages as it takes nodes, and a session following its file
+/// does too. A replica cannot hold several pages yet.
 @MainActor
 struct MultiPageMergeTests {
     private static func document(parts: String = "Parts", boxName: String = "Box", extraPage: Bool = true) throws -> PenDocument {
@@ -23,40 +21,34 @@ struct MultiPageMergeTests {
         """#)
     }
 
-    @Test("A merge whose other pages the external side changed applies nothing and says why", arguments: [
-        ("Renamed", true), ("Parts", false),
+    @Test("A merge takes the external side's pages, whichever page changed", arguments: [
+        ("Renamed", true), ("Parts", false), ("Parts", true),
     ])
-    func refusesChangedPages(parts: String, extraPage: Bool) throws {
+    func takesPages(parts: String, extraPage: Bool) throws {
         let base = try EditableDocument(from: Self.document())
         let theirs = try EditableDocument(from: Self.document(parts: parts, boxName: "Moved", extraPage: extraPage))
+        let ours = try EditableDocument(from: Self.document())
 
-        let result = DocumentMerge.merge(base: base, ours: base, theirs: theirs)
+        let result = DocumentMerge.merge(base: base, ours: ours, theirs: theirs)
+        for operation in result.operations {
+            try ours.apply(operation)
+        }
 
-        #expect(result.operations.isEmpty)
-        #expect(result.keepsLocalChanges)
-        #expect(result.conflicts.map(\.kind) == [.pagesNotMerged])
+        #expect(result.conflicts.isEmpty)
+        #expect(!result.keepsLocalChanges)
+        #expect(ours.materialize() == theirs.materialize())
     }
 
-    @Test("A single-page file that gained a page is refused too, rather than merged without it")
-    func refusesGainedPage() throws {
+    @Test("A single-page document gains the page the external side added")
+    func takesGainedPage() throws {
         let base = try EditableDocument(from: Self.document(extraPage: false))
         let theirs = try EditableDocument(from: Self.document(boxName: "Moved"))
 
-        let result = DocumentMerge.merge(base: base, ours: base, theirs: theirs)
+        for operation in DocumentMerge.diff(from: base, to: theirs) {
+            try base.apply(operation)
+        }
 
-        #expect(result.operations.isEmpty)
-        #expect(result.conflicts.map(\.kind) == [.pagesNotMerged])
-    }
-
-    @Test("A direct merge of documents of several pages applies nothing, even for a first-page edit")
-    func refusesFirstPageEdit() throws {
-        let base = try EditableDocument(from: Self.document())
-        let theirs = try EditableDocument(from: Self.document(boxName: "Moved"))
-
-        let result = DocumentMerge.merge(base: base, ours: base, theirs: theirs)
-
-        #expect(result.operations.isEmpty)
-        #expect(result.conflicts.map(\.kind) == [.pagesNotMerged])
+        #expect(base.materialize() == theirs.materialize())
     }
 
     @Test("A synced session takes a file of several pages")
