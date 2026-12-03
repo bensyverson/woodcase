@@ -22,7 +22,8 @@ extension EditPlanner {
     /// Plans what goes with moving nodes to another page.
     ///
     /// A top-level connector whose two ends will both be on the target page goes there,
-    /// since a connector never joins two pages. A moved board keeps its `x`/`y`, as
+    /// since a connector never joins two pages; one the move leaves, or takes, away from
+    /// an end is reported as split. A moved board keeps its `x`/`y`, as
     /// in Pen, unless it would cover a board of the page it arrives on, when it goes past
     /// the rightmost one, as `add` places a root that says nowhere. A nested node that
     /// becomes a board is always placed so: its coordinates were its parent's.
@@ -38,14 +39,15 @@ extension EditPlanner {
         var crossing = PageCrossing()
         let moved = ids.reduce(into: Set<String>()) { $0.formUnion(document.descendantIDs(of: $1)) }
             .union(ids)
+        for id in moved.sorted() {
+            // A connector that moves itself arrives on the page, whatever its ends do.
+            guard let ends = endPages(ofConnector: id, moving: moved, to: pageID, in: document),
+                  ends.contains(where: { $0 != nil && $0 != pageID })
+            else { continue }
+            crossing.splitConnectorIDs.append(id)
+        }
         for id in connectorIDs(attachedTo: moved, in: document) {
-            guard case let .connection(data) = document.node(id: id)?.kind else { continue }
-            // An end is drawn by the stored node its path starts with: a path into an
-            // instance stays with the instance, wherever the component goes.
-            let ends = [data.source.path, data.target.path].map { path in
-                let first = String(path.prefix { $0 != NodeAddress.separator })
-                return moved.contains(first) ? pageID : document.pageID(containing: first)
-            }
+            guard let ends = endPages(ofConnector: id, moving: moved, to: pageID, in: document) else { continue }
             let current = document.pageID(containing: id)
             if ends.allSatisfy({ $0 == pageID }) {
                 if current == pageID {
@@ -87,6 +89,37 @@ extension EditPlanner {
             occupied.append(PenRect(x: x, y: y, width: drawn?.width ?? 0, height: drawn?.height ?? 0))
         }
         return crossing
+    }
+
+    /// The pages a connector's two ends will be on once some nodes have moved to a page,
+    /// or `nil` for a node that is no connector.
+    ///
+    /// An end is drawn by the stored node its path starts with: a path into an instance
+    /// stays with the instance, wherever the component goes.
+    private static func endPages(
+        ofConnector id: String, moving moved: Set<String>, to pageID: String, in document: EditableDocument
+    ) -> [String?]? {
+        guard case let .connection(data) = document.node(id: id)?.kind else { return nil }
+        return [data.source.path, data.target.path].map { path in
+            let first = String(path.prefix { $0 != NodeAddress.separator })
+            return moved.contains(first) ? pageID : document.pageID(containing: first)
+        }
+    }
+
+    /// The connectors that follow some nodes moved into a stored parent on another page,
+    /// as the edits to make after the moves: a planned move of one node or of a run.
+    ///
+    /// - Parameters:
+    ///   - ids: The moved nodes, stored, none inside another.
+    ///   - parentID: Their new parent, or `nil` for the canvas, where each keeps its page.
+    ///   - document: The document before the move.
+    static func connectorFollowing(
+        of ids: [String], into parentID: String?, in document: EditableDocument
+    ) -> [EditOperation] {
+        guard let page = parentID.flatMap(document.pageID(containing:)) else { return [] }
+        let crossing = ids.filter { document.pageID(containing: $0) != page }
+        guard !crossing.isEmpty else { return [] }
+        return pageCrossing(of: crossing, to: page, asBoards: false, in: document).operations
     }
 
     /// Whether two rects share any area.

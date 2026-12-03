@@ -58,7 +58,7 @@ extension PasteSite {
     func placed(_ roots: [PenNode], copies: Copies, in document: EditableDocument) -> [Placed] {
         if case let .whereCopied(documentID) = arrangement {
             let home = documentID != nil && documentID == copies.sourceDocumentID
-            return Self.whereCopied(roots, copies: copies, home: home, in: document)
+            return Self.whereCopied(roots, copies: copies, home: home, onPage: canvasPage(in: document), in: document)
         }
         return positioned(roots, copies: copies, in: document).enumerated().map { offset, node in
             Placed(node: node, parentID: parentID, index: index.map { $0 + offset })
@@ -187,14 +187,14 @@ extension PasteSite {
     /// inside an instance is named by its expanded id.
     private static func rect(of id: String, in document: EditableDocument) -> PenRect? {
         if document.nodes[id] != nil, document.parents[id] == nil {
-            return RootOverlap.roots(in: document).first { $0.id == id }?.rect
+            return RootOverlap.roots(in: document, pageID: document.pageID(containing: id)).first { $0.id == id }?.rect
         }
         return Layout(of: document).rects[document.expandedID(of: .node(id: id))]
     }
 
     /// A node of an expanded document, found by id.
     private static func drawnNode(_ id: String, in expanded: PenDocument) -> PenNode? {
-        var pending = expanded.firstPageChildren
+        var pending = expanded.allPageChildren
         while let node = pending.popLast() {
             if node.id == id {
                 return node

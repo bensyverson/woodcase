@@ -7,9 +7,9 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// A document of more than one page is written by an app's save, a create and a
-/// migration, and refused by every writer not yet audited for pages: a write
-/// transaction and the bundle writers. Nothing drops a page on the way through.
+/// A document of more than one page is written by an app's save, a create, a migration
+/// and a write transaction, and refused by the bundle writers, which are not yet audited
+/// for pages. Nothing drops a page on the way through.
 ///
 /// A document of one page is written with that page's id and name as they were.
 struct MultiPageReadOnlyTests {
@@ -93,44 +93,50 @@ struct MultiPageReadOnlyTests {
         #expect(description.contains("read-only"))
     }
 
-    @Test("A write transaction is refused before the body runs", arguments: [WriteEffect.commit, .dryRun])
+    @Test("A write transaction writes a file of two pages, and a dry run writes nothing", arguments: [WriteEffect.commit, .dryRun])
     func transaction(effect: WriteEffect) async throws {
         let scratch = try Scratch()
         defer { scratch.remove() }
-        let url = try scratch.write(Self.twoPages)
-        var ran = false
-        let refusal = await Self.expectRefusal {
-            try await PenFileTransaction.run(at: url, identity: "ana", log: scratch.log, effect: effect) { _, _ in
-                ran = true
-            }
+        let original = try PenParser.encodeCanonical(PenParser.parse(Self.twoPages))
+        let url = try scratch.write(original)
+
+        let outcome = try await PenFileTransaction.run(at: url, identity: "ana", log: scratch.log, effect: effect) { _, recorder in
+            try recorder.apply(.setProperties(EditOperation.SetProperties(
+                nodeID: "rect1", properties: ["common.name": .string("New")]
+            )))
         }
-        #expect(!ran)
-        #expect(refusal?.url == url)
-        #expect(try Data(contentsOf: url) == Self.twoPages)
+
+        #expect(outcome.wouldWrite)
+        var expected = try PenParser.parse(original)
+        if effect == .commit {
+            expected.pages[0].children[0].common.name = "New"
+        }
+        #expect(try Data(contentsOf: url) == PenParser.encodeCanonical(expected))
     }
 
-    @Test("An edit that gives a one-page file a second page is refused by a write transaction")
+    @Test("An edit that gives a one-page file a second page is written")
     func transactionAddingPage() async throws {
         let scratch = try Scratch()
         defer { scratch.remove() }
         let url = try scratch.write(Self.onePage)
-        await Self.expectRefusal {
-            try await PenFileTransaction.run(at: url, identity: "ana", log: scratch.log) { _, recorder in
-                try recorder.apply(.insertPage(EditOperation.InsertPage(page: PenPage(id: "pgNew", name: "New"))))
-            }
+        try await PenFileTransaction.run(at: url, identity: "ana", log: scratch.log) { _, recorder in
+            try recorder.apply(.insertPage(EditOperation.InsertPage(page: PenPage(id: "pgNew", name: "New"))))
         }
-        #expect(try Data(contentsOf: url) == Self.onePage)
+        let written = try PenParser.parse(contentsOf: url)
+        #expect(written.pages.map(\.id) == ["pgOne", "pgNew"])
+        #expect(try written.pages[0] == PenParser.parse(Self.onePage).pages[0])
     }
 
-    @Test("Moving old-style metadata, which runs a write transaction, is refused")
+    @Test("Moving old-style metadata rewrites a file of two pages, keeping both")
     func oldStyleKeys() async throws {
         let scratch = try Scratch()
         defer { scratch.remove() }
         let url = try scratch.write(Self.twoPages)
-        await Self.expectRefusal {
-            try await PenFileTransaction.moveOldStyleWoodcaseKeys(at: url, identity: "ana", log: scratch.log)
-        }
-        #expect(try Data(contentsOf: url) == Self.twoPages)
+        let outcome = try await PenFileTransaction.moveOldStyleWoodcaseKeys(at: url, identity: "ana", log: scratch.log)
+        #expect(outcome.value == 1)
+        #expect(outcome.didWrite)
+        let written = try PenParser.parse(contentsOf: url)
+        #expect(try written.pages[1] == PenParser.parse(Self.twoPages).pages[1])
     }
 
     @Test("A file of several pages with no old-style metadata has nothing to move")

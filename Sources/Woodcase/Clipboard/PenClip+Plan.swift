@@ -33,6 +33,11 @@ public extension PenClip {
     ///   (``PenClip/connectorIDs``) go in as roots, after the nodes, its ends following
     ///   the copies. One with an end that would name a node neither the paste nor the
     ///   target holds is left out (``PastePlan/droppedConnectorIDs``).
+    /// - **Pages**: a copy into a parent goes where the parent is, and a root on the canvas
+    ///   goes to `onPage`, by default the first; after a root, that root's page. Carried
+    ///   definitions go to the same page, past its boards. A connector goes to the page of
+    ///   its ends, and one whose ends would be on two pages is left out, since a connector
+    ///   never joins two pages.
     /// - **Component loops** are refused before anything is planned to be written.
     /// - **Into a locked node** is refused: a paste whose copies land in a node a lock covers
     ///   throws ``EditRefusal`` with ``EditRefusal/Code/nodeLocked``
@@ -49,21 +54,24 @@ public extension PenClip {
     /// - Parameters:
     ///   - document: The document to paste into. It is read, not changed.
     ///   - target: Where the copies go.
+    ///   - pageID: The page whose canvas the paste is into, as an editor shows it; `nil`
+    ///     is the first. A target naming a node is on the node's page.
     /// - Returns: The plan.
-    /// - Throws: ``PasteError``, or ``EditRefusal`` for a paste a lock refuses.
-    func plan(into document: EditableDocument, at target: PasteTarget) throws -> PastePlan {
-        let roots = Dictionary(self.document.firstPageChildren.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    /// - Throws: ``PasteError``, ``EditingError/pageNotFound(id:)``, or ``EditRefusal``
+    ///   for a paste a lock refuses.
+    func plan(into document: EditableDocument, at target: PasteTarget, onPage pageID: String? = nil) throws -> PastePlan {
+        let roots = Dictionary(self.document.allPageChildren.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let content = try contentIDs.map { id in
             guard let root = roots[id] else { throw PasteError.contentNotInClip(id: id) }
             return root
         }
-        let site = try PasteSite(target, in: document)
+        let site = try PasteSite(target, onPage: pageID, in: document)
         let connectors = try connectorIDs.map { id in
             guard let root = roots[id] else { throw PasteError.contentNotInClip(id: id) }
             return root
         }
         let copied = Set(contentIDs).union(connectorIDs)
-        let carried = self.document.firstPageChildren.filter { !copied.contains($0.id) }
+        let carried = self.document.allPageChildren.filter { !copied.contains($0.id) }
 
         let variables = PasteVariables(
             clip: self.document.variables ?? [:],
@@ -107,7 +115,7 @@ public extension PenClip {
             regenerated: Set(plans.flatMap(\.replacements.keys)), clip: clipDocument, target: document
         )
         let clipRects = Dictionary(
-            RootOverlap.roots(in: clipDocument).map { ($0.id, $0.rect) },
+            clipDocument.pages.flatMap { RootOverlap.roots(in: clipDocument, pageID: $0.id) }.map { ($0.id, $0.rect) },
             uniquingKeysWith: { first, _ in first }
         )
         // A connection is not placed: Pen keeps it at the top level, wherever the copies go.
@@ -143,10 +151,15 @@ public extension PenClip {
             return try Self.landing(placed.map(\.node), at: site, reserving: taken.subtracting(own), in: document)
         }
         let onCanvas = zip(placed, placeable.map { content[$0] }).filter { $0.0.parentID == nil }
+        let landingPage = site.landingPage(in: document)
+        // Spelled as an operation spells it: nothing for the first page.
+        func written(_ page: String) -> String? {
+            page == document.firstPageID ? nil : page
+        }
         let placedDefinitions = Self.pastTheCanvas(
             newDefinitions,
             widths: added.map { clipRects[$0.id]?.width ?? 0 },
-            occupied: RootOverlap.roots(in: document).map(\.rect)
+            occupied: RootOverlap.roots(in: document, pageID: landingPage).map(\.rect)
                 + Self.rects(of: onCanvas.map(\.0.node), sized: onCanvas.map(\.1), from: clipRects)
         )
 
@@ -156,24 +169,37 @@ public extension PenClip {
             return contentIDs.map { laidOut[$0]?.drawnSize }
         }
 
+        var pages = Self.pages(of: placedDefinitions, on: landingPage)
+        for root in placed {
+            let page = root.parentID == nil ? site.canvasPage(in: document) : landingPage
+            let own = site.slot == nil ? root.parentID.flatMap(document.pageID(containing:)) : nil
+            pages.merge(Self.pages(of: [root.node], on: own ?? page)) { _, new in new }
+        }
+        let paged = ConnectorPages(pasted: pages, target: document, landing: landingPage)
+        let connected = paged.joiningNoPages(connections, from: copiedConnections.map { content[$0] })
+        let carriedAlong = paged.joiningNoPages(carriedConnectors, from: connectors)
+
         var operations = themeOperations(in: document) + variables.operations
-        operations += placedDefinitions.map { .insertNode(EditOperation.InsertNode(node: $0, pageID: nil)) }
+        operations += placedDefinitions.map { .insertNode(EditOperation.InsertNode(node: $0, pageID: written(landingPage))) }
         if let landing {
             operations += landing.operations
         } else {
             operations += placed.map { root in
-                .insertNode(EditOperation.InsertNode(node: root.node, parentID: root.parentID, index: root.index, pageID: nil))
+                .insertNode(EditOperation.InsertNode(
+                    node: root.node, parentID: root.parentID, index: root.index,
+                    pageID: root.parentID == nil ? written(site.canvasPage(in: document)) : nil
+                ))
             }
         }
         // Connections last, as roots: after the nodes their ends name, so the undo takes
         // them out first.
-        operations += (connections.nodes + carriedConnectors.nodes).map { node in
-            .insertNode(EditOperation.InsertNode(node: landing?.attaching(node) ?? node, pageID: nil))
+        operations += (connected.connectors + carriedAlong.connectors).map { node, page in
+            .insertNode(EditOperation.InsertNode(node: landing?.attaching(node) ?? node, pageID: written(page)))
         }
         let landedIDs = landing?.placedIDs(of: placed.map(\.node), definitions: Set(newDefinitions.map(\.id)))
         var pastedIDs = Dictionary(uniqueKeysWithValues: zip(placeable, landedIDs ?? placed.map(\.node.id)))
-        for (index, node) in zip(connections.kept, connections.nodes) {
-            pastedIDs[copiedConnections[index]] = node.id
+        for (index, connector) in zip(connected.kept, connected.connectors) {
+            pastedIDs[copiedConnections[index]] = connector.node.id
         }
         try EditPlanner.refuseLockedWrites(operations, in: document)
         return PastePlan(
@@ -183,8 +209,8 @@ public extension PenClip {
             renamedComponents: renames.map(\.rename),
             reusedVariables: variables.reused,
             renamedVariables: variables.renamed,
-            insertedConnectorIDs: carriedConnectors.nodes.map(\.id),
-            droppedConnectorIDs: connections.dropped + carriedConnectors.dropped
+            insertedConnectorIDs: carriedAlong.connectors.map(\.node.id),
+            droppedConnectorIDs: connected.dropped + carriedAlong.dropped
         )
     }
 }

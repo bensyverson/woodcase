@@ -44,16 +44,26 @@ extension EditableDocument {
     ///
     /// - Parameter pageID: The page.
     func pageSegment(for pageID: String) -> String {
-        pagePathSegments(of: [pageID])[pageID] ?? NodeAddress.marker(forID: pageID)
+        pagePathSegments()[pageID] ?? NodeAddress.marker(forID: pageID)
     }
 
-    /// ``pageSegment(for:)`` for several pages at once, looking through the first page's
-    /// names only once.
+    /// ``pageSegment(for:)`` for every page at once, read from the document once and kept
+    /// until an edit changes a node or a page: a listing or a lint names thousands of
+    /// nodes, and each reading looks through every node.
     ///
-    /// - Parameter ids: The pages, or `nil` for every one.
     /// - Returns: Page id → its segment.
-    func pagePathSegments(of ids: [String]? = nil) -> [String: String] {
-        let wanted = pages.filter { ids?.contains($0.id) != false }
+    func pagePathSegments() -> [String: String] {
+        if let known = _pageSegments {
+            return known
+        }
+        let found = readPagePathSegments()
+        _pageSegments = found
+        return found
+    }
+
+    /// Works out every page's segment, looking through the first page's names once.
+    private func readPagePathSegments() -> [String: String] {
+        let wanted = pages
         let names = Set(wanted.compactMap(\.name))
         // A page's name a first-page node also has would be ambiguous.
         let claimed = Set(nodes.compactMap { id, node -> String? in

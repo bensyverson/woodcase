@@ -33,8 +33,8 @@ enum ReadOnlyFormatMessage {
             "\(refusal) — the read verbs (`woodcase tree`, `get`, `lint`, `render`, `shot`) still work; "
                 + "to edit it, update Woodcase to a build that writes \(needed(for: declared)), or edit it in Pen."
         case .multiplePages:
-            "\(refusal) — the read verbs (`woodcase tree`, `get`, `lint`, `render`, `shot`) still work "
-                + "on its first page; to edit it, use Pen."
+            "\(refusal) — the read and editing verbs work on it; converting, embedding and exporting "
+                + "it as a bundle do not yet."
         }
     }
 

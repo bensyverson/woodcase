@@ -39,6 +39,36 @@ struct PageCommentTests {
         #expect(document.pageID(containing: id) == "pgOne")
     }
 
+    @Test("A canvas comment goes to the page it is placed on, among that page's boards")
+    func canvasOnPage() throws {
+        let anchor = PenCommentThread.Anchor(node: nil, x: 12, y: 34)
+        let id = try write(PenComment.startThread("Room here", anchor: anchor, author: "ana", at: date, onPage: "pgTwo", in: document))
+        #expect(document.pageID(containing: id) == "pgTwo")
+        let x = try #require(document.node(id: id)?.common.x?.literalValue)
+        #expect(x > 600, "past the rightmost board of that page")
+    }
+
+    @Test("A canvas comment on a page that is not there is refused")
+    func canvasOnUnknownPage() {
+        let anchor = PenCommentThread.Anchor(node: nil, x: 0, y: 0)
+        let error = #expect(throws: EditingError.self) {
+            try PenComment.startThread("Where?", anchor: anchor, author: "ana", at: date, onPage: "gone1", in: document)
+        }
+        #expect(error == .pageNotFound(id: "gone1"))
+    }
+
+    @Test("A node comment stays on its node's page: naming that page is fine, another is refused")
+    func nodeAnchorOnPage() throws {
+        let anchor = try PenComment.anchor(on: "Parts/Hero", x: 0, y: 0, in: document)
+        let id = try write(PenComment.startThread("Why?", anchor: anchor, author: "ana", at: date, onPage: "pgTwo", in: document))
+        #expect(document.pageID(containing: id) == "pgTwo")
+        let error = #expect(throws: PenComment.WriteError.self) {
+            try PenComment.startThread("Why?", anchor: anchor, author: "ana", at: date, onPage: "pgOne", in: document)
+        }
+        #expect(error == .anchorOnAnotherPage(node: "hro01", pageID: "pgTwo", asked: "pgOne"))
+        #expect(error?.message.contains("pgTwo") == true)
+    }
+
     @Test("A reply lands on its thread's page, and the board gathers across pages")
     func reply() throws {
         let anchor = try PenComment.anchor(on: "Parts/Hero", x: 0, y: 0, in: document)

@@ -18,7 +18,7 @@ let plan = try result.clip.plan(into: document, at: target)
 ```
 
 The output is a clip rather than a bare document so a paste takes the same road as a Pen
-copy: ``PenClip/plan(into:at:)`` re-ids what collides, reuses a component the document
+copy: ``PenClip/plan(into:at:onPage:)`` re-ids what collides, reuses a component the document
 already holds and places the roots. The clip's roots are the selected layers at their
 canvas positions, then any component an instance needs that was not itself selected.
 
@@ -277,5 +277,5 @@ These defaults are Ben's to confirm; each is one place in the code.
   collections and modes onto Pen variables and themes is not built.
 - **Auto layout** is flattened to absolute positions and reported. Mapping `stackMode` onto
   Pen's flex layout is not built.
-- **The output** is a ``PenClip`` for ``PenClip/plan(into:at:)``, not a whole document.
+- **The output** is a ``PenClip`` for ``PenClip/plan(into:at:onPage:)``, not a whole document.
 

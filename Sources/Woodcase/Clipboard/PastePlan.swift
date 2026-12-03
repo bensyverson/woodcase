@@ -8,7 +8,7 @@ import Foundation
 /// What a paste writes: the operations that take a clip into a document, and what they
 /// decided along the way.
 ///
-/// ``PenClip/plan(into:at:)`` makes one without touching the document. Apply
+/// ``PenClip/plan(into:at:onPage:)`` makes one without touching the document. Apply
 /// ``operations`` in order and together — through a ``DocumentSession`` as one
 /// ``LocalEdit``, which makes the paste one undo step:
 ///

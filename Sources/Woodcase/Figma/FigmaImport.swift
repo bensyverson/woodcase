@@ -7,7 +7,7 @@
 public struct FigmaImport: Friendly {
     /// The selection as a clip: its roots are the selected layers at their canvas positions,
     /// then any component an instance needs that was not selected. Hand it to
-    /// ``PenClip/plan(into:at:)`` to paste it.
+    /// ``PenClip/plan(into:at:onPage:)`` to paste it.
     public var clip: PenClip
     /// What the mapping could not carry, in document order.
     public var losses: [FigmaImportLoss]

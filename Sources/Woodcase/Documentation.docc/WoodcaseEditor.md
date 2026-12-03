@@ -292,8 +292,9 @@ cover every page, `tree` heads each page's rows with a `page` line, and `--page`
   segment may name any node on that page. This is how a later page's node prints.
 - **Ids reach every page**, plain or as `#id`, alone or leading a path.
 - **A name found only on a later page fails**, and the error gives the `Page/Name` path
-  that works. A first segment that is both a page's name and a first-page node's is
-  ambiguous; each is then printed and written by id (`#pgTwo/Dot`, `#prt01/Dot`).
+  that works. A first segment that is both a page (its name or its id) and a first-page
+  node's name is ambiguous; each is then printed and written by id (`#pgTwo/Dot`,
+  `#prt01/Dot`). A file's first page is often `page`, so a node of that name is one.
 
 A document of one page lists and prints exactly as it always has: a node named like its
 page, or like the page's id, is still what that name means.
@@ -304,8 +305,10 @@ line puts a node at the top level of that page, placed clear of its boards alone
 `cp`; to an `mv` it keeps the node's page. An `mv` to another page keeps a board's `x`/`y`
 unless it would cover a board there, takes the connectors whose two ends are then both on
 that page, and notes any it leaves joining two pages. A comment lands on the page of the node it is
-about, and a reply on its thread's. The editing verbs and scripts still refuse to write a
-file of several pages.
+about (a canvas comment on the first page), and a reply on its thread's. `paste` lands on
+the first page unless `--into` names another page or a node on one, or `--after` a node
+there; a connector goes with its ends and never joins two pages. The verbs that add,
+rename, reorder or delete pages are not built yet.
 
 ## Property paths
 

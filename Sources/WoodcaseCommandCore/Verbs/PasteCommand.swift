@@ -11,7 +11,7 @@ import Woodcase
 ///
 /// The verb is an adapter: it reads the clip, resolves the one placement it was given to a
 /// ``Woodcase/PasteTarget``, and applies the operations
-/// ``Woodcase/PenClip/plan(into:at:)`` plans, in one transaction — so one `woodcase undo`
+/// ``Woodcase/PenClip/plan(into:at:onPage:)`` plans, in one transaction — so one `woodcase undo`
 /// takes the whole paste back. Every decision about what is reused, renamed or refused is
 /// the library's.
 struct PasteCommand: AsyncParsableCommand {
@@ -27,7 +27,9 @@ struct PasteCommand: AsyncParsableCommand {
           --into <container>  after its last child: in a stack they join the flow; in a \
         free container each keeps the offset it had in the parent it was copied out of \
         (its canvas position, in the container's coordinates, when it was a root), or \
-        they are centered in it when that would miss it
+        they are centered in it when that would miss it. A page (--into Parts) takes \
+        them on its canvas, where they were copied; the other placements on the canvas \
+        are on the first page
           --after <node>      right after the node in its parent: in a stack, in the \
         flow; elsewhere to its right, top-aligned
           --at x,y            on the canvas, as roots, centered on the point
@@ -131,7 +133,7 @@ struct PasteCommand: AsyncParsableCommand {
             ) { document, recorder in
                 do {
                     let target = try Self.target(placement, in: document)
-                    let plan = try clip.plan(into: document, at: target)
+                    let plan = try clip.plan(into: document, at: target.place, onPage: target.pageID)
                     for operation in plan.operations {
                         try recorder.apply(operation)
                     }
@@ -208,13 +210,23 @@ struct PasteCommand: AsyncParsableCommand {
     /// the expanded id of a node drawn inside an instance — a slot, or slot content —
     /// which the planner pastes into the instance's fill or refuses.
     ///
+    /// `--into` may name a page, whose canvas the copies then land on as they were copied.
+    ///
+    /// - Returns: The target, and the page whose canvas it is on, `nil` for the first.
     /// - Throws: Whatever resolving throws.
-    private static func target(_ placement: Placement, in document: EditableDocument) throws -> PasteTarget {
+    private static func target(
+        _ placement: Placement, in document: EditableDocument
+    ) throws -> (place: PasteTarget, pageID: String?) {
         switch placement {
-        case let .into(address): try .inside(containerID: nodeID(address, in: document))
-        case let .after(address): try .after(siblingID: nodeID(address, in: document))
-        case let .at(point): .centered(on: point, in: nil)
-        case .inPlace: .inPlace
+        case let .into(address):
+            do {
+                return try (.inside(containerID: nodeID(address, in: document)), nil)
+            } catch let EditingError.pageNotNode(_, pageID) {
+                return (.inPlace, pageID)
+            }
+        case let .after(address): return try (.after(siblingID: nodeID(address, in: document)), nil)
+        case let .at(point): return (.centered(on: point, in: nil), nil)
+        case .inPlace: return (.inPlace, nil)
         }
     }
 

@@ -74,10 +74,16 @@ struct PasteSite: Friendly {
     /// a slot frame or a container in its content; `nil` for a parent the document stores.
     var slot: SlotParent?
 
+    /// The page whose canvas the paste is into: where its roots go, and where a copy
+    /// looks for a board to land in. `nil` is the first.
+    var page: String?
+
     /// Resolves a paste target.
     ///
     /// - Parameters:
     ///   - target: Where the paste was asked to go.
+    ///   - asked: The page whose canvas the paste is into, or `nil` for the first. A
+    ///     target after a root is on that root's page.
     ///   - document: The target document.
     /// ``PasteTarget/inside(containerID:)`` and ``PasteTarget/after(siblingID:)`` also
     /// resolve the expanded id of a node in an instance's slot (``inSlot(inside:in:)``,
@@ -87,7 +93,27 @@ struct PasteSite: Friendly {
     ///   store, ``PasteError/notAContainer(id:)`` for a container that cannot hold
     ///   children, ``PasteError/slotRefused(_:)`` for a node of an instance outside its
     ///   slots.
-    init(_ target: PasteTarget, in document: EditableDocument) throws {
+    init(_ target: PasteTarget, onPage asked: String? = nil, in document: EditableDocument) throws {
+        if let asked, document.page(id: asked) == nil {
+            throw EditingError.pageNotFound(id: asked)
+        }
+        try self.init(resolving: target, in: document)
+        page = page ?? asked
+    }
+
+    /// The page whose canvas the paste is into.
+    func canvasPage(in document: EditableDocument) -> String {
+        page ?? document.firstPageID
+    }
+
+    /// The page what the paste inserts lands on: the page of the parent it goes into, else
+    /// the canvas's.
+    func landingPage(in document: EditableDocument) -> String {
+        (slot?.refID ?? parentID).flatMap(document.pageID(containing:)) ?? canvasPage(in: document)
+    }
+
+    /// The site a target names, before the page asked for is considered.
+    private init(resolving target: PasteTarget, in document: EditableDocument) throws {
         switch target {
         case .inPlace:
             self.init(parentID: nil, index: nil, arrangement: .asCopied)
@@ -114,8 +140,13 @@ struct PasteSite: Friendly {
             }
             guard document.nodes[id] != nil else { throw PasteError.targetNotFound(id: id) }
             guard let parentID = document.parents[id] else {
-                let index = (document.firstPageRootIDs.firstIndex(of: id) ?? document.firstPageRootIDs.count - 1) + 1
-                self.init(parentID: nil, index: index, arrangement: .beside(id: id, gap: RootOverlap.margin))
+                let page = document.pageID(containing: id) ?? document.firstPageID
+                let roots = document.rootIDs(onPage: page)
+                let index = (roots.firstIndex(of: id) ?? roots.count - 1) + 1
+                self.init(
+                    parentID: nil, index: index, arrangement: .beside(id: id, gap: RootOverlap.margin),
+                    page: page == document.firstPageID ? nil : page
+                )
                 return
             }
             let index = ((document.children[parentID] ?? []).firstIndex(of: id) ?? 0) + 1
@@ -128,11 +159,12 @@ struct PasteSite: Friendly {
     }
 
     /// Creates a site from its parts.
-    init(parentID: String?, index: Int?, arrangement: Arrangement, slot: SlotParent? = nil) {
+    init(parentID: String?, index: Int?, arrangement: Arrangement, slot: SlotParent? = nil, page: String? = nil) {
         self.parentID = parentID
         self.index = index
         self.arrangement = arrangement
         self.slot = slot
+        self.page = page
     }
 
     /// A site placed by a corner: in a container, or on the canvas when there is none.

@@ -27,7 +27,8 @@ public extension PenComment {
     }
 
     /// Starts a thread: a root-level comment note, open, anchored, stamped, on the page of
-    /// the node it anchors to (the first page for none).
+    /// the node it anchors to; one anchored to no node goes on `onPage`, by default the
+    /// first page.
     ///
     /// The note is unnamed — a message is addressed by its id, and a name shared by
     /// every message at the root would be a duplicate — and placed past every root, as
@@ -40,27 +41,40 @@ public extension PenComment {
     ///   - author: Who wrote it.
     ///   - date: When; written to the second, in UTC.
     ///   - id: The id to give the message, or `nil` to mint one.
+    ///   - pageID: The page of a canvas comment, whose `x`/`y` are that page's
+    ///     coordinates; `nil` is the first. A node's comment is on the node's page, so
+    ///     naming another one is refused.
     ///   - document: The document to write into.
     /// - Returns: The insert, with the new thread's id.
     /// - Throws: ``WriteError/emptyMessage``; ``EditingError/addressNotFound(address:nearMisses:)``
-    ///   for an anchor node that does not resolve; ``EditingError/invalidNodeID(id:)`` or
-    ///   ``EditingError/duplicateNodeID(id:)`` for an `id` that cannot be used.
+    ///   for an anchor node that does not resolve; ``EditingError/pageNotFound(id:)``;
+    ///   ``WriteError/anchorOnAnotherPage(node:pageID:asked:)``;
+    ///   ``EditingError/invalidNodeID(id:)`` or ``EditingError/duplicateNodeID(id:)`` for
+    ///   an `id` that cannot be used.
     static func startThread(
         _ content: String,
         anchor: PenCommentThread.Anchor,
         author: String,
         at date: Date,
         id: String? = nil,
+        onPage pageID: String? = nil,
         in document: EditableDocument
     ) throws -> Write {
         if let node = anchor.node, !document.resolvesCommentAnchor(node) {
             throw EditingError.addressNotFound(address: node, nearMisses: [])
         }
+        if let pageID, document.page(id: pageID) == nil {
+            throw EditingError.pageNotFound(id: pageID)
+        }
         var metadata = stamped(author: author, at: date)
         metadata[woodcase: .state] = .string(PenPostIt.State.open.rawValue)
         metadata[woodcase: .anchor] = anchor.value
         // An anchor inside an instance is led by the instance's id.
-        let page = anchor.node.flatMap { document.pageID(containing: String($0.prefix { $0 != NodeAddress.separator })) }
+        let anchored = anchor.node.flatMap { document.pageID(containing: String($0.prefix { $0 != NodeAddress.separator })) }
+        if let node = anchor.node, let anchored, let pageID, pageID != anchored {
+            throw WriteError.anchorOnAnotherPage(node: node, pageID: anchored, asked: pageID)
+        }
+        let page = anchored ?? pageID
         let note = try message(content, metadata: metadata, id: id, onPage: page, in: document)
         return Write(operation: .insertNode(EditOperation.InsertNode(node: note, pageID: page)), threadID: note.id, messageID: note.id)
     }

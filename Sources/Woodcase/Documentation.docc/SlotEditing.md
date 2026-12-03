@@ -64,7 +64,7 @@ default content with the instance's overrides folded in.
 - A paste lands in a slot when its target names one: ``PasteTarget/inside(containerID:)``
   with a slot frame's or a slot content container's expanded id puts the copies after its
   last child, and ``PasteTarget/after(siblingID:)`` with slot content's expanded id puts them
-  right after it. ``PenClip/plan(into:at:)`` hands the placed copies to the slot planner,
+  right after it. ``PenClip/plan(into:at:onPage:)`` hands the placed copies to the slot planner,
   so the fill is one override (<doc:Clipboard#Pasting-into-a-slot>).
 - ``EditPlanner/planGroup(nodeIDs:kind:named:in:layout:)`` wraps slot content in a group or
   a free frame in its fill when the front-most member is slot content; the wrapper answers

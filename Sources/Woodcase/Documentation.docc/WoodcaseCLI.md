@@ -143,7 +143,7 @@ $ woodcase tree broken.pen
 Cannot read /w/broken.pen: not a .pen document — children[0].id should be a string — check the file's JSON with `python3 -m json.tool /w/broken.pen`.
 ```
 
-A file with more than one page is read-only to the editing verbs too: `render` and `shot` draw every page's boards, the other read verbs list, lint and generate only its first page, each saying so, and every verb that edits it, or converts, embeds or exports it, refuses it. `woodcase migrate` rewrites its format, but refuses to move old-style metadata keys in it.
+A file with more than one page is read and edited page by page (<doc:WoodcaseEditor>, *Pages*): a path naming no page means the first, and a write leaves every page it does not aim at as it was. `generate` covers only its first page and says so, and the bundle verbs (convert, embed, export) refuse it.
 
 A document whose `version` is not a `major.minor` string says so instead. A file from a newer Pen of the same major — 2.27 while this build models 2.26 — is
 **read-only**: the read verbs work, each printing one `notice: [migration]` line on
@@ -922,7 +922,7 @@ woodcase cp design.pen Cards/Row Cards common.name='Card {n}' --times 3
 ### `paste`
 
 What an editor's Paste does: take a clip — the JSON `woodcase clip --json` prints, or `-`
-for standard input — into the file (``PenClip/plan(into:at:)``; see <doc:Clipboard#Pasting>).
+for standard input — into the file (``PenClip/plan(into:at:onPage:)``; see <doc:Clipboard#Pasting>).
 Every id is new. A component or variable the file already has with the same name and
 definition is reused; one whose name it holds with a different definition comes along
 renamed (`Button 2`, `$primary-2`), and every use in the paste follows. Components the file

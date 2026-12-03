@@ -79,7 +79,7 @@ public extension PenClip {
         /// The width it had where it came from, when that filled its container: the clip
         /// writes it as the number it was drawn at, so the clip draws on its own, and a
         /// paste writes this back where the new parent lays the copy out
-        /// (``PenClip/plan(into:at:)``). `nil` when the clip's own width is the original.
+        /// (``PenClip/plan(into:at:onPage:)``). `nil` when the clip's own width is the original.
         public var width: PenSizing?
 
         /// The height it had where it came from, when that filled its container; as

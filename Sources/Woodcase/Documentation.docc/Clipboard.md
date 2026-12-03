@@ -9,7 +9,7 @@ taking a clip into a document, reusing what the document already has.
 An editor's Copy hands ``PenClip/extract(nodeIDs:from:documentID:)`` the ids it has selected and
 puts the whole clip on the pasteboard as JSON — not only its ``PenClip/document`` — so a
 paste can tell the copied roots (``PenClip/contentIDs``) from the definitions carried for
-them, and keep each root's ``PenClip/origins``; `woodcase clip` prints the clip's document. Paste is the other half: ``PenClip/plan(into:at:)`` takes a clip and a target
+them, and keep each root's ``PenClip/origins``; `woodcase clip` prints the clip's document. Paste is the other half: ``PenClip/plan(into:at:onPage:)`` takes a clip and a target
 document and returns the operations that bring it in (<doc:Clipboard#Pasting>); `woodcase paste`
 applies them to a file. The rules below are Penumbra's interaction spec §16 and its
 session 18 ruling.
@@ -117,7 +117,7 @@ what to rename; a clip only describes what was copied.
 
 ## Pasting
 
-``PenClip/plan(into:at:)`` reads the target and returns a ``PastePlan`` without writing
+``PenClip/plan(into:at:onPage:)`` reads the target and returns a ``PastePlan`` without writing
 anything. Its ``PastePlan/operations`` are applied together, in order — through a
 ``DocumentSession`` as one ``LocalEdit``, which makes the paste one undo step:
 
@@ -144,6 +144,18 @@ node of the clip, and any other end — a copied connector's end outside the cop
 a node the target holds, so pasting such a connector back into its own document attaches it
 to the original and pasting it elsewhere leaves it out. ``PastePlan/droppedConnectorIDs``
 names what was left out.
+
+### Pages
+
+In a document of several pages (format 2.26) a paste lands on one page. A copy into a
+container goes where the container is, and a root pasted on the canvas goes to the page
+`plan(into:at:onPage:)` is given — an editor passes the page it shows — or to the first;
+``PasteTarget/after(siblingID:)`` a root is on that root's page, and
+``PasteTarget/whereCopied(documentID:)`` looks for a board on the page given. Carried
+definitions go to the same page, past its boards. A connector goes to the page of its ends,
+and is left out (``PastePlan/droppedConnectorIDs``) when they would be on two pages, or when
+it joins only nodes already on a page other than the one pasted to: a connector never joins
+two pages. Copying reads every page.
 
 ### Where the copies go
 

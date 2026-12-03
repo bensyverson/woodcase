@@ -36,7 +36,7 @@ extension PenClip {
         for (id, component) in theirs {
             byKey[Self.key(of: component), default: []].append(id)
         }
-        var mine = ComponentFingerprints(registry: Self.registry(of: document.firstPageChildren)) { variables.names[$0] ?? $0 }
+        var mine = ComponentFingerprints(registry: Self.registry(of: document.allPageChildren)) { variables.names[$0] ?? $0 }
         var target = ComponentFingerprints(registry: theirs) { $0 }
         var reused: [String: String] = [:]
         for definition in carried where definition.common.reusable == true {

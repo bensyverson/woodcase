@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// Where a paste puts a clip's copied roots (``PenClip/plan(into:at:)``).
+/// Where a paste puts a clip's copied roots (``PenClip/plan(into:at:onPage:)``).
 ///
 /// Every case names stored nodes by their own ids, the ids ``EditableDocument/nodes``
 /// holds: a paste writes into the store, so it cannot land inside an instance's

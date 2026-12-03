@@ -52,7 +52,8 @@ public extension EditableDocument {
     /// nodes on the first page only, while its id matches a node on any page. A first
     /// segment may also be a page, by name or id, and then the next segment may name any
     /// node on that page (`Parts/Button/Label`). In a document of several pages, a first
-    /// segment that is both a page's name and a first-page node's is ambiguous. A name
+    /// segment that is both a page (its name or its id) and a first-page node's name is
+    /// ambiguous, and the candidates are written by id (`#pgTwo/Dot`, `#prt01/Dot`). A name
     /// found only on a later page fails, and the near misses give its `Page/Name` path.
     /// In a document of one page, a segment any node answers to is never read as the page.
     ///
@@ -142,10 +143,11 @@ extension EditableDocument {
         // On one page a node's name beats the page's, so no path there changes meaning.
         let named = isID || (!paged && !matched.isEmpty) ? [] : pageMatches(first)
 
-        if paged, !onFirst.isEmpty, !named.isEmpty, !named.contains(where: { isPageID(first, of: $0) }) {
+        if paged, !onFirst.isEmpty, !named.isEmpty {
             throw ambiguity(of: written, pages: named, nodes: onFirst, rest: rest)
         }
-        if !onFirst.isEmpty, !named.contains(where: { isPageID(first, of: $0) }) {
+        // On one page a node was found only where no page was looked for.
+        if !onFirst.isEmpty {
             return try resolveWalk(from: seeds(onFirst, segment: first), through: rest, written: written, missing: first)
         }
         if let page = named.first {
@@ -158,12 +160,9 @@ extension EditableDocument {
                 }
                 throw EditingError.pageNotNode(address: written, pageID: page.id)
             }
-            let ids = Set(named.map(\.id))
-            let found = nodes.keys.filter { id in
-                matches(nodeID: id, segment: next) && pageID(containing: id).map(ids.contains) == true
-            }
             return try resolveWalk(
-                from: seeds(found, segment: next), through: Array(rest.dropFirst()), written: written, missing: next
+                from: seeds(nodeIDs(matching: next, onPages: named), segment: next),
+                through: Array(rest.dropFirst()), written: written, missing: next
             )
         }
         if !matched.isEmpty {
@@ -196,17 +195,46 @@ extension EditableDocument {
             .sorted { ($0.path, $0.id) < ($1.path, $1.id) }
     }
 
+    /// The stored nodes of some pages that answer to a segment.
+    private func nodeIDs(matching segment: String, onPages named: [EditablePage]) -> [String] {
+        let ids = Set(named.map(\.id))
+        return nodes.keys.filter { id in
+            matches(nodeID: id, segment: segment) && pageID(containing: id).map(ids.contains) == true
+        }
+    }
+
     /// The error for a first segment that is both a page and a node of the first page,
     /// each candidate written by id so that it pastes back.
+    ///
+    /// Only a reading the rest of the path follows is a candidate; where neither side
+    /// follows it, the address is simply not found.
     private func ambiguity(
         of written: String, pages named: [EditablePage], nodes ids: [String], rest: [String]
     ) -> EditingError {
-        func address(_ id: String) -> String {
-            ([NodeAddress.marker(forID: id)] + rest).joined(separator: String(NodeAddress.separator))
+        /// The candidates of one reading: the segment written as `marker`, then the rest.
+        func candidates(_ marker: String, label: String, reached: [NodeAddressCandidate]) -> [NodeAddressCandidate] {
+            guard reached.count == 1 else { return reached }
+            let address = ([marker] + rest).joined(separator: String(NodeAddress.separator))
+            return [NodeAddressCandidate(id: address, path: label)]
         }
-        let candidates = named.map { NodeAddressCandidate(id: address($0.id), path: "page \($0.name ?? $0.id)") }
-            + ids.sorted().map { NodeAddressCandidate(id: address($0), path: namePath(of: $0)) }
-        return EditingError.ambiguousAddress(address: written, candidates: candidates)
+
+        let paged = named.flatMap { page -> [NodeAddressCandidate] in
+            let marker = NodeAddress.marker(forID: page.id)
+            let label = "page \(page.name ?? page.id)"
+            // A page alone is what a verb taking a parent reads.
+            guard let next = rest.first else { return [NodeAddressCandidate(id: marker, path: label)] }
+            let found = nodeIDs(matching: next, onPages: [page])
+            let reached = self.candidates(from: seeds(found, segment: next), through: Array(rest.dropFirst()))
+            return candidates(marker, label: label, reached: reached)
+        }
+        let stored = ids.sorted().flatMap { id -> [NodeAddressCandidate] in
+            let reached = self.candidates(from: [AddressCursor(refChain: [], nodeID: id)], through: rest)
+            return candidates(NodeAddress.marker(forID: id), label: namePath(of: id), reached: reached)
+        }
+        guard !(paged + stored).isEmpty else {
+            return EditingError.addressNotFound(address: written, nearMisses: nearMisses(forLastSegment: rest.last ?? written))
+        }
+        return EditingError.ambiguousAddress(address: written, candidates: paged + stored)
     }
 
     /// Steps a set of cursors down a path, then reports the single match, the ambiguity,

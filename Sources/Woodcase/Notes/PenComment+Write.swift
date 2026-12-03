@@ -54,6 +54,14 @@ public extension PenComment {
         /// The message has no words in it.
         case emptyMessage
 
+        /// A comment on a node was asked onto a page the node is not on.
+        ///
+        /// - Parameters:
+        ///   - node: The anchor's node.
+        ///   - pageID: The node's page.
+        ///   - asked: The page asked for.
+        case anchorOnAnotherPage(node: String, pageID: String, asked: String)
+
         /// The refusal as one message: what was refused, the valid choices, and what to
         /// run instead.
         public var message: String {
@@ -66,6 +74,9 @@ public extension PenComment {
             case let .firstMessageMissing(threadID, reply):
                 return "\(reply) replies to \(threadID), which is gone, so the thread has no first message to hold "
                     + "its state. Start a new thread with `woodcase comment`, or reply to keep the conversation."
+            case let .anchorOnAnotherPage(node, pageID, asked):
+                return "\(node) is on the page \(pageID), not \(asked), and a comment on a node goes where the "
+                    + "node is. Leave the page out, or comment on the canvas of \(asked) with no node."
             case .emptyMessage:
                 return "A comment needs text: give it as the last argument, or with -F <file> (`-F -` reads "
                     + "standard input)."

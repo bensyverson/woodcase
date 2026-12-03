@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// Why ``PenClip/plan(into:at:)`` refuses a paste.
+/// Why ``PenClip/plan(into:at:onPage:)`` refuses a paste.
 public enum PasteError: Error, Friendly, CustomStringConvertible {
     /// The clip names a copied root it does not hold: one of ``PenClip/contentIDs`` is
     /// not a root of ``PenClip/document``.

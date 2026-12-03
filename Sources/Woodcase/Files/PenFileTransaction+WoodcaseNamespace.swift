@@ -15,8 +15,7 @@ public extension PenFileTransaction {
     /// ``run(at:identity:log:timeout:effect:fonts:isolation:_:)``: its rows carry an
     /// inverse and `undo` reverses it. The edit is
     /// ``EditableDocument/oldStyleWoodcaseKeyMigration()``; a file with nothing to move
-    /// is left untouched. A file of several pages with keys to move is refused, as every
-    /// write transaction is.
+    /// is left untouched.
     ///
     /// ```swift
     /// let outcome = try await PenFileTransaction.moveOldStyleWoodcaseKeys(at: url, identity: "ana")
@@ -42,15 +41,7 @@ public extension PenFileTransaction {
         effect: WriteEffect = .commit,
         isolation _: isolated (any Actor)? = #isolation
     ) async throws -> Outcome<Int> {
-        // `run` refuses a document of several pages, and `woodcase migrate` calls this on
-        // every file it rewrites: one with nothing to move has nothing to refuse.
-        let found = try await read(at: url, timeout: timeout) { document in
-            (pages: document.pages.count, moves: document.oldStyleWoodcaseKeyMigration().count)
-        }
-        if found.value.pages > 1, found.value.moves == 0 {
-            return Outcome(value: 0, commit: .unchanged, url: found.url)
-        }
-        return try await run(at: url, identity: identity, log: log, timeout: timeout, effect: effect) { document, recorder in
+        try await run(at: url, identity: identity, log: log, timeout: timeout, effect: effect) { document, recorder in
             let operations = document.oldStyleWoodcaseKeyMigration()
             if !operations.isEmpty {
                 try recorder.apply(operations)

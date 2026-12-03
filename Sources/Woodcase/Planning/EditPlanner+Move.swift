@@ -44,6 +44,9 @@ public extension EditPlanner {
     /// ``planMove(nodeIDs:into:at:keepingDrawnPlace:snapping:in:layout:)``, which writes
     /// each slot once.
     ///
+    /// A move into a parent on another page takes along each top-level connector whose two
+    /// ends are then both there.
+    ///
     /// Refused inside a component instance (``EditRefusal/Code/insideInstance``), for an
     /// id naming nothing (``EditRefusal/Code/addressNotFound``), for a parent that is the
     /// node or inside it (``EditRefusal/Code/wouldCreateCycle``), and for a move that would
@@ -91,7 +94,8 @@ extension EditPlanner {
     /// several is ``planStoredRun(_:into:at:keepingDrawnPlace:snapping:in:layout:)``.
     ///
     /// - Parameters: As ``planMove(nodeID:into:at:keepingDrawnPlace:snapping:in:layout:)``.
-    /// - Returns: The move, then any size and place it keeps.
+    /// - Returns: The move, any size and place it keeps, then the connectors that follow it
+    ///   to another page.
     /// - Throws: ``EditRefusal`` naming why nothing should be written.
     static func planStoredMove(
         nodeID: String,
@@ -106,7 +110,7 @@ extension EditPlanner {
         try validateMove(id, into: parentID, at: index, address: nodeID, in: document)
         return storedMoveOperations(
             id, into: parentID, at: index, keepingDrawnPlace: offset, snapping: snapping, in: document, layout: layout
-        )
+        ) + connectorFollowing(of: [id], into: parentID, in: document)
     }
 
     /// Runs the document's own checks on one stored move.

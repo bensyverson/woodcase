@@ -53,8 +53,7 @@ public extension PenDocument {
 
 extension PenDocument {
     /// Refuses a document of several pages, for a writer that is not yet audited for
-    /// them and could leave all but the first behind: a write transaction and the
-    /// bundle writers.
+    /// them and could leave all but the first behind: the bundle writers.
     ///
     /// - Parameter url: The file the write would replace, for the error.
     /// - Throws: ``PenFormatWriteRefusal``.

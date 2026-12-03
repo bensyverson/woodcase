@@ -131,7 +131,8 @@ and `resolve` are its CLI — so no one writes the keys by hand:
   coordinates, in points from its top-left, so the bubble moves and rotates with the
   node; `node` is an expanded id path (`instance/child`) on something inside a component
   instance. Without `node`, x and y are page coordinates: a canvas comment
-  (Ben's session 12 ruling).
+  (Ben's session 12 ruling), on the page ``PenComment/startThread(_:anchor:author:at:id:onPage:in:)``
+  is given, by default the first. A comment on a node is on the node's page.
 - **A reply names the first message**, always: ``PenComment/reply(_:to:author:at:id:in:)``
   given a reply's id threads under that reply's first message.
 - **`createdAt`** is ISO 8601 in UTC to the second (`2026-10-11T20:41:07Z`), validated

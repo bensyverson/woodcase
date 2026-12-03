@@ -92,7 +92,7 @@ extension PenClip {
     private static func drawnNodes(_ ids: [String], in expanded: PenDocument) -> [String: PenNode] {
         let wanted = Set(ids)
         var found: [String: PenNode] = [:]
-        var pending = expanded.firstPageChildren
+        var pending = expanded.allPageChildren
         while let node = pending.popLast(), found.count < wanted.count {
             if wanted.contains(node.id) {
                 found[node.id] = node
@@ -128,11 +128,13 @@ extension PenClip {
         return (result, filled)
     }
 
-    /// Where a stored node sits among its parent's children — among the roots for a root
-    /// — or `nil` for a node drawn inside an instance.
+    /// Where a stored node sits among its parent's children — among its page's roots for a
+    /// root — or `nil` for a node drawn inside an instance.
     private static func index(of node: Selected, in document: EditableDocument) -> Int? {
         guard node.instanceID == nil else { return nil }
-        guard let parentID = document.parents[node.key] else { return document.firstPageRootIDs.firstIndex(of: node.key) }
+        guard let parentID = document.parents[node.key] else {
+            return document.rootList(onPage: document.pageID(containing: node.key)).firstIndex(of: node.key)
+        }
         return document.children[parentID]?.firstIndex(of: node.key)
     }
 }

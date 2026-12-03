@@ -24,7 +24,8 @@ extension EditPlanner {
     ///   - snapping: How each new `x`/`y` is rounded.
     ///   - document: The document, as it stands.
     ///   - layout: The layout of `document` as it stands.
-    /// - Returns: Each node's move, then any size and place it keeps.
+    /// - Returns: Each node's move, then any size and place it keeps, then the connectors
+    ///   that follow the run to another page.
     /// - Throws: ``EditRefusal`` naming why nothing should be written.
     static func planStoredRun(
         _ ids: [String],
@@ -43,7 +44,8 @@ extension EditPlanner {
                 in: document, layout: layout
             )
         }
-        return operations
+        // Asked of the whole run: a connector may join two of the nodes moving.
+        return operations + connectorFollowing(of: ids, into: parentID, in: document)
     }
 
     /// Plans one stored node's move in a run, at the index its ``RunLanding`` gave it:

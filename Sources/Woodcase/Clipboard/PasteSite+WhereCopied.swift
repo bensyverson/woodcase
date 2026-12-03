@@ -12,12 +12,14 @@ extension PasteSite {
     ///   - roots: The copied roots, carrying the canvas coordinates they were copied at.
     ///   - copies: What the clip knows of them, in the same order.
     ///   - home: Whether the target is the document the clip was copied out of.
+    ///   - page: The page whose canvas a copy goes back to, and looks for a board on.
     ///   - document: The target document.
     /// - Returns: The roots, placed, in the same order.
     static func whereCopied(
         _ roots: [PenNode],
         copies: Copies,
         home: Bool,
+        onPage page: String,
         in document: EditableDocument
     ) -> [Placed] {
         var layout: Layout?
@@ -39,12 +41,12 @@ extension PasteSite {
             }
             let canvas = origin(of: root)
             let center = rect.map { PenPoint(x: $0.x + $0.width / 2, y: $0.y + $0.height / 2) } ?? canvas
-            guard let board = document.board(at: center) else {
+            guard let board = document.board(at: center, onPage: page) else {
                 return (Placed(node: root, parentID: nil, index: nil), false)
             }
             return (into(board, root, offset: nil, layout: laidOut, in: document), false)
         }
-        return ordered(placed, origins: copies.origins, in: document)
+        return ordered(placed, origins: copies.origins, onPage: page, in: document)
     }
 
     /// The roots with the index each lands at: one going back into its own parent right
@@ -58,18 +60,20 @@ extension PasteSite {
     ///   - placed: The roots, placed, each with whether it keeps its place: back in the
     ///     parent it came from, in the document it came from.
     ///   - origins: Each root's origin, in the same order.
+    ///   - page: The page a root on the canvas goes on.
     ///   - document: The target document.
     /// - Returns: The roots, with their indices.
     private static func ordered(
         _ placed: [(Placed, keepsPlace: Bool)],
         origins: [PenClip.Origin?],
+        onPage page: String,
         in document: EditableDocument
     ) -> [Placed] {
         var siblings: [String?: [String]] = [:]
         return zip(placed, origins).map { pair, origin in
             var root = pair.0
             let parent = root.parentID
-            var children = siblings[parent] ?? parent.map { document.children[$0] ?? [] } ?? document.firstPageRootIDs
+            var children = siblings[parent] ?? parent.map { document.children[$0] ?? [] } ?? document.rootIDs(onPage: page)
             let at: Int
             if pair.keepsPlace, let origin {
                 let source = origin.nodeID.flatMap { children.firstIndex(of: $0) }

@@ -7,7 +7,7 @@
 ///
 /// The result is a ``PenClip`` — the selected layers as roots at their canvas positions,
 /// then any component an instance needs that was not selected — so a paste goes through
-/// ``PenClip/plan(into:at:)`` as a Pen copy does, which re-ids, reuses components and
+/// ``PenClip/plan(into:at:onPage:)`` as a Pen copy does, which re-ids, reuses components and
 /// places the roots. Beside it come the ``FigmaImportLoss``es: everything the mapping could
 /// not carry, field by field, so a caller can say what changed.
 ///

@@ -53,7 +53,9 @@ import Observation
 @Observable
 public final class EditableDocument {
     /// All nodes in the document, keyed by ID, with children stripped to `nil`.
-    public internal(set) var nodes: [String: PenNode]
+    public internal(set) var nodes: [String: PenNode] {
+        didSet { _pageSegments = nil }
+    }
 
     /// Ordered child IDs for each container node that declares a children array.
     ///
@@ -64,15 +66,21 @@ public final class EditableDocument {
     public internal(set) var children: [String: [String]]
 
     /// Parent ID for each non-root node.
-    public internal(set) var parents: [String: String]
+    public internal(set) var parents: [String: String] {
+        didSet { _pageSegments = nil }
+    }
 
     /// The document's pages, in order, each naming its top-level nodes. Never empty.
     ///
     /// ``nodes``, ``children``, ``parents`` and ``componentRegistry`` cover every page.
-    public internal(set) var pages: [EditablePage]
+    public internal(set) var pages: [EditablePage] {
+        didSet { _pageSegments = nil }
+    }
 
     /// The page each top-level node is on, by node id: an index over ``pages``.
-    var rootPages: [String: String] = [:]
+    var rootPages: [String: String] = [:] {
+        didSet { _pageSegments = nil }
+    }
 
     /// The .pen format version string, as ``PenDocument/version`` reported it: a
     /// newer minor's declared version survives every edit, and no writer accepts it.
@@ -133,6 +141,11 @@ public final class EditableDocument {
 
     /// Backing storage for the revision cache.
     var _revisionCache: RevisionCache?
+
+    /// Each page's path segment, as ``pagePathSegments()`` last read them; `nil` once a
+    /// node or a page has changed since.
+    @ObservationIgnored
+    var _pageSegments: [String: String]?
 
     /// The top-level trees the last snapshot built, shared with the next one wherever no
     /// edit has touched them since.

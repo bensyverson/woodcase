@@ -141,6 +141,14 @@ struct SlotMove {
             }
         }
 
+        if case let .document(parent) = destination {
+            let ids = origins.compactMap { origin -> String? in
+                guard case let .document(id) = origin else { return nil }
+                return id
+            }
+            stored += EditPlanner.connectorFollowing(of: ids, into: parent, in: document)
+        }
+
         let overrides = session.writeOperations()
         // An insert's index is right only once the run's edits before it have landed;
         // the run's index was checked by its landing.
