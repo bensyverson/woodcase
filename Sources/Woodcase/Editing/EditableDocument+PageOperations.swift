@@ -37,22 +37,24 @@ public extension EditableDocument {
     func deletePage(_ op: EditOperation.DeletePage) throws -> [DetachResult] {
         try validateDeletePage(op)
         let doomed = rootIDs(onPage: op.pageID).flatMap(descendantIDs(of:))
-        return try invalidatingCaches(touching: doomed) {
-            let plans = try detachPlans(deletingPage: op)
-            let fills = fillDetaches(deletingPage: op, besides: plans)
-            let detached = try detachingBeforeRemoval(plans: plans, fills: fills)
-            invalidatingLayout(structurallyTouching: doomed) {
-                for id in doomed {
-                    componentRegistry[id] = nil
-                    nodes[id] = nil
-                    children[id] = nil
-                    parents[id] = nil
-                    rootPages[id] = nil
+        return try layingOutAFirstPageChange {
+            try invalidatingCaches(touching: doomed) {
+                let plans = try detachPlans(deletingPage: op)
+                let fills = fillDetaches(deletingPage: op, besides: plans)
+                let detached = try detachingBeforeRemoval(plans: plans, fills: fills)
+                invalidatingLayout(structurallyTouching: doomed) {
+                    for id in doomed {
+                        componentRegistry[id] = nil
+                        nodes[id] = nil
+                        children[id] = nil
+                        parents[id] = nil
+                        rootPages[id] = nil
+                    }
+                    pages.removeAll { $0.id == op.pageID }
                 }
-                pages.removeAll { $0.id == op.pageID }
+                _revisionCache?.forgetPage(op.pageID)
+                return detached
             }
-            _revisionCache?.forgetPage(op.pageID)
-            return detached
         }
     }
 }
@@ -160,18 +162,20 @@ extension EditableDocument {
     func applyInsertPage(_ op: EditOperation.InsertPage) throws {
         try validateInsertPage(op)
         let inserted = op.page.children.flatMap(collectInsertedIDs(in:))
-        invalidatingLayout(structurallyTouching: inserted) {
-            let page = EditablePage(
-                id: op.page.id, name: op.page.name, extras: op.page.extras,
-                rootIDs: op.page.children.map(\.id)
-            )
-            pages.insert(page, at: op.index ?? pages.count)
-            for root in op.page.children {
-                rootPages[root.id] = page.id
-                flattenSubtree(root, parentID: nil)
-            }
-            for id in inserted {
-                updateComponentRegistry(for: id)
+        layingOutAFirstPageChange {
+            invalidatingLayout(structurallyTouching: inserted) {
+                let page = EditablePage(
+                    id: op.page.id, name: op.page.name, extras: op.page.extras,
+                    rootIDs: op.page.children.map(\.id)
+                )
+                pages.insert(page, at: op.index ?? pages.count)
+                for root in op.page.children {
+                    rootPages[root.id] = page.id
+                    flattenSubtree(root, parentID: nil)
+                }
+                for id in inserted {
+                    updateComponentRegistry(for: id)
+                }
             }
         }
         _revisionCache?.forgetPage(op.page.id)
@@ -180,9 +184,11 @@ extension EditableDocument {
     func applyMovePage(_ op: EditOperation.MovePage) throws {
         try validateMovePage(op)
         guard let from = pageIndex(of: op.pageID), from != op.index else { return }
-        var reordered = pages
-        reordered.insert(reordered.remove(at: from), at: op.index)
-        pages = reordered
+        layingOutAFirstPageChange {
+            var reordered = pages
+            reordered.insert(reordered.remove(at: from), at: op.index)
+            pages = reordered
+        }
     }
 
     func applyUpdatePage(_ op: EditOperation.UpdatePage) throws {
@@ -191,6 +197,18 @@ extension EditableDocument {
         pages[index].name = op.name
         pages[index].extras = op.extras
         _revisionCache?.forgetPage(op.pageID)
+    }
+
+    /// Runs a page operation, asking for a full layout pass when it leaves another page
+    /// first: the layout is of the first page, and no node of the new one is marked.
+    private func layingOutAFirstPageChange<T>(_ body: () throws -> T) rethrows -> T {
+        let before = firstPageID
+        defer {
+            if firstPageID != before {
+                _layoutCache?.invalidateAll()
+            }
+        }
+        return try body()
     }
 
     // MARK: - Inverses

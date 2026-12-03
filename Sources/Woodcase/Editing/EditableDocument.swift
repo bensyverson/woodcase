@@ -69,9 +69,7 @@ public final class EditableDocument {
     /// The document's pages, in order, each naming its top-level nodes. Never empty.
     ///
     /// ``nodes``, ``children``, ``parents`` and ``componentRegistry`` cover every page.
-    public internal(set) var pages: [EditablePage] {
-        didSet { _importCache = nil }
-    }
+    public internal(set) var pages: [EditablePage]
 
     /// The page each top-level node is on, by node id: an index over ``pages``.
     var rootPages: [String: String] = [:]

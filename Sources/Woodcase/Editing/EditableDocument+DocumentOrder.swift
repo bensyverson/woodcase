@@ -6,7 +6,7 @@
 import Foundation
 
 public extension EditableDocument {
-    /// Every node id, roots first and each subtree depth-first.
+    /// Every node id, page by page, each top-level node before its subtree, depth-first.
     ///
     /// Document order rather than id order, so anything listing nodes — the nodes that
     /// reference a variable, the instances of a component — reads top-down like the
@@ -32,7 +32,7 @@ public extension EditableDocument {
             }
         }
 
-        for rootID in firstPageRootIDs {
+        for rootID in allRootIDs {
             visit(rootID)
         }
         for nodeID in nodes.keys.sorted() where !seen.contains(nodeID) {

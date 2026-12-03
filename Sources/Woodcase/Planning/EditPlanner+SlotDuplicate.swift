@@ -54,10 +54,13 @@ public extension EditPlanner {
                     let copy = try storedCopy(of: id, taken: &session.taken, in: document)
                     steps.merge(copy.ids) { _, new in new }
                     let parent = document.parentID(of: id)
+                    let page = parent == nil ? document.pageID(containing: id) : nil
+                    // The list the index counts in: a parent's children, or a page's roots.
+                    let list = parent ?? page
                     let original = siblingIndex(of: id, in: document)
-                    let index = original + 1 + (copied[parent] ?? []).count(where: { $0 < original })
-                    copied[parent, default: []].append(original)
-                    stored.append(.insertNode(EditOperation.InsertNode(node: copy.node, parentID: parent, index: index, pageID: nil)))
+                    let index = original + 1 + (copied[list] ?? []).count(where: { $0 < original })
+                    copied[list, default: []].append(original)
+                    stored.append(.insertNode(EditOperation.InsertNode(node: copy.node, parentID: parent, index: index, pageID: page)))
                     placed.append(.stored(copy.node.id))
                 case let .content(refID, key):
                     let copy = try duplicate(key, of: refID, in: session)

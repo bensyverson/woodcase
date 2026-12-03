@@ -475,8 +475,9 @@ editable.clearDirtyNodes()
   ``DocumentMutation`` that creates, removes or reparents a node, or rewrites a
   children list, and the reconciliation that closes the batch, scope themselves the way
   the local edit does.
-- **Document-level** — variable, import and theme changes, plus replace and detach.
-  Full re-layout (``EditableDocument/isLayoutFullyInvalidated``).
+- **Document-level** — variable, import and theme changes, plus replace and detach,
+  and a page insert, delete or move that leaves another page first (the layout is of the
+  first page). Full re-layout (``EditableDocument/isLayoutFullyInvalidated``).
 
 **Source ids in, expanded ids out.** The dirty sets name nodes as the document stores
 them, but layout runs on the expanded document, where an instance's nodes answer to
