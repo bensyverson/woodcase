@@ -14,11 +14,11 @@ extension GuardedInverse {
     /// or not at all (``UndoEntry/Reversal``).
     var isStructural: Bool {
         switch operation {
-        case .insertNode, .deleteNode, .moveNode, .replaceSubtree, .detachRef:
+        case .insertNode, .deleteNode, .moveNode, .replaceSubtree, .detachRef, .insertPage, .deletePage, .movePage:
             true
         case .updateCommon, .updateKind, .setProperties, .overrideDescendant, .overrideRoot,
              .addVariable, .updateVariable, .removeVariable, .addImport, .updateImport, .removeImport,
-             .addThemeAxis, .updateThemeAxis, .removeThemeAxis, .setDocumentProperties:
+             .addThemeAxis, .updateThemeAxis, .removeThemeAxis, .setDocumentProperties, .updatePage:
             false
         }
     }

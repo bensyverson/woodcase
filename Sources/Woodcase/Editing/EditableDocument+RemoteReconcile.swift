@@ -77,7 +77,7 @@ extension EditableDocument {
                 }
                 if let order = settled.rootOrder {
                     journal.noteChildren(of: nil, in: self)
-                    rootOrder = order
+                    setRoots(order, onPage: firstPageID)
                 }
             }
         }
@@ -135,7 +135,7 @@ extension EditableDocument {
         }
         if touchesRoot {
             let order = settledRootOrder(journal: journal, arrivals: arrivals[nil] ?? [], crdt: crdt, parent: parent)
-            if rootOrder != order {
+            if firstPageRootIDs != order {
                 settled.rootOrder = order
             }
         }
@@ -259,7 +259,7 @@ extension EditableDocument {
         parent: (String) -> String?
     ) -> [String] {
         let listed = crdt.childrenLists[CRDTDocument.rootListID]?.elements ?? []
-        let candidates = (journal.rootOrder ?? []) + rootOrder + listed + arrivals
+        let candidates = (journal.rootOrder ?? []) + firstPageRootIDs + listed + arrivals
         return order(candidates, listed: listed) { parent($0) == nil }
     }
 

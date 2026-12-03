@@ -78,7 +78,7 @@ public extension EditPlanner {
                 .deleteNode(EditOperation.DeleteNode(nodeID: id))
             }
             operations += children.enumerated().map { offset, child in
-                .moveNode(EditOperation.MoveNode(nodeID: child, newParentID: parent, index: index + offset))
+                .moveNode(EditOperation.MoveNode(nodeID: child, newParentID: parent, index: index + offset, pageID: nil))
             }
             operations.append(delete)
 

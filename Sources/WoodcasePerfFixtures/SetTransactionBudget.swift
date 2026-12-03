@@ -107,11 +107,11 @@ public enum SetTransactionBudget {
     /// The id of the document's first root node, so nothing hard-codes a fixture id.
     ///
     /// - Parameter url: The `.pen` file to read.
-    /// - Returns: The first id in ``EditableDocument/rootOrder``.
+    /// - Returns: The first id in ``EditableDocument/pages``.
     /// - Throws: A ``PerformanceFixture/SetupError`` for a document with no root nodes.
     public static func firstRootID(of url: URL) async throws -> String {
         try await PenFileTransaction.read(at: url) { document in
-            guard let first = document.rootOrder.first else {
+            guard let first = document.rootIDs(onPage: document.firstPageID).first else {
                 throw PerformanceFixture.SetupError("\(url.lastPathComponent) has no root nodes.")
             }
             return first

@@ -21,6 +21,8 @@ extension ActivityChangeSummary {
         case themeAxis(String)
         /// A document-root property, by key.
         case document(String)
+        /// A page's name or extras, by page id and `name` / `extras`.
+        case page(id: String, key: String)
     }
 
     /// A value a slot held, where `nil` is *absent* rather than JSON `null`.
@@ -75,6 +77,12 @@ extension ActivityChangeSummary {
 
         /// Replaced subtrees, as the inverse puts them back, by node.
         var replaced: [String: PenNode] = [:]
+
+        /// Removed pages and their positions, as the inverse re-inserts them, by page.
+        var removedPages: [String: (page: PenPage, index: Int?)] = [:]
+
+        /// Where moved pages were, by page.
+        var pageIndices: [String: Int] = [:]
 
         /// The value a slot held before the row, or `nil` when the inverse does not say.
         ///
@@ -138,6 +146,15 @@ extension ActivityChangeSummary {
                 removed[op.node.id] = (op.node, Place(parent: op.parentID, index: op.index))
             case let .replaceSubtree(op):
                 replaced[op.node.id] = op.node
+            case .deletePage:
+                break
+            case let .insertPage(op):
+                removedPages[op.page.id] = (op.page, op.index)
+            case let .movePage(op):
+                pageIndices[op.pageID] = op.index
+            case let .updatePage(op):
+                values[.page(id: op.pageID, key: "name")] = Held(value: op.name.map(AnyCodable.string))
+                values[.page(id: op.pageID, key: "extras")] = Held(value: .dictionary(op.extras.values))
             case .deleteNode, .detachRef:
                 break
             }

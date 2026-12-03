@@ -108,7 +108,7 @@ struct PenVariantsRoundTripTests {
         let fresh = try PenParser.parse(#"{"version":"2.26","children":[{"type":"page","id":"p","children":[{"type":"\#(type)","id":"m","reusable":true}]}]}"#)
         let added = try #require(fresh.firstPageChildren.first)
         #expect(throws: EditingError.reusableNotKept(nodeID: "m", type: type)) {
-            try editable.apply(.insertNode(EditOperation.InsertNode(node: added, parentID: nil)))
+            try editable.apply(.insertNode(EditOperation.InsertNode(node: added, parentID: nil, pageID: nil)))
         }
     }
 

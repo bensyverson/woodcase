@@ -158,7 +158,7 @@ struct PenExtrasEditingTests {
         let b = EditableDocument(from: document, peerID: peerB)
         let (copy, _) = try PenID.remapIDs(in: a.materializeSubtree(rootID: "Board"))
 
-        let ops = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: copy, parentID: nil, index: nil)))
+        let ops = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: copy, parentID: nil, index: nil, pageID: nil)))
         let wire = try JSONDecoder().decode([CRDTOperation].self, from: JSONEncoder().encode(ops))
         b.applyRemote(wire)
 

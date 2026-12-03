@@ -113,6 +113,9 @@ extension EditableDocument {
         guard revisions != nil || expansions != nil else { return }
         for nodeID in revisionDependents(of: subjects) {
             revisions?.forget(nodeID)
+            if let pageID = rootPages[nodeID] {
+                revisions?.forgetPage(pageID)
+            }
             expansions?.entries[nodeID] = nil
         }
     }
@@ -170,7 +173,7 @@ extension EditableDocument {
 
     /// Where a node is: whether it exists, and its parent.
     private func place(of nodeID: String) -> Place {
-        Place(exists: nodes[nodeID] != nil, parent: parents[nodeID])
+        Place(exists: nodes[nodeID] != nil, parent: parents[nodeID], page: rootPages[nodeID])
     }
 
     /// A node's existence and parent, compared before and after a mutation.
@@ -180,6 +183,9 @@ extension EditableDocument {
 
         /// Its parent, `nil` at the root or when it is not in the document.
         var parent: String?
+
+        /// The page it is a top-level node of, if it is one.
+        var page: String?
     }
 
     /// How many entries the revision and expansion caches have stored so far.
@@ -232,8 +238,12 @@ extension EditableDocument {
         case .addVariable, .removeVariable, .updateVariable,
              .addImport, .removeImport, .updateImport,
              .addThemeAxis, .removeThemeAxis, .updateThemeAxis,
-             .setDocumentProperties:
+             .setDocumentProperties, .movePage, .updatePage:
             []
+        case let .insertPage(op):
+            op.page.children.flatMap(collectInsertedIDs(in:))
+        case let .deletePage(op):
+            rootIDs(onPage: op.pageID).flatMap(descendantIDs(of:))
         }
     }
 

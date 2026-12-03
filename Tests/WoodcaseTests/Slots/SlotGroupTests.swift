@@ -178,7 +178,7 @@ struct SlotGroupTests {
         ]}
         """.utf8)).firstPageChildren
         for node in connector {
-            try doc.apply(.insertNode(EditOperation.InsertNode(node: node)))
+            try doc.apply(.insertNode(EditOperation.InsertNode(node: node, pageID: nil)))
         }
 
         let plan = try EditPlanner.planUngroup(groupIDs: [group], in: doc, layout: SlotScreenFixture.layout(of: doc))

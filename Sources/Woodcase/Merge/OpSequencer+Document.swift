@@ -122,7 +122,7 @@ extension OpSequencer {
         case .version: DocumentPropertyCodec.versionKey
         case .fileToken: DocumentPropertyCodec.fileTokenKey
         case let .extra(name): DocumentPropertyCodec.extrasPrefix + name
-        case .variable, .importAlias, .themeAxis, .rootOrder, .declaredTable: nil
+        case .variable, .importAlias, .themeAxis, .rootOrder, .pageList, .page, .declaredTable: nil
         }
     }
 }

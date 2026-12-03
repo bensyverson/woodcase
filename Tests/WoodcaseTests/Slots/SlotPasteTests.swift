@@ -24,8 +24,8 @@ struct SlotPasteTests {
            "target": {"path": "Loose2", "anchor": "left"}}
         ]}
         """.utf8)).firstPageChildren
-        try doc.apply(.insertNode(EditOperation.InsertNode(node: added[0], parentID: "Board")))
-        try doc.apply(.insertNode(EditOperation.InsertNode(node: added[1])))
+        try doc.apply(.insertNode(EditOperation.InsertNode(node: added[0], parentID: "Board", pageID: nil)))
+        try doc.apply(.insertNode(EditOperation.InsertNode(node: added[1], pageID: nil)))
         return doc
     }
 

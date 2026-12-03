@@ -31,11 +31,11 @@ struct ChangeKeyTests {
         )
         let variable = PenVariable(type: .color, value: .simple(AnyCodable("#00ff00")))
         return [
-            (.insertNode(EditOperation.InsertNode(node: inserted, parentID: "f1", index: 0)),
+            (.insertNode(EditOperation.InsertNode(node: inserted, parentID: "f1", index: 0, pageID: nil)),
              [.existence(node: "n1"), .existence(node: "n2"), .placement(node: "n1")]),
             (.deleteNode(EditOperation.DeleteNode(nodeID: "f2")),
              [.existence(node: "f2"), .existence(node: "c4"), .placement(node: "f2")]),
-            (.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: "f2", index: 0)),
+            (.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: "f2", index: 0, pageID: nil)),
              [.placement(node: "c1")]),
             (.replaceSubtree(EditOperation.ReplaceSubtree(node: replacement)),
              [.property(node: "f2", path: "common.name"), .existence(node: "c4"), .existence(node: "c9")]),
@@ -71,6 +71,12 @@ struct ChangeKeyTests {
             (.setDocumentProperties(EditOperation.SetDocumentProperties(
                 properties: ["fileToken": "t1", "extras.custom": true]
             )), [.document("fileToken"), .document("extras.custom")]),
+            (.insertPage(EditOperation.InsertPage(page: PenPage(id: "pgNew", name: "New"))),
+             [.page(id: "pgNew", field: .existence)]),
+            (.deletePage(EditOperation.DeletePage(pageID: "page")), pageDeleteKeys()),
+            (.movePage(EditOperation.MovePage(pageID: "page", index: 0)), [.page(id: "page", field: .order)]),
+            (.updatePage(EditOperation.UpdatePage(pageID: "page", name: "Home", extras: PenExtras())),
+             [.page(id: "page", field: .name)]),
         ]
     }
 
@@ -97,6 +103,10 @@ struct ChangeKeyTests {
         case .updateThemeAxis: "updateThemeAxis"
         case .removeThemeAxis: "removeThemeAxis"
         case .setDocumentProperties: "setDocumentProperties"
+        case .insertPage: "insertPage"
+        case .deletePage: "deletePage"
+        case .movePage: "movePage"
+        case .updatePage: "updatePage"
         }
     }
 
@@ -106,7 +116,16 @@ struct ChangeKeyTests {
         "setProperties", "overrideDescendant", "overrideRoot", "detachRef", "addVariable",
         "updateVariable", "removeVariable", "addImport", "updateImport", "removeImport",
         "addThemeAxis", "updateThemeAxis", "removeThemeAxis", "setDocumentProperties",
+        "insertPage", "deletePage", "movePage", "updatePage",
     ]
+
+    /// The keys of deleting the fixture's page: the page, every node and each board's place.
+    private static func pageDeleteKeys() -> Set<ChangeKey> {
+        let document = SessionTestDocuments.make()
+        let roots = document.rootIDs(onPage: "page")
+        return Set([ChangeKey.page(id: "page", field: .existence)]
+            + document.nodes.keys.map { .existence(node: $0) } + roots.map { .placement(node: $0) })
+    }
 
     /// The ids a detach of `refID` will insert, from the plan the detach itself uses.
     private static func plannedIDs(of refID: String) -> [String] {

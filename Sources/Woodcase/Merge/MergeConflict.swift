@@ -54,6 +54,10 @@ public struct MergeConflict: Friendly {
         /// A theme axis, by axis.
         case themeAxis(String)
 
+        /// A page's header — its id, name and extras — as one value, by the page's local
+        /// id.
+        case pageHeader(pageID: String)
+
         /// A document-level property, by its ``DocumentPropertyCodec`` key (`fonts`,
         /// `version`, `fileToken`, `extras.<key>`), or by table name (`variables`,
         /// `imports`, `themes`) for whether that table is declared.
@@ -95,10 +99,9 @@ public struct MergeConflict: Friendly {
         /// `reusable`). Every other change of theirs is taken.
         case wouldCloseComponentLoop
 
-        /// The external side's pages past the first, or its first page's own keys, differ
-        /// from the local ones, and no operation changes a page: the merge applied nothing,
-        /// rather than lose them. ``DocumentSession`` takes the file's pages before it
-        /// merges, so only a direct call of ``DocumentMerge`` meets this.
+        /// Merging would have to merge pages, which no merge does yet: one of the documents
+        /// has several, or the change of page would reach collaborators. Nothing was
+        /// applied.
         case pagesNotMerged
     }
 

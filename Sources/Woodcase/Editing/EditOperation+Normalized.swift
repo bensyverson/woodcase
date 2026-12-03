@@ -37,7 +37,10 @@ public extension EditOperation {
     /// - A rewrite the property codec cannot reproduce exactly. The patch is checked
     ///   against the node the original would produce, so a gap in the path vocabulary
     ///   costs granularity, never correctness.
-    /// - Every other case.
+    /// - Every other case but the next.
+    ///
+    /// An insert or a move to the top level that names no page is given the one it means
+    /// against the document: the first page for an insert, the node's own for a move.
     ///
     /// ```swift
     /// let op = EditOperation.updateCommon(EditOperation.UpdateCommon(nodeID: "r1", common: renamed))
@@ -64,6 +67,8 @@ public extension EditOperation {
     /// - Returns: The equivalent per-path operation, or `self`.
     internal func normalized(in document: EditableDocument, nodeAt lookup: (String) -> PenNode?) -> EditOperation {
         switch self {
+        case .insertNode, .moveNode:
+            return namingPage(in: document)
         case let .updateCommon(op):
             guard let node = lookup(op.nodeID) else { return self }
             var target = node

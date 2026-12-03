@@ -62,7 +62,7 @@ struct FlatStoreJournalTests {
     func moveFootprint() {
         let editable = EditableDocument(from: document)
         var journal = FlatStoreJournal()
-        journal.noteFootprint(of: .moveNode(EditOperation.MoveNode(nodeID: "a", newParentID: nil)), in: editable)
+        journal.noteFootprint(of: .moveNode(EditOperation.MoveNode(nodeID: "a", newParentID: nil, pageID: nil)), in: editable)
 
         #expect(journal.parents["a"] == .some("F"))
         #expect(journal.children.keys.contains("F"))
@@ -79,12 +79,12 @@ struct FlatStoreJournalTests {
         // Concurrent moves that would close a cycle: the tree keeps ana's, so claude's
         // leaves f2 a live entry at the head of f1's list, where the flat store has none —
         // and an insert at index 1 of f1 lands, in the lists, before c1.
-        let crossing = try peer.edit(.moveNode(EditOperation.MoveNode(nodeID: "f2", newParentID: "f1", index: 0)))
-        try session.submit(.local(LocalEdit(operations: [.moveNode(EditOperation.MoveNode(nodeID: "f1", newParentID: "f2"))])))
+        let crossing = try peer.edit(.moveNode(EditOperation.MoveNode(nodeID: "f2", newParentID: "f1", index: 0, pageID: nil)))
+        try session.submit(.local(LocalEdit(operations: [.moveNode(EditOperation.MoveNode(nodeID: "f1", newParentID: "f2", pageID: nil))])))
         try session.submit(.remote(crossing, from: claude))
         #expect(session.document.parents["f1"] == "f2")
         let node = PenNode(id: "n1", common: PenNodeCommon(name: "New"), kind: .rectangle(PenNode.RectangleData()))
-        try session.submit(.local(LocalEdit(operations: [.insertNode(EditOperation.InsertNode(node: node, parentID: "f1", index: 1))])))
+        try session.submit(.local(LocalEdit(operations: [.insertNode(EditOperation.InsertNode(node: node, parentID: "f1", index: 1, pageID: nil))])))
         #expect(session.document._placementUnsettled)
 
         try session.submit(.remote(peer.edit(.setProperties(EditOperation.SetProperties(
@@ -92,10 +92,10 @@ struct FlatStoreJournalTests {
         ))), from: claude))
 
         #expect(!session.document._placementUnsettled)
-        let settled = (session.document.parents, session.document.children, session.document.rootOrder)
+        let settled = (session.document.parents, session.document.children, session.document.rootIDs(onPage: session.document.firstPageID))
         session.document.reconcileChildrenWithParents()
         #expect(session.document.parents == settled.0)
         #expect(session.document.children == settled.1)
-        #expect(session.document.rootOrder == settled.2)
+        #expect(session.document.rootIDs(onPage: session.document.firstPageID) == settled.2)
     }
 }

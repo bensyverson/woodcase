@@ -53,7 +53,7 @@ struct RemoteStructuralLayoutScopeTests {
     func remoteInsertNamesItsSpine() throws {
         let replicas = try Replicas(peer: claude)
         try replicas.receive(.insertNode(EditOperation.InsertNode(
-            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List", index: 1
+            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List", index: 1, pageID: nil
         )))
         #expect(!replicas.document.isLayoutFullyInvalidated)
         #expect(replicas.document.dirtyLayoutNodeIDs == ["b1Row4", "b1List", "B1"])
@@ -80,7 +80,7 @@ struct RemoteStructuralLayoutScopeTests {
     @Test("A remote move between boards names both spines and nothing else")
     func remoteMoveNamesBothSpines() throws {
         let replicas = try Replicas(peer: claude)
-        try replicas.receive(.moveNode(EditOperation.MoveNode(nodeID: "b1Row2", newParentID: "b4List", index: 0)))
+        try replicas.receive(.moveNode(EditOperation.MoveNode(nodeID: "b1Row2", newParentID: "b4List", index: 0, pageID: nil)))
         #expect(!replicas.document.isLayoutFullyInvalidated)
         #expect(replicas.document.dirtyLayoutNodeIDs == ["b1Row2", "b1List", "B1", "b4List", "B4"])
 
@@ -94,7 +94,7 @@ struct RemoteStructuralLayoutScopeTests {
         let replicas = try Replicas(peer: claude)
         var ghost = StructuralLayoutFixture.text("Ghost", "Ghost text")
         ghost.common.reusable = true
-        try replicas.receive(.insertNode(EditOperation.InsertNode(node: ghost, parentID: "b1List")))
+        try replicas.receive(.insertNode(EditOperation.InsertNode(node: ghost, parentID: "b1List", pageID: nil)))
         #expect(!replicas.document.isLayoutFullyInvalidated)
         #expect(replicas.document.dirtyLayoutNodeIDs.isSuperset(of: ["Ghost", "b1List", "B1", "b4Ghost", "B4"]))
 
@@ -122,7 +122,7 @@ struct RemoteStructuralLayoutScopeTests {
         let peer = SessionTestPeer(claude, document: source)
 
         let operations = try peer.edit(.insertNode(EditOperation.InsertNode(
-            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List"
+            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List", pageID: nil
         )))
         _ = try session.submit(.remote(operations, from: claude))
         #expect(!session.document.isLayoutFullyInvalidated)

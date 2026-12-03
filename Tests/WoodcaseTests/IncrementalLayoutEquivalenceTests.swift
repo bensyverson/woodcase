@@ -275,7 +275,7 @@ struct IncrementalLayoutEquivalenceTests {
             guard let parent = placed.first(where: { (document.children[$0]?.count ?? 0) > 1 }),
                   let last = document.children[parent]?.last
             else { return false }
-            try document.apply(.moveNode(EditOperation.MoveNode(nodeID: last, newParentID: parent, index: 0)))
+            try document.apply(.moveNode(EditOperation.MoveNode(nodeID: last, newParentID: parent, index: 0, pageID: nil)))
         case .insertChild:
             guard let frame = placed.first(where: { FixtureFlatStore.isFrame($0, in: document) }) else { return false }
             try document.apply(.insertNode(EditOperation.InsertNode(
@@ -283,7 +283,7 @@ struct IncrementalLayoutEquivalenceTests {
                     id: "Ins01", common: PenNodeCommon(),
                     kind: .text(PenNode.TextData(content: .literal("An inserted text")))
                 ),
-                parentID: frame, index: 0
+                parentID: frame, index: 0, pageID: nil
             )))
         case .disable:
             guard let node = placedChildren.last else { return false }
@@ -303,17 +303,17 @@ struct IncrementalLayoutEquivalenceTests {
         case .overrideInstance:
             return try overrideInstance(in: document, placed: placed)
         case .toggleReusable:
-            guard let component = document.rootOrder.first(where: { document.nodes[$0]?.common.reusable == true })
+            guard let component = document.rootIDs(onPage: document.firstPageID).first(where: { document.nodes[$0]?.common.reusable == true })
             else { return false }
             try setProperty("common.reusable", .bool(false), on: component, in: document)
         case .moveToAnotherRoot:
             guard let node = placedChildren.first,
                   let from = FixtureFlatStore.root(of: node, in: document),
-                  let target = document.rootOrder.first(where: { id in
+                  let target = document.rootIDs(onPage: document.firstPageID).first(where: { id in
                       id != from && FixtureFlatStore.isFrame(id, in: document) && !FixtureFlatStore.isInsideDefinition(id, in: document)
                   })
             else { return false }
-            try document.apply(.moveNode(EditOperation.MoveNode(nodeID: node, newParentID: target)))
+            try document.apply(.moveNode(EditOperation.MoveNode(nodeID: node, newParentID: target, pageID: nil)))
         case .editVariable:
             return try editVariable(in: document)
         case .addRoot:
@@ -328,13 +328,13 @@ struct IncrementalLayoutEquivalenceTests {
                         kind: .text(PenNode.TextData(content: .literal("Added text")))
                     )]
                 ))
-            ))))
+            ), pageID: nil)))
         case .deleteChild:
             guard let node = placedChildren.last(where: { document.nodes[$0]?.common.reusable != true })
             else { return false }
             try document.apply(.deleteNode(EditOperation.DeleteNode(nodeID: node)))
         case .deleteRoot:
-            guard let root = document.rootOrder.first(where: { document.nodes[$0]?.common.reusable != true })
+            guard let root = document.rootIDs(onPage: document.firstPageID).first(where: { document.nodes[$0]?.common.reusable != true })
             else { return false }
             try document.apply(.deleteNode(EditOperation.DeleteNode(nodeID: root)))
         }

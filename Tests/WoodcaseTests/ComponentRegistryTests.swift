@@ -67,7 +67,7 @@ struct ComponentRegistryTests {
             common: PenNodeCommon(name: "Button", reusable: true),
             kind: .frame(PenNode.FrameData())
         )
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: component)))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: component, pageID: nil)))
 
         #expect(editable.componentRegistry["comp1"] != nil)
     }
@@ -82,7 +82,7 @@ struct ComponentRegistryTests {
             common: PenNodeCommon(),
             kind: .rectangle(PenNode.RectangleData())
         )
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: regular)))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: regular, pageID: nil)))
 
         #expect(editable.componentRegistry.isEmpty)
     }

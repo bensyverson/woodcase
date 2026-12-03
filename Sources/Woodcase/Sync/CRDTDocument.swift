@@ -130,7 +130,7 @@ public final class CRDTDocument {
         // Root order
         var rootList = RGAList<String>()
         var lastPos: PositionID?
-        for (i, childID) in document.rootOrder.enumerated() {
+        for (i, childID) in document.firstPageRootIDs.enumerated() {
             let ts = Timestamp(time: UInt64(i), peerID: genesisPeer)
             lastPos = rootList.insert(childID, after: lastPos, timestamp: ts)
         }
@@ -240,6 +240,9 @@ public final class CRDTDocument {
             processLocalRemoveThemeAxis(name: op.name)
         case let .setDocumentProperties(op):
             processLocalSetDocumentProperties(op, document: document)
+        case .insertPage, .deletePage, .movePage, .updatePage:
+            // Refused before the replica sees them (``EditableDocument/applyLocal(_:)``).
+            []
         }
     }
 

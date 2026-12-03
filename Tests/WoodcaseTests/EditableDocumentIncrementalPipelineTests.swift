@@ -144,7 +144,7 @@ struct EditableDocumentIncrementalPipelineTests {
                     width: .fixed(50), height: .fixed(50)
                 ))
             ),
-            parentID: "frame1"
+            parentID: "frame1", pageID: nil
         )))
         #expect(editable.isLayoutFullyInvalidated == false)
         #expect(editable.dirtyLayoutNodeIDs == ["newRect", "frame1"])
@@ -191,7 +191,7 @@ struct EditableDocumentIncrementalPipelineTests {
                     width: .fixed(40), height: .fixed(40)
                 ))
             ),
-            parentID: "frame2"
+            parentID: "frame2", pageID: nil
         )))
 
         #expect(editable.isLayoutFullyInvalidated == false)

@@ -21,7 +21,7 @@ import Observation
 /// structure is maintained by three maps:
 /// - ``children``: parent ID → ordered child IDs
 /// - ``parents``: child ID → parent ID
-/// - ``rootOrder``: ordered IDs of top-level nodes
+/// - ``pages``: the document's pages, each with the ordered IDs of its top-level nodes
 ///
 /// ## Usage
 ///
@@ -66,8 +66,15 @@ public final class EditableDocument {
     /// Parent ID for each non-root node.
     public internal(set) var parents: [String: String]
 
-    /// Ordered IDs of top-level (root) nodes.
-    public internal(set) var rootOrder: [String]
+    /// The document's pages, in order, each naming its top-level nodes. Never empty.
+    ///
+    /// ``nodes``, ``children``, ``parents`` and ``componentRegistry`` cover every page.
+    public internal(set) var pages: [EditablePage] {
+        didSet { _importCache = nil }
+    }
+
+    /// The page each top-level node is on, by node id: an index over ``pages``.
+    var rootPages: [String: String] = [:]
 
     /// The .pen format version string, as ``PenDocument/version`` reported it: a
     /// newer minor's declared version survives every edit, and no writer accepts it.
@@ -99,19 +106,6 @@ public final class EditableDocument {
     /// Root keys the file wrote that the model does not claim, carried verbatim so
     /// ``materialize()`` writes them back. Nothing edits them. See ``PenExtras``.
     public var extras: PenExtras
-
-    /// The first page's id, name and unknown keys, its nodes taken out: they are the
-    /// store's own roots (``rootOrder``).
-    var firstPageShell: PenPage {
-        didSet { _importCache = nil }
-    }
-
-    /// Pages two and up, as the file holds them. The store neither edits nor lists them;
-    /// ``materialize()`` writes them back, so a document that has any is read-only
-    /// (``PenDocument/requireWritableFormat(at:)``).
-    public internal(set) var otherPages: [PenPage] {
-        didSet { _importCache = nil }
-    }
 
     /// Index of reusable component nodes, keyed by node ID.
     ///
@@ -192,7 +186,7 @@ public final class EditableDocument {
         nodes = [:]
         children = [:]
         parents = [:]
-        rootOrder = []
+        pages = []
         version = document.version
         themes = document.themes
         imports = document.imports
@@ -200,9 +194,7 @@ public final class EditableDocument {
         fileToken = document.fileToken
         fonts = document.fonts
         extras = document.extras
-        (firstPageShell, otherPages) = Self.carriedPages(of: document)
-
-        flatten(document.firstPageChildren)
+        flatten(document.pages)
 
         populateComponentRegistry()
     }
@@ -220,7 +212,7 @@ public final class EditableDocument {
         nodes = [:]
         children = [:]
         parents = [:]
-        rootOrder = []
+        pages = []
         version = document.version
         themes = document.themes
         imports = document.imports
@@ -228,9 +220,7 @@ public final class EditableDocument {
         fileToken = document.fileToken
         fonts = document.fonts
         extras = document.extras
-        (firstPageShell, otherPages) = Self.carriedPages(of: document)
-
-        flatten(document.firstPageChildren)
+        flatten(document.pages)
 
         populateComponentRegistry()
         crdtDocument = CRDTDocument(peerID: peerID, document: self)
@@ -245,10 +235,9 @@ public final class EditableDocument {
     /// - Returns: A fully reconstructed `PenDocument`.
     public func materialize() -> PenDocument {
         Self.buildDocument(from: FlatStoreSnapshot(
-            nodes: nodes, children: children, rootOrder: rootOrder,
+            nodes: nodes, children: children, pages: pages,
             version: version, themes: themes, imports: imports, variables: variables,
-            fileToken: fileToken, fonts: fonts, extras: extras,
-            firstPageShell: firstPageShell, otherPages: otherPages
+            fileToken: fileToken, fonts: fonts, extras: extras
         ))
     }
 
@@ -318,13 +307,11 @@ public final class EditableDocument {
     /// - Throws: ``EditingError/nodeNotFound(id:)`` if the ID doesn't exist.
     public func materializeSubtree(rootID: String) throws -> PenNode {
         let snapshot = FlatStoreSnapshot(
-            nodes: nodes, children: children, rootOrder: [rootID],
+            nodes: nodes, children: children, pages: pages,
             version: version, themes: themes, imports: imports, variables: variables,
-            fileToken: fileToken, fonts: fonts, extras: extras,
-            firstPageShell: firstPageShell, otherPages: otherPages
+            fileToken: fileToken, fonts: fonts, extras: extras
         )
-        let doc = Self.buildDocument(from: snapshot)
-        guard let node = doc.firstPageChildren.first else {
+        guard let node = Self.materializeNodes([rootID], from: snapshot).first else {
             throw EditingError.nodeNotFound(id: rootID)
         }
         return node
@@ -332,11 +319,17 @@ public final class EditableDocument {
 
     // MARK: - Private
 
-    /// Adds a forest to the flat store, every node stripped of its inline children.
-    private func flatten(_ roots: [PenNode]) {
-        for root in roots {
-            rootOrder.append(root.id)
-            flattenSubtree(root, parentID: nil)
+    /// Adds a document's pages to the flat store, every node stripped of its inline
+    /// children. A document with no page gets the one Pen would make.
+    private func flatten(_ source: [PenPage]) {
+        for page in source.isEmpty ? [PenPage()] : source {
+            pages.append(EditablePage(
+                id: page.id, name: page.name, extras: page.extras, rootIDs: page.children.map(\.id)
+            ))
+            for root in page.children {
+                rootPages[root.id] = page.id
+                flattenSubtree(root, parentID: nil)
+            }
         }
     }
 
@@ -344,7 +337,7 @@ public final class EditableDocument {
     /// keeping the difference between a container that declares no children and one that
     /// declares an empty list — see ``PenNode/Kind/declaredChildIDs``. That is what lets
     /// an `add` and an undo of a delete round-trip the file's bytes rather than an
-    /// equivalent tree. The root's place in its parent's list, or in ``rootOrder``, is the
+    /// equivalent tree. The root's place in its parent's list, or in its page's, is the
     /// caller's to record.
     ///
     /// Pre-order from a work list rather than by recursion: a debug build reserved
@@ -376,7 +369,7 @@ public final class EditableDocument {
     struct FlatStoreSnapshot {
         var nodes: [String: PenNode]
         let children: [String: [String]]
-        let rootOrder: [String]
+        let pages: [EditablePage]
         let version: String
         let themes: [String: [String]]?
         let imports: [String: String]?
@@ -384,8 +377,6 @@ public final class EditableDocument {
         let fileToken: String?
         let fonts: [PenFontDeclaration]?
         let extras: PenExtras
-        let firstPageShell: PenPage
-        let otherPages: [PenPage]
 
         /// The snapshot with each stored node `overlay` names swapped for its entry,
         /// stripped of inline children as the store keeps them, so the structure maps

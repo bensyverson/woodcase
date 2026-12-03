@@ -234,7 +234,7 @@
                     id: "Lat01",
                     common: PenNodeCommon(name: "Late", x: .literal(0), y: .literal(700)),
                     kind: .frame(PenNode.FrameData(width: .fixed(300), height: .fixed(120)))
-                ))))
+                ), pageID: nil)))
             }
 
             await bench.waitFor(
@@ -500,7 +500,7 @@
                     id: "Far01",
                     common: PenNodeCommon(name: "Far", x: .literal(40000), y: .literal(0)),
                     kind: .frame(PenNode.FrameData(width: .fixed(300), height: .fixed(120)))
-                ))))
+                ), pageID: nil)))
             }
         }
 
@@ -584,7 +584,7 @@
                             common: PenNodeCommon(name: "Pad \(index)"),
                             kind: .rectangle(PenNode.RectangleData(width: .fixed(10), height: .fixed(10)))
                         ),
-                        parentID: "Cnv01"
+                        parentID: "Cnv01", pageID: nil
                     )))
                 }
             }

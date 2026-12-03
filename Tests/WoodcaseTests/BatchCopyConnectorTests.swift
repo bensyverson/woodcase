@@ -61,7 +61,7 @@ struct BatchCopyConnectorTests {
            "target": {"path": "Label", "anchor": "bottom"}}
         ]}
         """.utf8)).firstPageChildren[0]
-        try doc.apply(.insertNode(EditOperation.InsertNode(node: inner)))
+        try doc.apply(.insertNode(EditOperation.InsertNode(node: inner, pageID: nil)))
         let before = Set(doc.nodeIDsInDocumentOrder())
 
         let report = try apply(#"{"op":"cp","source":"Comp","parent":"Board"}"#, to: doc)

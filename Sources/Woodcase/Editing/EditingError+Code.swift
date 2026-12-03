@@ -23,6 +23,10 @@ public extension EditingError {
         switch self {
         case .nodeNotFound: "nodeNotFound"
         case .duplicateNodeID: "duplicateNodeID"
+        case .pageNotFound: "pageNotFound"
+        case .lastPage: "lastPage"
+        case .pageWithParent: "pageWithParent"
+        case .pageCollaborationUnsupported: "pageCollaborationUnsupported"
         case .variantSetUnsupported: "variantSetUnsupported"
         case .reusableNotKept: "reusableNotKept"
         case .noteTintRetired: "noteTintRetired"

@@ -53,6 +53,12 @@ public enum RemoteInputError: Error, Friendly {
     ///
     /// - Parameter nodeID: The node the document holds and the state deleted.
     case transferDisagrees(nodeID: String)
+
+    /// The replica's document, or a state transfer's, has several pages, which the
+    /// replicated state does not hold yet.
+    ///
+    /// - Parameter pages: How many pages it has.
+    case multiplePagesUnsupported(pages: Int)
 }
 
 extension RemoteInputError: LocalizedError {
@@ -71,6 +77,8 @@ extension RemoteInputError: LocalizedError {
             "A remote snapshot was refused: its tree has a parent cycle through \(nodeID)."
         case let .transferDisagrees(nodeID):
             "A state transfer was refused: its document holds \(nodeID), which its CRDT state deleted."
+        case let .multiplePagesUnsupported(pages):
+            "A collaborator's work was refused: the document has \(pages) pages, and collaboration does not cover pages yet."
         }
     }
 }

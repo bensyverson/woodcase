@@ -19,7 +19,7 @@ struct CRDTConcurrentDeleteTests {
     }
 
     private func assertConverged(_ a: EditableDocument, _ b: EditableDocument, sourceLocation: SourceLocation = #_sourceLocation) {
-        #expect(a.rootOrder == b.rootOrder, "rootOrder diverged", sourceLocation: sourceLocation)
+        #expect(a.rootIDs(onPage: a.firstPageID) == b.rootIDs(onPage: b.firstPageID), "rootOrder diverged", sourceLocation: sourceLocation)
         #expect(a.nodes.keys.sorted() == b.nodes.keys.sorted(), "node keys diverged", sourceLocation: sourceLocation)
         for key in a.nodes.keys {
             #expect(a.nodes[key] == b.nodes[key], "node \(key) diverged", sourceLocation: sourceLocation)
@@ -94,7 +94,7 @@ struct CRDTConcurrentDeleteTests {
         let opsA = try a.applyLocal(.deleteNode(EditOperation.DeleteNode(nodeID: "frame2")))
 
         // B moves child into frame2
-        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "child", newParentID: "frame2")))
+        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "child", newParentID: "frame2", pageID: nil)))
 
         // Exchange
         a.applyRemote(opsB)
@@ -125,7 +125,7 @@ struct CRDTConcurrentDeleteTests {
             common: PenNodeCommon(name: "NewChild"),
             kind: .rectangle(PenNode.RectangleData())
         )
-        let opsB = try b.applyLocal(.insertNode(EditOperation.InsertNode(node: newNode, parentID: "parent")))
+        let opsB = try b.applyLocal(.insertNode(EditOperation.InsertNode(node: newNode, parentID: "parent", pageID: nil)))
 
         // Exchange
         a.applyRemote(opsB)

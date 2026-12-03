@@ -133,7 +133,7 @@ struct SlotMove {
                     let kept = SlotJSON.keepingIDs(moved, base: "", taken: &session.taken, renames: &renames)
                     guard let node = SlotJSON.node(from: kept) else { throw Self.unreadable(key) }
                     let index = storedLanding?.land(node.id)
-                    stored.append(.insertNode(EditOperation.InsertNode(node: node, parentID: parent, index: index)))
+                    stored.append(.insertNode(EditOperation.InsertNode(node: node, parentID: parent, index: index, pageID: nil)))
                     landings.append(.stored(node.id))
                 }
             }

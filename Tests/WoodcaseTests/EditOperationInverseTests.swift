@@ -68,7 +68,7 @@ struct EditOperationInverseTests {
     @Test("Move roundtrip: move node then undo restores original position")
     func moveRoundtrip() throws {
         let doc = makeTestDoc()
-        let moveOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: "f2", index: 0))
+        let moveOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: "f2", index: 0, pageID: nil))
 
         let inverse = try doc.prepareInverse(of: moveOp)
         try doc.apply(moveOp)
@@ -92,7 +92,7 @@ struct EditOperationInverseTests {
     func insertRoundtrip() throws {
         let doc = makeTestDoc()
         let newNode = PenNode(id: "new1", common: PenNodeCommon(name: "New"), kind: .rectangle(PenNode.RectangleData()))
-        let insertOp = EditOperation.insertNode(EditOperation.InsertNode(node: newNode, parentID: "f1", index: 1))
+        let insertOp = EditOperation.insertNode(EditOperation.InsertNode(node: newNode, parentID: "f1", index: 1, pageID: nil))
 
         let inverse = try doc.prepareInverse(of: insertOp)
         try doc.apply(insertOp)
@@ -130,7 +130,7 @@ struct EditOperationInverseTests {
         #expect(doc.nodes["c2"] != nil)
         #expect(doc.nodes["c3"] != nil)
         #expect(doc.childIDs(of: "f1") == ["c1", "c2", "c3"])
-        #expect(doc.rootOrder.first == "f1")
+        #expect(doc.rootIDs(onPage: doc.firstPageID).first == "f1")
     }
 
     // MARK: - UpdateCommon roundtrip
@@ -230,13 +230,13 @@ struct EditOperationInverseTests {
     @Test("Move to root roundtrip: move child to root then undo restores parent")
     func moveToRootRoundtrip() throws {
         let doc = makeTestDoc()
-        let moveOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: nil))
+        let moveOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: nil, pageID: nil))
 
         let inverse = try doc.prepareInverse(of: moveOp)
         try doc.apply(moveOp)
 
         #expect(doc.parentID(of: "c1") == nil)
-        #expect(doc.rootOrder.contains("c1"))
+        #expect(doc.rootIDs(onPage: doc.firstPageID).contains("c1"))
 
         for op in inverse {
             try doc.apply(op)
@@ -249,7 +249,7 @@ struct EditOperationInverseTests {
     @Test("Move from root roundtrip: move root node into parent then undo")
     func moveFromRootRoundtrip() throws {
         let doc = makeTestDoc()
-        let moveOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "f2", newParentID: "f1"))
+        let moveOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "f2", newParentID: "f1", pageID: nil))
 
         let inverse = try doc.prepareInverse(of: moveOp)
         try doc.apply(moveOp)
@@ -261,7 +261,7 @@ struct EditOperationInverseTests {
         }
 
         #expect(doc.parentID(of: "f2") == nil)
-        #expect(doc.rootOrder == ["f1", "f2"])
+        #expect(doc.rootIDs(onPage: doc.firstPageID) == ["f1", "f2"])
     }
 
     // MARK: - DetachRef roundtrip
@@ -302,14 +302,14 @@ struct EditOperationInverseTests {
         let doc = makeTestDoc()
 
         let moveInverse = try doc.prepareInverse(of: .moveNode(
-            EditOperation.MoveNode(nodeID: "c1", newParentID: "f2")
+            EditOperation.MoveNode(nodeID: "c1", newParentID: "f2", pageID: nil)
         ))
         #expect(moveInverse.count == 1)
 
         let insertInverse = try doc.prepareInverse(of: .insertNode(
             EditOperation.InsertNode(
                 node: PenNode(id: "tmp", common: PenNodeCommon(), kind: .rectangle(PenNode.RectangleData())),
-                parentID: "f1"
+                parentID: "f1", pageID: nil
             )
         ))
         #expect(insertInverse.count == 1)

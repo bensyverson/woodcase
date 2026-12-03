@@ -79,9 +79,34 @@ final class RevisionCache {
     /// an edit writes (``forgetEncodings(of:)``).
     var encodings: [String: Encoding] = [:]
 
+    /// Cached page revisions, keyed by page ID.
+    private(set) var pages: [String: String] = [:]
+
+    /// Caches a page's revision.
+    ///
+    /// - Parameters:
+    ///   - revision: The revision to remember.
+    ///   - pageID: The page it was computed for.
+    func storePage(_ revision: String, for pageID: String) {
+        pages[pageID] = revision
+        writes &+= 1
+    }
+
+    /// Forgets one page's revision.
+    ///
+    /// - Parameter pageID: The page.
+    func forgetPage(_ pageID: String) {
+        pages.removeValue(forKey: pageID)
+    }
+
+    /// Forgets every page's revision.
+    func forgetPages() {
+        pages.removeAll()
+    }
+
     /// Whether nothing is cached.
     var isEmpty: Bool {
-        entries.isEmpty && cycles.isEmpty
+        entries.isEmpty && cycles.isEmpty && pages.isEmpty
     }
 
     init() {}
@@ -135,5 +160,6 @@ final class RevisionCache {
         entries.removeAll()
         cycles.removeAll()
         encodings.removeAll()
+        pages.removeAll()
     }
 }

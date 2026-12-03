@@ -1,0 +1,238 @@
+//
+//  EditableDocument+PageOperations.swift
+//  Woodcase
+//
+
+import Foundation
+
+public extension EditableDocument {
+    /// The instances deleting a page would leave without their component: those on other
+    /// pages, a slot fill's included, of a component the page holds. An editor asks this
+    /// before it offers the delete.
+    ///
+    /// The set is weighed over the whole page at once, so an instance on one board of a
+    /// component on another board of the same page is not in it.
+    ///
+    /// - Parameter pageID: The page.
+    /// - Returns: The instances, a fill's by expanded address; empty for a page the
+    ///   document does not hold.
+    func strandedInstances(deletingPage pageID: String) -> [String] {
+        let doomed = Set(rootIDs(onPage: pageID).flatMap(descendantIDs(of:)))
+        let components = doomed.filter { componentRegistry[$0] != nil }.sorted()
+        var seen: Set<String> = []
+        return components.flatMap { componentID in
+            instanceIDs(ofComponent: componentID).filter { !doomed.contains($0) }
+                + instanceIDsInFills(of: [componentID], outside: doomed)
+        }.filter { seen.insert($0).inserted }
+    }
+
+    /// Deletes a page and every node on it, detaching the instances it would strand when
+    /// the operation says to.
+    ///
+    /// - Parameter op: The delete.
+    /// - Returns: One result per instance detached.
+    /// - Throws: ``EditingError/pageNotFound(id:)``, ``EditingError/lastPage(id:)`` or
+    ///   ``EditingError/componentHasInstances(componentID:instanceIDs:)``.
+    @discardableResult
+    func deletePage(_ op: EditOperation.DeletePage) throws -> [DetachResult] {
+        try validateDeletePage(op)
+        let doomed = rootIDs(onPage: op.pageID).flatMap(descendantIDs(of:))
+        return try invalidatingCaches(touching: doomed) {
+            let plans = try detachPlans(deletingPage: op)
+            let fills = fillDetaches(deletingPage: op, besides: plans)
+            let detached = try detachingBeforeRemoval(plans: plans, fills: fills)
+            invalidatingLayout(structurallyTouching: doomed) {
+                for id in doomed {
+                    componentRegistry[id] = nil
+                    nodes[id] = nil
+                    children[id] = nil
+                    parents[id] = nil
+                    rootPages[id] = nil
+                }
+                pages.removeAll { $0.id == op.pageID }
+            }
+            _revisionCache?.forgetPage(op.pageID)
+            return detached
+        }
+    }
+}
+
+extension EditableDocument {
+    /// The detaches a page delete makes first: one per instance it would strand.
+    ///
+    /// - Parameter op: The delete.
+    /// - Returns: The plans.
+    /// - Throws: ``EditingError/componentHasInstances(componentID:instanceIDs:)``.
+    func detachPlans(deletingPage op: EditOperation.DeletePage) throws -> [PlannedDetach] {
+        let doomed = rootIDs(onPage: op.pageID).flatMap(descendantIDs(of:))
+        let stranded = try instancesToDetach(removing: Set(doomed), target: nil, op.instances)
+        return try detachPlans(stranding: stranded, removing: doomed)
+    }
+
+    /// The slot-fill detaches a page delete makes.
+    ///
+    /// - Parameters:
+    ///   - op: The delete.
+    ///   - plans: Its stored detaches.
+    /// - Returns: The overrides to write.
+    func fillDetaches(deletingPage op: EditOperation.DeletePage, besides plans: [PlannedDetach]) -> [PlannedFillDetach] {
+        guard op.instances == .detach else { return [] }
+        return fillDetaches(removing: rootIDs(onPage: op.pageID).flatMap(descendantIDs(of:)), besides: plans)
+    }
+
+    // MARK: - Guards
+
+    /// Refuses a page on an insert or a move that names a parent, or a page the document
+    /// does not hold.
+    func validateTargetPage(_ pageID: String?, parentID: String?) throws {
+        guard let pageID else { return }
+        if let parentID {
+            throw EditingError.pageWithParent(pageID: pageID, parentID: parentID)
+        }
+        try requirePage(pageID)
+    }
+
+    /// Checks a page insert.
+    ///
+    /// - Throws: ``EditingError/invalidNodeID(id:)``, ``EditingError/duplicateNodeID(id:)``,
+    ///   ``EditingError/invalidIndex(index:count:)``,
+    ///   ``EditingError/wouldCloseComponentLoop(path:)`` or
+    ///   ``EditingError/pageCollaborationUnsupported``.
+    func validateInsertPage(_ op: EditOperation.InsertPage) throws {
+        try refusePageOperationInCollaboration()
+        let id = op.page.id
+        guard PenID.isValid(id), id != CRDTDocument.rootListID else {
+            throw EditingError.invalidNodeID(id: id)
+        }
+        guard !isIDInUse(id) else { throw EditingError.duplicateNodeID(id: id) }
+        var seen: Set<String> = [id]
+        var pending = op.page.children
+        while let node = pending.popLast() {
+            guard !isIDInUse(node.id), seen.insert(node.id).inserted else {
+                throw EditingError.duplicateNodeID(id: node.id)
+            }
+            pending += node.kind.inlineChildren
+        }
+        try validateIndex(op.index, count: pages.count)
+        for child in op.page.children {
+            try refuseReusablePenDrops(in: child)
+        }
+        try refuseComponentLoops(closedBy: .insertPage(op))
+    }
+
+    /// Checks a page delete: the page exists, is not the only one, and strands nothing
+    /// the operation may not detach.
+    func validateDeletePage(_ op: EditOperation.DeletePage) throws {
+        try refusePageOperationInCollaboration()
+        try requirePage(op.pageID)
+        guard pages.count > 1 else { throw EditingError.lastPage(id: op.pageID) }
+        _ = try instancesToDetach(
+            removing: Set(rootIDs(onPage: op.pageID).flatMap(descendantIDs(of:))), target: nil, op.instances
+        )
+    }
+
+    /// Checks a page move.
+    func validateMovePage(_ op: EditOperation.MovePage) throws {
+        try refusePageOperationInCollaboration()
+        try requirePage(op.pageID)
+        try validateIndex(op.index, count: pages.count - 1)
+    }
+
+    /// Checks a page header update.
+    func validateUpdatePage(_ op: EditOperation.UpdatePage) throws {
+        try refusePageOperationInCollaboration()
+        try requirePage(op.pageID)
+    }
+
+    /// Refuses an id that names no page.
+    func requirePage(_ pageID: String) throws {
+        guard pageIndex(of: pageID) != nil else { throw EditingError.pageNotFound(id: pageID) }
+    }
+
+    /// Refuses a page operation on a collaborative document: the replicated state holds
+    /// no pages yet.
+    private func refusePageOperationInCollaboration() throws {
+        guard crdtDocument == nil else { throw EditingError.pageCollaborationUnsupported }
+    }
+
+    // MARK: - Appliers
+
+    func applyInsertPage(_ op: EditOperation.InsertPage) throws {
+        try validateInsertPage(op)
+        let inserted = op.page.children.flatMap(collectInsertedIDs(in:))
+        invalidatingLayout(structurallyTouching: inserted) {
+            let page = EditablePage(
+                id: op.page.id, name: op.page.name, extras: op.page.extras,
+                rootIDs: op.page.children.map(\.id)
+            )
+            pages.insert(page, at: op.index ?? pages.count)
+            for root in op.page.children {
+                rootPages[root.id] = page.id
+                flattenSubtree(root, parentID: nil)
+            }
+            for id in inserted {
+                updateComponentRegistry(for: id)
+            }
+        }
+        _revisionCache?.forgetPage(op.page.id)
+    }
+
+    func applyMovePage(_ op: EditOperation.MovePage) throws {
+        try validateMovePage(op)
+        guard let from = pageIndex(of: op.pageID), from != op.index else { return }
+        var reordered = pages
+        reordered.insert(reordered.remove(at: from), at: op.index)
+        pages = reordered
+    }
+
+    func applyUpdatePage(_ op: EditOperation.UpdatePage) throws {
+        try validateUpdatePage(op)
+        guard let index = pageIndex(of: op.pageID) else { return }
+        pages[index].name = op.name
+        pages[index].extras = op.extras
+        _revisionCache?.forgetPage(op.pageID)
+    }
+
+    // MARK: - Inverses
+
+    /// One page as a ``PenPage``, its nodes materialized.
+    ///
+    /// - Parameter pageID: The page.
+    /// - Returns: The page.
+    /// - Throws: ``EditingError/pageNotFound(id:)``.
+    func materializePage(_ pageID: String) throws -> PenPage {
+        guard let page = page(id: pageID) else { throw EditingError.pageNotFound(id: pageID) }
+        var result = page.header
+        result.children = try page.rootIDs.map { try materializeSubtree(rootID: $0) }
+        return result
+    }
+
+    /// Inverse of a page insert. Replayed as the redo of a delete, it refuses only for
+    /// instances the document draws, as an insert's inverse does.
+    func prepareInverseInsertPage(_ op: EditOperation.InsertPage) -> EditOperation {
+        .deletePage(EditOperation.DeletePage(pageID: op.page.id, instances: .refuseDrawn))
+    }
+
+    /// Inverse of a page delete: the whole page back at its position, then each detach
+    /// taken back.
+    func prepareInverseDeletePage(_ op: EditOperation.DeletePage) throws -> [EditOperation] {
+        let restore: EditOperation = try .insertPage(EditOperation.InsertPage(
+            page: materializePage(op.pageID), index: pageIndex(of: op.pageID)
+        ))
+        guard op.instances == .detach else { return [restore] }
+        let plans = try detachPlans(deletingPage: op)
+        return try [restore] + detachInverses(of: plans, fills: fillDetaches(deletingPage: op, besides: plans))
+    }
+
+    /// Inverse of a page move.
+    func prepareInverseMovePage(_ op: EditOperation.MovePage) throws -> EditOperation {
+        guard let index = pageIndex(of: op.pageID) else { throw EditingError.pageNotFound(id: op.pageID) }
+        return .movePage(EditOperation.MovePage(pageID: op.pageID, index: index))
+    }
+
+    /// Inverse of a header update: the header as it stands.
+    func prepareInverseUpdatePage(_ op: EditOperation.UpdatePage) throws -> EditOperation {
+        guard let page = page(id: op.pageID) else { throw EditingError.pageNotFound(id: op.pageID) }
+        return .updatePage(EditOperation.UpdatePage(pageID: page.id, name: page.name, extras: page.extras))
+    }
+}

@@ -118,7 +118,7 @@ struct DocumentSessionUndoHistoryTests {
         let before = session.document.materialize()
         for step in 1 ... 3 {
             try session.submit(.local(LocalEdit(
-                operations: [.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: step.isMultiple(of: 2) ? "f1" : "f2", index: 0))],
+                operations: [.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: step.isMultiple(of: 2) ? "f1" : "f2", index: 0, pageID: nil))],
                 undoGroup: .coalesce("drag")
             )))
         }

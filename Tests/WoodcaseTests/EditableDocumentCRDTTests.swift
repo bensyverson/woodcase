@@ -48,7 +48,7 @@ struct EditableDocumentCRDTTests {
             common: PenNodeCommon(name: "New"),
             kind: .rectangle(PenNode.RectangleData())
         )
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: newNode, parentID: "f1")))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: newNode, parentID: "f1", pageID: nil)))
         #expect(editable.nodes["n1"] != nil)
     }
 
@@ -62,7 +62,7 @@ struct EditableDocumentCRDTTests {
             common: PenNodeCommon(name: "New"),
             kind: .rectangle(PenNode.RectangleData())
         )
-        let ops = try editable.applyLocal(.insertNode(EditOperation.InsertNode(node: newNode, parentID: "f1")))
+        let ops = try editable.applyLocal(.insertNode(EditOperation.InsertNode(node: newNode, parentID: "f1", pageID: nil)))
         #expect(!ops.isEmpty)
         #expect(editable.nodes["n1"] != nil)
         #expect(editable.children["f1"]?.contains("n1") == true)

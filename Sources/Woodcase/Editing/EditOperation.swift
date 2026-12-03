@@ -22,6 +22,17 @@ public enum EditOperation: Friendly {
     /// Swap everything a node is and holds for a new subtree, keeping its place.
     case replaceSubtree(ReplaceSubtree)
 
+    // MARK: - Pages
+
+    /// Insert a new page, with the nodes it holds.
+    case insertPage(InsertPage)
+    /// Delete a page and every node on it.
+    case deletePage(DeletePage)
+    /// Move a page to another position among the pages.
+    case movePage(MovePage)
+    /// Replace a page's name and extras.
+    case updatePage(UpdatePage)
+
     // MARK: - Node properties
 
     /// Replace a node's common properties.
@@ -78,21 +89,35 @@ public enum EditOperation: Friendly {
 
     /// Parameters for inserting a node.
     ///
-    /// - If `parentID` is `nil`, the node is inserted at root level.
+    /// - If `parentID` is `nil`, the node is inserted at the top level of `pageID`.
     /// - If `index` is `nil`, the node is appended.
     public struct InsertNode: Friendly {
-        public init(node: PenNode, parentID: String? = nil, index: Int? = nil) {
+        /// Creates the parameters.
+        ///
+        /// - Parameters:
+        ///   - node: The node to insert.
+        ///   - parentID: The parent to insert into, or `nil` for the top level.
+        ///   - index: The position, or `nil` to append.
+        ///   - pageID: The page of a top-level insert, or `nil` for the first page. It has
+        ///     no default, so no code that rebuilds a board sends it to the first page
+        ///     unawares.
+        public init(node: PenNode, parentID: String? = nil, index: Int? = nil, pageID: String?) {
             self.node = node
             self.parentID = parentID
             self.index = index
+            self.pageID = pageID
         }
 
         /// The node to insert (may include inline children for subtree insertion).
         public var node: PenNode
         /// The parent to insert into, or `nil` for root level.
         public var parentID: String?
-        /// The position within the parent's children, or `nil` to append.
+        /// The position within the parent's children, or the page's top-level nodes;
+        /// `nil` to append.
         public var index: Int?
+        /// The page of a top-level insert, or `nil` for the first page. Refused beside a
+        /// ``parentID``.
+        public var pageID: String?
     }
 
     /// Parameters for deleting a node and all its descendants.
@@ -139,21 +164,36 @@ public enum EditOperation: Friendly {
 
     /// Parameters for moving a node to a new parent or position.
     ///
-    /// - If `newParentID` is `nil`, the node is moved to root level.
+    /// - If `newParentID` is `nil`, the node is moved to the top level of `pageID`.
     /// - If `index` is `nil`, the node is appended.
+    ///
+    /// A moved board keeps its `x` and `y`: each page has its own coordinates.
     public struct MoveNode: Friendly {
-        public init(nodeID: String, newParentID: String? = nil, index: Int? = nil) {
+        /// Creates the parameters.
+        ///
+        /// - Parameters:
+        ///   - nodeID: The node to move.
+        ///   - newParentID: The new parent, or `nil` for the top level.
+        ///   - index: The position, or `nil` to append.
+        ///   - pageID: The page of a move to the top level, or `nil` to stay on the
+        ///     node's current page. It has no default, as ``InsertNode``'s has none.
+        public init(nodeID: String, newParentID: String? = nil, index: Int? = nil, pageID: String?) {
             self.nodeID = nodeID
             self.newParentID = newParentID
             self.index = index
+            self.pageID = pageID
         }
 
         /// The ID of the node to move.
         public var nodeID: String
         /// The new parent, or `nil` for root level.
         public var newParentID: String?
-        /// The position within the new parent's children, or `nil` to append.
+        /// The position within the new parent's children, or the page's top-level nodes;
+        /// `nil` to append.
         public var index: Int?
+        /// The page of a move to the top level, or `nil` to stay on the node's page.
+        /// Refused beside a ``newParentID``.
+        public var pageID: String?
     }
 
     /// Parameters for replacing a node's whole subtree in place.

@@ -28,6 +28,18 @@ extension BatchErrorMessage {
                 in: dialect
             )
 
+        case let .pageNotFound(id):
+            return "no page with id \(id) is in this document."
+
+        case let .lastPage(id):
+            return "page \(id) is the document's only page, which cannot be deleted."
+
+        case let .pageWithParent(pageID, parentID):
+            return "a node under \(parentID) is on its parent's page, so page \(pageID) cannot be named too."
+
+        case .pageCollaborationUnsupported:
+            return "collaboration does not cover pages yet: this edit needs a document of one page, not shared."
+
         case let .duplicateNodeID(id):
             return sentence(
                 "the id \(id) is already taken — by a node in this document, or by another node in the "

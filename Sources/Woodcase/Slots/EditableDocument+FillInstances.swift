@@ -131,7 +131,18 @@ extension EditableDocument {
         besides plans: [PlannedDetach]
     ) -> [PlannedFillDetach] {
         guard op.instances == .detach, nodes[op.nodeID] != nil else { return [] }
-        let doomed = Set(descendantIDs(of: op.nodeID))
+        return fillDetaches(removing: descendantIDs(of: op.nodeID), besides: plans)
+    }
+
+    /// The slot-fill detaches removing a set of nodes needs: a node delete's or a page
+    /// delete's.
+    ///
+    /// - Parameters:
+    ///   - ids: Every node going away.
+    ///   - plans: The stored detaches of the same run.
+    /// - Returns: The overrides to write.
+    func fillDetaches(removing ids: [String], besides plans: [PlannedDetach]) -> [PlannedFillDetach] {
+        let doomed = Set(ids)
         let removed = doomed.filter { componentRegistry[$0] != nil }
         var taken = idsInUse
         for plan in plans {

@@ -30,7 +30,7 @@ struct SlotSwapTests {
         """
         let extra = try PenParser.parse(Data(variants.utf8))
         for node in extra.firstPageChildren {
-            try doc.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: nil)))
+            try doc.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: nil, pageID: nil)))
         }
         return doc
     }

@@ -75,6 +75,14 @@ extension EditableDocument {
             try applyRemoveThemeAxis(op)
         case let .setDocumentProperties(op):
             try applySetDocumentProperties(op)
+        case let .insertPage(op):
+            try applyInsertPage(op)
+        case let .deletePage(op):
+            _ = try deletePage(op)
+        case let .movePage(op):
+            try applyMovePage(op)
+        case let .updatePage(op):
+            try applyUpdatePage(op)
         }
     }
 }
@@ -105,11 +113,7 @@ extension EditableDocument {
             children[parentID] = childList
         } else {
             flattenSubtree(op.node, parentID: nil)
-            if let index = op.index {
-                rootOrder.insert(op.node.id, at: index)
-            } else {
-                rootOrder.append(op.node.id)
-            }
+            addRoot(op.node.id, toPage: op.pageID, at: op.index)
         }
 
         // Update component registry for all inserted nodes
@@ -134,13 +138,15 @@ extension EditableDocument {
     ///
     /// - Parameter op: A move ``validateMove(_:)`` has passed.
     private func moveValidated(_ op: EditOperation.MoveNode) {
+        // A board that names no page stays on the one it is on.
+        let page = op.pageID ?? pageID(containing: op.nodeID)
         // Remove from old location. An old parent left with no children keeps its
         // declared empty array rather than losing the key.
         if let oldParentID = parents[op.nodeID] {
             children[oldParentID]?.removeAll { $0 == op.nodeID }
             parents[op.nodeID] = nil
         } else {
-            rootOrder.removeAll { $0 == op.nodeID }
+            removeRoot(op.nodeID)
         }
 
         // Insert at new location
@@ -150,7 +156,7 @@ extension EditableDocument {
             childList.insert(op.nodeID, at: op.index ?? childList.count)
             children[newParentID] = childList
         } else {
-            rootOrder.insert(op.nodeID, at: op.index ?? rootOrder.count)
+            addRoot(op.nodeID, toPage: page, at: op.index)
         }
     }
 

@@ -23,7 +23,7 @@ struct MergeResolution: Friendly {
     var rootOrder: [String]?
 
     /// The document-level keys that take the external document's value.
-    /// ``DocumentChangeKey/rootOrder`` is never among them; see ``rootOrder``.
+    /// ``DocumentChangeKey/rootOrder`` is never among them; see ``pages``.
     var document: Set<DocumentChangeKey> = []
 
     /// Everything the merge could not take from both sides, in a stable order.

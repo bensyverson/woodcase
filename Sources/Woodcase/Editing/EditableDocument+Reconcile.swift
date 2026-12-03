@@ -92,7 +92,8 @@ extension EditableDocument {
             }
         }
 
-        // Step 3: Rebuild rootOrder from RGA, filtered and deduplicated
+        // Step 3: Rebuild the page's roots from the RGA, filtered and deduplicated. A
+        // collaborative document has one page.
         let rgaRoot = crdtDocument.childrenLists[CRDTDocument.rootListID]?.elements ?? []
         var seenRoot = Set<String>()
         var newRootOrder = rgaRoot.filter { nodeID in
@@ -103,9 +104,9 @@ extension EditableDocument {
         for nodeID in expectedRootSet.sorted() where !seenRoot.contains(nodeID) {
             newRootOrder.append(nodeID)
         }
-        if rootOrder != newRootOrder {
+        if firstPageRootIDs != newRootOrder {
             journal.noteChildren(of: nil, in: self)
-            rootOrder = newRootOrder
+            setRoots(newRootOrder, onPage: firstPageID)
         }
 
         // Step 4: Rebuild children maps from per-parent RGA lists
@@ -168,8 +169,10 @@ extension EditableDocument {
         }
 
         var seenRoot = Set<String>()
-        rootOrder = rootOrder.filter { nodeID in
-            parents[nodeID] == nil && nodes[nodeID] != nil && seenRoot.insert(nodeID).inserted
+        for page in pages {
+            setRoots(page.rootIDs.filter { nodeID in
+                parents[nodeID] == nil && nodes[nodeID] != nil && seenRoot.insert(nodeID).inserted
+            }, onPage: page.id)
         }
 
         for (parentID, childSet) in expectedChildSets {
@@ -181,8 +184,8 @@ extension EditableDocument {
                 }
             }
         }
-        for nodeID in expectedRootSet where !rootOrder.contains(nodeID) {
-            rootOrder.append(nodeID)
+        for nodeID in expectedRootSet.sorted() where rootPages[nodeID] == nil {
+            addRoot(nodeID, toPage: nil)
         }
     }
 }

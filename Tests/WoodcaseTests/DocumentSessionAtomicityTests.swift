@@ -25,7 +25,7 @@ struct DocumentSessionAtomicityTests {
     private var failingPartWay: LocalEdit {
         LocalEdit(operations: [
             .setProperties(EditOperation.SetProperties(nodeID: "c1", properties: ["common.name": "Renamed"])),
-            .moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0)),
+            .moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0, pageID: nil)),
             .detachRef(EditOperation.DetachRef(refNodeID: "ref1")),
             .deleteNode(EditOperation.DeleteNode(nodeID: "missing")),
         ])
@@ -94,7 +94,7 @@ struct DocumentSessionAtomicityTests {
             .setProperties(EditOperation.SetProperties(nodeID: "c1", properties: ["common.name": "Renamed"])),
         ])))
         try session.submit(.local(LocalEdit(operations: [
-            .moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0)),
+            .moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0, pageID: nil)),
             .detachRef(EditOperation.DetachRef(refNodeID: "ref1")),
         ])))
         #expect(session.journaledActivity.count == 3)
@@ -147,7 +147,7 @@ struct DocumentSessionAtomicityTests {
         let peer = EditableDocument(from: SessionTestDocuments.make().materialize(), peerID: PeerID(rawValue: "peer-bo"))
         let checkpoint = session.checkpoint()
         let change = try session.submit(.local(LocalEdit(operations: [
-            .moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0)),
+            .moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0, pageID: nil)),
         ])))
         peer.applyRemote(change.broadcast)
 

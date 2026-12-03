@@ -42,21 +42,7 @@ public extension EditableDocument {
             // by an override on the ref that writes it, then the connector ends into it
             // follow it to the copy.
             let fills = fillDetaches(deleting: op, besides: plans)
-            let rewrites = connectorRewrites(for: fills)
-            var detached: [DetachResult] = []
-            if !plans.isEmpty || !fills.isEmpty {
-                try allOrNothing {
-                    for fill in fills {
-                        try apply(.overrideDescendant(fill.override))
-                    }
-                    for rewrite in rewrites {
-                        try apply(rewrite)
-                    }
-                    for plan in plans {
-                        try detached.append(detachRef(plan))
-                    }
-                }
-            }
+            let detached = try detachingBeforeRemoval(plans: plans, fills: fills)
 
             invalidatingLayout(structurallyTouching: allIDs + [parents[op.nodeID]].compactMap(\.self)) {
                 // Remove from parent or root. A parent left with no children keeps its
@@ -65,7 +51,7 @@ public extension EditableDocument {
                 if let parentID = parents[op.nodeID] {
                     children[parentID]?.removeAll { $0 == op.nodeID }
                 } else {
-                    rootOrder.removeAll { $0 == op.nodeID }
+                    removeRoot(op.nodeID)
                 }
 
                 // Remove all nodes and update the registry
@@ -124,6 +110,29 @@ public extension EditableDocument {
 }
 
 extension EditableDocument {
+    /// The detaches a detaching delete makes before it removes anything, all or none:
+    /// each slot fill rewritten, the connector ends into those instances, then each
+    /// stored instance.
+    ///
+    /// - Parameters:
+    ///   - plans: The stored detaches.
+    ///   - fills: The slot-fill detaches.
+    /// - Returns: One result per stored instance detached.
+    /// - Throws: Whatever a step throws, the document unchanged.
+    func detachingBeforeRemoval(plans: [PlannedDetach], fills: [PlannedFillDetach]) throws -> [DetachResult] {
+        guard !plans.isEmpty || !fills.isEmpty else { return [] }
+        let rewrites = connectorRewrites(for: fills)
+        return try allOrNothing {
+            for fill in fills {
+                try apply(.overrideDescendant(fill.override))
+            }
+            for rewrite in rewrites {
+                try apply(rewrite)
+            }
+            return try plans.map { try detachRef($0) }
+        }
+    }
+
     /// Carries out one planned detach, then rewrites the connector ends that named the
     /// instance or a node inside it to the detached copy (``connectorRewrites(for:)``).
     ///
@@ -166,8 +175,9 @@ extension EditableDocument {
         let index: Int? = if let parentID {
             children[parentID]?.firstIndex(of: refID)
         } else {
-            rootOrder.firstIndex(of: refID)
+            rootPosition(of: refID)?.index
         }
+        let page = rootPages[refID]
 
         // Delete the ref node (without using applyDelete to avoid the "not found" recursion)
         for id in descendantIDs(of: refID) {
@@ -179,11 +189,11 @@ extension EditableDocument {
         if let parentID {
             children[parentID]?.removeAll { $0 == refID }
         } else {
-            rootOrder.removeAll { $0 == refID }
+            removeRoot(refID)
         }
 
         // Insert the expanded subtree at the same position
-        try applyInsert(EditOperation.InsertNode(node: plan.subtree, parentID: parentID, index: index))
+        try applyInsert(EditOperation.InsertNode(node: plan.subtree, parentID: parentID, index: index, pageID: page))
 
         _layoutCache?.invalidateAll()
 

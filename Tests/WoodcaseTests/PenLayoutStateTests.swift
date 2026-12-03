@@ -109,12 +109,12 @@ struct PenLayoutStateTests {
         let before = state.rects
         switch edit {
         case "move":
-            try document.apply(.moveNode(EditOperation.MoveNode(nodeID: "r5", newParentID: "list", index: 0)))
+            try document.apply(.moveNode(EditOperation.MoveNode(nodeID: "r5", newParentID: "list", index: 0, pageID: nil)))
         case "delete":
             try document.apply(.deleteNode(EditOperation.DeleteNode(nodeID: "r2")))
         default:
             let row = try PenParser.parse("{ \"version\": \"2.17\", \"children\": [\(Self.row(9))] }").firstPageChildren[0]
-            try document.apply(.insertNode(EditOperation.InsertNode(node: row, parentID: "list", index: 2)))
+            try document.apply(.insertNode(EditOperation.InsertNode(node: row, parentID: "list", index: 2, pageID: nil)))
         }
         // What leaf df281f's narrowed structural scope would record: the parent's spine.
         let change = state.update(to: resolved(document), invalidation: PenLayoutInvalidation(nodes: ["list", "B"]))
@@ -135,7 +135,7 @@ struct PenLayoutStateTests {
         #expect(document.documentRevision == revision)
         #expect(change.moved == ["r2", "r3", "r4"])
 
-        try document.apply(.moveNode(EditOperation.MoveNode(nodeID: "r4", newParentID: "list", index: 1)))
+        try document.apply(.moveNode(EditOperation.MoveNode(nodeID: "r4", newParentID: "list", index: 1, pageID: nil)))
         #expect(change.applied(to: state.rects) == LayoutOracle.fullLayout(of: document, textMeasurer: measurer))
     }
 
@@ -189,7 +189,7 @@ struct PenLayoutStateTests {
             .remove("gone"), .move("r4", toIndex: 1), .size("none", width: 1, height: 1), .move("nope", toIndex: 0),
         ])
 
-        try document.apply(.moveNode(EditOperation.MoveNode(nodeID: "r4", newParentID: "list", index: 1)))
+        try document.apply(.moveNode(EditOperation.MoveNode(nodeID: "r4", newParentID: "list", index: 1, pageID: nil)))
         #expect(change.applied(to: state.rects) == LayoutOracle.fullLayout(of: document, textMeasurer: measurer))
         #expect(change.removed.isEmpty)
     }

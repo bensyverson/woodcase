@@ -21,7 +21,7 @@ struct GranularInverseTests {
 
     private func foreignInsert(_ id: String, into parentID: String?, at index: Int, in document: EditableDocument) throws {
         let node = PenNode(id: id, common: PenNodeCommon(name: id), kind: .rectangle(PenNode.RectangleData()))
-        try document.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: parentID, index: index)))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: parentID, index: index, pageID: nil)))
     }
 
     // MARK: - Placement
@@ -29,7 +29,7 @@ struct GranularInverseTests {
     @Test("a move inverse anchored on a sibling lands after it despite a foreign insert before it")
     func moveAnchoredAfterForeignInsert() throws {
         let document = SessionTestDocuments.make()
-        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0))
+        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0, pageID: nil))
         let steps = try document.granularInverse(of: move)
         try document.apply(move)
         try foreignInsert("x", into: "f1", at: 0, in: document)
@@ -59,7 +59,7 @@ struct GranularInverseTests {
     @Test("a first child lands first again")
     func firstChildLandsFirst() throws {
         let document = SessionTestDocuments.make()
-        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: "f2"))
+        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: "f2", pageID: nil))
         let steps = try document.granularInverse(of: move)
         try document.apply(move)
         try foreignInsert("x", into: "f1", at: 1, in: document)
@@ -72,7 +72,7 @@ struct GranularInverseTests {
     @Test("with its anchor gone, a step falls back to the captured index, clamped")
     func anchorGoneFallsBack() throws {
         let document = SessionTestDocuments.make()
-        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c3", newParentID: "f2"))
+        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c3", newParentID: "f2", pageID: nil))
         let steps = try document.granularInverse(of: move)
         try document.apply(move)
         try document.apply(.deleteNode(EditOperation.DeleteNode(nodeID: "c2")))
@@ -86,14 +86,14 @@ struct GranularInverseTests {
     @Test("a root-level move lands by anchor in the root order")
     func rootLevelMove() throws {
         let document = SessionTestDocuments.make()
-        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "f2", newParentID: "f1"))
+        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "f2", newParentID: "f1", pageID: nil))
         let steps = try document.granularInverse(of: move)
         try document.apply(move)
         try foreignInsert("x", into: nil, at: 0, in: document)
         for step in steps {
             try document.apply(step.resolved(in: document))
         }
-        #expect(document.rootOrder == ["x", "f1", "f2", "comp1", "ref1"])
+        #expect(document.rootIDs(onPage: document.firstPageID) == ["x", "f1", "f2", "comp1", "ref1"])
     }
 
     // MARK: - Overrides
@@ -199,7 +199,7 @@ struct GranularInverseTests {
         let replacement = PenNode(id: "f2", common: PenNodeCommon(name: "Rebuilt"), kind: .frame(PenNode.FrameData()))
         let variable = PenVariable(type: .color, value: .simple(AnyCodable("#00ff00")))
         let operations: [EditOperation] = [
-            .insertNode(EditOperation.InsertNode(node: inserted, parentID: "f1", index: 1)),
+            .insertNode(EditOperation.InsertNode(node: inserted, parentID: "f1", index: 1, pageID: nil)),
             .deleteNode(EditOperation.DeleteNode(nodeID: "f1")),
             .replaceSubtree(EditOperation.ReplaceSubtree(node: replacement)),
             .setProperties(EditOperation.SetProperties(nodeID: "c1", properties: ["kind.width": 7, "common.name": "n"])),

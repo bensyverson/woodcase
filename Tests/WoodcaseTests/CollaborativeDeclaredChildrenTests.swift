@@ -26,11 +26,11 @@ struct CollaborativeDeclaredChildrenTests {
     private static func newFrame(_ children: [PenNode]?) -> EditOperation {
         .insertNode(EditOperation.InsertNode(node: PenNode(
             id: "new", common: PenNodeCommon(name: "New"), kind: .frame(PenNode.FrameData(children: children))
-        )))
+        ), pageID: nil))
     }
 
     private static func move(_ nodeID: String, into parentID: String?) -> EditOperation {
-        .moveNode(EditOperation.MoveNode(nodeID: nodeID, newParentID: parentID, index: 0))
+        .moveNode(EditOperation.MoveNode(nodeID: nodeID, newParentID: parentID, index: 0, pageID: nil))
     }
 
     private func session(_ author: Author, merges: Bool = false) -> DocumentSession {
@@ -73,7 +73,7 @@ struct CollaborativeDeclaredChildrenTests {
         let outer = PenNode(id: "outer", common: PenNodeCommon(), kind: .frame(PenNode.FrameData(children: [inner])))
 
         let change = try a.submit(.local(LocalEdit(operations: [
-            .insertNode(EditOperation.InsertNode(node: outer)),
+            .insertNode(EditOperation.InsertNode(node: outer, pageID: nil)),
         ])))
         try b.submit(.remote(change.broadcast, from: ana))
 
@@ -254,7 +254,7 @@ struct CollaborativeDeclaredChildrenTests {
         let a = session(ana)
         let b = session(bo)
         let write = EditOperation.updateKind(EditOperation.UpdateKind(nodeID: "g", kind: kind))
-        let insert = EditOperation.insertNode(EditOperation.InsertNode(node: Self.kid, parentID: "g", index: 0))
+        let insert = EditOperation.insertNode(EditOperation.InsertNode(node: Self.kid, parentID: "g", index: 0, pageID: nil))
 
         let fromA = try a.submit(.local(LocalEdit(operations: [write])))
         let fromB = try b.submit(.local(LocalEdit(operations: [insert])))

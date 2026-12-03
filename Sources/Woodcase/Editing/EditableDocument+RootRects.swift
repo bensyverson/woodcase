@@ -33,12 +33,12 @@ extension EditableDocument {
     /// (`Inst1/Card1`), and is keyed here by its own — the id a caller addresses it by.
     ///
     /// - Parameter textMeasurer: A function that measures text bounding boxes.
-    /// - Returns: Root id → its settled rect in canvas coordinates, for every root in
-    ///   ``rootOrder`` the store holds.
+    /// - Returns: Root id → its settled rect in canvas coordinates, for every top-level node
+    ///   of the first page the store holds.
     package func rootRects(
         textMeasurer: TextMeasurer = PenLayoutEngine.defaultTextMeasurer
     ) -> [String: PenRect] {
-        let present = rootOrder.filter { nodes[$0] != nil }
+        let present = firstPageRootIDs.filter { nodes[$0] != nil }
         var rects: [String: PenRect] = [:]
 
         var declared = document(withRoots: [])
@@ -70,11 +70,12 @@ extension EditableDocument {
     /// - Parameter roots: The root ids to materialize, in order.
     /// - Returns: The document, holding only those roots.
     func document(withRoots roots: [String]) -> PenDocument {
-        importedDefinitions.merged(into: Self.buildDocument(from: FlatStoreSnapshot(
-            nodes: nodes, children: children, rootOrder: roots,
+        var page = pages[0]
+        page.rootIDs = roots
+        return importedDefinitions.merged(into: Self.buildDocument(from: FlatStoreSnapshot(
+            nodes: nodes, children: children, pages: [page],
             version: version, themes: themes, imports: imports, variables: variables,
-            fileToken: fileToken, fonts: fonts, extras: extras,
-            firstPageShell: firstPageShell, otherPages: otherPages
+            fileToken: fileToken, fonts: fonts, extras: extras
         )))
     }
 

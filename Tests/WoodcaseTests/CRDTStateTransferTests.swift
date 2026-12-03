@@ -23,7 +23,7 @@ struct CRDTStateTransferTests {
 
     private func insert(_ id: String, into parentID: String?, at index: Int? = nil) -> EditOperation {
         let node = PenNode(id: id, common: PenNodeCommon(name: id), kind: .rectangle(PenNode.RectangleData()))
-        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID, index: index))
+        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID, index: index, pageID: nil))
     }
 
     private func rename(_ id: String, _ name: String) -> EditOperation {

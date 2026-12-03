@@ -52,13 +52,13 @@ final class MaterializedRootCache {
 
     /// Marks a read of the store, and returns its time.
     ///
-    /// - Parameter rootOrder: The top-level nodes the store holds now; trees kept for
+    /// - Parameter rootIDs: The top-level nodes the store holds now; trees kept for
     ///   any other are dropped.
     /// - Returns: The time to hand back to ``store(_:readAt:)``.
-    func beginRead(rootOrder: [String]) -> Int {
+    func beginRead(rootIDs: [String]) -> Int {
         isActive = true
         if !trees.isEmpty {
-            let live = Set(rootOrder)
+            let live = Set(rootIDs)
             if trees.keys.contains(where: { !live.contains($0) }) {
                 trees = trees.filter { live.contains($0.key) }
             }
@@ -92,7 +92,7 @@ final class MaterializedRootCache {
     ///
     /// - Parameters:
     ///   - built: The trees, by top-level node id.
-    ///   - readTime: What ``beginRead(rootOrder:)`` returned for the snapshot.
+    ///   - readTime: What ``beginRead(rootIDs:)`` returned for the snapshot.
     func store(_ built: [String: PenNode], readAt readTime: Int) {
         guard readTime > floor else { return }
         for (id, tree) in built where (stamps[id] ?? 0) < readTime {

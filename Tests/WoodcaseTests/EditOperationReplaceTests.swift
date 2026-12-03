@@ -89,7 +89,7 @@ struct EditOperationReplaceTests {
     func keepsItsRootPosition() throws {
         let document = makeDocument()
         let second = PenNode(id: "sec01", common: PenNodeCommon(name: "Second"), kind: .frame(PenNode.FrameData()))
-        try document.apply(.insertNode(EditOperation.InsertNode(node: second)))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: second, pageID: nil)))
 
         try document.apply(.replaceSubtree(EditOperation.ReplaceSubtree(
             node: PenNode(
@@ -99,7 +99,7 @@ struct EditOperationReplaceTests {
             )
         )))
 
-        #expect(document.rootOrder == ["cnv01", "sec01"])
+        #expect(document.rootIDs(onPage: document.firstPageID) == ["cnv01", "sec01"])
         #expect(document.parents["cnv01"] == nil)
     }
 
@@ -276,14 +276,14 @@ struct EditOperationReplaceTests {
             ]))
         )
         #expect(throws: Never.self) {
-            try document.apply(.insertNode(EditOperation.InsertNode(node: holder)))
+            try document.apply(.insertNode(EditOperation.InsertNode(node: holder, pageID: nil)))
             try document.apply(.insertNode(EditOperation.InsertNode(
                 node: PenNode(
                     id: "ins02",
                     common: PenNodeCommon(name: "InnerChip"),
                     kind: .ref(PenNode.RefData(ref: "cmp02"))
                 ),
-                parentID: "brd01"
+                parentID: "brd01", pageID: nil
             )))
         }
 

@@ -95,7 +95,7 @@ extension ThreeWayResolver {
         var lists = Set(theirsChanges.nodes.lazy.filter { _, change in
             change.existence == .added || !change.keys.isDisjoint(with: [.children, .declaredChildren])
         }.map(\.key))
-        var topLevel = theirsChanges.document.contains(.rootOrder)
+        var topLevel = (base.firstPageRootIDs != theirs.firstPageRootIDs)
         let leaving = parentOf.keys.compactMap { ours.nodes[$0] == nil ? nil : Optional(ours.parents[$0]) }
             + removed.map { ours.parents[$0] }
         for parent in parentOf.keys.map(finalParent(of:)) + leaving {
@@ -110,8 +110,8 @@ extension ThreeWayResolver {
             mergeChildren(of: id)
         }
         if topLevel {
-            let outcome = mergeOrder(of: nil, base: base.rootOrder, ours: ours.rootOrder, theirs: theirs.rootOrder)
-            if outcome != ours.rootOrder {
+            let outcome = mergeOrder(of: nil, base: base.firstPageRootIDs, ours: ours.firstPageRootIDs, theirs: theirs.firstPageRootIDs)
+            if outcome != ours.firstPageRootIDs {
                 rootOrder = outcome
             }
         }

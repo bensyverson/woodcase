@@ -123,7 +123,7 @@ public enum ShotBudget {
     ///   on the canvas.
     public static func firstArtboardName(of url: URL) async throws -> String {
         try await PenFileTransaction.read(at: url) { document in
-            let placed = document.rootOrder.first { candidate in
+            let placed = document.rootIDs(onPage: document.firstPageID).first { candidate in
                 document.nodes[candidate]?.common.reusable != true
             }
             guard let id = placed else {

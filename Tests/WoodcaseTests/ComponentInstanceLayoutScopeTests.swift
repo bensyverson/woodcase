@@ -80,7 +80,7 @@ struct ComponentInstanceLayoutScopeTests {
     func structuralEditNamesInstances() throws {
         let document = try makeDocument()
         try document.apply(.insertNode(EditOperation.InsertNode(
-            node: StructuralLayoutFixture.text("cardMore", "More card text"), parentID: "Card"
+            node: StructuralLayoutFixture.text("cardMore", "More card text"), parentID: "Card", pageID: nil
         )))
         #expect(document.layoutInvalidation.roots.isEmpty)
         #expect(document.dirtyLayoutNodeIDs.isSuperset(of: ["inst", "otherPanel"]))

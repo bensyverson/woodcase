@@ -17,7 +17,7 @@ extension ChangeKey {
             node
         case let .override(ref, _, _), let .rootOverride(ref, _):
             ref
-        case .variable, .importAlias, .themeAxis, .document:
+        case .variable, .importAlias, .themeAxis, .document, .page:
             nil
         }
     }

@@ -99,14 +99,14 @@ public extension ActivityEvent {
         /// - Parameter operation: The operation being recorded.
         public init(_ operation: EditOperation) {
             switch operation {
-            case .insertNode: self = .add
-            case .deleteNode: self = .rm
-            case .moveNode: self = .mv
+            case .insertNode, .insertPage: self = .add
+            case .deleteNode, .deletePage: self = .rm
+            case .moveNode, .movePage: self = .mv
             case .replaceSubtree: self = .replace
             case let .setProperties(op) where !op.properties.isEmpty
                 && op.properties.keys.allSatisfy(Self.placementPaths.contains):
                 self = .place
-            case .updateCommon, .updateKind, .setProperties, .setDocumentProperties: self = .set
+            case .updateCommon, .updateKind, .setProperties, .setDocumentProperties, .updatePage: self = .set
             case .overrideDescendant, .overrideRoot: self = .override
             case .detachRef: self = .detach
             case .addVariable, .updateVariable, .removeVariable: self = .var

@@ -81,7 +81,7 @@ enum PipelineRunCostBench {
                     common: PenNodeCommon(x: .literal(60), y: .literal(930)),
                     kind: .rectangle(PenNode.RectangleData(width: .fixed(160), height: .fixed(48)))
                 )
-                try document.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: artboards[step / 2 % 2])))
+                try document.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: artboards[step / 2 % 2], pageID: nil)))
             } else {
                 try document.apply(.deleteNode(EditOperation.DeleteNode(nodeID: id)))
             }

@@ -140,13 +140,9 @@ extension ThreeWayResolver {
     /// Keeps every component the merge would remove while a node it keeps still renders
     /// it — with its whole definition and the ancestors theirs deleted — and reports it
     /// as ``MergeConflict/Kind/componentKeptForLocalInstance``.
-    ///
-    /// A component theirs moved to a later page is not lost: its instances resolve it
-    /// there, and keeping it would leave a second copy under the same id.
     mutating func keepComponentsForInstances() {
-        let moved = theirs.carriedComponents
         while true {
-            let doomed = removed.filter { ours.componentRegistry[$0] != nil && moved[$0] == nil }
+            let doomed = removed.filter { ours.componentRegistry[$0] != nil }
             guard !doomed.isEmpty else { return }
             let needed = doomed.intersection(survivingReferences(into: doomed))
             guard !needed.isEmpty else { return }

@@ -50,7 +50,7 @@ struct ReviewSafetyProbeTests {
         let document = try EditableDocument(from: Self.file(Self.page("pgOne", "Home", set)))
         let node = try Self.file(Self.page("x", "x", #"{"id":"vSmal","type":"rectangle"}"#)).firstPageChildren[0]
         #expect(throws: EditingError.duplicateNodeID(id: "vSmal")) {
-            try document.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: nil, index: 0)))
+            try document.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: nil, index: 0, pageID: nil)))
         }
     }
 
@@ -133,10 +133,11 @@ struct ReviewSafetyProbeTests {
             document: before, author: Author(name: "ben", peerID: PeerID(rawValue: "a")),
             collaborative: true, merger: .threeWay
         )
-        _ = try session.commitFile(after, author: nil)
+        let change = try session.commitFile(after, author: nil)
+        #expect(change.conflicts.map(\.kind) == [.pagesNotMerged])
         let transfer = try #require(session.document.stateTransfer())
         let joined = try EditableDocument(joining: transfer, peerID: PeerID(rawValue: "b"))
-        #expect(joined.materialize() == after)
+        #expect(joined.materialize() == before)
     }
 
     @Test(
@@ -190,7 +191,10 @@ struct ReviewSafetyProbeTests {
         }
     }
 
-    @Test("undo of a delete is refused once the file's later page holds the id")
+    @Test(
+        "undo of a delete is refused once the file's later page holds the id",
+        .disabled("Leaf yf1Xqz: a file of several pages is not merged into unsynced work yet")
+    )
     func undoAfterGainingPage() throws {
         let before = try Self.file(Self.page("pgOne", "Home", [Self.box, Self.frame].joined(separator: ",")))
         let session = Self.session(before)

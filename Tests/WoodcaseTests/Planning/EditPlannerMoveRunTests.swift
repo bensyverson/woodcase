@@ -104,7 +104,7 @@ struct EditPlannerMoveRunTests {
         let document = try WrapFixture.document(Self.json)
         // After R: index 1 of [R].
         try move(["Stack", "Other"], into: nil, at: 1, in: document)
-        #expect(document.rootOrder == ["R", "Stack", "Other"])
+        #expect(document.rootIDs(onPage: document.firstPageID) == ["R", "Stack", "Other"])
     }
 
     @Test("An index past the children left once the run is taken out is refused")

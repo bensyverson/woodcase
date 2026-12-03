@@ -24,6 +24,9 @@ public extension EditableDocument {
     /// - Throws: ``EditingError`` if the operation fails validation. An edit made of
     ///   several primitives that fails part way leaves the document as it was.
     func applyLocal(_ operation: EditOperation) throws -> [CRDTOperation] {
+        guard pages.count == 1, operation.subjectPageID == nil else {
+            throw EditingError.pageCollaborationUnsupported
+        }
         guard let crdtDocument else {
             try apply(operation)
             return []
@@ -118,11 +121,12 @@ public extension EditableDocument {
         let index: Int? = if let parentID {
             children[parentID]?.firstIndex(of: plan.refID)
         } else {
-            rootOrder.firstIndex(of: plan.refID)
+            rootPosition(of: plan.refID)?.index
         }
+        let page = rootPages[plan.refID]
         let deleteOp = EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: plan.refID))
         let insertOp = EditOperation.insertNode(EditOperation.InsertNode(
-            node: plan.subtree, parentID: parentID, index: index
+            node: plan.subtree, parentID: parentID, index: index, pageID: page
         ))
 
         // Process both through the normal applyLocal path, then the connector ends the
@@ -175,7 +179,7 @@ public extension EditableDocument {
         }
         for (index, child) in op.node.kind.inlineChildren.enumerated() {
             try ops.append(contentsOf: applyLocal(.insertNode(EditOperation.InsertNode(
-                node: child, parentID: op.node.id, index: index
+                node: child, parentID: op.node.id, index: index, pageID: nil
             ))))
         }
         return ops

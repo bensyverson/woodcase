@@ -82,9 +82,9 @@ public extension EditableDocument {
         Set(nodes.keys)
     }
 
-    /// The top-level nodes, fully materialized with children reconstructed.
+    /// The first page's top-level nodes, fully materialized with children reconstructed.
     var rootNodes: [PenNode] {
-        rootOrder.compactMap { id in
+        rootIDs(onPage: firstPageID).compactMap { id in
             try? materializeSubtree(rootID: id)
         }
     }

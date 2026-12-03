@@ -87,7 +87,8 @@ extension EditPlanner {
     static func runLanding(
         at index: Int?, in parentID: String?, moving ids: [String], address: String, of document: EditableDocument
     ) throws(EditRefusal) -> RunLanding {
-        let children = parentID.map(document.childIDs(of:)) ?? document.rootOrder
+        let children = parentID.map(document.childIDs(of:))
+            ?? document.rootList(onPage: ids.first.flatMap(document.pageID(containing:)))
         do {
             return try RunLanding(index: index, among: children, moving: Set(ids))
         } catch {

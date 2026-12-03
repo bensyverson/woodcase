@@ -53,7 +53,7 @@ struct PageGuardProbeTests {
 
     private static func insertInstance(of component: String, into session: DocumentSession) throws {
         let node = PenNode(id: "mine1", common: PenNodeCommon(), kind: .ref(PenNode.RefData(ref: component)))
-        try session.submit(.local(LocalEdit(operations: [.insertNode(EditOperation.InsertNode(node: node, parentID: nil))])))
+        try session.submit(.local(LocalEdit(operations: [.insertNode(EditOperation.InsertNode(node: node, parentID: nil, pageID: nil))])))
     }
 
     private static func delete(_ id: String, in session: DocumentSession) throws {
@@ -61,8 +61,7 @@ struct PageGuardProbeTests {
     }
 
     @Test(
-        "A peer that only receives a file merge's operations keeps a component the file moved to page two",
-        .disabled("Issue Ew4DTC: a collaborator never gets the file's pages")
+        "A peer that only receives a file merge's operations keeps a component the file moved to page two"
     )
     func peerKeepsMovedComponent() throws {
         let before = try Self.file([Self.frame("comp1", reusable: true), Self.ref("inst1", "comp1")])
@@ -79,8 +78,7 @@ struct PageGuardProbeTests {
     }
 
     @Test(
-        "A replica joined after a board moved to page two holds one copy when the file moves it back",
-        .disabled("Issue Ew4DTC: a collaborator never gets the file's pages")
+        "A replica joined after a board moved to page two holds one copy when the file moves it back"
     )
     func joinedReplicaFollowsMoveBack() throws {
         let before = try Self.file([Self.frame("comp1", reusable: true), Self.ref("inst1", "comp1")])
@@ -97,7 +95,7 @@ struct PageGuardProbeTests {
 
     @Test(
         "A frame the file moved to page two is not brought back for a component deleted inside it",
-        .disabled("Issue hi6yVV: keeping a component copies nodes the file moved to a later page")
+        .disabled("Issue hi6yVV, leaf yf1Xqz: pages are not merged yet")
     )
     func movedFrameNotResurrected() throws {
         let before = try Self.file([Self.frame("frm01", [Self.frame("comp1", reusable: true), Self.rect])])
@@ -110,7 +108,7 @@ struct PageGuardProbeTests {
 
     @Test(
         "A component kept for an instance does not copy a node the file moved out of it to page two",
-        .disabled("Issue hi6yVV: keeping a component copies nodes the file moved to a later page")
+        .disabled("Issue hi6yVV, leaf yf1Xqz: pages are not merged yet")
     )
     func keptComponentWithMovedChild() throws {
         let before = try Self.file([Self.frame("comp1", reusable: true, [Self.frame("sub01", [Self.rect])])])
@@ -123,7 +121,7 @@ struct PageGuardProbeTests {
 
     @Test(
         "A component the file moved to page two and made plain is not kept as a second copy",
-        .disabled("Issue hi6yVV: keeping a component copies nodes the file moved to a later page")
+        .disabled("Issue hi6yVV, leaf yf1Xqz: pages are not merged yet")
     )
     func movedAndNoLongerReusable() throws {
         let before = try Self.file([Self.frame("comp1", reusable: true)])
@@ -136,7 +134,7 @@ struct PageGuardProbeTests {
 
     @Test(
         "A local delete pending when the file moved the board to page two is reported",
-        .disabled("Issue lFZA0n: a pending delete of a moved board is dropped without a word")
+        .disabled("Issue lFZA0n, leaf yf1Xqz: pages are not merged yet")
     )
     func pendingDeleteOfMovedBoard() throws {
         let before = try Self.file([Self.rect, Self.frame("frm01")])
@@ -149,7 +147,7 @@ struct PageGuardProbeTests {
 
     @Test(
         "Moving two components that use each other leaves a fill instance on page one linked",
-        .disabled("Issue JHV1aR: the detaching delete of a cycle detaches fill instances of moved components")
+        .disabled("Issue JHV1aR, leaf yf1Xqz: pages are not merged yet")
     )
     func movedCycleKeepsFillInstance() throws {
         let x = Self.frame("boxX1", [Self.frame("cmpX1", reusable: true), Self.ref("useY1", "cmpY1")])
@@ -165,7 +163,6 @@ struct PageGuardProbeTests {
 
     @Test(
         "Deleting a component that only a later page uses is refused",
-        .disabled("Issue GJZI0P: the delete guard counts instances on page one only"),
         arguments: [false, true]
     )
     func laterPageInstanceGuarded(alias: Bool) throws {
@@ -199,7 +196,7 @@ struct PageGuardProbeTests {
 
     @Test(
         "Undo restores a delete made while a component is on both pages",
-        .disabled("Issue lFZA0n: after a pending edit on a moved component, deleting the extra copy cannot be undone")
+        .disabled("Issue lFZA0n, leaf yf1Xqz: pages are not merged yet")
     )
     func undoInDuplicateState() throws {
         let before = try Self.file([Self.frame("comp1", reusable: true)])

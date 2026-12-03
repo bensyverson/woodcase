@@ -33,7 +33,7 @@ struct EditOperationMoveTests {
     @Test("Move node from one parent to another")
     func moveBetweenParents() throws {
         let editable = makeTwoFrameDoc()
-        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: "f2")))
+        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: "f2", pageID: nil)))
 
         #expect(editable.childIDs(of: "f1") == [])
         #expect(editable.childIDs(of: "f2") == ["c2", "c1"])
@@ -43,19 +43,19 @@ struct EditOperationMoveTests {
     @Test("Move node to root from a parent")
     func moveToRoot() throws {
         let editable = makeTwoFrameDoc()
-        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: nil)))
+        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: nil, pageID: nil)))
 
         #expect(editable.childIDs(of: "f1") == [])
-        #expect(editable.rootOrder == ["f1", "f2", "c1"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["f1", "f2", "c1"])
         #expect(editable.parentID(of: "c1") == nil)
     }
 
     @Test("Move node from root to a parent")
     func moveFromRoot() throws {
         let editable = makeTwoFrameDoc()
-        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "f2", newParentID: "f1")))
+        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "f2", newParentID: "f1", pageID: nil)))
 
-        #expect(editable.rootOrder == ["f1"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["f1"])
         #expect(editable.childIDs(of: "f1") == ["c1", "f2"])
         #expect(editable.parentID(of: "f2") == "f1")
     }
@@ -73,7 +73,7 @@ struct EditOperationMoveTests {
         let editable = EditableDocument(from: PenDocument(children: [frame]))
 
         // Move c3 to index 0
-        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "c3", newParentID: "f1", index: 0)))
+        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "c3", newParentID: "f1", index: 0, pageID: nil)))
 
         #expect(editable.childIDs(of: "f1") == ["c3", "c1", "c2"])
     }
@@ -97,7 +97,7 @@ struct EditOperationMoveTests {
         let editable = EditableDocument(from: PenDocument(children: [f1]))
 
         #expect(throws: EditingError.wouldCreateCycle(nodeID: "f1", targetParentID: "f2")) {
-            try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "f1", newParentID: "f2")))
+            try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "f1", newParentID: "f2", pageID: nil)))
         }
     }
 
@@ -106,7 +106,7 @@ struct EditOperationMoveTests {
         let editable = makeTwoFrameDoc()
 
         #expect(throws: EditingError.cannotHaveChildren(parentID: "c1")) {
-            try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "c1")))
+            try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "c1", pageID: nil)))
         }
     }
 
@@ -115,7 +115,7 @@ struct EditOperationMoveTests {
         let editable = makeTwoFrameDoc()
 
         #expect(throws: EditingError.nodeNotFound(id: "missing")) {
-            try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "missing", newParentID: "f1")))
+            try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "missing", newParentID: "f1", pageID: nil)))
         }
     }
 }

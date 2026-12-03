@@ -16,7 +16,7 @@ import Testing
 struct LayoutInvalidationTests {
     /// Every present root's revision.
     private func rootRevisions(of document: EditableDocument) -> [String: String?] {
-        Dictionary(uniqueKeysWithValues: document.rootOrder.map { ($0, document.revision(of: $0)) })
+        Dictionary(uniqueKeysWithValues: document.rootIDs(onPage: document.firstPageID).map { ($0, document.revision(of: $0)) })
     }
 
     @Test("An edit clear of every component names its spine and no root")

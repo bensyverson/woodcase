@@ -34,8 +34,14 @@ public enum DocumentChangeKey: Friendly {
     /// A root key the model does not claim was added, removed or changed, named by its key.
     case extra(String)
 
-    /// The ordered list of top-level nodes differs.
-    case rootOrder
+    /// The ordered list of one page's top-level nodes differs.
+    case rootOrder(page: String)
+
+    /// The pages differ: one arrived or left, or their order changed.
+    case pageList
+
+    /// One page's name or extras differ.
+    case page(String)
 
     /// A table is declared on one side only — written `{}` against left out. Its
     /// entries are compared per key, where an absent table holds none, so this is the

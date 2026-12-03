@@ -67,7 +67,7 @@ extension BatchApplier {
             PenLayoutState(document: PenVariableResolver.resolve(document.expandedDocument().0))
         }
         return BatchPlan(
-            operations: [.moveNode(EditOperation.MoveNode(nodeID: id, newParentID: parentID, index: op.at))] + kept,
+            operations: [.moveNode(EditOperation.MoveNode(nodeID: id, newParentID: parentID, index: op.at, pageID: nil))] + kept,
             expecting: expecting(op.rev, on: id),
             actedOnID: id
         )

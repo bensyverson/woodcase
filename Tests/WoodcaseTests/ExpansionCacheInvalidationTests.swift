@@ -49,7 +49,7 @@ struct ExpansionCacheInvalidationTests {
     /// - Returns: The detached clone, fully materialized.
     /// - Throws: ``EditingError/nodeNotFound(id:)`` if no new root appeared.
     private func detachedClone(in editable: EditableDocument, notIn known: Set<String>) throws -> PenNode {
-        guard let newRootID = editable.rootOrder.first(where: { !known.contains($0) }) else {
+        guard let newRootID = editable.rootIDs(onPage: editable.firstPageID).first(where: { !known.contains($0) }) else {
             throw EditingError.nodeNotFound(id: "detached root")
         }
         return try editable.materializeSubtree(rootID: newRootID)
@@ -78,7 +78,7 @@ struct ExpansionCacheInvalidationTests {
             common: PenNodeCommon(name: "Edited")
         )))
 
-        let known = Set(editable.rootOrder)
+        let known = Set(editable.rootIDs(onPage: editable.firstPageID))
         try editable.apply(.detachRef(EditOperation.DetachRef(refNodeID: "ref1")))
 
         let clone = try detachedClone(in: editable, notIn: known)
@@ -96,10 +96,10 @@ struct ExpansionCacheInvalidationTests {
                 common: PenNodeCommon(name: "Extra"),
                 kind: .rectangle(PenNode.RectangleData())
             ),
-            parentID: "comp1"
+            parentID: "comp1", pageID: nil
         )))
 
-        let known = Set(editable.rootOrder)
+        let known = Set(editable.rootIDs(onPage: editable.firstPageID))
         try editable.apply(.detachRef(EditOperation.DetachRef(refNodeID: "ref1")))
 
         let clone = try detachedClone(in: editable, notIn: known)
@@ -113,7 +113,7 @@ struct ExpansionCacheInvalidationTests {
 
         try editable.apply(.deleteNode(EditOperation.DeleteNode(nodeID: "label")))
 
-        let known = Set(editable.rootOrder)
+        let known = Set(editable.rootIDs(onPage: editable.firstPageID))
         try editable.apply(.detachRef(EditOperation.DetachRef(refNodeID: "ref1")))
 
         let clone = try detachedClone(in: editable, notIn: known)
@@ -125,9 +125,9 @@ struct ExpansionCacheInvalidationTests {
         let editable = EditableDocument(from: makeDoc())
         _ = try editable.expandRef(nodeID: "ref1")
 
-        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "label", newParentID: nil)))
+        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "label", newParentID: nil, pageID: nil)))
 
-        let known = Set(editable.rootOrder)
+        let known = Set(editable.rootIDs(onPage: editable.firstPageID))
         try editable.apply(.detachRef(EditOperation.DetachRef(refNodeID: "ref1")))
 
         let clone = try detachedClone(in: editable, notIn: known)
@@ -139,9 +139,9 @@ struct ExpansionCacheInvalidationTests {
         let editable = EditableDocument(from: makeDoc())
         _ = try editable.expandRef(nodeID: "ref1")
 
-        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "loose", newParentID: "comp1")))
+        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "loose", newParentID: "comp1", pageID: nil)))
 
-        let known = Set(editable.rootOrder)
+        let known = Set(editable.rootIDs(onPage: editable.firstPageID))
         try editable.apply(.detachRef(EditOperation.DetachRef(refNodeID: "ref1")))
 
         let clone = try detachedClone(in: editable, notIn: known)
@@ -192,7 +192,7 @@ struct ExpansionCacheInvalidationTests {
             common: PenNodeCommon(name: "Edited")
         )))
 
-        let known = Set(editable.rootOrder)
+        let known = Set(editable.rootIDs(onPage: editable.firstPageID))
         _ = try editable.applyLocal(.detachRef(EditOperation.DetachRef(refNodeID: "ref1")))
 
         let clone = try detachedClone(in: editable, notIn: known)
@@ -214,7 +214,7 @@ struct ExpansionCacheInvalidationTests {
         )))
         peerB.applyRemote(ops)
 
-        let known = Set(peerB.rootOrder)
+        let known = Set(peerB.rootIDs(onPage: peerB.firstPageID))
         _ = try peerB.applyLocal(.detachRef(EditOperation.DetachRef(refNodeID: "ref1")))
 
         let clone = try detachedClone(in: peerB, notIn: known)
@@ -235,11 +235,11 @@ struct ExpansionCacheInvalidationTests {
                 common: PenNodeCommon(name: "Extra"),
                 kind: .rectangle(PenNode.RectangleData())
             ),
-            parentID: "comp1"
+            parentID: "comp1", pageID: nil
         )))
         peerB.applyRemote(ops)
 
-        let known = Set(peerB.rootOrder)
+        let known = Set(peerB.rootIDs(onPage: peerB.firstPageID))
         _ = try peerB.applyLocal(.detachRef(EditOperation.DetachRef(refNodeID: "ref1")))
 
         let clone = try detachedClone(in: peerB, notIn: known)

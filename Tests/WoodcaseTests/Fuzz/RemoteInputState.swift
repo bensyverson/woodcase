@@ -25,7 +25,7 @@ struct RemoteInputState: Equatable {
         nodes = document.nodes
         parents = document.parents
         children = document.children
-        rootOrder = document.rootOrder
+        rootOrder = document.rootIDs(onPage: document.firstPageID)
         variables = document.variables
         imports = document.imports
         themes = document.themes

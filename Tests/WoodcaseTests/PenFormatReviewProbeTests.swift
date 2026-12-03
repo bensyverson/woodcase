@@ -41,7 +41,7 @@ struct PenFormatReviewProbeTests {
         let document = try EditableDocument(from: parse(Self.withSet))
         let node = PenNode(id: "vSmal", common: PenNodeCommon(), kind: .rectangle(.init()))
         #expect(throws: (any Error).self) {
-            try document.apply(.insertNode(.init(node: node)))
+            try document.apply(.insertNode(.init(node: node, pageID: nil)))
         }
     }
 

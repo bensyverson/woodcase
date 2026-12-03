@@ -57,7 +57,8 @@ extension EditableDocument {
             .insertNode(EditOperation.InsertNode(
                 node: materializeSubtree(rootID: plan.refID),
                 parentID: plan.parentID,
-                index: plan.index
+                index: plan.index,
+                pageID: plan.pageID
             )),
         ]
     }

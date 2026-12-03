@@ -25,7 +25,7 @@ struct CRDTConvergenceTests {
     }
 
     private func assertConverged(_ a: EditableDocument, _ b: EditableDocument, sourceLocation: SourceLocation = #_sourceLocation) {
-        #expect(a.rootOrder == b.rootOrder, "rootOrder diverged", sourceLocation: sourceLocation)
+        #expect(a.rootIDs(onPage: a.firstPageID) == b.rootIDs(onPage: b.firstPageID), "rootOrder diverged", sourceLocation: sourceLocation)
         #expect(a.nodes.keys.sorted() == b.nodes.keys.sorted(), "node keys diverged", sourceLocation: sourceLocation)
         for key in a.nodes.keys {
             #expect(a.nodes[key] == b.nodes[key], "node \(key) diverged", sourceLocation: sourceLocation)
@@ -130,8 +130,8 @@ struct CRDTConvergenceTests {
         )
 
         // Both insert into f1 at end
-        let opsA = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: nodeA, parentID: "f1")))
-        let opsB = try b.applyLocal(.insertNode(EditOperation.InsertNode(node: nodeB, parentID: "f1")))
+        let opsA = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: nodeA, parentID: "f1", pageID: nil)))
+        let opsB = try b.applyLocal(.insertNode(EditOperation.InsertNode(node: nodeB, parentID: "f1", pageID: nil)))
 
         // Exchange
         sync(a, to: b, ops: opsA)

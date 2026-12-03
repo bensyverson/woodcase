@@ -115,7 +115,7 @@ struct RevisionTests {
         let rect2Before = try #require(editable.revision(of: "rect2"))
 
         try editable.apply(.moveNode(EditOperation.MoveNode(
-            nodeID: "rect2", newParentID: "frame1", index: 0
+            nodeID: "rect2", newParentID: "frame1", index: 0, pageID: nil
         )))
 
         let frameAfter = try #require(editable.revision(of: "frame1"))

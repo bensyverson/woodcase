@@ -60,7 +60,7 @@ struct RemoteApplyScopeTests {
         let replica = warmReplica()
         let peer = SessionTestPeer(claude, document: board)
 
-        try replica.applyRemote(peer.edit(.moveNode(EditOperation.MoveNode(nodeID: "A1", newParentID: "B"))))
+        try replica.applyRemote(peer.edit(.moveNode(EditOperation.MoveNode(nodeID: "A1", newParentID: "B", pageID: nil))))
 
         let cached = try #require(replica.revisionCache).entries
         for forgotten in ["A", "A1", "B"] {
@@ -78,7 +78,7 @@ struct RemoteApplyScopeTests {
         let peer = SessionTestPeer(claude, document: board)
         for operation: EditOperation in [
             .setProperties(EditOperation.SetProperties(nodeID: "A1", properties: ["kind.fills": .string("#FF0000")])),
-            .moveNode(EditOperation.MoveNode(nodeID: "A1", newParentID: "B", index: 0)),
+            .moveNode(EditOperation.MoveNode(nodeID: "A1", newParentID: "B", index: 0, pageID: nil)),
             .deleteNode(EditOperation.DeleteNode(nodeID: "B2")),
         ] {
             let change = try session.submit(.remote(peer.edit(operation), from: claude))

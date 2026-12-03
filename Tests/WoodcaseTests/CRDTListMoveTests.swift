@@ -40,7 +40,7 @@ struct CRDTListMoveTests {
         let crdt = CRDTDocument(peerID: peerA, document: doc)
 
         // Move r1 from f1 to root
-        let editOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: nil))
+        let editOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: nil, pageID: nil))
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let listMoveCount = ops.count {
@@ -70,7 +70,7 @@ struct CRDTListMoveTests {
         let crdt = CRDTDocument(peerID: peerA, document: doc)
 
         // Move r1 from f1 to root via processLocal
-        let editOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: nil))
+        let editOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: nil, pageID: nil))
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         // The listMove should reference sourceListID "f1" (from tree CRDT, where r1's parent is f1)
@@ -90,7 +90,7 @@ struct CRDTListMoveTests {
         let doc = makeDoc()
         let crdt = CRDTDocument(peerID: peerA, document: doc)
 
-        let editOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: nil))
+        let editOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: nil, pageID: nil))
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let listMoveOp = ops.compactMap { op -> CRDTOperation.ListMove? in
@@ -109,7 +109,7 @@ struct CRDTListMoveTests {
         let crdt = CRDTDocument(peerID: peerA, document: doc)
 
         // Move r1 within f1 to index 1 (after r2)
-        let editOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: "f1", index: 1))
+        let editOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: "f1", index: 1, pageID: nil))
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let listMoveOp = ops.compactMap { op -> CRDTOperation.ListMove? in
@@ -129,7 +129,7 @@ struct CRDTListMoveTests {
         let crdt = CRDTDocument(peerID: peerA, document: doc)
 
         // Move r2 to index 0 within f1 (before r1)
-        let editOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "r2", newParentID: "f1", index: 0))
+        let editOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "r2", newParentID: "f1", index: 0, pageID: nil))
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let listMoveOp = ops.compactMap { op -> CRDTOperation.ListMove? in

@@ -88,7 +88,7 @@ struct DroppedKeyDeleteReplayTests {
 
     private func insertion(_ json: String) throws -> EditOperation {
         let node = try JSONDecoder().decode(PenNode.self, from: Data(json.utf8))
-        return .insertNode(.init(node: node))
+        return .insertNode(.init(node: node, pageID: nil))
     }
 
     @Test("A merged delete still refuses for an instance the document draws", arguments: lateInstances)

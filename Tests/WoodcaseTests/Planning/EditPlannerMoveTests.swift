@@ -92,7 +92,7 @@ struct EditPlannerMoveTests {
         let operations = try EditPlanner.planMove(
             nodeID: "Row", into: "Other", at: 0, in: document, layout: WrapFixture.layout(of: document)
         )
-        #expect(operations == [.moveNode(EditOperation.MoveNode(nodeID: "Row", newParentID: "Other", index: 0))])
+        #expect(operations == [.moveNode(EditOperation.MoveNode(nodeID: "Row", newParentID: "Other", index: 0, pageID: nil))])
     }
 
     @Test("An absolute child moved into a stack is not laid out by it, so its fill is frozen")

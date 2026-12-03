@@ -146,7 +146,7 @@ struct ScopedCacheInvalidationTests {
         _ = document.componentLoopIndex
 
         try nudge("C0a", in: document)
-        try document.apply(.insertNode(EditOperation.InsertNode(node: Self.rect("C0b"), parentID: "C0")))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: Self.rect("C0b"), parentID: "C0", pageID: nil)))
 
         #expect(document.expansionCache?.componentLoops != nil)
     }
@@ -156,7 +156,7 @@ struct ScopedCacheInvalidationTests {
         let document = EditableDocument(from: Self.document())
         _ = document.componentLoopIndex
 
-        try document.apply(.insertNode(EditOperation.InsertNode(node: Self.instance("C2n", of: "C2"), parentID: "C0")))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: Self.instance("C2n", of: "C2"), parentID: "C0", pageID: nil)))
 
         #expect(document.expansionCache?.componentLoops == nil)
         #expect(document.componentLoopIndex == EditableDocument(from: document.materialize()).componentLoopIndex)
@@ -166,11 +166,11 @@ struct ScopedCacheInvalidationTests {
     func carryingMoveDropsLoops() throws {
         let document = EditableDocument(from: Self.document())
         try document.apply(.insertNode(EditOperation.InsertNode(
-            node: Self.frame("Box", [Self.instance("BoxI", of: "C2")]), parentID: "Page"
+            node: Self.frame("Box", [Self.instance("BoxI", of: "C2")]), parentID: "Page", pageID: nil
         )))
         _ = document.componentLoopIndex
 
-        try document.apply(.moveNode(EditOperation.MoveNode(nodeID: "Box", newParentID: "C0")))
+        try document.apply(.moveNode(EditOperation.MoveNode(nodeID: "Box", newParentID: "C0", pageID: nil)))
 
         #expect(document.componentLoopIndex == EditableDocument(from: document.materialize()).componentLoopIndex)
     }

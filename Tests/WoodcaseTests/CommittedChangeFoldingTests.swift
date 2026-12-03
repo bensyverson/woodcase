@@ -91,7 +91,7 @@ struct CommittedChangeFoldingTests {
         var changes = try type("ab", in: session)
         try changes.append(session.submit(.local(LocalEdit(operations: [SaveFixture.rename("Other", node: other)]))))
         try changes.append(session.submit(.local(LocalEdit(operations: [
-            .moveNode(EditOperation.MoveNode(nodeID: SaveFixture.nodeID, newParentID: nil, index: 0)),
+            .moveNode(EditOperation.MoveNode(nodeID: SaveFixture.nodeID, newParentID: nil, index: 0, pageID: nil)),
         ]))))
 
         let folded = try #require(CommittedChange.folding(changes))

@@ -68,11 +68,14 @@ extension DocumentSession {
     /// - Throws: The ``EditingError`` that refused the operation, before any write.
     func apply(_ operation: EditOperation, into pending: inout PendingChange) throws {
         let forward = operation.normalized(in: document)
+        // What the activity row records: the operation as submitted, with the page it
+        // means named, since "first page" changes under a page move.
+        let submitted = operation.namingPage(in: document)
         let operationKeys = try ChangeKey.keys(of: forward, in: document)
         let inverse = try document.granularInverse(of: forward)
         let probe = ChangeInvalidation.Probe(operation: forward, keys: operationKeys, in: document)
-        let touched = ActivityEvent.nodeIDs(touchedBy: forward)
-        let pathsBefore = touched.map(document.namePath(of:))
+        let touched = document.activitySubjects(of: forward)
+        let pathsBefore = touched.map(document.activityPath(of:))
         // The revision the row starts from: the change's previous row produced it, so
         // only a change's first logged operation folds the document for it.
         let parent = pending.logsActivity && file != nil
@@ -86,7 +89,7 @@ extension DocumentSession {
         pending.invalidation.formUnion(probe.invalidation(after: document))
         if pending.logsActivity, let event = activityEvent(
             for: forward,
-            as: operation,
+            as: submitted,
             inverse: inverse,
             kind: pending.activityKind,
             nodes: touched,
@@ -272,7 +275,7 @@ extension DocumentSession {
     ) -> ActivityEvent? {
         guard let file else { return nil }
         let paths = zip(nodes, pathsBefore).map { nodeID, before in
-            document.nodes[nodeID] == nil ? before : document.namePath(of: nodeID)
+            document.isIDInUse(nodeID) ? document.activityPath(of: nodeID) : before
         }
         return ActivityEvent(
             time: Date(),

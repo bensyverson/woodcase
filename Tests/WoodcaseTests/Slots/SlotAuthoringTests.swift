@@ -78,7 +78,7 @@ struct SlotAuthoringTests {
     /// The fixture with `Title2`, an empty frame, added to `Screen`.
     private static func withFrame(_ doc: EditableDocument) throws -> EditableDocument {
         let frame = PenNode(id: "Title2", common: PenNodeCommon(), kind: .frame(PenNode.FrameData()))
-        try doc.apply(.insertNode(EditOperation.InsertNode(node: frame, parentID: "Screen")))
+        try doc.apply(.insertNode(EditOperation.InsertNode(node: frame, parentID: "Screen", pageID: nil)))
         return doc
     }
 }

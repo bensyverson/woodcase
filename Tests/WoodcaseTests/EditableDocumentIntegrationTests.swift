@@ -112,7 +112,7 @@ struct EditableDocumentIntegrationTests {
             common: PenNodeCommon(name: "Inserted"),
             kind: .rectangle(PenNode.RectangleData(width: .fixed(100), height: .fixed(50)))
         )
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: newNode)))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: newNode, pageID: nil)))
 
         let result = editable.materialize()
 
@@ -137,7 +137,7 @@ struct EditableDocumentIntegrationTests {
             common: PenNodeCommon(name: "New Frame"),
             kind: .frame(PenNode.FrameData(width: .fixed(400), height: .fixed(300)))
         )
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: frame)))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: frame, pageID: nil)))
 
         // 2. Insert a child into the new frame
         let rect = PenNode(
@@ -145,7 +145,7 @@ struct EditableDocumentIntegrationTests {
             common: PenNodeCommon(name: "Child Rect"),
             kind: .rectangle(PenNode.RectangleData(width: .fixed(100), height: .fixed(100)))
         )
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: rect, parentID: "new-frame")))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: rect, parentID: "new-frame", pageID: nil)))
 
         // 3. Update the rect's common properties
         let updatedCommon = PenNodeCommon(name: "Updated Rect", opacity: .literal(0.5))

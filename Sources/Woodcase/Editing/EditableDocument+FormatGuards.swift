@@ -50,14 +50,11 @@ extension EditableDocument {
         if let node = nodes[id] {
             return node.isVariantSet
         }
-        var wanted = id
-        var pending = otherPages.flatMap(\.children)
-        if let colon = id.firstIndex(of: ":"), let path = imports?[String(id[..<colon])],
-           let library = _readContext.libraries.documents[path]
-        {
-            wanted = String(id[id.index(after: colon)...])
-            pending = library.allPageChildren
-        }
+        guard let colon = id.firstIndex(of: ":"), let path = imports?[String(id[..<colon])],
+              let library = _readContext.libraries.documents[path]
+        else { return false }
+        let wanted = String(id[id.index(after: colon)...])
+        var pending = library.allPageChildren
         while let node = pending.popLast() {
             if node.id == wanted {
                 return node.isVariantSet

@@ -68,7 +68,7 @@ struct SlotInsertDeleteTests {
 
         let plan = try EditPlanner.planInsert([rectangle("NewR")], into: "Board", at: 0, in: doc)
 
-        #expect(plan.operations == [.insertNode(EditOperation.InsertNode(node: rectangle("NewR"), parentID: "Board", index: 0))])
+        #expect(plan.operations == [.insertNode(EditOperation.InsertNode(node: rectangle("NewR"), parentID: "Board", index: 0, pageID: nil))])
         #expect(plan.placedIDs == ["NewR"])
     }
 

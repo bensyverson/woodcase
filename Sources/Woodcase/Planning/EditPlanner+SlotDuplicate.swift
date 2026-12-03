@@ -57,7 +57,7 @@ public extension EditPlanner {
                     let original = siblingIndex(of: id, in: document)
                     let index = original + 1 + (copied[parent] ?? []).count(where: { $0 < original })
                     copied[parent, default: []].append(original)
-                    stored.append(.insertNode(EditOperation.InsertNode(node: copy.node, parentID: parent, index: index)))
+                    stored.append(.insertNode(EditOperation.InsertNode(node: copy.node, parentID: parent, index: index, pageID: nil)))
                     placed.append(.stored(copy.node.id))
                 case let .content(refID, key):
                     let copy = try duplicate(key, of: refID, in: session)
@@ -71,7 +71,7 @@ public extension EditPlanner {
             let end = { (path: String) in mappingSteps(of: materialized.renamed(path), through: steps) }
             let connectors = connectorCopies(
                 of: connectorIDs(enclosedBy: nodeIDs, in: document), in: document, taken: &session.taken, end: end
-            ).map { EditOperation.insertNode(EditOperation.InsertNode(node: $0)) }
+            ).map { EditOperation.insertNode(EditOperation.InsertNode(node: $0, pageID: nil)) }
             let overrides = session.writeOperations()
             let operations = followingCopies(stored, ends: end) + overrides + connectors
             // Each copy's index counts the copies before it, which the document as it stands

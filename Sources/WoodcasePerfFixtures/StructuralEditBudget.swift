@@ -62,7 +62,7 @@ public enum StructuralEditBudget {
             try document.apply(.insertNode(EditOperation.InsertNode(
                 node: text("inserted\(attempt)", "Inserted row \(attempt)"),
                 parentID: insertListID,
-                index: 0
+                index: 0, pageID: nil
             )))
             document.computeLayout()
         }

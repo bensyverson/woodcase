@@ -85,7 +85,7 @@ struct BatchApplierRootOverridesTests {
     func replaceIsRefused() throws {
         let document = document()
         let clean = instance(id: "ref01", overrides: ["width": AnyCodable.int(80)])
-        try document.apply(.insertNode(EditOperation.InsertNode(node: clean)))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: clean, pageID: nil)))
 
         let report = try BatchApplier.apply([
             .replace(BatchOperation.ReplaceOp(

@@ -16,6 +16,20 @@ public enum EditingError: Error, Equatable, Sendable {
     /// A node with this ID already exists in the document, or twice in one subtree.
     case duplicateNodeID(id: String)
 
+    /// No page with this id exists in the document.
+    case pageNotFound(id: String)
+
+    /// The page is the document's only one, which cannot be deleted.
+    case lastPage(id: String)
+
+    /// An insert or a move named a page and a parent: a node under a parent is on its
+    /// parent's page.
+    case pageWithParent(pageID: String, parentID: String)
+
+    /// A page operation, or any edit of a document of several pages, on a collaborative
+    /// document: the replicated state does not hold pages yet.
+    case pageCollaborationUnsupported
+
     /// A write through a `ref` naming a variants set, which Woodcase does not resolve yet:
     /// an override, a slot write or a detach.
     case variantSetUnsupported(refID: String, setID: String)

@@ -129,7 +129,7 @@
                             common: PenNodeCommon(name: "Pad \(index)"),
                             kind: .rectangle(PenNode.RectangleData(width: .fixed(10), height: .fixed(10)))
                         ),
-                        parentID: "Cnv01"
+                        parentID: "Cnv01", pageID: nil
                     )))
                 }
             }

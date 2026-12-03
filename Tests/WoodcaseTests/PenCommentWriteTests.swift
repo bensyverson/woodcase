@@ -85,7 +85,7 @@ struct PenCommentWriteTests {
         #expect(write.threadID == write.messageID)
         try document.apply(write.operation)
 
-        #expect(document.rootOrder.contains(write.messageID))
+        #expect(document.rootIDs(onPage: document.firstPageID).contains(write.messageID))
         let thread = try thread(write.messageID, in: document)
         #expect(thread.state == .open)
         #expect(thread.anchor == PenCommentThread.Anchor(node: "Btn01", x: 12, y: 4))

@@ -157,7 +157,7 @@ struct DocumentSessionUndoKeepTheirsTests {
         let team = Collaboration(ana: ana, other: claude)
         let child = PenNode(id: "y1", common: PenNodeCommon(name: "Y"), kind: .rectangle(PenNode.RectangleData()))
         let frame = PenNode(id: "x1", common: PenNodeCommon(name: "X"), kind: .frame(PenNode.FrameData(children: [child])))
-        try team.mine(edit(.insertNode(EditOperation.InsertNode(node: frame, parentID: "f2"))))
+        try team.mine(edit(.insertNode(EditOperation.InsertNode(node: frame, parentID: "f2", pageID: nil))))
         try team.theirs(set("y1", ["common.name": "Claude's"]))
 
         let change = try team.mine(.undo)
@@ -172,8 +172,8 @@ struct DocumentSessionUndoKeepTheirsTests {
         let team = Collaboration(ana: ana, other: claude)
         let frame = PenNode(id: "x1", common: PenNodeCommon(name: "X"), kind: .frame(PenNode.FrameData()))
         let theirs = PenNode(id: "z1", common: PenNodeCommon(name: "Z"), kind: .rectangle(PenNode.RectangleData()))
-        try team.mine(edit(.insertNode(EditOperation.InsertNode(node: frame, parentID: "f2"))))
-        try team.theirs(.insertNode(EditOperation.InsertNode(node: theirs, parentID: "x1")))
+        try team.mine(edit(.insertNode(EditOperation.InsertNode(node: frame, parentID: "f2", pageID: nil))))
+        try team.theirs(.insertNode(EditOperation.InsertNode(node: theirs, parentID: "x1", pageID: nil)))
 
         let change = try team.mine(.undo)
 
@@ -186,7 +186,7 @@ struct DocumentSessionUndoKeepTheirsTests {
     func untouchedInsertIsUndone() throws {
         let team = Collaboration(ana: ana, other: claude)
         let frame = PenNode(id: "x1", common: PenNodeCommon(name: "X"), kind: .frame(PenNode.FrameData()))
-        try team.mine(edit(.insertNode(EditOperation.InsertNode(node: frame, parentID: "f2"))))
+        try team.mine(edit(.insertNode(EditOperation.InsertNode(node: frame, parentID: "f2", pageID: nil))))
         try team.theirs(set("c1", ["common.name": "Elsewhere"]))
 
         let change = try team.mine(.undo)
@@ -216,8 +216,8 @@ struct DocumentSessionUndoKeepTheirsTests {
     @Test("undoing a move another author has since moved again keeps their placement")
     func moveMovedAgainIsKept() throws {
         let team = Collaboration(ana: ana, other: claude)
-        try team.mine(edit(.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0))))
-        try team.theirs(.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f1", index: 0)))
+        try team.mine(edit(.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0, pageID: nil))))
+        try team.theirs(.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f1", index: 0, pageID: nil)))
 
         let change = try team.mine(.undo)
 

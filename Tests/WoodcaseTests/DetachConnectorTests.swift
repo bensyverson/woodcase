@@ -39,7 +39,7 @@ struct DetachConnectorTests {
                     source: PenNode.ConnectionData.Endpoint(path: connector.source, anchor: .right),
                     target: PenNode.ConnectionData.Endpoint(path: connector.target, anchor: .left)
                 ))
-            ))))
+            ), pageID: nil)))
         }
         return doc
     }

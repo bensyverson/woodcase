@@ -9,9 +9,13 @@ extension EditableDocument {
     /// Reconstructs a `PenDocument` tree from a flat store snapshot.
     ///
     /// - Parameter snapshot: The flat store to rebuild from.
-    /// - Returns: The document, every root in ``rootOrder`` with its subtree.
+    /// - Returns: The document, every page's top-level nodes with their subtrees.
     nonisolated static func buildDocument(from snapshot: FlatStoreSnapshot) -> PenDocument {
-        let rootNodes = materializeNodes(snapshot.rootOrder, from: snapshot)
+        let pages = snapshot.pages.map { page in
+            var result = page.header
+            result.children = materializeNodes(page.rootIDs, from: snapshot)
+            return result
+        }
         return PenDocument(
             version: snapshot.version,
             themes: snapshot.themes,
@@ -19,7 +23,7 @@ extension EditableDocument {
             variables: snapshot.variables,
             fileToken: snapshot.fileToken,
             fonts: snapshot.fonts,
-            pages: PenDocument.pages(first: snapshot.firstPageShell, roots: rootNodes, others: snapshot.otherPages),
+            pages: pages,
             extras: snapshot.extras
         )
     }

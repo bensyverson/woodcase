@@ -105,6 +105,7 @@ extension EditableDocument {
     /// - Throws: The ``RemoteInputError`` that refused it; nothing was recorded.
     func receiveRemote(_ operation: CRDTOperation) throws(RemoteInputError) {
         guard let crdtDocument else { return }
+        try refuseRemoteWorkOnPages()
         try crdtDocument.validateRemote(operation)
         crdtDocument.hold(operation)
     }
@@ -143,11 +144,17 @@ extension EditableDocument {
     func applyRemoteMutations(
         _ operation: CRDTOperation, journal: inout FlatStoreJournal
     ) throws(RemoteInputError) -> [DocumentMutation] {
+        try refuseRemoteWorkOnPages()
         guard let crdtDocument,
               let mutations = try crdtDocument.processValidatedRemote(operation: operation, document: self)
         else { return [] }
         write(mutations, journal: &journal)
         return mutations
+    }
+
+    /// Refuses a peer's operation on a document of several pages: the replica holds one.
+    private func refuseRemoteWorkOnPages() throws(RemoteInputError) {
+        guard pages.count == 1 else { throw .multiplePagesUnsupported(pages: pages.count) }
     }
 
     /// Notes each mutation in the journal, then writes it.

@@ -31,7 +31,7 @@ struct EditOperationDeleteTests {
         try editable.apply(.deleteNode(EditOperation.DeleteNode(nodeID: "r1")))
 
         #expect(editable.nodes["r1"] == nil)
-        #expect(editable.rootOrder == ["f1"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["f1"])
     }
 
     @Test("Delete leaf node from parent updates children list")
@@ -54,7 +54,7 @@ struct EditOperationDeleteTests {
         #expect(editable.nodes["f1"] == nil)
         #expect(editable.nodes["c1"] == nil)
         #expect(editable.nodes["c2"] == nil)
-        #expect(editable.rootOrder == ["r1"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["r1"])
         #expect(editable.children["f1"] == nil)
     }
 

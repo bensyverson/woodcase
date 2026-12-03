@@ -66,7 +66,7 @@ struct CRDTRetypeTests {
             #expect(doc.nodes == first.nodes, sourceLocation: sourceLocation)
             #expect(doc.parents == first.parents, sourceLocation: sourceLocation)
             #expect(doc.children == first.children, sourceLocation: sourceLocation)
-            #expect(doc.rootOrder == first.rootOrder, sourceLocation: sourceLocation)
+            #expect(doc.rootIDs(onPage: doc.firstPageID) == first.rootIDs(onPage: first.firstPageID), sourceLocation: sourceLocation)
         }
     }
 
@@ -80,7 +80,7 @@ struct CRDTRetypeTests {
 
         #expect(isGroup(b.nodes["f1"]))
         #expect(b.children["f1"] == ["r0", "r1"])
-        #expect(b.rootOrder == ["f1", "g", "loose"])
+        #expect(b.rootIDs(onPage: b.firstPageID) == ["f1", "g", "loose"])
         #expect(b.nodes["f1"]?.common.name == "Frame")
         expectConverged([a, b])
     }
@@ -153,7 +153,7 @@ struct CRDTRetypeTests {
         let a = replica(peerA), b = replica(peerB)
         let retyped = try a.applyLocal(retype("g", .rectangle(PenNode.RectangleData())))
         let inserted = try tick(b, insertTicks) + b.applyLocal(.insertNode(EditOperation.InsertNode(
-            node: Self.kid, parentID: "g", index: 0
+            node: Self.kid, parentID: "g", index: 0, pageID: nil
         )))
 
         a.applyRemote(inserted)
@@ -162,7 +162,7 @@ struct CRDTRetypeTests {
         for doc in [a, b] {
             #expect(doc.nodes["g"]?.kind.typeName == "rectangle")
             #expect(doc.parents["kid"] == nil)
-            #expect(doc.rootOrder.contains("kid"))
+            #expect(doc.rootIDs(onPage: doc.firstPageID).contains("kid"))
             #expect(doc.children["g"] == nil)
         }
         expectConverged([a, b])
@@ -172,7 +172,7 @@ struct CRDTRetypeTests {
     func insertIntoRetypedGroupStays() throws {
         let a = replica(peerA), b = replica(peerB)
         let retyped = try a.applyLocal(retype("g", .group(PenNode.GroupData())))
-        let inserted = try b.applyLocal(.insertNode(EditOperation.InsertNode(node: Self.kid, parentID: "g", index: 0)))
+        let inserted = try b.applyLocal(.insertNode(EditOperation.InsertNode(node: Self.kid, parentID: "g", index: 0, pageID: nil)))
 
         a.applyRemote(inserted)
         b.applyRemote(retyped)

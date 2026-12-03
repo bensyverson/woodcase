@@ -24,7 +24,7 @@ enum BoardScalePatchBench {
 
     private static func run() throws {
         let document = try EditableDocument(from: PerfBoardFixture.document())
-        guard let board = document.rootOrder.first else { return }
+        guard let board = document.rootIDs(onPage: document.firstPageID).first else { return }
         let layout = PenLayoutState(document: PenVariableResolver.resolve(document.expandedDocument().0))
         let capture = try ScaleCapture(nodeIDs: [board], in: document, layout: layout)
         let plan = try capture.plan(factor: 1.5, anchor: .topLeft, in: document)

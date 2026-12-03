@@ -212,9 +212,9 @@ struct ScriptWriteTests {
     @Test("doc.add with a null parent adds at the document root")
     func addAtTheRoot() throws {
         let document = try ScriptFixture.document("batch.pen")
-        let before = document.rootOrder.count
+        let before = document.rootIDs(onPage: document.firstPageID).count
         _ = try run("doc.add(null, { type: 'frame', name: 'Loose', width: 10, height: 10 })", over: document)
-        #expect(document.rootOrder.count == before + 1)
+        #expect(document.rootIDs(onPage: document.firstPageID).count == before + 1)
     }
 
     @Test("doc.replace swaps the subtree in place")

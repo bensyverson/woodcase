@@ -42,7 +42,7 @@ struct BatchApplierOperationTests {
 
         #expect(report.lines[0].status == .applied)
         #expect(doc.parentID(of: "Cd101") == nil)
-        #expect(doc.rootOrder.contains("Cd101"))
+        #expect(doc.rootIDs(onPage: doc.firstPageID).contains("Cd101"))
     }
 
     @Test("An rm deletes the node and its descendants")

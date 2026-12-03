@@ -45,7 +45,7 @@ extension PerformanceBudgets {
             let url = try PerformanceFixture.workingCopy(of: PerformanceFixture.largestReal)
             defer { PerformanceFixture.discard(url) }
             let rootID = try await PenFileTransaction.read(at: url) { document in
-                try #require(document.rootOrder.first, "woodcase-app.pen has no root nodes.")
+                try #require(document.rootIDs(onPage: document.firstPageID).first, "woodcase-app.pen has no root nodes.")
             }.value
 
             var attempt = 0

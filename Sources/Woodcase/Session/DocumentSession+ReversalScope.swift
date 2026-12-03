@@ -22,6 +22,30 @@ extension DocumentSession {
         /// Ids an earlier step deletes.
         var removed: Set<String> = []
 
+        /// Pages an earlier step inserts.
+        var recreatedPages: Set<String> = []
+
+        /// Pages an earlier step deletes.
+        var removedPages: Set<String> = []
+
+        /// Whether a page a step needs is gone, and no earlier step puts it back.
+        ///
+        /// - Parameters:
+        ///   - id: The page.
+        ///   - document: The document as it stands before the reversal.
+        /// - Returns: Whether the page is missing.
+        func isMissingPage(_ id: String, in document: EditableDocument) -> Bool {
+            !recreatedPages.contains(id) && (document.pageIndex(of: id) == nil || removedPages.contains(id))
+        }
+
+        /// How many pages the document has when a step runs.
+        ///
+        /// - Parameter document: The document as it stands before the reversal.
+        /// - Returns: The count.
+        func pageCount(in document: EditableDocument) -> Int {
+            document.pageIDs.union(recreatedPages).subtracting(removedPages).count
+        }
+
         /// Whether a node a step needs is gone: absent from the document and not put
         /// back by an earlier step. A node an earlier step removes is the reversal's own
         /// doing, not a missing node, and is not counted.
@@ -41,7 +65,8 @@ extension DocumentSession {
         ///   - document: The document as it stands before the reversal.
         /// - Returns: Whether the id is taken.
         func isTaken(_ id: String, in document: EditableDocument) -> Bool {
-            recreated.contains(id) || (document.nodes[id] != nil && !removed.contains(id))
+            recreated.contains(id) || recreatedPages.contains(id)
+                || (document.isIDInUse(id) && !removed.contains(id) && !removedPages.contains(id))
         }
 
         /// Records what one step adds and removes.
@@ -59,6 +84,18 @@ extension DocumentSession {
                 let ids = document.nodes[op.nodeID] == nil ? [op.nodeID] : document.descendantIDs(of: op.nodeID)
                 removed.formUnion(ids)
                 recreated.subtract(ids)
+            case let .insertPage(op):
+                let ids = op.page.children.flatMap(document.collectInsertedIDs(in:))
+                recreated.formUnion(ids)
+                removed.subtract(ids)
+                recreatedPages.insert(op.page.id)
+                removedPages.remove(op.page.id)
+            case let .deletePage(op):
+                let ids = document.rootIDs(onPage: op.pageID).flatMap(document.descendantIDs(of:))
+                removed.formUnion(ids)
+                recreated.subtract(ids)
+                removedPages.insert(op.pageID)
+                recreatedPages.remove(op.pageID)
             default:
                 break
             }

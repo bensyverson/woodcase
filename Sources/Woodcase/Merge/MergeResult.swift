@@ -32,3 +32,14 @@ public struct MergeResult: Friendly {
         self.keepsLocalChanges = keepsLocalChanges
     }
 }
+
+extension MergeResult {
+    /// The result of a merge that would have to merge pages, which it does not yet do:
+    /// nothing to apply, and the local side kept.
+    static var pagesNotMerged: MergeResult {
+        MergeResult(
+            conflicts: [MergeConflict(subject: .document(key: "children"), kind: .pagesNotMerged)],
+            keepsLocalChanges: true
+        )
+    }
+}

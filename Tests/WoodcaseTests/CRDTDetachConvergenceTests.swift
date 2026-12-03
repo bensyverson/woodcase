@@ -46,7 +46,7 @@ struct CRDTDetachConvergenceTests {
         // to diverge because processLocal and apply generated different random IDs)
         #expect(peerA.nodes.keys.sorted() == peerB.nodes.keys.sorted(),
                 "Node keys diverged: A=\(peerA.nodes.keys.sorted()), B=\(peerB.nodes.keys.sorted())")
-        #expect(peerA.rootOrder == peerB.rootOrder, "rootOrder diverged")
+        #expect(peerA.rootIDs(onPage: peerA.firstPageID) == peerB.rootIDs(onPage: peerB.firstPageID), "rootOrder diverged")
         #expect(peerA.children == peerB.children, "children diverged")
         #expect(peerA.parents == peerB.parents, "parents diverged")
 

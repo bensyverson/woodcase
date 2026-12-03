@@ -14,7 +14,7 @@ extension DocumentLinter {
     /// - Parameter document: The document.
     /// - Returns: The findings, carrying no node.
     static func pageFindings(in document: EditableDocument) -> [LintFinding] {
-        let pages = [document.carried.first] + document.carried.others
+        let pages = document.pages.map(\.header)
         var found: [LintFinding] = []
         if pages.count > 1 {
             let skipped = pages.dropFirst().map(pageName).joined(separator: ", ")

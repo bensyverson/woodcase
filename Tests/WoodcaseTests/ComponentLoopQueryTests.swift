@@ -65,7 +65,7 @@ struct ComponentLoopQueryTests {
         #expect(loop?.description == "Badge → Card → Badge")
         #expect(document.documentRevision == revision)
         Self.expectGuardAgrees(
-            .insertNode(.init(node: PenNode(id: "BA", common: PenNodeCommon(), kind: .ref(.init(ref: "CmpA"))), parentID: "BBox")),
+            .insertNode(.init(node: PenNode(id: "BA", common: PenNodeCommon(), kind: .ref(.init(ref: "CmpA"))), parentID: "BBox", pageID: nil)),
             loop: loop, in: document
         )
     }
@@ -111,7 +111,7 @@ struct ComponentLoopQueryTests {
         #expect(document.componentLoop(moving: "Hold", under: "Page") == nil)
         #expect(document.componentLoop(moving: "BBox", under: "Page") == nil)
         #expect(document.documentRevision == revision)
-        Self.expectGuardAgrees(.moveNode(.init(nodeID: "Hold", newParentID: "BBox")), loop: loop, in: document)
+        Self.expectGuardAgrees(.moveNode(.init(nodeID: "Hold", newParentID: "BBox", pageID: nil)), loop: loop, in: document)
     }
 
     @Test("Inserting a pasted subtree that holds an instance names the loop")

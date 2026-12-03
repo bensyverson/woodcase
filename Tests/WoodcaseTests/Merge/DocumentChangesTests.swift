@@ -115,7 +115,7 @@ struct DocumentChangesTests {
         #expect(result.nodes["r1"]?.keys == [.parent])
         #expect(result.nodes["r1"]?.from?.parentID == "page")
         #expect(result.nodes["r1"]?.to?.parentID == "side")
-        #expect(result.document == [.rootOrder])
+        #expect(result.document == [.rootOrder(page: "page2")])
     }
 
     @Test("A node promoted to a root changes parent to nil")
@@ -126,7 +126,7 @@ struct DocumentChangesTests {
         #expect(result.nodes["r1"]?.keys == [.parent])
         #expect(result.nodes["r1"]?.to?.parentID == nil)
         #expect(result.nodes["r1"]?.from?.parentID == "page")
-        #expect(result.document == [.rootOrder])
+        #expect(result.document == [.rootOrder(page: "page2")])
     }
 
     // MARK: - Own content
@@ -215,7 +215,7 @@ struct DocumentChangesTests {
             .variable("edit"), .variable("drop"), .variable("new"),
             .importAlias("moved"), .importAlias("gone"), .importAlias("fresh"),
             .themeAxis("mode"), .themeAxis("density"),
-            .fonts, .fileToken, .extra("vanishes"), .extra("appears"), .rootOrder,
+            .fonts, .fileToken, .extra("vanishes"), .extra("appears"), .rootOrder(page: "page2"),
         ])
         #expect(result.nodes.isEmpty)
     }

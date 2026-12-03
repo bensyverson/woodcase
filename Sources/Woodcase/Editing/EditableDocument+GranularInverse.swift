@@ -40,6 +40,8 @@ public extension EditableDocument {
             return try overrideSteps(op)
         case let .overrideRoot(op):
             return try rootOverrideSteps(op)
+        case let .updatePage(op):
+            return try pageHeaderSteps(op)
         default:
             let keys = try ChangeKey.keys(of: normalized, in: self)
             return try prepareInverse(of: normalized).map {
@@ -67,6 +69,12 @@ extension EditableDocument {
                 keys: [.property(node: op.nodeID, path: path)]
             )]
         }
+    }
+
+    /// One step per header field the edit changes, each guarded by that field's key.
+    private func pageHeaderSteps(_ op: EditOperation.UpdatePage) throws -> [GuardedInverse] {
+        let restore = try prepareInverseUpdatePage(op)
+        return try ChangeKey.keys(of: .updatePage(op), in: self).map { GuardedInverse(operation: restore, keys: [$0]) }
     }
 
     /// One step per descendant-override key the edit touches.
@@ -141,6 +149,8 @@ extension EditableDocument {
         switch inverse {
         case let .moveNode(move): Placement.of(move.nodeID, in: self)
         case let .insertNode(insert): Placement.of(insert.node.id, in: self)
+        case let .movePage(move): Placement.ofPage(move.pageID, in: self)
+        case let .insertPage(insert): Placement.ofPage(insert.page.id, in: self)
         default: nil
         }
     }

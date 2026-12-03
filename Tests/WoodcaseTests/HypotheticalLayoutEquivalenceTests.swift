@@ -87,7 +87,7 @@ struct HypotheticalLayoutEquivalenceTests {
             guard let parent = placed.first(where: { (document.children[$0]?.count ?? 0) > 1 }),
                   let last = document.children[parent]?.last
             else { return nil }
-            return (.move(last, toIndex: 0), .moveNode(EditOperation.MoveNode(nodeID: last, newParentID: parent, index: 0)))
+            return (.move(last, toIndex: 0), .moveNode(EditOperation.MoveNode(nodeID: last, newParentID: parent, index: 0, pageID: nil)))
         case .remove:
             guard let node = placed.last(where: { document.parents[$0] != nil }) else { return nil }
             return (.remove(node), .deleteNode(EditOperation.DeleteNode(nodeID: node)))

@@ -55,16 +55,16 @@ extension OpSequencer {
     /// one from the left, inserting what is new and moving what sits elsewhere.
     private mutating func makeList(of parent: String?) {
         for (index, id) in finalChildren(of: parent).enumerated() {
-            let now = parent.map { list(of: $0) ?? [] } ?? (topLevel ?? ours.rootOrder)
+            let now = parent.map { list(of: $0) ?? [] } ?? (topLevel ?? ours.firstPageRootIDs)
             if index < now.count, now[index] == id {
                 continue
             }
             if isNew(id), placedParent[id] == nil {
                 let subtree = buildSubtree(id)
-                operations.append(.insertNode(EditOperation.InsertNode(node: subtree, parentID: parent, index: index)))
+                operations.append(.insertNode(EditOperation.InsertNode(node: subtree, parentID: parent, index: index, pageID: nil)))
                 attach(id, to: parent, at: index)
             } else {
-                operations.append(.moveNode(EditOperation.MoveNode(nodeID: id, newParentID: parent, index: index)))
+                operations.append(.moveNode(EditOperation.MoveNode(nodeID: id, newParentID: parent, index: index, pageID: nil)))
                 detach(id)
                 attach(id, to: parent, at: index)
             }

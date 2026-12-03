@@ -81,7 +81,7 @@ extension EditPlanner {
             for (step, node) in nodes.enumerated() {
                 let settled = SlotJSON.settlingIDs(of: node, taken: &session.taken)
                 operations.append(.insertNode(EditOperation.InsertNode(
-                    node: settled, parentID: parent, index: index.map { $0 + step }
+                    node: settled, parentID: parent, index: index.map { $0 + step }, pageID: nil
                 )))
                 placed.append(settled.id)
             }

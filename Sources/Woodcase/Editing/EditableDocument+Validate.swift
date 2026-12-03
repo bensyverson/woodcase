@@ -62,6 +62,14 @@ extension EditableDocument {
             try requireThemeAxis(op.name)
         case let .setDocumentProperties(op):
             try validateSetDocumentProperties(op)
+        case let .insertPage(op):
+            try validateInsertPage(op)
+        case let .deletePage(op):
+            try validateDeletePage(op)
+        case let .movePage(op):
+            try validateMovePage(op)
+        case let .updatePage(op):
+            try validateUpdatePage(op)
         }
     }
 
@@ -105,7 +113,7 @@ extension EditableDocument {
         var seen = Set<String>()
         var pending = [node]
         while let next = pending.popLast() {
-            guard nodes[next.id] == nil, !pageNodeIDs.contains(next.id), seen.insert(next.id).inserted else {
+            guard !isIDInUse(next.id), seen.insert(next.id).inserted else {
                 throw EditingError.duplicateNodeID(id: next.id)
             }
             pending.append(contentsOf: next.kind.inlineChildren.reversed())
@@ -124,8 +132,9 @@ extension EditableDocument {
     func validateInsert(_ op: EditOperation.InsertNode) throws {
         try validateNoDuplicateIDs(in: op.node)
         try refuseReusablePenDrops(in: op.node)
+        try validateTargetPage(op.pageID, parentID: op.parentID)
         guard let parentID = op.parentID else {
-            try validateIndex(op.index, count: rootOrder.count)
+            try validateIndex(op.index, count: rootList(onPage: op.pageID).count)
             return try refuseComponentLoops(closedBy: .insertNode(op))
         }
         try requireContainer(parentID)
@@ -154,6 +163,7 @@ extension EditableDocument {
     ///   ``EditingError/invalidIndex(index:count:)`` or ``EditingError/wouldCloseComponentLoop(path:)``.
     func validateMove(_ op: EditOperation.MoveNode) throws {
         try requireNode(op.nodeID)
+        try validateTargetPage(op.pageID, parentID: op.newParentID)
         if let newParentID = op.newParentID {
             try requireContainer(newParentID)
             if newParentID == op.nodeID || isDescendant(newParentID, of: op.nodeID) {
@@ -218,7 +228,7 @@ extension EditableDocument {
     ///   - index: The requested position, or `nil` to append.
     ///   - count: The length of the list the node will land in.
     /// - Throws: ``EditingError/invalidIndex(index:count:)``.
-    private func validateIndex(_ index: Int?, count: Int) throws {
+    func validateIndex(_ index: Int?, count: Int) throws {
         guard let index else { return }
         guard index >= 0, index <= count else {
             throw EditingError.invalidIndex(index: index, count: count)
@@ -230,10 +240,11 @@ extension EditableDocument {
     /// A move within one parent shortens the very list it lands in, so the last valid
     /// index is one lower than that list's current length.
     private func destinationCount(for op: EditOperation.MoveNode) -> Int {
+        let page = op.pageID ?? pageID(containing: op.nodeID) ?? firstPageID
         let destination: [String] = if let newParentID = op.newParentID {
             children[newParentID] ?? []
         } else {
-            rootOrder
+            rootIDs(onPage: page)
         }
         guard parents[op.nodeID] == op.newParentID else { return destination.count }
         return destination.count - destination.count(where: { $0 == op.nodeID })

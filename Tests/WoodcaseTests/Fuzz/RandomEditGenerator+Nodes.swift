@@ -30,7 +30,7 @@ extension RandomEditGenerator {
             PenNode(id: newID, common: common, kind: .ellipse(PenNode.EllipseData(width: .fixed(Double.random(in: 20 ... 150, using: &rng)))))
         }
         let at = maybeIndex(in: doc, parentID: parentID)
-        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID, index: at))
+        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID, index: at, pageID: nil))
     }
 
     /// Inserts a frame or group holding one rectangle — a subtree insert.
@@ -56,7 +56,7 @@ extension RandomEditGenerator {
         } else {
             PenNode(id: newID, common: common, kind: .group(PenNode.GroupData(children: [child])))
         }
-        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID))
+        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID, pageID: nil))
     }
 
     /// Moves a random node to the top level or under a random container, sometimes to an
@@ -70,7 +70,7 @@ extension RandomEditGenerator {
             parentCandidates.randomElement(using: &rng)
         }
         let at = maybeIndex(in: doc, parentID: newParentID)
-        return .moveNode(EditOperation.MoveNode(nodeID: nodeID, newParentID: newParentID, index: at))
+        return .moveNode(EditOperation.MoveNode(nodeID: nodeID, newParentID: newParentID, index: at, pageID: nil))
     }
 
     /// Changes one to three common properties of a random node, theme overrides included.
@@ -117,7 +117,7 @@ extension RandomEditGenerator {
             } else {
                 parentCandidates.randomElement(using: &rng)
             }
-            return .moveNode(EditOperation.MoveNode(nodeID: hotID, newParentID: newParentID))
+            return .moveNode(EditOperation.MoveNode(nodeID: hotID, newParentID: newParentID, pageID: nil))
         case 1:
             return .deleteNode(EditOperation.DeleteNode(nodeID: hotID))
         default:

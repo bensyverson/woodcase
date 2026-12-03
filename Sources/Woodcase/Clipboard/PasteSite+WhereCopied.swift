@@ -69,7 +69,7 @@ extension PasteSite {
         return zip(placed, origins).map { pair, origin in
             var root = pair.0
             let parent = root.parentID
-            var children = siblings[parent] ?? parent.map { document.children[$0] ?? [] } ?? document.rootOrder
+            var children = siblings[parent] ?? parent.map { document.children[$0] ?? [] } ?? document.firstPageRootIDs
             let at: Int
             if pair.keepsPlace, let origin {
                 let source = origin.nodeID.flatMap { children.firstIndex(of: $0) }

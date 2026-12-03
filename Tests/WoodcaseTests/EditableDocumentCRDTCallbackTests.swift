@@ -38,7 +38,7 @@ struct EditableDocumentCRDTCallbackTests {
             kind: .rectangle(PenNode.RectangleData())
         )
         let ops = try docB.applyLocal(.insertNode(
-            EditOperation.InsertNode(node: newNode, parentID: "f1")
+            EditOperation.InsertNode(node: newNode, parentID: "f1", pageID: nil)
         ))
         #expect(!ops.isEmpty)
         return (docA, ops[0])
@@ -78,10 +78,10 @@ struct EditableDocumentCRDTCallbackTests {
             kind: .rectangle(PenNode.RectangleData())
         )
         let ops1 = try docB.applyLocal(.insertNode(
-            EditOperation.InsertNode(node: node1, parentID: "f1")
+            EditOperation.InsertNode(node: node1, parentID: "f1", pageID: nil)
         ))
         let ops2 = try docB.applyLocal(.insertNode(
-            EditOperation.InsertNode(node: node2, parentID: "f1")
+            EditOperation.InsertNode(node: node2, parentID: "f1", pageID: nil)
         ))
         let allOps = ops1 + ops2
 
@@ -111,7 +111,7 @@ struct EditableDocumentCRDTCallbackTests {
             kind: .rectangle(PenNode.RectangleData())
         )
         _ = try doc.applyLocal(.insertNode(
-            EditOperation.InsertNode(node: newNode, parentID: "f1")
+            EditOperation.InsertNode(node: newNode, parentID: "f1", pageID: nil)
         ))
 
         #expect(callCount == 0, "Local edits should not trigger onRemoteChange")

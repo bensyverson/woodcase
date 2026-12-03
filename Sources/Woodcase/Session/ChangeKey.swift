@@ -41,6 +41,20 @@ public enum ChangeKey: Friendly {
     case themeAxis(String)
     /// One document-level field, such as `"fonts"` or a root `"extras.<key>"`.
     case document(String)
+    /// One field of one page. Which board is on it is the board's ``placement(node:)``.
+    case page(id: String, field: PageField)
+
+    /// The fields of a page a ledger keys.
+    public enum PageField: String, Friendly {
+        /// Whether the page exists.
+        case existence
+        /// Its name.
+        case name
+        /// Its unmodeled keys.
+        case extras
+        /// Its position among the pages.
+        case order
+    }
 
     /// The path a change of node type writes: the whole kind payload at once.
     public static let wholeKindPath = "kind"

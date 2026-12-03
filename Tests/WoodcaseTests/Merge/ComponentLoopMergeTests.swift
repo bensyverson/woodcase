@@ -66,9 +66,9 @@ struct ComponentLoopMergeTests {
     func crossedInsertsKeepOurs() throws {
         let base = try Self.base()
         let ours = Self.copy(base)
-        try ours.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("AB", to: "CmpB"), parentID: "CmpA")))
+        try ours.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("AB", to: "CmpB"), parentID: "CmpA", pageID: nil)))
         let theirs = Self.copy(base)
-        try theirs.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("BA", to: "CmpA"), parentID: "CmpB")))
+        try theirs.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("BA", to: "CmpA"), parentID: "CmpB", pageID: nil)))
 
         let result = DocumentMerge.merge(base: base, ours: ours, theirs: theirs)
         let merged = try Self.applying(result, to: ours)
@@ -111,9 +111,9 @@ struct ComponentLoopMergeTests {
     func crossedMoveKeepsOurs() throws {
         let base = try Self.base()
         let ours = Self.copy(base)
-        try ours.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("AB", to: "CmpB"), parentID: "CmpA")))
+        try ours.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("AB", to: "CmpB"), parentID: "CmpA", pageID: nil)))
         let theirs = Self.copy(base)
-        try theirs.apply(.moveNode(EditOperation.MoveNode(nodeID: "PA", newParentID: "CmpB")))
+        try theirs.apply(.moveNode(EditOperation.MoveNode(nodeID: "PA", newParentID: "CmpB", pageID: nil)))
 
         let result = DocumentMerge.merge(base: base, ours: ours, theirs: theirs)
         let merged = try Self.applying(result, to: ours)
@@ -126,12 +126,12 @@ struct ComponentLoopMergeTests {
     @Test("A merge that only passes through a loop between its steps reports nothing")
     func transientLoopIsNoConflict() throws {
         let base = try Self.base()
-        try base.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("AB", to: "CmpB"), parentID: "CmpA")))
+        try base.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("AB", to: "CmpB"), parentID: "CmpA", pageID: nil)))
         let ours = Self.copy(base)
         try ours.apply(.setProperties(EditOperation.SetProperties(nodeID: "TA", properties: ["kind.content": "ours"])))
         let theirs = Self.copy(base)
         try theirs.apply(.deleteNode(EditOperation.DeleteNode(nodeID: "AB")))
-        try theirs.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("BA", to: "CmpA"), parentID: "CmpB")))
+        try theirs.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("BA", to: "CmpA"), parentID: "CmpB", pageID: nil)))
 
         let result = DocumentMerge.merge(base: base, ours: ours, theirs: theirs)
         let merged = try Self.applying(result, to: ours)
@@ -144,7 +144,7 @@ struct ComponentLoopMergeTests {
     @Test("A session's file merge whose steps pass through a loop between two of them lands")
     func sessionMergeThroughTransientLoop() throws {
         let base = try Self.base()
-        try base.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("AB", to: "CmpB"), parentID: "CmpA")))
+        try base.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("AB", to: "CmpB"), parentID: "CmpA", pageID: nil)))
         let session = DocumentSession(
             document: base.materialize(),
             author: Author(name: "ana", peerID: PeerID(rawValue: "peer-ana")),
@@ -152,7 +152,7 @@ struct ComponentLoopMergeTests {
         )
         let theirs = Self.copy(base)
         try theirs.apply(.deleteNode(EditOperation.DeleteNode(nodeID: "AB")))
-        try theirs.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("BA", to: "CmpA"), parentID: "CmpB")))
+        try theirs.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("BA", to: "CmpA"), parentID: "CmpB", pageID: nil)))
 
         let change = try session.submit(.file(theirs.materialize(), author: nil))
 
@@ -199,8 +199,8 @@ struct ComponentLoopMergeCostTests {
             try theirs.apply(.setProperties(EditOperation.SetProperties(nodeID: "TA", properties: ["kind.content": "theirs"])))
             try theirs.apply(.overrideDescendant(EditOperation.OverrideDescendant(refNodeID: "PA", descendantID: "TA", properties: ["content": "hi"])))
             let rect = PenNode(id: "R2", common: PenNodeCommon(name: "R2"), kind: .rectangle(PenNode.RectangleData()))
-            try theirs.apply(.insertNode(EditOperation.InsertNode(node: rect, parentID: "CmpA")))
-            try theirs.apply(.moveNode(EditOperation.MoveNode(nodeID: "R1", newParentID: "CmpC")))
+            try theirs.apply(.insertNode(EditOperation.InsertNode(node: rect, parentID: "CmpA", pageID: nil)))
+            try theirs.apply(.moveNode(EditOperation.MoveNode(nodeID: "R1", newParentID: "CmpC", pageID: nil)))
         }
         #expect(!result.operations.isEmpty)
         #expect(!DocumentMerge.addsComponentEdge(result.operations, to: ours))
@@ -210,10 +210,10 @@ struct ComponentLoopMergeCostTests {
     func edgeMergesAreSeen() throws {
         let ref = PenNode(id: "PC", common: PenNodeCommon(name: "PC"), kind: .ref(PenNode.RefData(ref: "CmpC")))
         let edits: [(EditableDocument) throws -> Void] = [
-            { try $0.apply(.insertNode(EditOperation.InsertNode(node: ref, parentID: "Box"))) },
+            { try $0.apply(.insertNode(EditOperation.InsertNode(node: ref, parentID: "Box", pageID: nil))) },
             { try $0.apply(.setProperties(EditOperation.SetProperties(nodeID: "AC", properties: ["kind.ref": "CmpD"]))) },
             { try $0.apply(.setProperties(EditOperation.SetProperties(nodeID: "Box", properties: ["common.reusable": true]))) },
-            { try $0.apply(.moveNode(EditOperation.MoveNode(nodeID: "PA", newParentID: "Box"))) },
+            { try $0.apply(.moveNode(EditOperation.MoveNode(nodeID: "PA", newParentID: "Box", pageID: nil))) },
         ]
         for (index, edit) in edits.enumerated() {
             let (result, ours) = try Self.merged(edit)

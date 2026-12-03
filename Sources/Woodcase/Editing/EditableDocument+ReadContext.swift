@@ -89,8 +89,7 @@ extension EditableDocument {
             imports: imports,
             definitions: PenImportResolver.definitions(
                 for: imports, libraries: _readContext.libraries.documents
-            ),
-            carried: carriedComponents
+            )
         )
         _importCache = store
         return store

@@ -39,7 +39,7 @@ struct EditOperationInsertChildrenTests {
         let document = EditableDocument(from: PenDocument(children: []))
         let node = emptyFrame(id: "emp01")
 
-        try document.apply(.insertNode(EditOperation.InsertNode(node: node)))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: node, pageID: nil)))
 
         #expect(document.materialize().firstPageChildren == [node])
     }
@@ -49,7 +49,7 @@ struct EditOperationInsertChildrenTests {
         let document = EditableDocument(from: PenDocument(children: []))
         let node = silentFrame(id: "sil01")
 
-        try document.apply(.insertNode(EditOperation.InsertNode(node: node)))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: node, pageID: nil)))
 
         #expect(document.materialize().firstPageChildren == [node])
     }
@@ -63,7 +63,7 @@ struct EditOperationInsertChildrenTests {
             kind: .frame(PenNode.FrameData(children: [emptyFrame(id: "emp01")]))
         )
 
-        try document.apply(.insertNode(EditOperation.InsertNode(node: subtree)))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: subtree, pageID: nil)))
 
         #expect(document.materialize().firstPageChildren == [subtree])
     }

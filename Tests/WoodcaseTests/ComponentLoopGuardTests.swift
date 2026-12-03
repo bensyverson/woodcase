@@ -71,7 +71,7 @@ struct ComponentLoopGuardTests {
     func insertClosingLoopIsRefused() throws {
         let document = try Self.document()
         Self.expectRefused(
-            .insertNode(EditOperation.InsertNode(node: Self.ref("BA", to: "CmpA"), parentID: "BBox")),
+            .insertNode(EditOperation.InsertNode(node: Self.ref("BA", to: "CmpA"), parentID: "BBox", pageID: nil)),
             path: ["CmpB", "CmpA", "CmpB"], in: document
         )
     }
@@ -80,7 +80,7 @@ struct ComponentLoopGuardTests {
     func insertSelfIsRefused() throws {
         let document = try Self.document()
         Self.expectRefused(
-            .insertNode(EditOperation.InsertNode(node: Self.ref("BB", to: "CmpB"), parentID: "CmpB")),
+            .insertNode(EditOperation.InsertNode(node: Self.ref("BB", to: "CmpB"), parentID: "CmpB", pageID: nil)),
             path: ["CmpB", "CmpB"], in: document
         )
     }
@@ -88,8 +88,8 @@ struct ComponentLoopGuardTests {
     @Test("Inserting an instance that closes no loop goes through")
     func insertOpenIsAllowed() throws {
         let document = try Self.document()
-        try document.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("BC2", to: "CmpC"), parentID: "CmpB")))
-        try document.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("PB", to: "CmpB"), parentID: "Page")))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("BC2", to: "CmpC"), parentID: "CmpB", pageID: nil)))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("PB", to: "CmpB"), parentID: "Page", pageID: nil)))
         #expect(document.nodes["BC2"] != nil && document.nodes["PB"] != nil)
     }
 
@@ -100,14 +100,14 @@ struct ComponentLoopGuardTests {
             id: "New", common: PenNodeCommon(reusable: true),
             kind: .frame(PenNode.FrameData(children: [Self.ref("NewA", to: "CmpA")]))
         )
-        Self.expectRefused(.insertNode(EditOperation.InsertNode(node: new)), path: ["New", "CmpA", "New"], in: document)
+        Self.expectRefused(.insertNode(EditOperation.InsertNode(node: new, pageID: nil)), path: ["New", "CmpA", "New"], in: document)
     }
 
     @Test("Moving an instance into a component it renders is refused")
     func moveClosingLoopIsRefused() throws {
         let document = try Self.document()
         Self.expectRefused(
-            .moveNode(EditOperation.MoveNode(nodeID: "PA", newParentID: "BBox")),
+            .moveNode(EditOperation.MoveNode(nodeID: "PA", newParentID: "BBox", pageID: nil)),
             path: ["CmpB", "CmpA", "CmpB"], in: document
         )
     }
@@ -115,7 +115,7 @@ struct ComponentLoopGuardTests {
     @Test("Moving an instance within its component goes through")
     func moveWithinIsAllowed() throws {
         let document = try Self.document()
-        try document.apply(.moveNode(EditOperation.MoveNode(nodeID: "BC", newParentID: "BBox")))
+        try document.apply(.moveNode(EditOperation.MoveNode(nodeID: "BC", newParentID: "BBox", pageID: nil)))
         #expect(document.parents["BC"] == "BBox")
     }
 
@@ -188,12 +188,12 @@ struct ComponentLoopGuardTests {
     func loopyDocumentTakesOtherEdits() throws {
         let document = try EditableDocument(from: ComponentLoopReadTests.loopy())
         try document.apply(.setProperties(EditOperation.SetProperties(nodeID: "TA", properties: ["kind.content": "x"])))
-        try document.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("PB", to: "CmpB"), parentID: "Page")))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("PB", to: "CmpB"), parentID: "Page", pageID: nil)))
         #expect(throws: EditingError.wouldCloseComponentLoop(path: ["CmpB", "CmpD", "CmpB"])) {
-            try document.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("BD", to: "CmpD"), parentID: "CmpB")))
+            try document.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("BD", to: "CmpD"), parentID: "CmpB", pageID: nil)))
         }
         // Another edge inside the loop it already has closes nothing new.
-        try document.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("AA", to: "CmpA"), parentID: "CmpA")))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: Self.ref("AA", to: "CmpA"), parentID: "CmpA", pageID: nil)))
         try document.apply(.deleteNode(EditOperation.DeleteNode(nodeID: "AA")))
         try document.apply(.deleteNode(EditOperation.DeleteNode(nodeID: "BinA")))
         #expect(document.componentLoops.map(\.ids) == [["CmpS"]])
@@ -223,8 +223,8 @@ struct ComponentLoopGuardTests {
         let before = session.document.materialize()
         #expect(throws: EditingError.wouldCloseComponentLoop(path: ["CmpB", "CmpA", "CmpB"])) {
             try session.submit(.local(LocalEdit(operations: [
-                .insertNode(EditOperation.InsertNode(node: Self.ref("BC9", to: "CmpC"), parentID: "CmpB")),
-                .insertNode(EditOperation.InsertNode(node: Self.ref("BA", to: "CmpA"), parentID: "CmpB")),
+                .insertNode(EditOperation.InsertNode(node: Self.ref("BC9", to: "CmpC"), parentID: "CmpB", pageID: nil)),
+                .insertNode(EditOperation.InsertNode(node: Self.ref("BA", to: "CmpA"), parentID: "CmpB", pageID: nil)),
             ])))
         }
         #expect(session.document.materialize() == before)
@@ -240,9 +240,9 @@ struct ComponentLoopGuardCostTests {
         let rect = PenNode(id: "R9", common: PenNodeCommon(name: "R9"), kind: .rectangle(PenNode.RectangleData()))
         let edits: [EditOperation] = [
             .setProperties(EditOperation.SetProperties(nodeID: "TA", properties: ["common.x": 4, "kind.content": "x"])),
-            .insertNode(EditOperation.InsertNode(node: rect, parentID: "CmpA")),
-            .insertNode(EditOperation.InsertNode(node: rect, parentID: "Page")),
-            .moveNode(EditOperation.MoveNode(nodeID: "TA", newParentID: "CmpB")),
+            .insertNode(EditOperation.InsertNode(node: rect, parentID: "CmpA", pageID: nil)),
+            .insertNode(EditOperation.InsertNode(node: rect, parentID: "Page", pageID: nil)),
+            .moveNode(EditOperation.MoveNode(nodeID: "TA", newParentID: "CmpB", pageID: nil)),
         ]
         for edit in edits {
             #expect(!document.canAddComponentEdge(edit), "\(edit)")

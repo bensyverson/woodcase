@@ -48,18 +48,18 @@ struct MultiPageMergeTests {
         #expect(result.conflicts.map(\.kind) == [.pagesNotMerged])
     }
 
-    @Test("With the same other pages, the first page merges as ever")
-    func mergesFirstPage() throws {
+    @Test("A direct merge of documents of several pages applies nothing, even for a first-page edit")
+    func refusesFirstPageEdit() throws {
         let base = try EditableDocument(from: Self.document())
         let theirs = try EditableDocument(from: Self.document(boxName: "Moved"))
 
         let result = DocumentMerge.merge(base: base, ours: base, theirs: theirs)
 
-        #expect(!result.operations.isEmpty)
-        #expect(result.conflicts.isEmpty)
+        #expect(result.operations.isEmpty)
+        #expect(result.conflicts.map(\.kind) == [.pagesNotMerged])
     }
 
-    @Test("A session takes the file's pages and merges its first page")
+    @Test("A synced session takes a file of several pages")
     func sessionMerges() throws {
         let session = try DocumentSession(
             document: Self.document(), author: Author(name: "ben", peerID: PeerID(rawValue: "p")),
@@ -74,16 +74,16 @@ struct MultiPageMergeTests {
         #expect(merged.firstPageChildren.first?.common.name == "Moved")
     }
 
-    @Test("A replica joining from a donor gets every page")
-    func joiningKeepsPages() throws {
+    @Test("A replica cannot join a document of several pages yet")
+    func joiningRefused() throws {
         let donor = try EditableDocument(from: Self.document(), peerID: PeerID(rawValue: "a"))
         let transfer = try #require(donor.stateTransfer())
         let data = try JSONEncoder().encode(transfer)
 
-        let joined = try EditableDocument(
-            joining: JSONDecoder().decode(CRDTStateTransfer.self, from: data), peerID: PeerID(rawValue: "b")
-        )
+        let received = try JSONDecoder().decode(CRDTStateTransfer.self, from: data)
 
-        #expect(try joined.materialize() == Self.document())
+        #expect(throws: RemoteInputError.multiplePagesUnsupported(pages: 2)) {
+            _ = try EditableDocument(joining: received, peerID: PeerID(rawValue: "b"))
+        }
     }
 }

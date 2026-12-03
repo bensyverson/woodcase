@@ -55,7 +55,7 @@ struct EditOperationNormalizedTests {
     func othersUnchanged() {
         let document = SessionTestDocuments.make()
         let operations: [EditOperation] = [
-            .moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: "f2")),
+            .moveNode(EditOperation.MoveNode(nodeID: "c1", newParentID: "f2", pageID: nil)),
             .setProperties(EditOperation.SetProperties(nodeID: "c1", properties: ["kind.width": 3])),
             .updateCommon(EditOperation.UpdateCommon(nodeID: "missing", common: PenNodeCommon(name: "x"))),
         ]

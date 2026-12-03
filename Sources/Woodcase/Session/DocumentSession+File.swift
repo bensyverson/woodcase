@@ -28,6 +28,14 @@ extension DocumentSession {
     /// the ones before it are taken back, the base does not move, and the error is
     /// rethrown.
     ///
+    /// Documents of several pages are not merged yet. When the file changed and any side
+    /// has more than one page, a session with nothing unsynced and no collaborators
+    /// takes the file's document whole: the invalidation is full, and the undo and redo
+    /// stacks are cleared (``CommittedChange/UndoEffect/clearedHistory``). Otherwise,
+    /// and for any change of page in a collaborative session, nothing is applied, the
+    /// base does not move and the change reports
+    /// ``MergeConflict/Kind/pagesNotMerged``, so no later save writes over the file.
+    ///
     /// - Parameters:
     ///   - written: The document the file holds now.
     ///   - writer: Who wrote it, when the activity log says; `nil` credits
@@ -42,12 +50,21 @@ extension DocumentSession {
         guard let base else { throw SessionError.fileStateUnknown }
         let writer = writer ?? .external
         let theirs = EditableDocument(from: written)
-        // No edit changes a page, so the file's pages are the newer ones. They are taken
-        // before the merge, which refuses two documents whose pages differ, and given back
-        // if it fails.
-        let carried = document.carried
-        document.adoptPages(of: theirs)
-        let result = merger.merge(base: base, ours: document, theirs: theirs)
+        let severalPages = [base, document, theirs].contains { $0.pages.count > 1 }
+        if severalPages, base.materialize() != theirs.materialize() {
+            guard document.crdtDocument == nil, !hasUnsyncedChanges else {
+                return refusedFile(by: writer)
+            }
+            return replaceDocument(with: written, adopting: theirs, by: writer)
+        }
+        // A file that did not change on several pages leaves nothing to merge.
+        let result = severalPages ? MergeResult(keepsLocalChanges: hasUnsyncedChanges)
+            : merger.merge(base: base, ours: document, theirs: theirs)
+        if result.conflicts.contains(where: { $0.kind == .pagesNotMerged })
+            || (document.crdtDocument != nil && result.operations.contains { $0.subjectPageID != nil })
+        {
+            return refusedFile(by: writer)
+        }
 
         let change: CommittedChange
         if result.operations.isEmpty {
@@ -56,7 +73,7 @@ extension DocumentSession {
             empty.conflicts = result.conflicts
             change = empty
         } else {
-            change = try applyMerge(result, by: writer, over: carried)
+            change = try applyMerge(result, by: writer)
         }
 
         mergeBase = .built(theirs)
@@ -69,18 +86,53 @@ extension DocumentSession {
         return change
     }
 
+    /// The change for a file that cannot be followed: nothing applied, the base kept so
+    /// a save still finds the file changed, and the session marked as differing from it.
+    private func refusedFile(by writer: Author) -> CommittedChange {
+        fileDiffersFromDocument = true
+        var change = emptyChange(origin: .file)
+        change.author = writer
+        change.conflicts = MergeResult.pagesNotMerged.conflicts
+        return change
+    }
+
+    /// Takes the file's document whole, as a session with nothing to lose may.
+    private func replaceDocument(
+        with written: PenDocument, adopting theirs: EditableDocument, by writer: Author
+    ) -> CommittedChange {
+        let before = document.pages
+        let ids = Set(document.nodes.keys).union(theirs.nodes.keys)
+        document.replaceContents(with: written)
+        sequence += 1
+        syncedSequence = sequence
+        fileDiffersFromDocument = false
+        mergeBase = .built(theirs)
+        history = UndoHistory()
+        ledger = ChangeLedger()
+        var invalidation = ChangeInvalidation(nodes: ids, category: .structural, structural: true, full: true)
+        invalidation.documentLevel = DocumentChangeKey.pageDifferences(from: before, to: document.pages)
+        return CommittedChange(
+            origin: .file,
+            author: writer,
+            applied: [],
+            invalidation: invalidation,
+            sequence: sequence,
+            documentRevision: document.documentRevision,
+            isUndoable: false,
+            isDirtying: false,
+            undoEffect: .clearedHistory
+        )
+    }
+
     /// Applies a merge's operations under the file's writer, all of them or none.
     ///
     /// - Parameters:
     ///   - result: The merge.
     ///   - writer: Who wrote the file.
-    ///   - pages: The pages the document carried before it took the file's.
     /// - Returns: The committed change.
-    /// - Throws: The ``EditingError`` of the operation that failed, after giving the
-    ///   document its pages back and taking back the operations before it.
-    private func applyMerge(
-        _ result: MergeResult, by writer: Author, over pages: EditableDocument.CarriedPages
-    ) throws -> CommittedChange {
+    /// - Throws: The ``EditingError`` of the operation that failed, after taking back the
+    ///   operations before it.
+    private func applyMerge(_ result: MergeResult, by writer: Author) throws -> CommittedChange {
         let crdtBefore = result.operations.count > 1 ? document.crdtDocument?.snapshot() : nil
         var pending = PendingChange(logsActivity: false)
         do {
@@ -92,9 +144,6 @@ extension DocumentSession {
                 }
             }
         } catch {
-            // The pages first: taking an operation back is checked against them, and under
-            // the file's a node it moved between pages could not return, or go.
-            document.take(pages)
             abandon(pending, restoring: crdtBefore)
             throw error
         }

@@ -56,7 +56,7 @@ struct ComponentDeleteGuardTests {
         // Nothing was removed.
         #expect(editable.nodes["comp1"] != nil)
         #expect(editable.nodes["label"] != nil)
-        #expect(editable.rootOrder == ["comp1", "ref1", "ref2"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["comp1", "ref1", "ref2"])
     }
 
     @Test("A refused delete names instances nested inside another component")
@@ -116,7 +116,7 @@ struct ComponentDeleteGuardTests {
         let editable = makeEditable()
         try editable.apply(.deleteNode(EditOperation.DeleteNode(nodeID: "ref1")))
         #expect(editable.nodes["ref1"] == nil)
-        #expect(editable.rootOrder == ["comp1", "ref2"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["comp1", "ref2"])
     }
 
     // MARK: - Detach
@@ -133,8 +133,8 @@ struct ComponentDeleteGuardTests {
         #expect(editable.componentRegistry.isEmpty)
 
         // Two plain frames remain at root, in the instances' old positions.
-        #expect(editable.rootOrder.count == 2)
-        for rootID in editable.rootOrder {
+        #expect(editable.rootIDs(onPage: editable.firstPageID).count == 2)
+        for rootID in editable.rootIDs(onPage: editable.firstPageID) {
             guard let node = editable.nodes[rootID] else {
                 Issue.record("Root \(rootID) missing")
                 continue
@@ -160,7 +160,7 @@ struct ComponentDeleteGuardTests {
         let editable = makeEditable()
         try editable.apply(.deleteNode(EditOperation.DeleteNode(nodeID: "comp1", instances: .detach)))
 
-        let names = editable.rootOrder.map { editable.nodes[$0]?.common.name }
+        let names = editable.rootIDs(onPage: editable.firstPageID).map { editable.nodes[$0]?.common.name }
         #expect(names == ["InstanceA", "InstanceB"])
     }
 
@@ -179,7 +179,7 @@ struct ComponentDeleteGuardTests {
             try editable.apply(step)
         }
 
-        #expect(editable.rootOrder == ["comp1", "ref1", "ref2"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["comp1", "ref1", "ref2"])
         #expect(editable.componentRegistry["comp1"] != nil)
         #expect(editable.childIDs(of: "comp1") == ["label"])
         if case .ref = editable.nodes["ref1"]?.kind {} else {
@@ -224,14 +224,14 @@ struct ComponentDeleteGuardTests {
 
         #expect(peerA.nodes.keys.sorted() == peerB.nodes.keys.sorted(),
                 "Node keys diverged: A=\(peerA.nodes.keys.sorted()), B=\(peerB.nodes.keys.sorted())")
-        #expect(peerA.rootOrder == peerB.rootOrder, "rootOrder diverged")
+        #expect(peerA.rootIDs(onPage: peerA.firstPageID) == peerB.rootIDs(onPage: peerB.firstPageID), "rootOrder diverged")
         #expect(peerA.children == peerB.children, "children diverged")
         #expect(peerA.parents == peerB.parents, "parents diverged")
 
         #expect(peerA.nodes["comp1"] == nil)
         #expect(peerB.nodes["comp1"] == nil)
         #expect(peerB.nodes["ref1"] == nil)
-        #expect(peerB.rootOrder.count == 2)
+        #expect(peerB.rootIDs(onPage: peerB.firstPageID).count == 2)
     }
 
     // MARK: - Codable

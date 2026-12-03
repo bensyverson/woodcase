@@ -104,6 +104,6 @@ extension MergeOracle {
 
     /// A container's child ids, or the top-level ids for `nil`.
     static func children(of parent: String?, in document: EditableDocument) -> [String] {
-        parent.map { document.children[$0] ?? [] } ?? document.rootOrder
+        parent.map { document.children[$0] ?? [] } ?? document.rootIDs(onPage: document.firstPageID)
     }
 }

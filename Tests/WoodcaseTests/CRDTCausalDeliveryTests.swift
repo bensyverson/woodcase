@@ -24,7 +24,7 @@ struct CRDTCausalDeliveryTests {
 
     private func insert(_ id: String, into parentID: String?) -> EditOperation {
         let node = PenNode(id: id, common: PenNodeCommon(name: id), kind: .rectangle(PenNode.RectangleData()))
-        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID))
+        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID, pageID: nil))
     }
 
     private func rename(_ id: String, _ name: String) -> EditOperation {
@@ -96,13 +96,13 @@ struct CRDTCausalDeliveryTests {
         let c = EditableDocument(from: makeDoc(), peerID: peerC)
         let fromA = try a.applyLocal(insert("n1", into: "f1"))
         b.applyRemote(fromA)
-        let fromB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "n1", newParentID: nil, index: 0)))
+        let fromB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "n1", newParentID: nil, index: 0, pageID: nil)))
 
         c.applyRemote(fromB)
         #expect(c.crdtDocument?.heldOperations.count == fromB.count)
         c.applyRemote(fromA)
         #expect(c.crdtDocument?.heldOperations.isEmpty == true)
-        #expect(c.rootOrder == b.rootOrder)
+        #expect(c.rootIDs(onPage: c.firstPageID) == b.rootIDs(onPage: b.firstPageID))
         #expect(c.parents == b.parents)
     }
 

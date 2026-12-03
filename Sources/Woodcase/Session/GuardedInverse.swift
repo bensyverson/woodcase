@@ -36,7 +36,7 @@ public struct GuardedInverse: Friendly {
     /// The keys the undone edit wrote, which guard this step.
     public var keys: [ChangeKey]
 
-    /// Where a restored node lands, for a move or an insert; `nil` otherwise.
+    /// Where a restored node or page lands, for a move or an insert; `nil` otherwise.
     public var placement: Placement?
 
     /// The operation to apply now, its index re-derived from ``placement``.
@@ -49,18 +49,43 @@ public struct GuardedInverse: Friendly {
     /// - Parameter document: The document the step is about to be applied to.
     /// - Returns: The operation to apply.
     public func resolved(in document: EditableDocument) -> EditOperation {
-        guard let placement else { return resolvedMetadataEntry(in: document) ?? operation }
+        guard let placement else {
+            return resolvedPageField(in: document) ?? resolvedMetadataEntry(in: document) ?? operation
+        }
         switch operation {
         case var .moveNode(move):
             move.newParentID = placement.parentID
+            move.pageID = placement.pageID
             move.index = placement.index(placing: move.nodeID, in: document)
             return .moveNode(move)
         case var .insertNode(insert):
             insert.parentID = placement.parentID
+            insert.pageID = placement.pageID
             insert.index = placement.index(placing: insert.node.id, in: document)
             return .insertNode(insert)
+        case var .movePage(move):
+            move.index = placement.pageIndex(placing: move.pageID, in: document) ?? max(document.pages.count - 1, 0)
+            return .movePage(move)
+        case var .insertPage(insert):
+            insert.index = placement.pageIndex(placing: insert.page.id, in: document)
+            return .insertPage(insert)
         default:
             return operation
         }
+    }
+
+    /// A step that restores one field of a page's header, the other field kept as the
+    /// page stands, so another author's write to it survives.
+    private func resolvedPageField(in document: EditableDocument) -> EditOperation? {
+        guard case var .updatePage(update) = operation, keys.count == 1,
+              case let .page(_, field) = keys[0], let page = document.page(id: update.pageID)
+        else { return nil }
+        if field != .name {
+            update.name = page.name
+        }
+        if field != .extras {
+            update.extras = page.extras
+        }
+        return .updatePage(update)
     }
 }

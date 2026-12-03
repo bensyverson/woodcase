@@ -25,7 +25,7 @@ struct CRDTKindPropertyTests {
     }
 
     private func assertConverged(_ a: EditableDocument, _ b: EditableDocument, sourceLocation: SourceLocation = #_sourceLocation) {
-        #expect(a.rootOrder == b.rootOrder, "rootOrder diverged", sourceLocation: sourceLocation)
+        #expect(a.rootIDs(onPage: a.firstPageID) == b.rootIDs(onPage: b.firstPageID), "rootOrder diverged", sourceLocation: sourceLocation)
         #expect(a.nodes.keys.sorted() == b.nodes.keys.sorted(), "node keys diverged", sourceLocation: sourceLocation)
         for key in a.nodes.keys {
             #expect(a.nodes[key] == b.nodes[key], "node \(key) diverged", sourceLocation: sourceLocation)

@@ -18,7 +18,7 @@ struct StructuralLayoutScopeTests {
     func insertLaysOutItsSpine() throws {
         let fixture = try StructuralLayoutFixture()
         try fixture.document.apply(.insertNode(EditOperation.InsertNode(
-            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List", index: 1
+            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List", index: 1, pageID: nil
         )))
         #expect(fixture.document.layoutInvalidation.roots.isEmpty)
         #expect(!fixture.document.isLayoutFullyInvalidated)
@@ -41,7 +41,7 @@ struct StructuralLayoutScopeTests {
     func moveWithinLaysOutItsSpine() throws {
         let fixture = try StructuralLayoutFixture()
         let change = try fixture.applyAndLayOut(.moveNode(EditOperation.MoveNode(
-            nodeID: "b1Row3", newParentID: "b1List", index: 0
+            nodeID: "b1Row3", newParentID: "b1List", index: 0, pageID: nil
         )))
         #expect(change.affectedRoots == ["B1"])
         #expect(Set(change.stats.containersLaidOut) == ["b1List", "B1"])
@@ -52,7 +52,7 @@ struct StructuralLayoutScopeTests {
     func moveBetweenLaysOutBothSpines() throws {
         let fixture = try StructuralLayoutFixture()
         let change = try fixture.applyAndLayOut(.moveNode(EditOperation.MoveNode(
-            nodeID: "b1Row2", newParentID: "b4List", index: 0
+            nodeID: "b1Row2", newParentID: "b4List", index: 0, pageID: nil
         )))
         #expect(change.affectedRoots == ["B1", "B4"])
         #expect(Set(change.stats.containersLaidOut) == ["b1List", "B1", "b4List", "B4"])
@@ -62,7 +62,7 @@ struct StructuralLayoutScopeTests {
     func dirtySpineCoversBothParents() throws {
         let fixture = try StructuralLayoutFixture()
         try fixture.document.apply(.moveNode(EditOperation.MoveNode(
-            nodeID: "b1Row2", newParentID: "b4List", index: 0
+            nodeID: "b1Row2", newParentID: "b4List", index: 0, pageID: nil
         )))
         #expect(fixture.document.dirtyLayoutNodeIDs == ["b1Row2", "b1List", "B1", "b4List", "B4"])
     }
@@ -78,7 +78,7 @@ struct StructuralLayoutScopeTests {
                 children: [StructuralLayoutFixture.text("b7Title", "B7 title")]
             ))
         )
-        let change = try fixture.applyAndLayOut(.insertNode(EditOperation.InsertNode(node: board, parentID: nil)))
+        let change = try fixture.applyAndLayOut(.insertNode(EditOperation.InsertNode(node: board, parentID: nil, pageID: nil)))
         #expect(change.affectedRoots == ["B7"])
         #expect(change.stats.containersLaidOut == ["B7"])
     }
@@ -97,7 +97,7 @@ struct StructuralLayoutScopeTests {
         let fixture = try StructuralLayoutFixture()
         var ghost = StructuralLayoutFixture.text("Ghost", "Ghost text")
         ghost.common.reusable = true
-        let change = try fixture.applyAndLayOut(.insertNode(EditOperation.InsertNode(node: ghost, parentID: "b1List")))
+        let change = try fixture.applyAndLayOut(.insertNode(EditOperation.InsertNode(node: ghost, parentID: "b1List", pageID: nil)))
         #expect(fixture.document.dirtyLayoutNodeIDs.isSuperset(of: ["b4Ghost", "B4"]))
         #expect(change.affectedRoots == ["B1", "B4"])
     }
@@ -107,7 +107,7 @@ struct StructuralLayoutScopeTests {
         let fixture = try StructuralLayoutFixture()
         #expect(fixture.document.structurallyEditedNodeIDs.isEmpty)
         try fixture.document.apply(.moveNode(EditOperation.MoveNode(
-            nodeID: "b1Row2", newParentID: "b4List", index: 0
+            nodeID: "b1Row2", newParentID: "b4List", index: 0, pageID: nil
         )))
         try fixture.document.apply(.setProperties(EditOperation.SetProperties(
             nodeID: "b1Row1", properties: ["kind.content": .string("Not structural")]

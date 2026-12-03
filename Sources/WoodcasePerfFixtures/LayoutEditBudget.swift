@@ -58,7 +58,7 @@ public enum LayoutEditBudget {
             try board.document.apply(.moveNode(EditOperation.MoveNode(
                 nodeID: board.rows[10],
                 newParentID: board.listID,
-                index: attempt.isMultiple(of: 2) ? 10 : 300
+                index: attempt.isMultiple(of: 2) ? 10 : 300, pageID: nil
             )))
             board.document.computeLayout()
         }

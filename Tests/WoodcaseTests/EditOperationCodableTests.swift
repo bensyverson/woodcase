@@ -25,7 +25,7 @@ struct EditOperationCodableTests {
             common: PenNodeCommon(name: "Rect"),
             kind: .rectangle(PenNode.RectangleData(width: .fixed(100)))
         )
-        let op = EditOperation.insertNode(EditOperation.InsertNode(node: node, parentID: "p1", index: 2))
+        let op = EditOperation.insertNode(EditOperation.InsertNode(node: node, parentID: "p1", index: 2, pageID: nil))
 
         let decoded = try roundTrip(op)
 
@@ -52,7 +52,7 @@ struct EditOperationCodableTests {
 
     @Test("Round-trip moveNode")
     func moveNodeRoundTrip() throws {
-        let op = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "n1", newParentID: "p2", index: 0))
+        let op = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "n1", newParentID: "p2", index: 0, pageID: nil))
         let decoded = try roundTrip(op)
 
         if case let .moveNode(params) = decoded {

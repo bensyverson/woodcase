@@ -20,6 +20,8 @@ extension EditableDocument {
             ComponentGraphEdit.mayAddEdges(op.node)
         case let .replaceSubtree(op):
             ComponentGraphEdit.mayAddEdges(op.node)
+        case let .insertPage(op):
+            op.page.children.contains(where: ComponentGraphEdit.mayAddEdges)
         case let .moveNode(op):
             holdsInstanceOrComponent(op.nodeID)
         case let .setProperties(op):
@@ -55,6 +57,10 @@ extension EditableDocument {
             edit.insert(op.node, under: op.parentID)
             if let parentID = op.parentID {
                 edit.children[parentID] = (children[parentID] ?? []) + [op.node.id]
+            }
+        case let .insertPage(op):
+            for child in op.page.children {
+                edit.insert(child, under: nil)
             }
         case let .moveNode(op):
             if let oldParent = parents[op.nodeID] {

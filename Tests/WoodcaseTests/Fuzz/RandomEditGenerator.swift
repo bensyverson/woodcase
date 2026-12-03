@@ -83,7 +83,7 @@ struct RandomEditGenerator {
     /// Sometimes an insertion index into `parentID`'s list (or the top level), else `nil`.
     mutating func maybeIndex(in doc: EditableDocument, parentID: String?) -> Int? {
         guard Bool.random(using: &rng) else { return nil }
-        let count = parentID.flatMap { doc.children[$0]?.count } ?? doc.rootOrder.count
+        let count = parentID.flatMap { doc.children[$0]?.count } ?? doc.rootIDs(onPage: doc.firstPageID).count
         return count > 0 ? Int.random(in: 0 ... count, using: &rng) : 0
     }
 

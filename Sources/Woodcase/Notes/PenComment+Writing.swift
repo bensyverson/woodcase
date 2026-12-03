@@ -59,7 +59,7 @@ public extension PenComment {
         metadata[woodcase: .state] = .string(PenPostIt.State.open.rawValue)
         metadata[woodcase: .anchor] = anchor.value
         let note = try message(content, metadata: metadata, id: id, in: document)
-        return Write(operation: .insertNode(EditOperation.InsertNode(node: note)), threadID: note.id, messageID: note.id)
+        return Write(operation: .insertNode(EditOperation.InsertNode(node: note, pageID: nil)), threadID: note.id, messageID: note.id)
     }
 
     /// Replies to a thread: a root-level comment note naming the thread's first message.
@@ -87,7 +87,7 @@ public extension PenComment {
         var metadata = stamped(author: author, at: date)
         metadata[woodcase: .replyTo] = .string(firstID)
         let note = try message(content, metadata: metadata, id: id, in: document)
-        return Write(operation: .insertNode(EditOperation.InsertNode(node: note)), threadID: firstID, messageID: note.id)
+        return Write(operation: .insertNode(EditOperation.InsertNode(node: note, pageID: nil)), threadID: firstID, messageID: note.id)
     }
 
     /// Resolves or reopens a thread: sets its first message's `woodcase.state`.
@@ -189,7 +189,7 @@ public extension PenComment {
             }
             document.childIDs(of: id).forEach(visit)
         }
-        document.rootOrder.forEach(visit)
+        document.firstPageRootIDs.forEach(visit)
         return ids
     }
 }

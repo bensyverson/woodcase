@@ -122,7 +122,7 @@ extension EditPlanner {
         _ id: String, into parentID: String?, at index: Int?, address: String, in document: EditableDocument
     ) throws(EditRefusal) {
         do {
-            try document.validate(.moveNode(EditOperation.MoveNode(nodeID: id, newParentID: parentID, index: index)))
+            try document.validate(.moveNode(EditOperation.MoveNode(nodeID: id, newParentID: parentID, index: index, pageID: nil)))
         } catch {
             throw EditRefusal(error, address: address, in: document)
         }
@@ -141,7 +141,7 @@ extension EditPlanner {
         in document: EditableDocument,
         layout: PenLayoutState
     ) -> [EditOperation] {
-        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: id, newParentID: parentID, index: index))
+        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: id, newParentID: parentID, index: index, pageID: nil))
         guard let offset, let placing = placingByPosition(id, in: parentID, of: document) else {
             return [move] + keptSizes(movingNode: id, into: parentID, in: document) { layout }
         }

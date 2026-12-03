@@ -189,7 +189,7 @@
             let parsed = try holder.prepare { try PenParser.parse(Data(shape.json.utf8)) }
 
             let measured = StackHighWater.measure {
-                holder.keep(EditableDocument(from: parsed)).rootOrder.count
+                holder.keep(EditableDocument(from: parsed)).allRootIDs.count
             }
 
             #expect(measured.bytes < Self.stageBudget, "used \(measured.bytes) bytes of stack")

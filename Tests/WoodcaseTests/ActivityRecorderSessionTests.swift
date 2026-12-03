@@ -95,7 +95,7 @@ struct ActivityRecorderSessionTests {
             .overrideDescendant(EditOperation.OverrideDescendant(
                 refNodeID: "ref1", descendantID: "inner", properties: ["opacity": 0.5]
             )),
-            .moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0)),
+            .moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0, pageID: nil)),
             .detachRef(EditOperation.DetachRef(refNodeID: "ref1")),
         ]
 

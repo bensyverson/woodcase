@@ -164,7 +164,7 @@ struct SettledTreeReuseTests {
             id: "New01",
             common: PenNodeCommon(name: "New", x: .literal(2000), y: .literal(0)),
             kind: .frame(PenNode.FrameData(width: .fixed(100), height: .fixed(80)))
-        ))))
+        ), pageID: nil)))
         let added = resettle(document, reusing: first.tree, textSizes: sizes)
         #expect(added.laidOut == ["New01"])
 

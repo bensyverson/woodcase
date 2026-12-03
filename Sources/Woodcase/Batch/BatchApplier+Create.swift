@@ -24,7 +24,7 @@ extension BatchApplier {
             throw swallowed
         }
         let parentID = try op.parent.map { try containerID($0, in: document, tags: tags) }
-        let plan = try SubtreeIDPlan.keeping(op.node, avoiding: document.allNodeIDs.union(document.pageNodeIDs))
+        let plan = try SubtreeIDPlan.keeping(op.node, avoiding: document.allNodeIDs.union(document.pageIDs))
         let authored = NodePropertyCodec.storingWoodcaseKeysInNamespace(in: plan.applied(to: op.node)) { _ in nil }
         try NodePropertyCodec.checkAuthoredPostIts(in: authored) { _ in nil }
         var node = authored
@@ -33,7 +33,7 @@ extension BatchApplier {
         }
         return BatchPlan(
             operations: [.insertNode(EditOperation.InsertNode(
-                node: node, parentID: parentID, index: op.at
+                node: node, parentID: parentID, index: op.at, pageID: nil
             ))],
             expecting: parentID.map { expecting(op.rev, on: $0) } ?? [:],
             expectedDocumentRevision: parentID == nil ? op.rev : nil,
@@ -70,7 +70,7 @@ extension BatchApplier {
 
         let authored = PenNode(id: targetID, common: op.node.common, kind: op.node.kind, extras: op.node.extras)
         let freed = Set(document.descendantIDs(of: targetID))
-        let plan = try SubtreeIDPlan.keeping(authored, avoiding: document.allNodeIDs.union(document.pageNodeIDs).subtracting(freed))
+        let plan = try SubtreeIDPlan.keeping(authored, avoiding: document.allNodeIDs.union(document.pageIDs).subtracting(freed))
         let replacement = NodePropertyCodec.storingWoodcaseKeysInNamespace(in: plan.applied(to: authored)) {
             document.node(id: $0)
         }
@@ -141,7 +141,7 @@ extension BatchApplier {
         let end: (String) -> String
         if source.common.reusable == true {
             node = PenNode(
-                id: PenID.generate(avoiding: document.allNodeIDs.union(document.pageNodeIDs)),
+                id: PenID.generate(avoiding: document.allNodeIDs.union(document.pageIDs)),
                 common: PenNodeCommon(name: source.common.name),
                 kind: .ref(PenNode.RefData(ref: sourceID))
             )
@@ -162,7 +162,7 @@ extension BatchApplier {
         }
 
         var operations: [EditOperation] = [.insertNode(EditOperation.InsertNode(
-            node: node, parentID: parentID, index: op.at
+            node: node, parentID: parentID, index: op.at, pageID: nil
         ))]
         var divergences: [WriteDivergence] = []
         // A copy's own properties are applied after the insert and win outright, so
@@ -178,7 +178,7 @@ extension BatchApplier {
         if placedCoordinates, let moved = placement(of: renamed(node, by: rootProperties), from: carriedNode, coordinates: .copied) {
             divergences.insert(moved, at: 0)
         }
-        operations += connectors.map { .insertNode(EditOperation.InsertNode(node: $0)) }
+        operations += connectors.map { .insertNode(EditOperation.InsertNode(node: $0, pageID: nil)) }
         if let note = connectorCarry(of: carried, copying: sourceID, in: document) {
             divergences.append(note)
         }

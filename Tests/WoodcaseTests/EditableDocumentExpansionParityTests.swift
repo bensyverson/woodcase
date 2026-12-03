@@ -120,7 +120,7 @@ struct EditableDocumentExpansionParityTests {
             // A subtree read is the same expansion, one root at a time, so the
             // reusables have to stay in the reference for the roots to line up.
             let reference = PenRefExpander.expand(document, for: .canvas)
-            for (index, rootID) in editable.rootOrder.enumerated() {
+            for (index, rootID) in editable.rootIDs(onPage: editable.firstPageID).enumerated() {
                 let (subtree, _) = try editable.expandSubtree(rootID: rootID)
                 #expect(
                     subtree == reference.firstPageChildren[index],

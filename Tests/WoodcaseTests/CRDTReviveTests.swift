@@ -43,7 +43,7 @@ struct CRDTReviveTests {
 
     /// What undo of `delete("r1")` applies: `r1` as it was, back at its index in `f1`.
     private var reinsertRect: EditOperation {
-        .insertNode(EditOperation.InsertNode(node: Self.rect, parentID: "f1", index: 1))
+        .insertNode(EditOperation.InsertNode(node: Self.rect, parentID: "f1", index: 1, pageID: nil))
     }
 
     /// Advances a replica's Lamport clock by making `count` writes to a node no test reads.
@@ -62,7 +62,7 @@ struct CRDTReviveTests {
             #expect(doc.nodes == first.nodes, sourceLocation: sourceLocation)
             #expect(doc.parents == first.parents, sourceLocation: sourceLocation)
             #expect(doc.children == first.children, sourceLocation: sourceLocation)
-            #expect(doc.rootOrder == first.rootOrder, sourceLocation: sourceLocation)
+            #expect(doc.rootIDs(onPage: doc.firstPageID) == first.rootIDs(onPage: first.firstPageID), sourceLocation: sourceLocation)
             #expect(doc.crdtDocument?.tombstones == first.crdtDocument?.tombstones, sourceLocation: sourceLocation)
         }
     }
@@ -207,11 +207,11 @@ struct CRDTReviveTests {
         let a = replica(peerA), b = replica(peerB)
         let original = try #require(a.materialize().firstPageChildren.first { $0.id == "f1" })
         let deleted = try a.applyLocal(delete("f1"))
-        let revived = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: original, parentID: nil, index: 0)))
+        let revived = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: original, parentID: nil, index: 0, pageID: nil)))
         b.applyRemote(deleted + revived)
 
         for doc in [a, b] {
-            #expect(doc.rootOrder == ["f1", "loose"])
+            #expect(doc.rootIDs(onPage: doc.firstPageID) == ["f1", "loose"])
             #expect(doc.children["f1"] == ["r0", "r1", "r2"])
         }
         expectConverged([a, b])
@@ -222,8 +222,8 @@ struct CRDTReviveTests {
         let a = replica(peerA), b = replica(peerB), c = replica(peerC)
         let original = try #require(a.materialize().firstPageChildren.first { $0.id == "f1" })
         let opsA = try a.applyLocal(delete("f1"))
-            + a.applyLocal(.insertNode(EditOperation.InsertNode(node: original, parentID: nil, index: 0)))
-        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "loose", newParentID: "f1", index: nil)))
+            + a.applyLocal(.insertNode(EditOperation.InsertNode(node: original, parentID: nil, index: 0, pageID: nil)))
+        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "loose", newParentID: "f1", index: nil, pageID: nil)))
         a.applyRemote(opsB)
         b.applyRemote(opsA)
         c.applyRemote(opsB + opsA)

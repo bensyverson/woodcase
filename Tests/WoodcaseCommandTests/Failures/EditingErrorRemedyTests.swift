@@ -242,6 +242,10 @@ struct EditingErrorRemedyTests {
         case let .rootOverrideValueRejected(_, key, _, _): key
         case .revisionConflict: "Canvas/Title"
         case .wouldCloseComponentLoop: "Component"
+        case let .pageNotFound(id): id
+        case let .lastPage(id): id
+        case let .pageWithParent(pageID, _): pageID
+        case .pageCollaborationUnsupported: "pages"
         }
     }
 

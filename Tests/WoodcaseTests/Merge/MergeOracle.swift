@@ -155,7 +155,7 @@ extension MergeConflict.Subject {
         case let .property(id, _), let .descendantOverride(id, _, _), let .rootOverride(id, _),
              let .existence(id), let .parent(id), let .nodeType(id):
             id
-        case .childOrder, .variable, .importAlias, .themeAxis, .document:
+        case .childOrder, .variable, .importAlias, .themeAxis, .document, .pageHeader:
             nil
         }
     }

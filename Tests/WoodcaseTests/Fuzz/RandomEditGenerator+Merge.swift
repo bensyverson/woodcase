@@ -61,7 +61,7 @@ extension RandomEditGenerator {
     private mutating func insertLeaf(id: String, in doc: EditableDocument, nodeIDs: [String], scope: String?) -> EditOperation? {
         let parentID = parent(in: doc, nodeIDs: nodeIDs, scope: scope)
         let node = PenNode(id: id, common: PenNodeCommon(name: id), kind: leafKind())
-        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID, index: maybeIndex(in: doc, parentID: parentID)))
+        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID, index: maybeIndex(in: doc, parentID: parentID), pageID: nil))
     }
 
     /// Inserts a frame that declares an empty child list, leaves the key out, or holds
@@ -76,7 +76,7 @@ extension RandomEditGenerator {
         let node = PenNode(id: id, common: PenNodeCommon(name: id), kind: .frame(PenNode.FrameData(
             width: .fixed(Double(Int.random(in: 1 ... 40, using: &rng) * 10)), children: children
         )))
-        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID, index: maybeIndex(in: doc, parentID: parentID)))
+        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID, index: maybeIndex(in: doc, parentID: parentID), pageID: nil))
     }
 
     /// Inserts an instance of a random component.
@@ -85,7 +85,7 @@ extension RandomEditGenerator {
         guard let component = components.randomElement(using: &rng) else { return nil }
         let parentID = parent(in: doc, nodeIDs: nodeIDs, scope: scope)
         let node = PenNode(id: id, common: PenNodeCommon(name: id), kind: .ref(PenNode.RefData(ref: component)))
-        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID))
+        return .insertNode(EditOperation.InsertNode(node: node, parentID: parentID, pageID: nil))
     }
 
     /// Deletes a random node; a component goes with its instances detached half the time,
@@ -100,7 +100,7 @@ extension RandomEditGenerator {
     private mutating func reparent(in doc: EditableDocument, nodeIDs: [String], scope: String?) -> EditOperation? {
         guard let nodeID = nodeIDs.randomElement(using: &rng) else { return nil }
         let parentID = parent(in: doc, nodeIDs: nodeIDs, scope: scope, excluding: nodeID)
-        return .moveNode(EditOperation.MoveNode(nodeID: nodeID, newParentID: parentID, index: maybeIndex(in: doc, parentID: parentID)))
+        return .moveNode(EditOperation.MoveNode(nodeID: nodeID, newParentID: parentID, index: maybeIndex(in: doc, parentID: parentID), pageID: nil))
     }
 
     /// A random leaf kind with a random width.

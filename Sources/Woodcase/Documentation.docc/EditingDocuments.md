@@ -22,7 +22,21 @@ The tree structure is maintained by three maps:
   the key. In a collaboration the declaration is replicated, and an emptied list takes the
   value every replica holds (<doc:CRDTArchitecture#Declared-Child-Lists>)
 - **parents**: Child ID to parent ID
-- **rootOrder**: Ordered IDs of top-level nodes
+- **pages**: The document's pages (``EditablePage``), each with its header and the
+  ordered IDs of its top-level nodes. The three maps above cover every page, and node and
+  page ids share one namespace
+
+### Pages
+
+``EditOperation/insertPage(_:)``, ``EditOperation/deletePage(_:)``,
+``EditOperation/movePage(_:)`` and ``EditOperation/updatePage(_:)`` change the pages; the
+last page cannot be deleted. A delete weighs stranded instances over the whole page at
+once (``EditableDocument/strandedInstances(deletingPage:)``), under the same policy as a
+node delete. ``EditOperation/InsertNode`` and ``EditOperation/MoveNode`` take a `pageID`
+for a top-level node: `nil` on an insert means the first page, on a move the node's own.
+``EditableDocument/revision(of:)`` answers a page id too. A collaborative document
+refuses page operations, and every edit while it has several pages. No file of several
+pages can be written yet.
 
 This separation makes structural edits (reparenting, reordering, subtree deletion) simple
 dictionary operations rather than recursive tree transformations.

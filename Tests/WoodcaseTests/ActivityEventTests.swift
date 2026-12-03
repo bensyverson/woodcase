@@ -108,9 +108,9 @@ struct ActivityEventTests {
         arguments: [
             (EditOperation.insertNode(EditOperation.InsertNode(node: PenNode(
                 id: "n1", common: PenNodeCommon(), kind: .group(PenNode.GroupData())
-            ))), ActivityEvent.Kind.add),
+            ), pageID: nil)), ActivityEvent.Kind.add),
             (.deleteNode(EditOperation.DeleteNode(nodeID: "n1")), .rm),
-            (.moveNode(EditOperation.MoveNode(nodeID: "n1")), .mv),
+            (.moveNode(EditOperation.MoveNode(nodeID: "n1", pageID: nil)), .mv),
             (.updateCommon(EditOperation.UpdateCommon(nodeID: "n1", common: PenNodeCommon())), .set),
             (.setProperties(EditOperation.SetProperties(nodeID: "n1", properties: [:])), .set),
             (.setProperties(EditOperation.SetProperties(nodeID: "n1", properties: ["common.x": 10])), .place),
@@ -138,7 +138,7 @@ struct ActivityEventTests {
     func insertNamesNodeAndParent() {
         let operation = EditOperation.insertNode(EditOperation.InsertNode(
             node: PenNode(id: "n1", common: PenNodeCommon(), kind: .group(PenNode.GroupData())),
-            parentID: "p1"
+            parentID: "p1", pageID: nil
         ))
         #expect(ActivityEvent.nodeIDs(touchedBy: operation) == ["n1", "p1"])
     }
@@ -146,7 +146,7 @@ struct ActivityEventTests {
     @Test("A move names the node then its new parent")
     func moveNamesNodeAndNewParent() {
         let operation = EditOperation.moveNode(
-            EditOperation.MoveNode(nodeID: "n1", newParentID: "p2")
+            EditOperation.MoveNode(nodeID: "n1", newParentID: "p2", pageID: nil)
         )
         #expect(ActivityEvent.nodeIDs(touchedBy: operation) == ["n1", "p2"])
     }

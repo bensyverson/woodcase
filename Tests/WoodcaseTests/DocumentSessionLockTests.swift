@@ -76,8 +76,8 @@ struct DocumentSessionLockTests {
             kind: .rectangle(PenNode.RectangleData(width: .fixed(4), height: .fixed(4)))
         )
 
-        let insert = refusal([.insertNode(EditOperation.InsertNode(node: rectangle, parentID: "Crd01"))], in: session)
-        let move = refusal([.moveNode(EditOperation.MoveNode(nodeID: "Ttl01", newParentID: "Brd01"))], in: session)
+        let insert = refusal([.insertNode(EditOperation.InsertNode(node: rectangle, parentID: "Crd01", pageID: nil))], in: session)
+        let move = refusal([.moveNode(EditOperation.MoveNode(nodeID: "Ttl01", newParentID: "Brd01", pageID: nil))], in: session)
         let delete = refusal([.deleteNode(EditOperation.DeleteNode(nodeID: "Brd01"))], in: session)
 
         #expect(insert?.detail == .nodeLocked(nodeID: "Crd01", lockedNodeID: "Crd01", relation: .isLocked))

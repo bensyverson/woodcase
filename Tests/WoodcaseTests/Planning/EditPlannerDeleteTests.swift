@@ -175,7 +175,7 @@ struct EditPlannerDeleteTests {
         #expect(connectors(in: session.document) == ["K6"])
 
         try session.submit(.undo)
-        #expect(session.document.rootOrder == original.rootOrder)
+        #expect(session.document.rootIDs(onPage: session.document.firstPageID) == original.rootIDs(onPage: original.firstPageID))
         #expect(session.document.nodeIDsInDocumentOrder() == original.nodeIDsInDocumentOrder())
         for id in original.nodeIDsInDocumentOrder() {
             #expect(session.document.node(id: id) == original.node(id: id), "\(id) came back changed")

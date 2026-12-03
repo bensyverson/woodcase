@@ -134,12 +134,12 @@
             let document = EditableDocument(from: PenDocument(children: []))
 
             let measured = StackHighWater.measure {
-                Result { try document.apply(.insertNode(EditOperation.InsertNode(node: holder.trees[0]))) }
+                Result { try document.apply(.insertNode(EditOperation.InsertNode(node: holder.trees[0], pageID: nil))) }
             }
 
             try measured.result.get()
             #expect(measured.bytes < Self.budget, "used \(measured.bytes) bytes of stack")
-            #expect(document.rootOrder == [holder.trees[0].id])
+            #expect(document.rootIDs(onPage: document.firstPageID) == [holder.trees[0].id])
             holder.release()
         }
 

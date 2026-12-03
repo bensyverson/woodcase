@@ -107,7 +107,7 @@ struct OpSequencer {
 
     /// A container's child list in the merged document — or the top level's, for `nil`.
     func finalChildren(of parent: String?) -> [String] {
-        guard let parent else { return resolution.rootOrder ?? ours.rootOrder }
+        guard let parent else { return resolution.rootOrder ?? ours.firstPageRootIDs }
         return finalState(of: parent)?.children ?? []
     }
 
@@ -141,7 +141,7 @@ struct OpSequencer {
             siblings.removeAll { $0 == id }
             lists[parent] = .some(siblings)
         } else {
-            var roots = topLevel ?? ours.rootOrder
+            var roots = topLevel ?? ours.firstPageRootIDs
             roots.removeAll { $0 == id }
             topLevel = roots
         }
@@ -154,7 +154,7 @@ struct OpSequencer {
             siblings.insert(id, at: index)
             lists[parent] = .some(siblings)
         } else {
-            var roots = topLevel ?? ours.rootOrder
+            var roots = topLevel ?? ours.firstPageRootIDs
             roots.insert(id, at: index)
             topLevel = roots
         }

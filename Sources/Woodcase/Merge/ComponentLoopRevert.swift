@@ -49,7 +49,7 @@ struct ComponentLoopRevert {
         if let parent = copy.parents[id] {
             copy.children[parent]?.removeAll { $0 == id }
         } else {
-            copy.rootOrder.removeAll { $0 == id }
+            copy.removeRoot(id)
         }
         for node in doomed {
             copy.nodes[node] = nil
@@ -70,13 +70,13 @@ struct ComponentLoopRevert {
         if let current = copy.parents[id] {
             copy.children[current]?.removeAll { $0 == id }
         } else {
-            copy.rootOrder.removeAll { $0 == id }
+            copy.removeRoot(id)
         }
         if let original {
             copy.children[original, default: []].append(id)
             copy.parents[id] = original
         } else {
-            copy.rootOrder.append(id)
+            copy.addRoot(id, toPage: nil)
             copy.parents[id] = nil
         }
         let conflict = MergeConflict(

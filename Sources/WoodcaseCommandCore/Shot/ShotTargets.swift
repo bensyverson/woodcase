@@ -299,7 +299,7 @@ enum ShotTargets {
     /// - Parameter document: The document to list from.
     /// - Returns: The message, ending with what to run next.
     private static func noNodeMessage(for document: EditableDocument) -> String {
-        let entries = document.rootOrder.compactMap { id -> String? in
+        let entries = document.rootIDs(onPage: document.firstPageID).compactMap { id -> String? in
             guard let node = document.nodes[id] else { return nil }
             switch node.kind {
             case .frame, .ref: break

@@ -66,7 +66,7 @@ extension EditRefusal {
              .importAlreadyExists, .themeAxisNotFound, .themeAxisAlreadyExists, .notARefNode,
              .unknownDocumentProperty, .documentPropertyTypeMismatch,
              .overrideOnOwnSlotContent, .revisionConflict, .variantSetUnsupported, .reusableNotKept,
-             .noteTintRetired:
+             .noteTintRetired, .pageNotFound, .lastPage, .pageWithParent, .pageCollaborationUnsupported:
             (.documentRefused, nil, nil)
         case let .storedAtNaturalPath(_, path, _): (.storedAtNaturalPath, path, nil)
         }
@@ -94,6 +94,7 @@ extension EditRefusal {
              let .overrideTargetNotFound(_, _, candidates):
             return candidates.isEmpty ? nil : .candidates(candidates)
         case .variantSetUnsupported, .reusableNotKept, .noteTintRetired,
+             .pageNotFound, .lastPage, .pageWithParent, .pageCollaborationUnsupported,
              .nodeNotFound, .duplicateNodeID, .invalidNodeID, .parentNotFound, .cannotHaveChildren,
              .invalidIndex, .variableNotFound, .variableAlreadyExists, .importNotFound,
              .importAlreadyExists, .themeAxisNotFound, .themeAxisAlreadyExists, .notARefNode,

@@ -44,7 +44,7 @@ struct EditOperationDetachTests {
         #expect(editable.nodes["ref1"] == nil)
 
         // Should now have expanded nodes with fresh IDs (no slashes)
-        let newRootIDs = editable.rootOrder.filter { $0 != "comp1" }
+        let newRootIDs = editable.rootIDs(onPage: editable.firstPageID).filter { $0 != "comp1" }
         #expect(newRootIDs.count == 1)
 
         let newRootID = newRootIDs[0]
@@ -129,7 +129,7 @@ struct EditOperationDetachTests {
         try editable.apply(.detachRef(EditOperation.DetachRef(refNodeID: "ref1")))
 
         // Find the detached root
-        let detachedRootID = try #require(editable.rootOrder.first { $0 != "comp1" })
+        let detachedRootID = try #require(editable.rootIDs(onPage: editable.firstPageID).first { $0 != "comp1" })
         let detachedChildren = editable.children[detachedRootID] ?? []
 
         // The label's override ("OK") should be baked in

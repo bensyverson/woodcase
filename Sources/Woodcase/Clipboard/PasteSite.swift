@@ -114,7 +114,7 @@ struct PasteSite: Friendly {
             }
             guard document.nodes[id] != nil else { throw PasteError.targetNotFound(id: id) }
             guard let parentID = document.parents[id] else {
-                let index = (document.rootOrder.firstIndex(of: id) ?? document.rootOrder.count - 1) + 1
+                let index = (document.firstPageRootIDs.firstIndex(of: id) ?? document.firstPageRootIDs.count - 1) + 1
                 self.init(parentID: nil, index: index, arrangement: .beside(id: id, gap: RootOverlap.margin))
                 return
             }

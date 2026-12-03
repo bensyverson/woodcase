@@ -137,7 +137,7 @@ struct DetachIDPlanTests {
 
         let editable = try EditableDocument(from: document())
         try editable.apply(.insertNode(EditOperation.InsertNode(
-            node: PenNode(id: freeIDs[0], common: PenNodeCommon(name: "Squatter"), kind: .rectangle(PenNode.RectangleData()))
+            node: PenNode(id: freeIDs[0], common: PenNodeCommon(name: "Squatter"), kind: .rectangle(PenNode.RectangleData())), pageID: nil
         )))
         let before = Set(editable.nodes.keys)
         try editable.apply(detach)

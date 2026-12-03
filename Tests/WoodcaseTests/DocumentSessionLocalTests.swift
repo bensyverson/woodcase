@@ -56,7 +56,7 @@ struct DocumentSessionLocalTests {
     @Test("a local edit records one activity event per operation, under the author's name")
     func activityEvents() throws {
         let session = makeSession(file: file)
-        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0))
+        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0, pageID: nil))
         let change = try session.submit(.local(LocalEdit(operations: [rename("c1", to: "Renamed", in: session), move])))
 
         #expect(change.activity.count == 2)
@@ -74,7 +74,7 @@ struct DocumentSessionLocalTests {
         let session = makeSession(file: file)
         let copy = PenNode(id: "copy1", common: PenNodeCommon(name: "Copy"), kind: .rectangle(PenNode.RectangleData()))
         let change = try session.submit(.local(LocalEdit(
-            operations: [.insertNode(EditOperation.InsertNode(node: copy, parentID: "f2"))],
+            operations: [.insertNode(EditOperation.InsertNode(node: copy, parentID: "f2", pageID: nil))],
             activityKind: .cp
         )))
         #expect(change.activity.map(\.op) == [.cp])
@@ -116,7 +116,7 @@ struct DocumentSessionLocalTests {
     func ledgerStamps() throws {
         let session = makeSession()
         try session.submit(.local(LocalEdit(operations: [rename("c1", to: "One", in: session)])))
-        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2"))
+        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", pageID: nil))
         let second = try session.submit(.local(LocalEdit(operations: [move])))
 
         #expect(second.sequence == 2)
@@ -154,7 +154,7 @@ struct DocumentSessionLocalTests {
     func collaborativeBroadcast() throws {
         let session = makeSession(collaborative: true)
         let peer = EditableDocument(from: SessionTestDocuments.make().materialize(), peerID: PeerID(rawValue: "peer-bo"))
-        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0))
+        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0, pageID: nil))
         let change = try session.submit(.local(LocalEdit(operations: [rename("c1", to: "Renamed", in: session), move])))
 
         #expect(session.document.crdtDocument?.peerID == ana.peerID)

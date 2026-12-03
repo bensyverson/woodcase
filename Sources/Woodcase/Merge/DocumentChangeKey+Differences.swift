@@ -12,7 +12,7 @@ extension DocumentChangeKey {
     ///   - from: The source document.
     ///   - to: The target document.
     /// - Returns: One key per differing variable, import alias, theme axis and root
-    ///   extra, plus the whole-value members and the root order when they differ.
+    ///   extra, plus the whole-value members and the page keys when they differ.
     static func differences(from: EditableDocument, to: EditableDocument) -> Set<DocumentChangeKey> {
         var keys: Set<DocumentChangeKey> = []
         keys.formUnion(entries(from.variables, to.variables).map(DocumentChangeKey.variable))
@@ -37,8 +37,31 @@ extension DocumentChangeKey {
         if from.fileToken != to.fileToken {
             keys.insert(.fileToken)
         }
-        if from.rootOrder != to.rootOrder {
-            keys.insert(.rootOrder)
+        keys.formUnion(pageDifferences(from: from.pages, to: to.pages))
+        return keys
+    }
+
+    /// The page-level keys that differ between two lists of pages: the list itself, each
+    /// header present on both sides, and each page's top-level nodes.
+    ///
+    /// - Parameters:
+    ///   - from: The source pages.
+    ///   - to: The target pages.
+    /// - Returns: The keys.
+    static func pageDifferences(from: [EditablePage], to: [EditablePage]) -> Set<DocumentChangeKey> {
+        var keys: Set<DocumentChangeKey> = []
+        if from.map(\.id) != to.map(\.id) {
+            keys.insert(.pageList)
+        }
+        let old = Dictionary(from.map { ($0.id, $0) }) { first, _ in first }
+        let new = Dictionary(to.map { ($0.id, $0) }) { first, _ in first }
+        for id in Set(old.keys).union(new.keys) {
+            if let before = old[id], let after = new[id], before.header != after.header {
+                keys.insert(.page(id))
+            }
+            if (old[id]?.rootIDs ?? []) != (new[id]?.rootIDs ?? []) {
+                keys.insert(.rootOrder(page: id))
+            }
         }
         return keys
     }
@@ -48,5 +71,15 @@ extension DocumentChangeKey {
         let old = old ?? [:]
         let new = new ?? [:]
         return Set(old.keys).union(new.keys).filter { old[$0] != new[$0] }
+    }
+}
+
+extension DocumentChangeKey {
+    /// Whether the key is about the pages and their top-level lists.
+    var isAboutPages: Bool {
+        switch self {
+        case .rootOrder, .pageList, .page: true
+        default: false
+        }
     }
 }

@@ -86,7 +86,7 @@ extension EditableDocument {
             if let parentID = parents[nodeID] {
                 children[parentID]?.removeAll { $0 == nodeID }
             } else {
-                rootOrder.removeAll { $0 == nodeID }
+                removeRoot(nodeID)
             }
 
         case let .setChildren(parentID, childIDs):
@@ -96,15 +96,15 @@ extension EditableDocument {
                     children[parentID] = childIDs
                 }
             } else {
-                rootOrder = childIDs
+                setRoots(childIDs, onPage: firstPageID)
             }
 
         case let .setParent(nodeID, parentID):
             // Remove from old parent first
             if let oldParentID = parents[nodeID] {
                 children[oldParentID]?.removeAll { $0 == nodeID }
-            } else if rootOrder.contains(nodeID) {
-                rootOrder.removeAll { $0 == nodeID }
+            } else if rootPages[nodeID] != nil {
+                removeRoot(nodeID)
             }
 
             // Update parent pointer and add to new parent's children
@@ -118,8 +118,8 @@ extension EditableDocument {
             } else {
                 // Moving to root
                 parents[nodeID] = nil
-                if !rootOrder.contains(nodeID) {
-                    rootOrder.append(nodeID)
+                if rootPages[nodeID] == nil {
+                    addRoot(nodeID, toPage: nil)
                 }
             }
 

@@ -68,7 +68,7 @@ public extension EditPlanner {
             let parent = document.parentID(of: front)
             for member in members where document.parentID(of: member) != parent {
                 do {
-                    try document.validate(.moveNode(EditOperation.MoveNode(nodeID: member, newParentID: parent)))
+                    try document.validate(.moveNode(EditOperation.MoveNode(nodeID: member, newParentID: parent, pageID: nil)))
                 } catch {
                     throw EditRefusal(error, address: member, in: document)
                 }
@@ -91,10 +91,11 @@ public extension EditPlanner {
             wrapper.common.name = name
             var operations: [EditOperation] = [
                 .insertNode(EditOperation.InsertNode(
-                    node: wrapper, parentID: parent, index: siblingIndex(of: front, in: document)
+                    node: wrapper, parentID: parent, index: siblingIndex(of: front, in: document),
+                    pageID: parent == nil ? document.pageID(containing: front) : nil
                 )),
             ]
-            operations += members.map { .moveNode(EditOperation.MoveNode(nodeID: $0, newParentID: wrapperID)) }
+            operations += members.map { .moveNode(EditOperation.MoveNode(nodeID: $0, newParentID: wrapperID, pageID: nil)) }
 
             let wrapperMap = parentMap.concatenating(.translation(x: union.x, y: union.y))
             let flips = flipParity(of: parent, in: document)

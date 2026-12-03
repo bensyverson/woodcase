@@ -157,18 +157,18 @@ public extension PenClip {
         }
 
         var operations = themeOperations(in: document) + variables.operations
-        operations += placedDefinitions.map { .insertNode(EditOperation.InsertNode(node: $0)) }
+        operations += placedDefinitions.map { .insertNode(EditOperation.InsertNode(node: $0, pageID: nil)) }
         if let landing {
             operations += landing.operations
         } else {
             operations += placed.map { root in
-                .insertNode(EditOperation.InsertNode(node: root.node, parentID: root.parentID, index: root.index))
+                .insertNode(EditOperation.InsertNode(node: root.node, parentID: root.parentID, index: root.index, pageID: nil))
             }
         }
         // Connections last, as roots: after the nodes their ends name, so the undo takes
         // them out first.
         operations += (connections.nodes + carriedConnectors.nodes).map { node in
-            .insertNode(EditOperation.InsertNode(node: landing?.attaching(node) ?? node))
+            .insertNode(EditOperation.InsertNode(node: landing?.attaching(node) ?? node, pageID: nil))
         }
         let landedIDs = landing?.placedIDs(of: placed.map(\.node), definitions: Set(newDefinitions.map(\.id)))
         var pastedIDs = Dictionary(uniqueKeysWithValues: zip(placeable, landedIDs ?? placed.map(\.node.id)))

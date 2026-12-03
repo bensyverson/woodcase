@@ -82,9 +82,9 @@ struct EditableDocumentCycleSafetyTests {
         let b = EditableDocument(from: document, peerID: PeerID(rawValue: "bbb"))
         let c = EditableDocument(from: document, peerID: PeerID(rawValue: "ccc"))
 
-        let opsA = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "fA", newParentID: "fB")))
-        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "fB", newParentID: "fC")))
-        let opsC = try c.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "fC", newParentID: "fA")))
+        let opsA = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "fA", newParentID: "fB", pageID: nil)))
+        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "fB", newParentID: "fC", pageID: nil)))
+        let opsC = try c.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "fC", newParentID: "fA", pageID: nil)))
 
         // The middle of each batch is the cyclic state; applying it must terminate.
         a.applyRemote(opsB + opsC)

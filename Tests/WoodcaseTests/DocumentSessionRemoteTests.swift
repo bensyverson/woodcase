@@ -48,7 +48,7 @@ struct DocumentSessionRemoteTests {
     func moveNamesBothParents() throws {
         let session = makeSession()
         let peer = SessionTestPeer(claude, document: original)
-        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0))
+        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0, pageID: nil))
 
         let change = try session.submit(.remote(peer.edit(move), from: claude))
 
@@ -66,7 +66,7 @@ struct DocumentSessionRemoteTests {
         let frame = PenNode(id: "x1", common: PenNodeCommon(name: "X"), kind: .frame(PenNode.FrameData(children: [child])))
 
         let change = try session.submit(.remote(
-            peer.edit(.insertNode(EditOperation.InsertNode(node: frame, parentID: "f2"))),
+            peer.edit(.insertNode(EditOperation.InsertNode(node: frame, parentID: "f2", pageID: nil))),
             from: claude
         ))
 

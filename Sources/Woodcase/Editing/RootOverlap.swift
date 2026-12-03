@@ -102,7 +102,7 @@ public struct RootOverlap: Friendly {
     /// Creates an overlap.
     ///
     /// - Parameters:
-    ///   - earlier: The root that comes first in ``EditableDocument/rootOrder``.
+    ///   - earlier: The root that comes first in ``EditableDocument/pages``.
     ///   - later: The root that comes after it — the one a remedy moves.
     public init(earlier: Root, later: Root) {
         self.earlier = earlier
@@ -152,7 +152,7 @@ public struct RootOverlap: Friendly {
     /// give or take a few parts in 10¹³, and that is not an overlap. Sharing an edge
     /// exactly is not one either.
     ///
-    /// - Parameter roots: The roots, in ``EditableDocument/rootOrder``.
+    /// - Parameter roots: The roots, in ``EditableDocument/pages``.
     /// - Returns: One overlap per intersecting pair, ordered by the *later* root so the
     ///   findings read in document order, and by the earlier root within that.
     public static func overlaps(among roots: [Root]) -> [RootOverlap] {
@@ -189,14 +189,14 @@ public struct RootOverlap: Friendly {
     /// - Parameters:
     ///   - document: The document to measure.
     ///   - textMeasurer: A function that measures text bounding boxes.
-    /// - Returns: One ``Root`` per node in ``EditableDocument/rootOrder`` that settles,
+    /// - Returns: One ``Root`` per node in ``EditableDocument/pages`` that settles,
     ///   in that order. A connection settles at 0×0, so it never overlaps anything.
     public static func roots(
         in document: EditableDocument,
         textMeasurer: TextMeasurer = PenLayoutEngine.defaultTextMeasurer
     ) -> [Root] {
         let rects = document.rootRects(textMeasurer: textMeasurer)
-        return document.rootOrder.compactMap { id in
+        return document.firstPageRootIDs.compactMap { id in
             guard let rect = rects[id] else { return nil }
             return Root(id: id, name: document.nodes[id]?.common.name, rect: rect)
         }

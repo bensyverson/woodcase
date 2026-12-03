@@ -61,7 +61,7 @@ struct RootPlacementMarginTests {
 
         // The rightmost edge is Bbb01's, at 400.
         #expect(rect.x == 400 + RootOverlap.margin)
-        for id in existing.rootOrder {
+        for id in existing.rootIDs(onPage: existing.firstPageID) {
             existing.computeLayout()
             let other = try #require(existing.layoutRects[id])
             #expect(rect.x - (other.x + other.width) >= RootOverlap.margin)
@@ -80,7 +80,7 @@ struct RootPlacementMarginTests {
 
         existing.computeLayout()
         let rects = existing.layoutRects
-        for id in existing.rootOrder {
+        for id in existing.rootIDs(onPage: existing.firstPageID) {
             let other = try #require(rects[id])
             #expect(rect.x - (other.x + other.width) >= RootOverlap.margin)
         }
@@ -98,7 +98,7 @@ struct RootPlacementMarginTests {
 
         existing.computeLayout()
         let rects = existing.layoutRects
-        let others = try existing.rootOrder.map { id in
+        let others = try existing.rootIDs(onPage: existing.firstPageID).map { id in
             try RootOverlap.Root(id: id, name: nil, rect: #require(rects[id]))
         }
         #expect(RootOverlap.overlaps(among: others + [mine]).isEmpty)

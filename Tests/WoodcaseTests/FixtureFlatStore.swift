@@ -13,7 +13,7 @@ import Testing
 enum FixtureFlatStore {
     /// Every node, in document order, from a work list.
     static func documentOrder(of document: EditableDocument) -> [String] {
-        subtrees(of: document.rootOrder, in: document)
+        subtrees(of: document.rootIDs(onPage: document.firstPageID), in: document)
     }
 
     /// A node and everything under it, in pre-order.

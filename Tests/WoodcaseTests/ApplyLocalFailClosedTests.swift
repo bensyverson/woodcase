@@ -73,7 +73,7 @@ struct ApplyLocalFailClosedTests {
             nodes = document.nodes
             children = document.children
             parents = document.parents
-            rootOrder = document.rootOrder
+            rootOrder = document.rootIDs(onPage: document.firstPageID)
             variables = document.variables
             imports = document.imports
             themes = document.themes
@@ -134,38 +134,38 @@ struct ApplyLocalFailClosedTests {
         var operation: EditOperation {
             switch self {
             case .insertDuplicateID:
-                .insertNode(EditOperation.InsertNode(node: Self.newNode(id: "r1"), parentID: "f1"))
+                .insertNode(EditOperation.InsertNode(node: Self.newNode(id: "r1"), parentID: "f1", pageID: nil))
             case .insertParentMissing:
-                .insertNode(EditOperation.InsertNode(node: Self.newNode(), parentID: "nope"))
+                .insertNode(EditOperation.InsertNode(node: Self.newNode(), parentID: "nope", pageID: nil))
             case .insertParentCannotHaveChildren:
-                .insertNode(EditOperation.InsertNode(node: Self.newNode(), parentID: "r1"))
+                .insertNode(EditOperation.InsertNode(node: Self.newNode(), parentID: "r1", pageID: nil))
             case .insertIndexTooLarge:
-                .insertNode(EditOperation.InsertNode(node: Self.newNode(), parentID: "f1", index: 99))
+                .insertNode(EditOperation.InsertNode(node: Self.newNode(), parentID: "f1", index: 99, pageID: nil))
             case .insertIndexNegative:
-                .insertNode(EditOperation.InsertNode(node: Self.newNode(), parentID: "f1", index: -1))
+                .insertNode(EditOperation.InsertNode(node: Self.newNode(), parentID: "f1", index: -1, pageID: nil))
             case .insertRootIndexTooLarge:
-                .insertNode(EditOperation.InsertNode(node: Self.newNode(), parentID: nil, index: 99))
+                .insertNode(EditOperation.InsertNode(node: Self.newNode(), parentID: nil, index: 99, pageID: nil))
             case .deleteMissingNode:
                 .deleteNode(EditOperation.DeleteNode(nodeID: "nope"))
             case .deleteStrandsInstances:
                 .deleteNode(EditOperation.DeleteNode(nodeID: "comp1"))
             case .moveMissingNode:
-                .moveNode(EditOperation.MoveNode(nodeID: "nope", newParentID: "f1"))
+                .moveNode(EditOperation.MoveNode(nodeID: "nope", newParentID: "f1", pageID: nil))
             case .moveParentMissing:
-                .moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: "nope"))
+                .moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: "nope", pageID: nil))
             case .moveParentCannotHaveChildren:
-                .moveNode(EditOperation.MoveNode(nodeID: "label", newParentID: "r1"))
+                .moveNode(EditOperation.MoveNode(nodeID: "label", newParentID: "r1", pageID: nil))
             case .moveCreatesCycle:
-                .moveNode(EditOperation.MoveNode(nodeID: "f1", newParentID: "inner"))
+                .moveNode(EditOperation.MoveNode(nodeID: "f1", newParentID: "inner", pageID: nil))
             case .moveIndexTooLarge:
-                .moveNode(EditOperation.MoveNode(nodeID: "label", newParentID: "inner", index: 5))
+                .moveNode(EditOperation.MoveNode(nodeID: "label", newParentID: "inner", index: 5, pageID: nil))
             case .insertClosesComponentLoop:
                 .insertNode(EditOperation.InsertNode(
                     node: PenNode(id: "self1", common: PenNodeCommon(), kind: .ref(PenNode.RefData(ref: "comp1"))),
-                    parentID: "comp1"
+                    parentID: "comp1", pageID: nil
                 ))
             case .moveClosesComponentLoop:
-                .moveNode(EditOperation.MoveNode(nodeID: "ref1", newParentID: "comp1"))
+                .moveNode(EditOperation.MoveNode(nodeID: "ref1", newParentID: "comp1", pageID: nil))
             case .updateCommonMissingNode:
                 .updateCommon(EditOperation.UpdateCommon(nodeID: "nope", common: PenNodeCommon(name: "X")))
             case .updateKindMissingNode:
@@ -286,7 +286,7 @@ struct ApplyLocalFailClosedTests {
     @Test("A move to a negative index is refused rather than trapping")
     func moveToNegativeIndexIsRefused() throws {
         let operation = EditOperation.moveNode(
-            EditOperation.MoveNode(nodeID: "label", newParentID: "inner", index: -1)
+            EditOperation.MoveNode(nodeID: "label", newParentID: "inner", index: -1, pageID: nil)
         )
 
         let plain = EditableDocument(from: makeDocument())
@@ -309,11 +309,11 @@ struct ApplyLocalFailClosedTests {
         let editable = EditableDocument(from: makeDocument())
         // f1 holds [r1, inner]; moving r1 within f1 leaves one sibling, so 1 is the
         // last valid index and 2 is out of bounds.
-        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: "f1", index: 1)))
+        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: "f1", index: 1, pageID: nil)))
         #expect(editable.children["f1"] == ["inner", "r1"])
 
         #expect(throws: EditingError.invalidIndex(index: 2, count: 1)) {
-            try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: "f1", index: 2)))
+            try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: "f1", index: 2, pageID: nil)))
         }
         #expect(editable.children["f1"] == ["inner", "r1"], "A refused move left the node detached")
     }
@@ -369,6 +369,7 @@ struct ApplyLocalFailClosedTests {
         case .rootOverrideValueRejected: "rootOverrideValueRejected"
         case .revisionConflict: "revisionConflict"
         case .wouldCloseComponentLoop: "wouldCloseComponentLoop"
+        case .pageNotFound, .lastPage, .pageWithParent, .pageCollaborationUnsupported: "page"
         }
     }
 }

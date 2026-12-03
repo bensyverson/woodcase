@@ -99,7 +99,7 @@ struct ScriptWritePerformanceTests {
             var samples: [Duration] = []
             for _ in 0 ..< Self.repetitions {
                 let document = EditableDocument(from: parsed)
-                let root = try #require(document.rootOrder.first, "the document has no roots")
+                let root = try #require(document.rootIDs(onPage: document.firstPageID).first, "the document has no roots")
                 let start = ContinuousClock.now
                 let run = ScriptHost.run(
                     [.text(shape.script(root: root, count: Self.count), name: "<perf>")],

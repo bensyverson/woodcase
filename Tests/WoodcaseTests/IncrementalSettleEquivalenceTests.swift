@@ -83,7 +83,7 @@ struct IncrementalSettleEquivalenceTests {
 
         coverage.comparisons[write, default: 0] += 1
         if let laidOut = after.ledger?.laidOut {
-            let roots = document.rootOrder.count(where: { document.nodes[$0] != nil })
+            let roots = document.rootIDs(onPage: document.firstPageID).count(where: { document.nodes[$0] != nil })
             if laidOut.isEmpty {
                 coverage.reusedAll += 1
             } else if laidOut.count < roots {
@@ -104,12 +104,12 @@ struct IncrementalSettleEquivalenceTests {
         case .moveToAnotherRoot:
             guard let node = order.first(where: { document.parents[$0] != nil }),
                   let from = Self.root(of: node, in: document),
-                  let target = document.rootOrder.first(where: { id in
+                  let target = document.rootIDs(onPage: document.firstPageID).first(where: { id in
                       guard id != from, case .frame = document.nodes[id]?.kind else { return false }
                       return true
                   })
             else { return false }
-            try document.apply(.moveNode(EditOperation.MoveNode(nodeID: node, newParentID: target)))
+            try document.apply(.moveNode(EditOperation.MoveNode(nodeID: node, newParentID: target, pageID: nil)))
         case .nudge:
             guard let node = order.first(where: { document.parents[$0] != nil }) else { return false }
             let x = document.nodes[node]?.common.x?.literalValue ?? 0
@@ -138,9 +138,9 @@ struct IncrementalSettleEquivalenceTests {
                         kind: .text(PenNode.TextData(content: .literal("Added text")))
                     )]
                 ))
-            ))))
+            ), pageID: nil)))
         case .deleteRoot:
-            guard let root = document.rootOrder.last(where: { document.nodes[$0]?.common.reusable != true })
+            guard let root = document.rootIDs(onPage: document.firstPageID).last(where: { document.nodes[$0]?.common.reusable != true })
             else { return false }
             try document.apply(.deleteNode(EditOperation.DeleteNode(nodeID: root)))
         }
@@ -192,7 +192,7 @@ struct IncrementalSettleEquivalenceTests {
 
     /// Every node, in document order, from a work list.
     private static func documentOrder(of document: EditableDocument) -> [String] {
-        subtrees(of: document.rootOrder, in: document)
+        subtrees(of: document.rootIDs(onPage: document.firstPageID), in: document)
     }
 
     /// A node and everything under it, in pre-order.

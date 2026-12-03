@@ -20,7 +20,7 @@ extension EditableDocument {
     /// - Throws: Whatever `body` throws, the document unchanged.
     func allOrNothing<T>(_ body: () throws -> T) throws -> T {
         let crdtBefore = crdtDocument?.snapshot()
-        let before = (nodes: nodes, children: children, parents: parents, rootOrder: rootOrder, registry: componentRegistry)
+        let before = (nodes: nodes, children: children, parents: parents, pages: pages, registry: componentRegistry)
         do {
             return try body()
         } catch {
@@ -29,7 +29,9 @@ extension EditableDocument {
                 nodes = before.nodes
                 children = before.children
                 parents = before.parents
-                rootOrder = before.rootOrder
+                pages = before.pages
+                rootPages = Self.rootIndex(of: before.pages)
+                _revisionCache?.forgetPages()
                 componentRegistry = before.registry
             }
             _layoutCache?.invalidateAll()

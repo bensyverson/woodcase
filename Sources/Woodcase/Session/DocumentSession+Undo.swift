@@ -177,7 +177,8 @@ extension DocumentSession {
             let parentID = step.placement?.parentID ?? op.newParentID
             let missing = [op.nodeID, parentID].compactMap(\.self).filter(missing)
             return objections(
-                missing: missing,
+                missing: missing.map { .existence(node: $0) }
+                    + missingPage(step.placement?.pageID ?? op.pageID, scope: scope),
                 written: [.placement(node: op.nodeID)],
                 since: sequence
             )
@@ -186,14 +187,57 @@ extension DocumentSession {
             let gone = [parentID].compactMap(\.self).filter(missing)
             let taken = document.collectInsertedIDs(in: op.node).filter { scope.isTaken($0, in: document) }
             return objections(
-                missing: gone + taken,
+                missing: (gone + taken).map { .existence(node: $0) }
+                    + missingPage(step.placement?.pageID ?? op.pageID, scope: scope),
                 written: [],
                 since: sequence
             )
+        case let .insertPage(op):
+            let nodes = op.page.children.flatMap(document.collectInsertedIDs(in:))
+                .filter { scope.isTaken($0, in: document) }
+            let page: [ChangeKey] = scope.isTaken(op.page.id, in: document)
+                ? [.page(id: op.page.id, field: .existence)] : []
+            return objections(missing: page + nodes.map { .existence(node: $0) }, written: [], since: sequence)
+        case let .deletePage(op):
+            return pageObjections(deleting: op.pageID, since: sequence, scope: scope)
+        case let .movePage(op):
+            return objections(
+                missing: missingPage(op.pageID, scope: scope),
+                written: [.page(id: op.pageID, field: .order)],
+                since: sequence
+            )
+        case let .updatePage(op):
+            return objections(missing: missingPage(op.pageID, scope: scope), written: step.keys, since: sequence)
         default:
             let gone = Set(step.keys.compactMap(\.nodeID)).sorted().filter(missing)
-            return objections(missing: gone, written: step.keys, since: sequence)
+            return objections(missing: gone.map { .existence(node: $0) }, written: step.keys, since: sequence)
         }
+    }
+
+    /// The existence key of a page a step needs and will not find.
+    private func missingPage(_ pageID: String?, scope: ReversalScope) -> [ChangeKey] {
+        guard let pageID, scope.isMissingPage(pageID, in: document) else { return [] }
+        return [.page(id: pageID, field: .existence)]
+    }
+
+    /// The objections to deleting a page: anything another author has since put or
+    /// edited on it, and being the only page, which no history step takes away.
+    private func pageObjections(deleting pageID: String, since sequence: UInt64, scope: ReversalScope) -> Objection? {
+        let key = ChangeKey.page(id: pageID, field: .existence)
+        guard !scope.isMissingPage(pageID, in: document) else {
+            return objections(missing: [key], written: [], since: sequence)
+        }
+        let nodes = Set(document.rootIDs(onPage: pageID).flatMap(document.descendantIDs(of:)))
+        let written = ledger.stamps.keys.filter { stamp in
+            if case let .page(id, _) = stamp {
+                return id == pageID
+            }
+            return stamp.nodeID.map(nodes.contains) ?? false
+        }
+        if let objection = objections(missing: [], written: written, since: sequence) {
+            return objection
+        }
+        return scope.pageCount(in: document) > 1 ? nil : Objection(unrestored: [key])
     }
 
     /// The objections to removing or rebuilding a subtree: every later write by
@@ -206,7 +250,7 @@ extension DocumentSession {
             if !scope.isMissing(rootID, in: document) {
                 return nil
             }
-            return objections(missing: [rootID], written: [], since: sequence)
+            return objections(missing: [.existence(node: rootID)], written: [], since: sequence)
         }
         let subtree = Set(document.descendantIDs(of: rootID))
         let written = ledger.stamps.keys.filter { $0.nodeID.map(subtree.contains) ?? false }
@@ -216,24 +260,24 @@ extension DocumentSession {
     /// The objections a step meets.
     ///
     /// - Parameters:
-    ///   - missing: Nodes the step needs that are gone, or ids it would take that are in
-    ///     use. Any one of them stops the step; whoever last wrote its existence, if
+    ///   - missing: The existence keys of nodes and pages the step needs that are gone,
+    ///     or of ids it would take that are in use. Any one of them stops the step; whoever last wrote its existence, if
     ///     someone else, is credited, and otherwise its existence is reported as
     ///     ``Objection/unrestored``.
     ///   - written: Keys someone else must not have written since the entry.
     ///   - sequence: The entry's sequence.
     /// - Returns: `nil` if nothing stops the step; otherwise the other authors' writes
     ///   that do, in the order they were made, and what no one is to credit for.
-    private func objections(missing: [String], written: [ChangeKey], since sequence: UInt64) -> Objection? {
+    private func objections(missing: [ChangeKey], written: [ChangeKey], since sequence: UInt64) -> Objection? {
         let contested = written.compactMap { foreignWrite(to: $0, since: sequence) }
         guard !missing.isEmpty || !contested.isEmpty else { return nil }
         var gone: [(kept: KeptChange, sequence: UInt64)] = []
         var unrestored: [ChangeKey] = []
-        for id in missing {
-            if let write = foreignWrite(to: .existence(node: id), since: 0) {
+        for key in missing {
+            if let write = foreignWrite(to: key, since: 0) {
                 gone.append(write)
             } else {
-                unrestored.append(.existence(node: id))
+                unrestored.append(key)
             }
         }
         let ordered = (gone + contested).sorted {

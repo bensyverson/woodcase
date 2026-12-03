@@ -87,12 +87,12 @@ extension ChangeInvalidation {
             for (parentID, before) in journal.children where before != document.children[parentID] {
                 nodes.insert(parentID)
             }
-            let rootChanged = journal.rootOrder.map { $0 != document.rootOrder } ?? false
+            let rootChanged = journal.rootOrder.map { $0 != document.firstPageRootIDs } ?? false
             guard !nodes.isEmpty || rootChanged else { return ChangeInvalidation() }
             return ChangeInvalidation(
                 nodes: nodes,
                 category: .structural,
-                documentLevel: rootChanged ? [.rootOrder] : [],
+                documentLevel: rootChanged ? [.rootOrder(page: document.firstPageID)] : [],
                 structural: true
             )
         }

@@ -23,7 +23,7 @@ struct DocumentSessionInvalidationTests {
     func moveIncludesOldParent() throws {
         let session = makeSession()
         let invalidation = try submit(
-            .moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0)),
+            .moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0, pageID: nil)),
             in: session
         )
         #expect(invalidation.nodes.isSuperset(of: ["c2", "f1", "f2"]))
@@ -36,9 +36,9 @@ struct DocumentSessionInvalidationTests {
     @Test("a move to the root marks the root order")
     func moveToRoot() throws {
         let session = makeSession()
-        let invalidation = try submit(.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: nil)), in: session)
+        let invalidation = try submit(.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: nil, pageID: nil)), in: session)
         #expect(invalidation.nodes.isSuperset(of: ["c2", "f1"]))
-        #expect(invalidation.documentLevel == [.rootOrder])
+        #expect(invalidation.documentLevel == [.rootOrder(page: PenPage.defaultID)])
     }
 
     @Test("a delete names the whole removed subtree and the parent it left")
@@ -47,7 +47,7 @@ struct DocumentSessionInvalidationTests {
         let invalidation = try submit(.deleteNode(EditOperation.DeleteNode(nodeID: "f2")), in: session)
         #expect(invalidation.nodes.isSuperset(of: ["f2", "c4"]))
         #expect(invalidation.structural)
-        #expect(invalidation.documentLevel == [.rootOrder])
+        #expect(invalidation.documentLevel == [.rootOrder(page: PenPage.defaultID)])
     }
 
     @Test("a detach names the ref and every node its expansion inserts")
@@ -133,7 +133,7 @@ struct DocumentSessionInvalidationTests {
         let session = makeSession()
         let invalidation = try submit(
             .setProperties(EditOperation.SetProperties(nodeID: "c1", properties: ["common.name": "N"])),
-            .moveNode(EditOperation.MoveNode(nodeID: "c3", newParentID: "f2")),
+            .moveNode(EditOperation.MoveNode(nodeID: "c3", newParentID: "f2", pageID: nil)),
             in: session
         )
         #expect(invalidation.nodes.isSuperset(of: ["c1", "c3", "f1", "f2"]))

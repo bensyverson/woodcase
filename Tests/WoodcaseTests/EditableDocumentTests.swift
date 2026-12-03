@@ -17,7 +17,7 @@ struct EditableDocumentTests {
         let editable = EditableDocument(from: doc)
 
         #expect(editable.nodes.isEmpty)
-        #expect(editable.rootOrder.isEmpty)
+        #expect(editable.rootIDs(onPage: editable.firstPageID).isEmpty)
         #expect(editable.children.isEmpty)
         #expect(editable.parents.isEmpty)
     }
@@ -31,7 +31,7 @@ struct EditableDocumentTests {
         let editable = EditableDocument(from: doc)
 
         #expect(editable.nodes.count == 3)
-        #expect(editable.rootOrder == ["r1", "r2", "r3"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["r1", "r2", "r3"])
         // Leaves have no children entries
         #expect(editable.children.isEmpty)
         #expect(editable.parents.isEmpty)
@@ -50,7 +50,7 @@ struct EditableDocumentTests {
         let editable = EditableDocument(from: doc)
 
         #expect(editable.nodes.count == 3)
-        #expect(editable.rootOrder == ["f1"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["f1"])
         // Frame stored with nil children
         if case let .frame(data) = editable.nodes["f1"]?.kind {
             #expect(data.children == nil)
@@ -81,7 +81,7 @@ struct EditableDocumentTests {
         let editable = EditableDocument(from: doc)
 
         #expect(editable.nodes.count == 3)
-        #expect(editable.rootOrder == ["f1"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["f1"])
         #expect(editable.children["f1"] == ["f2"])
         #expect(editable.children["f2"] == ["t1"])
         #expect(editable.parents["f2"] == "f1")

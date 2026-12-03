@@ -63,10 +63,16 @@ public extension EditableDocument {
     /// every node's revision costs one pass over the document rather than one walk
     /// per row.
     ///
-    /// - Parameter nodeID: The node to hash.
-    /// - Returns: The node's revision, or `nil` if no node with that ID exists.
+    /// ## Pages
+    ///
+    /// A page id is answered too: FNV-1a over the page's header (`id`, `name`, extras),
+    /// then each of its top-level nodes' revisions, so any edit on the page moves it. A
+    /// node's revision does not depend on its page.
+    ///
+    /// - Parameter nodeID: The node or page to hash.
+    /// - Returns: Its revision, or `nil` if no node or page with that ID exists.
     func revision(of nodeID: String) -> String? {
-        foldedRevision(of: nodeID)
+        foldedRevision(of: nodeID) ?? pageRevision(of: nodeID)
     }
 
     /// The components a node renders through: the one a `ref` names, and every one its
@@ -90,18 +96,20 @@ public extension EditableDocument {
 
     /// A stable content hash for the whole document, as 16 lowercase hex characters.
     ///
-    /// Computed with 64-bit FNV-1a over each root node's ``revision(of:)``, in
-    /// ``rootOrder``, followed by the canonical JSON encoding of ``version``,
+    /// Computed with 64-bit FNV-1a. A document of one page hashes each top-level node's
+    /// ``revision(of:)`` in order, then the canonical JSON encoding of ``version``,
     /// ``themes``, ``imports`` and ``variables``, then of ``fonts`` and of the root
-    /// ``extras`` when there are any — so a document without them hashes exactly as it
-    /// always has. This
-    /// is what an activity log records to summarize "the document changed." A node's
-    /// extras need no such line: they are part of the node's own canonical encoding.
+    /// ``extras`` when there are any, then of the page's header when it is not the one
+    /// Pen makes (`page`, `Page 1`, no extras). A document of several pages hashes each
+    /// page's revision in order, then the same document members, so a board changing
+    /// page, a page moving and a rename each change it. This is what an activity log
+    /// records to summarize "the document changed."
     var documentRevision: String {
         var hasher = FNV1aHasher()
-        for rootID in rootOrder {
-            if let rootRevision = revision(of: rootID) {
-                hasher.combine(rootRevision)
+        let contents = pages.count == 1 ? pages[0].rootIDs : pages.map(\.id)
+        for id in contents {
+            if let revision = revision(of: id) {
+                hasher.combine(revision)
             }
         }
         hasher.combine(Self.revisionEncoder.encodeCanonical(version))
@@ -114,12 +122,9 @@ public extension EditableDocument {
         if !extras.isEmpty {
             hasher.combine(Self.revisionEncoder.encodeCanonical(extras))
         }
-        // The pages Pen would make for a file with none add nothing to the hash.
-        if firstPageShell != PenPage(id: firstPageShell.id) || firstPageShell.id != PenPage.defaultID {
-            hasher.combine(Self.revisionEncoder.encodeCanonical(firstPageShell))
-        }
-        for page in otherPages {
-            hasher.combine(Self.revisionEncoder.encodeCanonical(page))
+        // The page Pen would make for a file with none adds nothing to the hash.
+        if pages.count == 1, pages[0].header != PenPage() {
+            hasher.combine(Self.revisionEncoder.encodeCanonical(pages[0].header))
         }
         return hasher.hexString
     }
@@ -184,6 +189,26 @@ extension EditableDocument {
         )
         return encoder
     }()
+
+    /// A page's revision (``revision(of:)``), memoized until an edit reaches the page.
+    private func pageRevision(of pageID: String) -> String? {
+        if let cached = _revisionCache?.pages[pageID] {
+            return cached
+        }
+        guard let page = page(id: pageID) else { return nil }
+        var hasher = FNV1aHasher()
+        hasher.combine(Self.revisionEncoder.encodeCanonical(page.header))
+        for rootID in page.rootIDs {
+            if let rootRevision = foldedRevision(of: rootID) {
+                hasher.combine(rootRevision)
+            }
+        }
+        let result = hasher.hexString
+        let cache = _revisionCache ?? RevisionCache()
+        _revisionCache = cache
+        cache.storePage(result, for: pageID)
+        return result
+    }
 
     /// The revision cache, created by the first ``revision(of:)`` and `nil` until then.
     ///

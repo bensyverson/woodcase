@@ -63,6 +63,14 @@ public extension EditableDocument {
             try [prepareInverseRemoveThemeAxis(op)]
         case let .setDocumentProperties(op):
             try [prepareInverseSetDocumentProperties(op)]
+        case let .insertPage(op):
+            [prepareInverseInsertPage(op)]
+        case let .deletePage(op):
+            try prepareInverseDeletePage(op)
+        case let .movePage(op):
+            try [prepareInverseMovePage(op)]
+        case let .updatePage(op):
+            try [prepareInverseUpdatePage(op)]
         }
     }
 }
@@ -76,15 +84,17 @@ extension EditableDocument {
             throw EditingError.nodeNotFound(id: op.nodeID)
         }
         let oldParentID = parents[op.nodeID]
+        let root = rootPosition(of: op.nodeID)
         let oldIndex: Int? = if let oldParentID {
             children[oldParentID]?.firstIndex(of: op.nodeID)
         } else {
-            rootOrder.firstIndex(of: op.nodeID)
+            root?.index
         }
         return [.moveNode(EditOperation.MoveNode(
             nodeID: op.nodeID,
             newParentID: oldParentID,
-            index: oldIndex
+            index: oldIndex,
+            pageID: root?.pageID
         ))]
     }
 
@@ -109,25 +119,34 @@ extension EditableDocument {
     private func prepareInverseDelete(_ op: EditOperation.DeleteNode) throws -> [EditOperation] {
         let subtree = try materializeSubtree(rootID: op.nodeID)
         let parentID = parents[op.nodeID]
+        let root = rootPosition(of: op.nodeID)
         let index: Int? = if let parentID {
             children[parentID]?.firstIndex(of: op.nodeID)
         } else {
-            rootOrder.firstIndex(of: op.nodeID)
+            root?.index
         }
-        var inverse: [EditOperation] = [.insertNode(EditOperation.InsertNode(
+        let restore: [EditOperation] = [.insertNode(EditOperation.InsertNode(
             node: subtree,
             parentID: parentID,
-            index: index
+            index: index,
+            pageID: root?.pageID
         ))]
 
-        guard op.instances == .detach else { return inverse }
+        guard op.instances == .detach else { return restore }
         let plans = try detachPlans(deleting: op)
+        return try restore + detachInverses(of: plans, fills: fillDetaches(deleting: op, besides: plans))
+    }
+
+    /// What takes back the detaches a detaching delete — of a node or a page — makes
+    /// before it removes anything: each detach undone, last first, then the connector
+    /// ends, then the slot fills it rewrote.
+    func detachInverses(of plans: [PlannedDetach], fills: [PlannedFillDetach]) throws -> [EditOperation] {
+        var inverse: [EditOperation] = []
         for plan in plans.reversed() {
             try inverse.append(contentsOf: structuralDetachInverse(of: plan, besides: plans))
         }
         // The fills were rewritten first, so they are put back last. The connectors go
         // back to their kind before the whole run, which no step of it depends on.
-        let fills = fillDetaches(deleting: op, besides: plans)
         let restored = try fills.reversed().map { fill in
             try prepareInverseOverrideDescendant(fill.override)
         }

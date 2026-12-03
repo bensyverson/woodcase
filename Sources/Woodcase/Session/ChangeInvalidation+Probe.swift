@@ -27,7 +27,7 @@ extension ChangeInvalidation {
             nodes.formUnion(keys.compactMap(Self.node))
             nodes.formUnion(placed.compactMap { document.parents[$0] })
             nodesBefore = nodes
-            atRootBefore = !placed.isDisjoint(with: document.rootOrder)
+            pagesBefore = document.pages
             nodeBefore = Self.writtenNode(of: operation).flatMap { document.nodes[$0] }
             tablesBefore = Self.declaredTables(of: document)
         }
@@ -41,8 +41,8 @@ extension ChangeInvalidation {
         /// The nodes the invalidation names, as far as the document before can tell.
         let nodesBefore: Set<String>
 
-        /// Whether a placed node was a top-level node before.
-        let atRootBefore: Bool
+        /// The pages before.
+        let pagesBefore: [EditablePage]
 
         /// The node a property write changes, as it was.
         let nodeBefore: PenNode?
@@ -65,8 +65,16 @@ extension ChangeInvalidation {
                     ChangeCategory.categorize(oldKind: nodeBefore.kind, newKind: nodeAfter.kind)
                 )
             }
-            if atRootBefore || !placed.isDisjoint(with: document.rootOrder) {
-                result.documentLevel.insert(.rootOrder)
+            let pageKeys = DocumentChangeKey.pageDifferences(from: pagesBefore, to: document.pages)
+            result.documentLevel.formUnion(pageKeys)
+            // A move that leaves a list as it was still names the page of what it placed.
+            for node in placed {
+                if let page = document.rootPages[node] {
+                    result.documentLevel.insert(.rootOrder(page: page))
+                }
+            }
+            if pageKeys.contains(.pageList) {
+                result.structural = true
             }
             let tables = Self.declaredTables(of: document).symmetricDifference(tablesBefore)
             result.documentLevel.formUnion(tables.map(DocumentChangeKey.declaredTable))
@@ -78,7 +86,7 @@ extension ChangeInvalidation {
         /// `nil` here for ``invalidation(after:)`` to fill in.
         private static func classify(_ operation: EditOperation) -> ChangeInvalidation {
             switch operation {
-            case .insertNode, .deleteNode, .moveNode, .replaceSubtree, .detachRef:
+            case .insertNode, .deleteNode, .moveNode, .replaceSubtree, .detachRef, .insertPage, .deletePage, .movePage:
                 ChangeInvalidation(category: .structural, structural: true)
             case .updateCommon, .updateKind, .setProperties:
                 ChangeInvalidation()
@@ -104,6 +112,8 @@ extension ChangeInvalidation {
                 ChangeInvalidation(category: .structural, documentLevel: [.themeAxis(op.name)], full: true)
             case let .setDocumentProperties(op):
                 documentProperties(Array(op.properties.keys))
+            case .updatePage:
+                ChangeInvalidation()
             }
         }
 
@@ -145,7 +155,7 @@ extension ChangeInvalidation {
             switch key {
             case let .property(node, _), let .placement(node), let .existence(node): node
             case let .override(ref, _, _), let .rootOverride(ref, _): ref
-            case .variable, .importAlias, .themeAxis, .document: nil
+            case .variable, .importAlias, .themeAxis, .document, .page: nil
             }
         }
 

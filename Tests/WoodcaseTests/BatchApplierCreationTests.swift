@@ -197,7 +197,7 @@ struct BatchApplierCreationTests {
         // Roots occupy up to x = 700 (Board at x 500, width 200); the gap is 100.
         #expect(node.common.x?.literalValue == 800)
         #expect(node.common.y?.literalValue == 0)
-        #expect(doc.rootOrder.last == created.id)
+        #expect(doc.rootIDs(onPage: doc.firstPageID).last == created.id)
     }
 
     @Test("A root-level add that declares its own coordinates keeps them")

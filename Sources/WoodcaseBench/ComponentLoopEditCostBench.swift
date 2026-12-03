@@ -82,10 +82,10 @@ enum ComponentLoopEditCostBench {
                 .setProperties(EditOperation.SetProperties(nodeID: "C5k1l0", properties: ["common.x": .int(i)]))
             }, readBack: readBack)
             try measure("insert rect on page\(tag)", session, { i in
-                .insertNode(EditOperation.InsertNode(node: node("NP\(tag)\(i)", .rectangle(PenNode.RectangleData())), parentID: "B7r2"))
+                .insertNode(EditOperation.InsertNode(node: node("NP\(tag)\(i)", .rectangle(PenNode.RectangleData())), parentID: "B7r2", pageID: nil))
             }, readBack: readBack)
             try measure("insert rect in component\(tag)", session, { i in
-                .insertNode(EditOperation.InsertNode(node: node("NC\(tag)\(i)", .rectangle(PenNode.RectangleData())), parentID: "C7k2"))
+                .insertNode(EditOperation.InsertNode(node: node("NC\(tag)\(i)", .rectangle(PenNode.RectangleData())), parentID: "C7k2", pageID: nil))
             }, readBack: readBack)
         }
         // A host that keeps the document's layout cache — Penumbra primes it — has each
@@ -95,7 +95,7 @@ enum ComponentLoopEditCostBench {
             .setProperties(EditOperation.SetProperties(nodeID: "C5k1l0", properties: ["common.x": .int(1000 + i)]))
         }, readBack: false)
         try measure("insert rect in component, layout primed", session, { i in
-            .insertNode(EditOperation.InsertNode(node: node("NL\(i)", .rectangle(PenNode.RectangleData())), parentID: "C7k2"))
+            .insertNode(EditOperation.InsertNode(node: node("NL\(i)", .rectangle(PenNode.RectangleData())), parentID: "C7k2", pageID: nil))
         }, readBack: false)
     }
 }

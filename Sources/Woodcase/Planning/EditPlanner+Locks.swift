@@ -137,8 +137,13 @@ private extension EditPlanner {
         case let .detachRef(detach):
             written(detach.refNodeID, in: document)
         case .addVariable, .updateVariable, .removeVariable, .addImport, .updateImport, .removeImport,
-             .addThemeAxis, .updateThemeAxis, .removeThemeAxis, .setDocumentProperties:
+             .addThemeAxis, .updateThemeAxis, .removeThemeAxis, .setDocumentProperties,
+             .insertPage, .movePage, .updatePage:
             nil
+        case let .deletePage(delete):
+            // A page has no lock; one holding a locked node is refused, as a subtree is.
+            document.rootIDs(onPage: delete.pageID).lazy
+                .compactMap { written($0, in: document) ?? removed($0, in: document) }.first
         }
     }
 

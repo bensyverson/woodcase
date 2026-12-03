@@ -32,9 +32,9 @@ struct EditOperationInsertTests {
         let editable = makeEmptyDocument()
         let node = PenNode(id: "n1", common: PenNodeCommon(), kind: .rectangle(PenNode.RectangleData()))
 
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: node)))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: node, pageID: nil)))
 
-        #expect(editable.rootOrder == ["n1"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["n1"])
         #expect(editable.nodes["n1"] != nil)
     }
 
@@ -45,11 +45,11 @@ struct EditOperationInsertTests {
         let n2 = PenNode(id: "n2", common: PenNodeCommon(), kind: .rectangle(PenNode.RectangleData()))
         let n3 = PenNode(id: "n3", common: PenNodeCommon(), kind: .rectangle(PenNode.RectangleData()))
 
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: n1)))
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: n2)))
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: n3, index: 1)))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: n1, pageID: nil)))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: n2, pageID: nil)))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: n3, index: 1, pageID: nil)))
 
-        #expect(editable.rootOrder == ["n1", "n3", "n2"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["n1", "n3", "n2"])
     }
 
     // MARK: - Insert into container
@@ -59,7 +59,7 @@ struct EditOperationInsertTests {
         let editable = makeDocWithFrame()
         let node = PenNode(id: "c2", common: PenNodeCommon(), kind: .text(PenNode.TextData()))
 
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: "f1")))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: "f1", pageID: nil)))
 
         #expect(editable.childIDs(of: "f1") == ["c1", "c2"])
         #expect(editable.parentID(of: "c2") == "f1")
@@ -71,7 +71,7 @@ struct EditOperationInsertTests {
         let editable = EditableDocument(from: PenDocument(children: [group]))
         let node = PenNode(id: "c1", common: PenNodeCommon(), kind: .rectangle(PenNode.RectangleData()))
 
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: "g1")))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: "g1", pageID: nil)))
 
         #expect(editable.childIDs(of: "g1") == ["c1"])
         #expect(editable.parentID(of: "c1") == "g1")
@@ -86,7 +86,7 @@ struct EditOperationInsertTests {
         let node = PenNode(id: "c1", common: PenNodeCommon(), kind: .rectangle(PenNode.RectangleData()))
 
         #expect(throws: EditingError.cannotHaveChildren(parentID: "t1")) {
-            try editable.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: "t1")))
+            try editable.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: "t1", pageID: nil)))
         }
     }
 
@@ -96,7 +96,7 @@ struct EditOperationInsertTests {
         let duplicate = PenNode(id: "c1", common: PenNodeCommon(), kind: .rectangle(PenNode.RectangleData()))
 
         #expect(throws: EditingError.duplicateNodeID(id: "c1")) {
-            try editable.apply(.insertNode(EditOperation.InsertNode(node: duplicate)))
+            try editable.apply(.insertNode(EditOperation.InsertNode(node: duplicate, pageID: nil)))
         }
     }
 
@@ -111,7 +111,7 @@ struct EditOperationInsertTests {
         )
 
         #expect(throws: EditingError.duplicateNodeID(id: "dup")) {
-            try editable.apply(.insertNode(EditOperation.InsertNode(node: subtree)))
+            try editable.apply(.insertNode(EditOperation.InsertNode(node: subtree, pageID: nil)))
         }
         #expect(editable.node(id: "f9") == nil)
     }
@@ -122,7 +122,7 @@ struct EditOperationInsertTests {
         let node = PenNode(id: "n1", common: PenNodeCommon(), kind: .rectangle(PenNode.RectangleData()))
 
         #expect(throws: EditingError.invalidIndex(index: 5, count: 0)) {
-            try editable.apply(.insertNode(EditOperation.InsertNode(node: node, index: 5)))
+            try editable.apply(.insertNode(EditOperation.InsertNode(node: node, index: 5, pageID: nil)))
         }
     }
 
@@ -132,7 +132,7 @@ struct EditOperationInsertTests {
         let node = PenNode(id: "n1", common: PenNodeCommon(), kind: .rectangle(PenNode.RectangleData()))
 
         #expect(throws: EditingError.parentNotFound(id: "missing")) {
-            try editable.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: "missing")))
+            try editable.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: "missing", pageID: nil)))
         }
     }
 
@@ -148,10 +148,10 @@ struct EditOperationInsertTests {
             kind: .frame(PenNode.FrameData(children: [child]))
         )
 
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: frame)))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: frame, pageID: nil)))
 
         #expect(editable.nodes.count == 2)
-        #expect(editable.rootOrder == ["f1"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["f1"])
         #expect(editable.childIDs(of: "f1") == ["c1"])
         #expect(editable.parentID(of: "c1") == "f1")
         // Frame stored with nil children

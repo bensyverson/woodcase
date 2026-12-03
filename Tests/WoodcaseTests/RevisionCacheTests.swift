@@ -93,7 +93,7 @@ struct RevisionCacheTests {
         warm(document)
 
         try document.apply(.insertNode(EditOperation.InsertNode(
-            node: loose(id: "New01"), parentID: "Hdr01"
+            node: loose(id: "New01"), parentID: "Hdr01", pageID: nil
         )))
 
         #expect(revisions(of: document) == scratchRevisions(of: document))
@@ -105,7 +105,7 @@ struct RevisionCacheTests {
         warm(document)
 
         try document.apply(.moveNode(EditOperation.MoveNode(
-            nodeID: "Ttl01", newParentID: "Body1", index: 0
+            nodeID: "Ttl01", newParentID: "Body1", index: 0, pageID: nil
         )))
 
         #expect(revisions(of: document) == scratchRevisions(of: document))
@@ -315,7 +315,7 @@ struct RevisionCacheTests {
         warm(document)
 
         try document.apply(.moveNode(EditOperation.MoveNode(
-            nodeID: "Ttl01", newParentID: "Btn01", index: 0
+            nodeID: "Ttl01", newParentID: "Btn01", index: 0, pageID: nil
         )))
 
         #expect(revisions(of: document) == scratchRevisions(of: document))

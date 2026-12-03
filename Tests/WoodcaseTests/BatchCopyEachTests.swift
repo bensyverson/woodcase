@@ -266,7 +266,7 @@ struct BatchCopyEachTests {
 
         #expect(report.lines[0].status == .applied, "\(report.lines[0].error ?? "")")
         let created = try #require(report.lines[0].created.first)
-        #expect(doc.rootOrder.contains(created.id))
+        #expect(doc.rootIDs(onPage: doc.firstPageID).contains(created.id))
     }
 
     @Test("A batch cp and mv take \"document\" too")
@@ -283,7 +283,7 @@ struct BatchCopyEachTests {
 
         #expect(report.lines[0].status == .applied, "\(report.lines[0].error ?? "")")
         #expect(report.lines[1].status == .applied, "\(report.lines[1].error ?? "")")
-        #expect(doc.rootOrder.contains("Cd201"))
+        #expect(doc.rootIDs(onPage: doc.firstPageID).contains("Cd201"))
     }
 
     @Test("A parent written \"document\" encodes back as \"document\"")

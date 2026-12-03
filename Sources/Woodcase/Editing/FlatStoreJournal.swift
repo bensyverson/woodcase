@@ -71,7 +71,7 @@ struct FlatStoreJournal: Friendly {
     mutating func noteChildren(of parentID: String?, in document: EditableDocument) {
         guard let parentID else {
             if rootOrder == nil {
-                rootOrder = document.rootOrder
+                rootOrder = document.firstPageRootIDs
             }
             return
         }

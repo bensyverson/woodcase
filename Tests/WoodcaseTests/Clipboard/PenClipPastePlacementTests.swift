@@ -117,7 +117,7 @@ struct PenClipPastePlacementTests {
     @Test("After a root, the copies are roots to its right, a canvas margin away")
     func afterRoot() throws {
         let (clip, source) = try freeClip()
-        let page = try #require(source.rootOrder.firstIndex(of: "Page"))
+        let page = try #require(source.rootIDs(onPage: source.firstPageID).firstIndex(of: "Page"))
 
         let insert = try #require(PasteFixture.inserts(clip.plan(into: source, at: .after(siblingID: "Page"))).first)
 

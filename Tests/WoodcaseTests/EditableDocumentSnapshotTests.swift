@@ -70,7 +70,7 @@ struct EditableDocumentSnapshotTests {
         let editable = EditableDocument(from: doc)
 
         let newNode = PenNode(id: "r2", common: PenNodeCommon(), kind: .text(PenNode.TextData()))
-        try editable.apply(.insertNode(EditOperation.InsertNode(node: newNode, parentID: nil)))
+        try editable.apply(.insertNode(EditOperation.InsertNode(node: newNode, parentID: nil, pageID: nil)))
 
         let snapshot = await editable.materializeSnapshot()
 

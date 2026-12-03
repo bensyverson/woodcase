@@ -87,6 +87,9 @@ extension ActivityChangeSummary {
                 for key in op.properties.keys.sorted() {
                     write(.document(key), op.properties[key], kind: kind)
                 }
+            case let .updatePage(op):
+                write(.page(id: op.pageID, key: "name"), op.name.map(AnyCodable.string), kind: kind)
+                write(.page(id: op.pageID, key: "extras"), .dictionary(op.extras.values), kind: kind)
             default:
                 pairStructure(operation, kind: kind)
             }
@@ -122,6 +125,22 @@ extension ActivityChangeSummary {
                 )))
             case let .detachRef(op):
                 entries.append(.made(Change(kind: kind, node: op.refNodeID, path: paths[op.refNodeID])))
+            case let .insertPage(op):
+                entries.append(.made(Change(
+                    kind: kind, node: op.page.id, path: paths[op.page.id],
+                    new: Before.encoded(op.page), index: op.index
+                )))
+            case let .deletePage(op):
+                let removed = before.removedPages[op.pageID]
+                entries.append(.made(Change(
+                    kind: kind, node: op.pageID, path: paths[op.pageID],
+                    old: removed.flatMap { Before.encoded($0.page) }, index: removed?.index
+                )))
+            case let .movePage(op):
+                entries.append(.made(Change(
+                    kind: kind, node: op.pageID, path: paths[op.pageID],
+                    old: before.pageIndices[op.pageID].map(AnyCodable.int), new: .int(op.index), index: op.index
+                )))
             default:
                 break
             }
@@ -221,7 +240,7 @@ extension ActivityChangeSummary {
             _ slot: Slot, kind: ActivityEvent.Kind, old: AnyCodable?, new: AnyCodable?, paths: [String: String]
         ) -> Change {
             switch slot {
-            case let .property(node, key):
+            case let .property(node, key), let .page(node, key):
                 Change(kind: kind, node: node, path: paths[node], key: key, old: old, new: new)
             case let .override(ref, descendant, key):
                 Change(kind: kind, node: ref, path: paths[ref], key: key, old: old, new: new, descendant: descendant)

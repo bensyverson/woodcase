@@ -174,6 +174,10 @@ public struct ActivityEvent: Friendly {
 
     /// The node ids an operation touches, most specific first.
     ///
+    /// A page operation names its page. A move of a board to another page is named
+    /// only here by the board: a recorder adds the destination page, which takes the
+    /// document to know.
+    ///
     /// The operation's subject leads; a structural operation then names the parent whose
     /// children changed, because that is the row a viewer must refresh. Operations that
     /// edit the document itself — variables, imports, theme axes, the root's own
@@ -214,6 +218,14 @@ public struct ActivityEvent: Friendly {
             [op.refNodeID]
         case let .detachRef(op):
             [op.refNodeID]
+        case let .insertPage(op):
+            [op.page.id]
+        case let .deletePage(op):
+            [op.pageID]
+        case let .movePage(op):
+            [op.pageID]
+        case let .updatePage(op):
+            [op.pageID]
         case .addVariable, .updateVariable, .removeVariable,
              .addImport, .updateImport, .removeImport,
              .addThemeAxis, .updateThemeAxis, .removeThemeAxis,

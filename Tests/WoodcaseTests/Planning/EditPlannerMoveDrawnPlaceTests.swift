@@ -146,6 +146,6 @@ struct EditPlannerMoveDrawnPlaceTests {
             nodeID: "Chip", into: "Stack", at: 0, keepingDrawnPlace: Self.offset, in: document,
             layout: WrapFixture.layout(of: document)
         )
-        #expect(operations == [.moveNode(EditOperation.MoveNode(nodeID: "Chip", newParentID: "Stack", index: 0))])
+        #expect(operations == [.moveNode(EditOperation.MoveNode(nodeID: "Chip", newParentID: "Stack", index: 0, pageID: nil))])
     }
 }

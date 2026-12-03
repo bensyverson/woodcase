@@ -153,7 +153,7 @@ struct ActivityChangeSummaryTests {
         let note = try Self.node(#"{"id":"Nt001","type":"text","name":"Note","content":"Warmer, please"}"#)
         let summary = ActivityChangeSummary(Self.event(
             op: .add, nodes: ["Nt001", "Hm001"], paths: ["Home/Note", "Home"],
-            forward: [.insertNode(EditOperation.InsertNode(node: note, parentID: "Hm001", index: 2))],
+            forward: [.insertNode(EditOperation.InsertNode(node: note, parentID: "Hm001", index: 2, pageID: nil))],
             inverse: [.deleteNode(EditOperation.DeleteNode(nodeID: "Nt001"))]
         ))
 
@@ -174,7 +174,7 @@ struct ActivityChangeSummaryTests {
         let summary = ActivityChangeSummary(Self.event(
             op: .rm, nodes: ["Bd001"], paths: ["Home/Badge"],
             forward: [.deleteNode(EditOperation.DeleteNode(nodeID: "Bd001"))],
-            inverse: [.insertNode(EditOperation.InsertNode(node: badge, parentID: "Hm001", index: 0))]
+            inverse: [.insertNode(EditOperation.InsertNode(node: badge, parentID: "Hm001", index: 0, pageID: nil))]
         ))
 
         let change = try #require(summary.changes.first)
@@ -188,8 +188,8 @@ struct ActivityChangeSummaryTests {
     func moveLine() {
         let summary = ActivityChangeSummary(Self.event(
             op: .mv, nodes: [Self.titleID, "Ft001"], paths: ["Home/Footer/Title", "Home/Footer"],
-            forward: [.moveNode(EditOperation.MoveNode(nodeID: Self.titleID, newParentID: "Ft001", index: 0))],
-            inverse: [.moveNode(EditOperation.MoveNode(nodeID: Self.titleID, newParentID: "Hr001", index: 3))]
+            forward: [.moveNode(EditOperation.MoveNode(nodeID: Self.titleID, newParentID: "Ft001", index: 0, pageID: nil))],
+            inverse: [.moveNode(EditOperation.MoveNode(nodeID: Self.titleID, newParentID: "Hr001", index: 3, pageID: nil))]
         ))
 
         #expect(summary.changes.map(\.kind) == [.mv])
@@ -200,8 +200,8 @@ struct ActivityChangeSummaryTests {
     func moveToRootLine() {
         let summary = ActivityChangeSummary(Self.event(
             op: .mv, nodes: [Self.titleID], paths: ["Title"],
-            forward: [.moveNode(EditOperation.MoveNode(nodeID: Self.titleID, newParentID: nil, index: 1))],
-            inverse: [.moveNode(EditOperation.MoveNode(nodeID: Self.titleID, newParentID: "Hm001", index: 0))]
+            forward: [.moveNode(EditOperation.MoveNode(nodeID: Self.titleID, newParentID: nil, index: 1, pageID: nil))],
+            inverse: [.moveNode(EditOperation.MoveNode(nodeID: Self.titleID, newParentID: "Hm001", index: 0, pageID: nil))]
         ))
 
         #expect(summary.changes.map(\.line) == ["Title  moved from Hm001 at 0 to the document at 1"])

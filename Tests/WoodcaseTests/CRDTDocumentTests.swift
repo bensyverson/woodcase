@@ -38,7 +38,7 @@ struct CRDTDocumentTests {
             common: PenNodeCommon(name: "New"),
             kind: .rectangle(PenNode.RectangleData())
         )
-        let editOp = EditOperation.insertNode(EditOperation.InsertNode(node: newNode, parentID: "f1"))
+        let editOp = EditOperation.insertNode(EditOperation.InsertNode(node: newNode, parentID: "f1", pageID: nil))
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let hasCreateNode = ops.contains { op in
@@ -87,7 +87,7 @@ struct CRDTDocumentTests {
         let crdt = CRDTDocument(peerID: peerA, document: doc)
 
         // Move r1 from f1 to root
-        let editOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: nil))
+        let editOp = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "r1", newParentID: nil, pageID: nil))
         let ops = crdt.processLocal(operation: editOp, document: doc)
 
         let hasTreeMove = ops.contains { op in

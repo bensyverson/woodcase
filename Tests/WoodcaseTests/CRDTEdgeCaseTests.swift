@@ -33,7 +33,7 @@ struct CRDTEdgeCaseTests {
     }
 
     private func assertConverged(_ a: EditableDocument, _ b: EditableDocument, sourceLocation: SourceLocation = #_sourceLocation) {
-        #expect(a.rootOrder == b.rootOrder, "rootOrder diverged", sourceLocation: sourceLocation)
+        #expect(a.rootIDs(onPage: a.firstPageID) == b.rootIDs(onPage: b.firstPageID), "rootOrder diverged", sourceLocation: sourceLocation)
         #expect(a.nodes.keys.sorted() == b.nodes.keys.sorted(), "node keys diverged", sourceLocation: sourceLocation)
         for key in a.nodes.keys {
             #expect(a.nodes[key] == b.nodes[key], "node \(key) diverged", sourceLocation: sourceLocation)
@@ -146,7 +146,7 @@ struct CRDTEdgeCaseTests {
             common: PenNodeCommon(name: "NodeA"),
             kind: .rectangle(PenNode.RectangleData())
         )
-        let opsA = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: nodeA, parentID: "f1")))
+        let opsA = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: nodeA, parentID: "f1", pageID: nil)))
 
         // B renames a node
         let opsB = try b.applyLocal(.updateCommon(EditOperation.UpdateCommon(
@@ -159,7 +159,7 @@ struct CRDTEdgeCaseTests {
             common: PenNodeCommon(name: "NodeC"),
             kind: .rectangle(PenNode.RectangleData())
         )
-        let opsC = try c.applyLocal(.insertNode(EditOperation.InsertNode(node: nodeC, parentID: "f1")))
+        let opsC = try c.applyLocal(.insertNode(EditOperation.InsertNode(node: nodeC, parentID: "f1", pageID: nil)))
 
         // Full exchange: everyone sends to everyone
         sync(a, to: b, ops: opsA)
@@ -189,7 +189,7 @@ struct CRDTEdgeCaseTests {
             common: PenNodeCommon(name: "Node"),
             kind: .rectangle(PenNode.RectangleData())
         )
-        let opsInsert = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: node)))
+        let opsInsert = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: node, pageID: nil)))
         sync(a, to: b, ops: opsInsert)
 
         #expect(b.nodes["n1"] != nil, "Insert should arrive")
@@ -269,7 +269,7 @@ struct CRDTEdgeCaseTests {
             kind: .rectangle(PenNode.RectangleData())
         )
         let opsInsertB = try b.applyLocal(.insertNode(EditOperation.InsertNode(
-            node: newNode, parentID: "f1"
+            node: newNode, parentID: "f1", pageID: nil
         )))
 
         // Exchange
@@ -310,7 +310,7 @@ struct CRDTEdgeCaseTests {
 
         // B moves c1 into P
         let opsMoveB = try b.applyLocal(.moveNode(EditOperation.MoveNode(
-            nodeID: "c1", newParentID: "p1"
+            nodeID: "c1", newParentID: "p1", pageID: nil
         )))
 
         // Exchange
@@ -333,13 +333,13 @@ struct CRDTEdgeCaseTests {
         let n1 = PenNode(id: "n1", common: PenNodeCommon(name: "N1"), kind: .rectangle(PenNode.RectangleData()))
         let n2 = PenNode(id: "n2", common: PenNodeCommon(name: "N2"), kind: .rectangle(PenNode.RectangleData()))
 
-        let ops = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: n1, parentID: "f1", index: 0)))
-            + a.applyLocal(.insertNode(EditOperation.InsertNode(node: n2, parentID: nil, index: 0)))
+        let ops = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: n1, parentID: "f1", index: 0, pageID: nil)))
+            + a.applyLocal(.insertNode(EditOperation.InsertNode(node: n2, parentID: nil, index: 0, pageID: nil)))
         sync(a, to: b, ops: ops)
 
         #expect(a.children["f1"] == ["n1", "e1"])
         #expect(b.children["f1"] == ["n1", "e1"])
-        #expect(b.rootOrder == ["n2", "f1"])
+        #expect(b.rootIDs(onPage: b.firstPageID) == ["n2", "f1"])
         assertConverged(a, b)
     }
 }

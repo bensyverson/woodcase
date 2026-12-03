@@ -78,7 +78,7 @@ extension EditPlanner {
         var cursor: String? = id
         while let current = cursor {
             let parent = document.parentID(of: current)
-            let siblings = parent.map { document.childIDs(of: $0) } ?? document.rootOrder
+            let siblings = parent.map { document.childIDs(of: $0) } ?? document.rootList(onPage: document.pageID(containing: current))
             path.insert(siblings.firstIndex(of: current) ?? 0, at: 0)
             cursor = parent
         }
@@ -87,7 +87,8 @@ extension EditPlanner {
 
     /// The index of a node among its parent's children, or among the roots.
     static func siblingIndex(of id: String, in document: EditableDocument) -> Int {
-        let siblings = document.parentID(of: id).map { document.childIDs(of: $0) } ?? document.rootOrder
+        let siblings = document.parentID(of: id).map { document.childIDs(of: $0) }
+            ?? document.rootList(onPage: document.pageID(containing: id))
         return siblings.firstIndex(of: id) ?? siblings.count
     }
 

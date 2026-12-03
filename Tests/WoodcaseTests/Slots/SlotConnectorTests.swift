@@ -24,7 +24,7 @@ struct SlotConnectorTests {
         ]}
         """.utf8)).firstPageChildren
         for connector in connectors {
-            try doc.apply(.insertNode(EditOperation.InsertNode(node: connector)))
+            try doc.apply(.insertNode(EditOperation.InsertNode(node: connector, pageID: nil)))
         }
         return doc
     }

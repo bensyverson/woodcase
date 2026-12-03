@@ -252,6 +252,17 @@ A row in a bundle's history is the same without `file`.
   that stands alone, which today means an `external` row. It is what `undo` reads to
   reverse a whole command in one step — see *Undo is by transaction* below.
 
+### Page rows
+
+The page operations use the existing kinds: `insertPage` is `add`, `deletePage` is `rm`,
+`movePage` is `mv` and `updatePage` is `set`. Their `nodes` holds the page id and `paths`
+the page's name; the `forward` operation says it is a page. A board moved to another page
+lists the board, then the destination page. An ordinary top-level edit names no page in
+`nodes`. Every recorded `insertNode` and `moveNode` with no parent carries its `pageID`,
+since "the first page" changes when pages move. A detaching page delete is one row whose
+inverse is a list: the page put back, then each instance. Wherever a row names a page id,
+the `merge` row included, its path is the page name.
+
 ## Writes from outside
 
 The log's whole claim is that it accounts for the file. A `revision` is the document's

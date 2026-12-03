@@ -104,7 +104,7 @@ struct SlotFillIDTests {
         {"version": "2.19", "children": [{"type": "connection", "id": "K1",
           "source": {"path": "Filled/Row2", "anchor": "right"}, "target": {"path": "Loose", "anchor": "left"}}]}
         """.utf8)).firstPageChildren[0]
-        try doc.apply(.insertNode(EditOperation.InsertNode(node: connector)))
+        try doc.apply(.insertNode(EditOperation.InsertNode(node: connector, pageID: nil)))
         let clip = try PenClip.extract(nodeIDs: ["Filled", "Board"], from: doc, documentID: "doc")
 
         let plan = try clip.plan(into: doc, at: .inPlace)

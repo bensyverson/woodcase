@@ -235,7 +235,7 @@ struct MultiPageReadOnlyTests {
         let document = try PenParser.parse(Self.twoPages)
         let expected = try PenParser.encodeCanonical(document)
         let editable = EditableDocument(from: document)
-        #expect(editable.otherPages.map(\.id) == ["pgTwo"])
+        #expect(editable.pages.map(\.id).last == "pgTwo")
         #expect(try PenParser.encodeCanonical(editable.materialize()) == expected)
         let snapshot = await editable.materializeSnapshot()
         #expect(try PenParser.encodeCanonical(snapshot) == expected)
@@ -249,7 +249,7 @@ struct MultiPageReadOnlyTests {
         let scratch = try Scratch()
         defer { scratch.remove() }
         let url = try scratch.write(Self.twoPages)
-        let outcome = try await PenFileTransaction.read(at: url) { $0.rootOrder }
+        let outcome = try await PenFileTransaction.read(at: url) { $0.rootIDs(onPage: $0.firstPageID) }
         #expect(outcome.value == ["rect1"])
     }
 
@@ -260,7 +260,7 @@ struct MultiPageReadOnlyTests {
             #expect(editable.idsInUse.contains(id))
             #expect(throws: EditingError.duplicateNodeID(id: id)) {
                 try editable.apply(.insertNode(EditOperation.InsertNode(
-                    node: PenNode(id: id, common: PenNodeCommon(), kind: .rectangle(.init())), parentID: nil
+                    node: PenNode(id: id, common: PenNodeCommon(), kind: .rectangle(.init())), parentID: nil, pageID: nil
                 )))
             }
         }

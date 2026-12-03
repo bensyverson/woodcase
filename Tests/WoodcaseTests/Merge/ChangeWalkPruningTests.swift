@@ -23,11 +23,11 @@ struct ChangeWalkPruningTests {
     @Test("Two identical ~2,000-node documents visit only the roots")
     func identicalVisitsRoots() throws {
         let (from, to) = try pair()
-        #expect(from.rootOrder.count == 2)
+        #expect(from.rootIDs(onPage: from.firstPageID).count == 2)
         var walk = ChangeWalk(from: from, to: to)
         let changes = walk.run()
         #expect(changes.isEmpty)
-        #expect(walk.visits == from.rootOrder.count)
+        #expect(walk.visits == from.rootIDs(onPage: from.firstPageID).count)
     }
 
     @Test("A one-leaf edit visits only its spine and the siblings along it")
@@ -40,7 +40,7 @@ struct ChangeWalkPruningTests {
         var walk = ChangeWalk(from: from, to: to)
         let changes = walk.run()
 
-        let roots = from.rootOrder.count
+        let roots = from.rootIDs(onPage: from.firstPageID).count
         let rows = try #require(from.children["n00001"]).count
         let texts = try #require(from.children["n00002"]).count
         #expect(walk.visits == roots + rows + texts)
@@ -51,15 +51,15 @@ struct ChangeWalkPruningTests {
     @Test("A move between artboards visits both spines and reports the move")
     func moveVisitsBothSpines() throws {
         let (from, to) = try pair()
-        let secondArtboard = from.rootOrder[1]
-        try to.apply(.moveNode(EditOperation.MoveNode(nodeID: "n00003", newParentID: secondArtboard, index: 0)))
+        let secondArtboard = from.rootIDs(onPage: from.firstPageID)[1]
+        try to.apply(.moveNode(EditOperation.MoveNode(nodeID: "n00003", newParentID: secondArtboard, index: 0, pageID: nil)))
         var walk = ChangeWalk(from: from, to: to)
         let changes = walk.run()
 
         #expect(changes.nodes["n00003"]?.keys == [.parent])
         #expect(changes.nodes["n00002"]?.keys == [.children])
         #expect(changes.nodes[secondArtboard]?.keys == [.children])
-        let roots = from.rootOrder.count
+        let roots = from.rootIDs(onPage: from.firstPageID).count
         let rows = try #require(from.children["n00001"]).count
         let texts = try #require(from.children["n00002"]).count
         // The moved leaf is reached from both parents but visited once, so count the

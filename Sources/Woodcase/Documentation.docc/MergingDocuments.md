@@ -151,7 +151,11 @@ result, checked whole, holds none. See <doc:ComponentLoops>.
 
 ## Pages
 
-No operation changes a page. ``DocumentMerge/merge(base:ours:theirs:)`` therefore applies nothing, and reports one ``MergeConflict/Kind/pagesNotMerged``, when `ours` and `theirs` differ in a page past the first, or in the first page's own keys where either has several. ``DocumentSession`` takes the file's pages before it merges, and gives them back if the merge fails to apply.
+Documents of several pages are not merged yet: when any of the three has more than one page and `theirs` differs from the base, ``DocumentMerge/merge(base:ours:theirs:)`` applies nothing and reports one ``MergeConflict/Kind/pagesNotMerged``.
+
+The header of a one-page document (its page's id, name and extras) merges as one value: theirs is taken when ours equals the base's, else ours is kept, with a ``MergeConflict/Subject/pageHeader(pageID:)`` conflict when both changed it. A new page id arrives as an insert of the page, a move of every board and a delete of the old page.
+
+A ``DocumentSession`` following a file of several pages takes it whole when nothing local is unsynced and it is not collaborative, with a full invalidation and the undo history cleared (``CommittedChange/UndoEffect/clearedHistory``). Otherwise, and for any change of page in a collaborative session, it applies nothing and keeps its merge base, so a save never writes over the file.
 
 ## The operations
 

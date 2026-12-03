@@ -34,7 +34,7 @@ struct RemoteReconcileFuzzTests {
             nodes = document.nodes
             parents = document.parents
             children = document.children
-            rootOrder = document.rootOrder
+            rootOrder = document.rootIDs(onPage: document.firstPageID)
             declared = ChangeInvalidation.Probe.declaredTables(of: document)
         }
     }
@@ -82,10 +82,10 @@ struct RemoteReconcileFuzzTests {
         for parentID in Set(before.children.keys).union(document.children.keys) where before.children[parentID] != document.children[parentID] {
             placed.insert(parentID)
         }
-        let rootChanged = before.rootOrder != document.rootOrder
+        let rootChanged = before.rootOrder != document.rootIDs(onPage: document.firstPageID)
         if !placed.isEmpty || rootChanged {
             result.formUnion(ChangeInvalidation(
-                nodes: placed, category: .structural, documentLevel: rootChanged ? [.rootOrder] : [], structural: true
+                nodes: placed, category: .structural, documentLevel: rootChanged ? [.rootOrder(page: document.firstPageID)] : [], structural: true
             ))
         }
         let tables = ChangeInvalidation.Probe.declaredTables(of: document).symmetricDifference(before.declared)
@@ -176,11 +176,11 @@ struct RemoteReconcileFuzzTests {
             #expect(expansions(of: receiver) == expansions(of: scratch), "seed \(seed) step \(step): an expansion is stale")
             #expect(snapshot(of: receiver) == receiver.materialize(), "seed \(seed) step \(step): a kept snapshot tree is stale")
 
-            let settled = (receiver.parents, receiver.children, receiver.rootOrder)
+            let settled = (receiver.parents, receiver.children, receiver.rootIDs(onPage: receiver.firstPageID))
             receiver.reconcileChildrenWithParents()
             #expect(receiver.parents == settled.0, "seed \(seed) step \(step): parents differ from the whole pass")
             #expect(receiver.children == settled.1, "seed \(seed) step \(step): children differ from the whole pass")
-            #expect(receiver.rootOrder == settled.2, "seed \(seed) step \(step): root order differs from the whole pass")
+            #expect(receiver.rootIDs(onPage: receiver.firstPageID) == settled.2, "seed \(seed) step \(step): root order differs from the whole pass")
         }
     }
 

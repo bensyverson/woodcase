@@ -43,7 +43,7 @@ struct SessionShuffledDeliveryFuzzTests {
     private func expectConverged(_ a: EditableDocument, _ b: EditableDocument, seed: UInt64) {
         let comment: Comment = "seed \(seed)"
         #expect(a.materialize() == b.materialize(), comment)
-        #expect(a.rootOrder == b.rootOrder, comment)
+        #expect(a.rootIDs(onPage: a.firstPageID) == b.rootIDs(onPage: b.firstPageID), comment)
         #expect(a.parents == b.parents, comment)
         #expect(a.children == b.children, comment)
         #expect(a.nodes == b.nodes, comment)

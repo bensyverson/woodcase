@@ -19,13 +19,13 @@ struct ReviveFramePeerTests {
         let a = EditableDocument(from: seed, peerID: PeerID(rawValue: "aaa"))
         let b = EditableDocument(from: seed, peerID: PeerID(rawValue: "bbb"))
         let delete = try a.applyLocal(.deleteNode(EditOperation.DeleteNode(nodeID: "f1")))
-        let insert = try b.applyLocal(.insertNode(EditOperation.InsertNode(node: frame("n1"), parentID: "f1")))
+        let insert = try b.applyLocal(.insertNode(EditOperation.InsertNode(node: frame("n1"), parentID: "f1", pageID: nil)))
         a.applyRemote(insert)
         b.applyRemote(delete)
         #expect(a.parents["n1"] == b.parents["n1"])
-        let revive = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: frame("f1"), parentID: nil, index: 0)))
+        let revive = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: frame("f1"), parentID: nil, index: 0, pageID: nil)))
         b.applyRemote(revive)
         #expect(a.parents["n1"] == b.parents["n1"])
-        #expect(a.rootOrder == b.rootOrder)
+        #expect(a.rootIDs(onPage: a.firstPageID) == b.rootIDs(onPage: b.firstPageID))
     }
 }

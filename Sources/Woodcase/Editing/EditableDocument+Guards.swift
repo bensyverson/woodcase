@@ -73,12 +73,26 @@ extension EditableDocument {
     /// - Throws: ``EditingError/componentHasInstances(componentID:instanceIDs:)``.
     func instancesToDetach(for op: EditOperation.DeleteNode) throws -> [String] {
         guard nodes[op.nodeID] != nil else { return [] }
-        let doomed = Set(descendantIDs(of: op.nodeID))
+        return try instancesToDetach(removing: Set(descendantIDs(of: op.nodeID)), target: op.nodeID, op.instances)
+    }
+
+    /// The instances removing a set of nodes would strand, refusing when it is not
+    /// allowed to: the rule of a delete of a node or of a page, weighed over the whole set.
+    ///
+    /// - Parameters:
+    ///   - doomed: Every node going away.
+    ///   - target: The node the caller named, complained about first; `nil` for a page.
+    ///   - instances: What the delete does about stranded instances.
+    /// - Returns: The stored instances to detach first.
+    /// - Throws: ``EditingError/componentHasInstances(componentID:instanceIDs:)``.
+    func instancesToDetach(
+        removing doomed: Set<String>, target: String?, _ instances: EditOperation.DeleteNode.Instances
+    ) throws -> [String] {
         var stranded: [String] = []
-        for componentID in doomedComponents(in: doomed, target: op.nodeID) {
+        for componentID in doomedComponents(in: doomed, target: target) {
             let survivors = instanceIDs(ofComponent: componentID).filter { !doomed.contains($0) }
             let refusing: [String]
-            switch op.instances {
+            switch instances {
             case .detach:
                 stranded.append(contentsOf: survivors)
                 continue
@@ -94,17 +108,13 @@ extension EditableDocument {
         return stranded
     }
 
-    /// The reusable components inside a doomed subtree, the delete's own target first.
-    ///
-    /// One a later page also holds is not doomed: only a merge of a file that moved it
-    /// there sees the same id twice, and its instances go on resolving it.
+    /// The reusable components inside a doomed set of nodes, a delete's own target first.
     ///
     /// The target leads because it is the node the caller named: when a delete strands
     /// instances of several components, that is the one to complain about first.
-    private func doomedComponents(in doomed: Set<String>, target: String) -> [String] {
-        let elsewhere = carriedComponents
-        var result = doomed.filter { componentRegistry[$0] != nil && elsewhere[$0] == nil }.sorted()
-        guard let index = result.firstIndex(of: target) else { return result }
+    private func doomedComponents(in doomed: Set<String>, target: String?) -> [String] {
+        var result = doomed.filter { componentRegistry[$0] != nil }.sorted()
+        guard let target, let index = result.firstIndex(of: target) else { return result }
         result.remove(at: index)
         return [target] + result
     }

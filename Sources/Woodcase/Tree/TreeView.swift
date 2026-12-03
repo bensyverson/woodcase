@@ -43,7 +43,7 @@ public enum TreeView {
     ///   - document: The document to read.
     ///   - root: The address of the subtree to read, in any form
     ///     ``EditableDocument/resolve(_:tags:)-(String,_)`` accepts. `nil` reads every
-    ///     root node in ``EditableDocument/rootOrder``.
+    ///     root node in ``EditableDocument/pages``.
     ///   - depth: How many levels below the root to descend. `0` lists the root rows
     ///     alone, `nil` descends without limit. A row whose children are left out
     ///     still reports its ``TreeRow/childCount``.
@@ -151,7 +151,7 @@ public enum TreeView {
     /// it does for such a row reached from above.
     private static func starts(in document: EditableDocument, root: String?) throws -> [Start] {
         guard let root else {
-            return document.rootOrder.map { Start(source: .stored($0), prefix: [], scope: .document) }
+            return document.firstPageRootIDs.map { Start(source: .stored($0), prefix: [], scope: .document) }
         }
         switch try document.resolve(root) {
         case let .node(id):

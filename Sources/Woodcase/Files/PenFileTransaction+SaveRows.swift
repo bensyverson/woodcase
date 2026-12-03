@@ -43,6 +43,17 @@ extension PenFileTransaction {
         return rows
     }
 
+    /// The name of a page the folded-in work deleted, from the inverse that would put it
+    /// back.
+    private static func deletedPageName(_ id: String, in changes: [CommittedChange]) -> String? {
+        for operation in changes.flatMap(\.applied).flatMap(\.inverse).map(\.operation) {
+            if case let .insertPage(op) = operation, op.page.id == id {
+                return op.page.name
+            }
+        }
+        return nil
+    }
+
     /// The changes after the last one that logged rows: the work the session folded in
     /// that no row of the save explains.
     private static func folded(in included: [CommittedChange]) -> [CommittedChange] {
@@ -93,7 +104,11 @@ extension PenFileTransaction {
             file: url,
             op: .merge,
             nodes: nodes,
-            paths: nodes.map(saved.namePath(of:)),
+            paths: nodes.map { node in
+                saved.pageIndex(of: node) == nil && saved.nodes[node] == nil
+                    ? deletedPageName(node, in: folding) ?? saved.namePath(of: node)
+                    : saved.activityPath(of: node)
+            },
             inverse: inverse,
             forward: folding.flatMap { $0.applied.map(\.forward) },
             revision: snapshot.documentRevision,

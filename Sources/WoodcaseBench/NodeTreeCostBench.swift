@@ -115,9 +115,9 @@
                 }) { input in
                     guard let (forest, document) = input else { return }
                     for root in forest {
-                        try? document.apply(.insertNode(EditOperation.InsertNode(node: root)))
+                        try? document.apply(.insertNode(EditOperation.InsertNode(node: root, pageID: nil)))
                     }
-                    precondition(document.rootOrder.count == forest.count)
+                    precondition(document.rootIDs(onPage: document.firstPageID).count == forest.count)
                 }
             }
         }

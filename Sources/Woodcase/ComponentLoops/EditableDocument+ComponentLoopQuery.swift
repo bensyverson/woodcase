@@ -33,7 +33,7 @@ public extension EditableDocument {
     ///   placement closes none (including an unknown component or parent).
     func componentLoop(placingInstanceOf componentID: String, under parentID: String?) -> ComponentLoop? {
         let probe = PenNode(id: Self.loopProbeID, common: PenNodeCommon(), kind: .ref(PenNode.RefData(ref: componentID)))
-        return componentLoop(closedBy: .insertNode(EditOperation.InsertNode(node: probe, parentID: parentID)))
+        return componentLoop(closedBy: .insertNode(EditOperation.InsertNode(node: probe, parentID: parentID, pageID: nil)))
     }
 
     /// The loop that pointing an instance at another component would close.
@@ -67,7 +67,7 @@ public extension EditableDocument {
         if let parentID, nodes[parentID] == nil, let subtree = try? materializeSubtree(rootID: nodeID) {
             return componentLoop(inserting: subtree, under: parentID)
         }
-        return componentLoop(closedBy: .moveNode(EditOperation.MoveNode(nodeID: nodeID, newParentID: parentID)))
+        return componentLoop(closedBy: .moveNode(EditOperation.MoveNode(nodeID: nodeID, newParentID: parentID, pageID: nil)))
     }
 
     /// The loop that inserting a subtree under a node would close — a paste or a
@@ -83,7 +83,7 @@ public extension EditableDocument {
         if let parentID, nodes[parentID] == nil {
             return slotFillOperations(inserting: subtree, under: parentID).lazy.compactMap(componentLoop(closedBy:)).first
         }
-        return componentLoop(closedBy: .insertNode(EditOperation.InsertNode(node: subtree, parentID: parentID)))
+        return componentLoop(closedBy: .insertNode(EditOperation.InsertNode(node: subtree, parentID: parentID, pageID: nil)))
     }
 }
 

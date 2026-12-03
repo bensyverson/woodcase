@@ -29,7 +29,7 @@ extension EditableDocument {
         /// The kept trees, by top-level node id.
         let reused: [String: PenNode]
 
-        /// When the store was read (``MaterializedRootCache/beginRead(rootOrder:)``).
+        /// When the store was read (``MaterializedRootCache/beginRead(rootIDs:)``).
         let readTime: Int
 
         /// Builds the document: each top-level node's kept tree where there is one, a tree
@@ -38,19 +38,22 @@ extension EditableDocument {
         /// - Returns: The document, and the trees built that may be kept.
         nonisolated func build() -> (document: PenDocument, built: [String: PenNode]) {
             let source = overlay.isEmpty ? snapshot : snapshot.overlaying(overlay)
-            var roots: [PenNode] = []
-            roots.reserveCapacity(source.rootOrder.count)
             var built: [String: PenNode] = [:]
-            for id in source.rootOrder {
-                if let tree = reused[id] {
-                    roots.append(tree)
-                    continue
+            let pages = source.pages.map { page in
+                var result = page.header
+                result.children.reserveCapacity(page.rootIDs.count)
+                for id in page.rootIDs {
+                    if let tree = reused[id] {
+                        result.children.append(tree)
+                        continue
+                    }
+                    guard let tree = EditableDocument.materializeNodes([id], from: source).first else { continue }
+                    result.children.append(tree)
+                    if !overlaidRoots.contains(id) {
+                        built[id] = tree
+                    }
                 }
-                guard let tree = EditableDocument.materializeNodes([id], from: source).first else { continue }
-                roots.append(tree)
-                if !overlaidRoots.contains(id) {
-                    built[id] = tree
-                }
+                return result
             }
             let document = PenDocument(
                 version: source.version,
@@ -59,7 +62,7 @@ extension EditableDocument {
                 variables: source.variables,
                 fileToken: source.fileToken,
                 fonts: source.fonts,
-                pages: PenDocument.pages(first: source.firstPageShell, roots: roots, others: source.otherPages),
+                pages: pages,
                 extras: source.extras
             )
             return (document, built)
@@ -73,15 +76,15 @@ extension EditableDocument {
     /// - Returns: The plan to build.
     func beginSnapshot(overlaying overlay: [String: PenNode] = [:]) -> SnapshotPlan {
         let snapshot = FlatStoreSnapshot(
-            nodes: nodes, children: children, rootOrder: rootOrder,
+            nodes: nodes, children: children, pages: pages,
             version: version, themes: themes, imports: imports, variables: variables,
-            fileToken: fileToken, fonts: fonts, extras: extras,
-            firstPageShell: firstPageShell, otherPages: otherPages
+            fileToken: fileToken, fonts: fonts, extras: extras
         )
         let cache = _materializedRoots
-        let readTime = cache.beginRead(rootOrder: rootOrder)
+        let roots = allRootIDs
+        let readTime = cache.beginRead(rootIDs: roots)
         // With no top to name, an overlaid node could sit anywhere: reuse nothing.
-        let overlaid = topLevelAncestors(of: overlay.keys.filter { nodes[$0] != nil }) ?? Set(rootOrder)
+        let overlaid = topLevelAncestors(of: overlay.keys.filter { nodes[$0] != nil }) ?? Set(roots)
         var reused = cache.trees
         for id in overlaid {
             reused.removeValue(forKey: id)

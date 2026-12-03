@@ -53,7 +53,7 @@ struct DocumentSessionPlaceTests {
     @Test("a reparent still logs mv, beside a placement in the same edit")
     func reparentStillLogsMv() throws {
         let session = makeSession()
-        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0))
+        let move = EditOperation.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", index: 0, pageID: nil))
         let change = try session.submit(.local(LocalEdit(operations: [move, position("c2", x: 0, y: 0)])))
         #expect(change.activity.map(\.op) == [.mv, .place])
 

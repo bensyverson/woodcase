@@ -159,7 +159,7 @@ extension EditableDocument {
             steps.append(.setProperties(.init(nodeID: plan.refID, properties: added)))
         }
         steps += copy.kind.inlineChildren.enumerated().map { index, child in
-            .insertNode(.init(node: child, parentID: plan.refID, index: index))
+            .insertNode(.init(node: child, parentID: plan.refID, index: index, pageID: nil))
         }
         return steps + rekeyedRefs(by: rekey, besides: [plan.refID]).map { ref in
             .updateKind(.init(nodeID: ref.refID, kind: ref.after))

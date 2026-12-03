@@ -20,8 +20,8 @@ extension MergeResolution {
         let gap = DocumentChanges(from: ours, to: theirs)
         for key in gap.document {
             switch key {
-            case .rootOrder:
-                guard rootOrder == theirs.rootOrder else { return false }
+            case .rootOrder, .pageList, .page:
+                guard rootOrder == theirs.firstPageRootIDs else { return false }
             default:
                 guard document.contains(key) else { return false }
             }

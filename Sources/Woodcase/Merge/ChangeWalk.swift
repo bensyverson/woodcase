@@ -41,9 +41,15 @@ struct ChangeWalk {
     ///
     /// - Returns: The change set from ``from`` to ``to``.
     mutating func run() -> DocumentChanges {
-        var changes = DocumentChanges(document: DocumentChangeKey.differences(from: from, to: to))
+        // The merge reads one page a side: its top-level list differs or it does not,
+        // whatever the page's id. The header merges apart (``DocumentMerge``).
+        var document = DocumentChangeKey.differences(from: from, to: to).filter { !$0.isAboutPages }
+        if from.firstPageRootIDs != to.firstPageRootIDs {
+            document.insert(.rootOrder(page: from.firstPageID))
+        }
+        var changes = DocumentChanges(document: document)
         var visited: Set<String> = []
-        var pending: [String] = Self.union(from.rootOrder, to.rootOrder).reversed()
+        var pending: [String] = Self.union(from.firstPageRootIDs, to.firstPageRootIDs).reversed()
 
         while let id = pending.popLast() {
             guard visited.insert(id).inserted else { continue }

@@ -60,7 +60,7 @@ struct MaterializeSnapshotReuseTests {
         let document = try EditableDocument(from: Self.fixture())
         let before = await snapshot(document, after: "loading")
         try document.apply(.insertNode(EditOperation.InsertNode(
-            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List", index: 1
+            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List", index: 1, pageID: nil
         )))
         let after = await snapshot(document, after: "an insert")
         #expect(Self.shared(before, after) == Self.containers(after).subtracting(["B1"]))
@@ -83,22 +83,22 @@ struct MaterializeSnapshotReuseTests {
                 nodeID: "b2Title", properties: ["kind.content": .string("Retitled")]
             )), ["B2"]),
             ("a delete", .deleteNode(EditOperation.DeleteNode(nodeID: "b1Row1")), ["B1"]),
-            ("a move between boards", .moveNode(EditOperation.MoveNode(nodeID: "b1Row2", newParentID: "b4List", index: 0)), ["B1", "B4"]),
-            ("a move to the top level", .moveNode(EditOperation.MoveNode(nodeID: "b1Row3", newParentID: nil, index: 2)), ["B1", "b1Row3"]),
-            ("a move back into a board", .moveNode(EditOperation.MoveNode(nodeID: "b1Row3", newParentID: "B2", index: 1)), ["B2", "b1Row3"]),
+            ("a move between boards", .moveNode(EditOperation.MoveNode(nodeID: "b1Row2", newParentID: "b4List", index: 0, pageID: nil)), ["B1", "B4"]),
+            ("a move to the top level", .moveNode(EditOperation.MoveNode(nodeID: "b1Row3", newParentID: nil, index: 2, pageID: nil)), ["B1", "b1Row3"]),
+            ("a move back into a board", .moveNode(EditOperation.MoveNode(nodeID: "b1Row3", newParentID: "B2", index: 1, pageID: nil)), ["B2", "b1Row3"]),
             ("a new board", .insertNode(EditOperation.InsertNode(
                 node: PenNode(
                     id: "B6", common: PenNodeCommon(x: .literal(3000), y: .literal(0)),
                     kind: .frame(PenNode.FrameData(layout: .vertical, children: [StructuralLayoutFixture.text("b6Title", "B6")]))
                 ),
-                parentID: nil, index: 3
+                parentID: nil, index: 3, pageID: nil
             )), ["B6"]),
             ("a deleted board", .deleteNode(EditOperation.DeleteNode(nodeID: "B4")), ["B4"]),
             ("an override on a top-level instance", .overrideDescendant(EditOperation.OverrideDescendant(
                 refNodeID: "R5", descendantID: "cardBodyText", properties: ["content": .string("R5 body")]
             )), ["R5"]),
             ("an insert into a component", .insertNode(EditOperation.InsertNode(
-                node: StructuralLayoutFixture.text("cardFooter", "Card footer"), parentID: "Card"
+                node: StructuralLayoutFixture.text("cardFooter", "Card footer"), parentID: "Card", pageID: nil
             )), ["Card"]),
             ("a detach", .detachRef(EditOperation.DetachRef(refNodeID: "b2Card")), ["B2"]),
         ]
@@ -125,9 +125,9 @@ struct MaterializeSnapshotReuseTests {
         let before = await snapshot(document, after: "loading")
         var batch: [CRDTOperation] = []
         try batch += peer.edit(.insertNode(EditOperation.InsertNode(
-            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List", index: 0
+            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List", index: 0, pageID: nil
         )))
-        try batch += peer.edit(.moveNode(EditOperation.MoveNode(nodeID: "b1Row2", newParentID: "b4List", index: 1)))
+        try batch += peer.edit(.moveNode(EditOperation.MoveNode(nodeID: "b1Row2", newParentID: "b4List", index: 1, pageID: nil)))
         try batch += peer.edit(.setProperties(EditOperation.SetProperties(
             nodeID: "b3Title", properties: ["kind.content": .string("Remote title")]
         )))
@@ -135,7 +135,7 @@ struct MaterializeSnapshotReuseTests {
         let after = await snapshot(document, after: "a remote batch")
         #expect(Self.shared(before, after) == Self.containers(after).subtracting(["B1", "B3", "B4"]))
 
-        try document.applyRemote(peer.edit(.moveNode(EditOperation.MoveNode(nodeID: "b1Title", newParentID: nil))))
+        try document.applyRemote(peer.edit(.moveNode(EditOperation.MoveNode(nodeID: "b1Title", newParentID: nil, pageID: nil))))
         _ = await snapshot(document, after: "a remote move to the top level")
         try document.applyRemote(peer.edit(.deleteNode(EditOperation.DeleteNode(nodeID: "B2"))))
         _ = await snapshot(document, after: "a remote delete of a board")
@@ -176,7 +176,7 @@ struct MaterializeSnapshotReuseTests {
 
         let next = document.beginSnapshot()
         #expect(next.reused["B1"] == nil)
-        #expect(Set(next.reused.keys) == Set(document.rootOrder).subtracting(["B1"]))
+        #expect(Set(next.reused.keys) == Set(document.rootIDs(onPage: document.firstPageID)).subtracting(["B1"]))
         #expect(next.build().document == document.materialize())
     }
 }

@@ -236,6 +236,7 @@ public enum ActivityUndo {
             guard let subject = event.nodes.first else { return false }
             return folded.contains { node in
                 node == subject || document.ancestors(of: node).contains(subject)
+                    || document.pageID(containing: node) == subject
             }
         }
     }

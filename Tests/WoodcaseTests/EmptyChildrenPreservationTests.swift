@@ -41,7 +41,7 @@ struct EmptyChildrenPreservationTests {
     @Test("Moving the last child out leaves an empty declared array behind")
     func moveKeepsEmptyChildren() throws {
         let editable = try EditableDocument(from: document())
-        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "Only", newParentID: "Dest")))
+        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "Only", newParentID: "Dest", pageID: nil)))
 
         #expect(editable.children["Box"] == [])
         #expect(try root("Box", in: editable.materialize()).kind.declaredChildIDs == [])
@@ -100,7 +100,7 @@ struct EmptyChildrenPreservationTests {
         let a = EditableDocument(from: source, peerID: peerA)
         let b = EditableDocument(from: source, peerID: peerB)
 
-        let ops = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "Only", newParentID: "Dest")))
+        let ops = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "Only", newParentID: "Dest", pageID: nil)))
         b.applyRemote(ops)
 
         #expect(try root("Box", in: a.materialize()).kind.declaredChildIDs == [])

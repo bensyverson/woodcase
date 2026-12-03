@@ -67,7 +67,7 @@ struct UndoCommandTests {
                 node: PenNode(
                     id: id, common: PenNodeCommon(name: name), kind: .group(PenNode.GroupData())
                 ),
-                parentID: canvasID
+                parentID: canvasID, pageID: nil
             )))
         }
     }

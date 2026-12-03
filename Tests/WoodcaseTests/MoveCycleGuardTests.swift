@@ -43,10 +43,10 @@ struct MoveCycleGuardTests {
         let editable = makeEditable()
 
         #expect(throws: EditingError.wouldCreateCycle(nodeID: "outer", targetParentID: "inner")) {
-            try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "outer", newParentID: "inner")))
+            try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "outer", newParentID: "inner", pageID: nil)))
         }
 
-        #expect(editable.rootOrder == ["outer", "sib"])
+        #expect(editable.rootIDs(onPage: editable.firstPageID) == ["outer", "sib"])
         #expect(editable.childIDs(of: "outer") == ["middle"])
         #expect(editable.childIDs(of: "middle") == ["inner"])
     }
@@ -56,7 +56,7 @@ struct MoveCycleGuardTests {
         let editable = makeEditable()
 
         #expect(throws: EditingError.wouldCreateCycle(nodeID: "middle", targetParentID: "middle")) {
-            try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "middle", newParentID: "middle")))
+            try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "middle", newParentID: "middle", pageID: nil)))
         }
 
         #expect(editable.parentID(of: "middle") == "outer")
@@ -66,7 +66,7 @@ struct MoveCycleGuardTests {
     @Test("Moving a node to an unrelated parent is still allowed")
     func moveToUnrelatedParent() throws {
         let editable = makeEditable()
-        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "middle", newParentID: "sib")))
+        try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "middle", newParentID: "sib", pageID: nil)))
 
         #expect(editable.parentID(of: "middle") == "sib")
         #expect(editable.childIDs(of: "outer").isEmpty)

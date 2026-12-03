@@ -26,7 +26,7 @@ struct StructuralLayoutComponentScopeTests {
     func insertInsideComponent() throws {
         let fixture = try StructuralLayoutFixture()
         let change = try fixture.applyAndLayOut(.insertNode(EditOperation.InsertNode(
-            node: StructuralLayoutFixture.text("cardBodyMore", "Card body more"), parentID: "cardBody"
+            node: StructuralLayoutFixture.text("cardBodyMore", "Card body more"), parentID: "cardBody", pageID: nil
         )))
         #expect(change.affectedRoots == Self.cardWalked)
         #expect(fixture.document.dirtyLayoutNodeIDs.isSuperset(of: Self.cardInstanceSpines))
@@ -46,7 +46,7 @@ struct StructuralLayoutComponentScopeTests {
     func moveInsideComponent() throws {
         let fixture = try StructuralLayoutFixture()
         let change = try fixture.applyAndLayOut(.moveNode(EditOperation.MoveNode(
-            nodeID: "cardTitle", newParentID: "cardBody", index: 0
+            nodeID: "cardTitle", newParentID: "cardBody", index: 0, pageID: nil
         )))
         #expect(change.affectedRoots == Self.cardWalked)
         #expect(fixture.document.dirtyLayoutNodeIDs.isSuperset(of: Self.cardInstanceSpines))
@@ -57,7 +57,7 @@ struct StructuralLayoutComponentScopeTests {
     func insertInsideOuterComponent() throws {
         let fixture = try StructuralLayoutFixture()
         let change = try fixture.applyAndLayOut(.insertNode(EditOperation.InsertNode(
-            node: StructuralLayoutFixture.text("panelFooter", "Panel footer"), parentID: "Panel"
+            node: StructuralLayoutFixture.text("panelFooter", "Panel footer"), parentID: "Panel", pageID: nil
         )))
         #expect(change.affectedRoots == ["B3"])
         #expect(fixture.document.dirtyLayoutNodeIDs.isSuperset(of: ["b3Panel", "B3"]))
@@ -81,7 +81,7 @@ struct StructuralLayoutComponentScopeTests {
         """))
         document.primeLayoutCache(with: ["LA": PenRect(x: 0, y: 0, width: 1, height: 1)])
         try document.apply(.insertNode(EditOperation.InsertNode(
-            node: StructuralLayoutFixture.text("laText", "Loop"), parentID: "LA"
+            node: StructuralLayoutFixture.text("laText", "Loop"), parentID: "LA", pageID: nil
         )))
         #expect(document.dirtyLayoutNodeIDs.isSuperset(of: ["boardA", "Board"]))
     }

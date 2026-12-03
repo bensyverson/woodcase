@@ -16,7 +16,7 @@ public extension EditableDocument {
     ///
     /// This is the one definition of "document order" over the flat store: a caller
     /// that has a set of ids and wants them in the order a reader would meet them
-    /// filters this rather than walking ``rootOrder`` and ``children`` again.
+    /// filters this rather than walking ``pages`` and ``children`` again.
     ///
     /// - Returns: Every id in ``nodes``, in document order.
     /// - Complexity: O(*n*) in the number of nodes.
@@ -32,7 +32,7 @@ public extension EditableDocument {
             }
         }
 
-        for rootID in rootOrder {
+        for rootID in firstPageRootIDs {
             visit(rootID)
         }
         for nodeID in nodes.keys.sorted() where !seen.contains(nodeID) {

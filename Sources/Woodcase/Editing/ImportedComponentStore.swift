@@ -46,12 +46,11 @@ struct ImportedComponentStore: Friendly {
     /// - Parameters:
     ///   - imports: The `imports` table the definitions came from.
     ///   - definitions: The prefixed definitions.
-    ///   - carried: The components on the document's other pages, by id.
-    init(imports: [String: String]?, definitions: PenImportedDefinitions, carried: [String: PenNode] = [:]) {
+    init(imports: [String: String]?, definitions: PenImportedDefinitions) {
         self.imports = imports
         self.definitions = definitions
-        let outside = carried.merging(definitions.components) { own, _ in own }
-        expansionRegistry = carried.merging(definitions.registry) { own, _ in own }
+        let outside = definitions.components
+        expansionRegistry = definitions.registry
         for key in outside.keys.sorted() {
             if let component = outside[key] {
                 flatten(component, parentID: nil)

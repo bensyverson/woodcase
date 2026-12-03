@@ -116,7 +116,7 @@ struct LayoutCacheIntegrationTests {
             kind: .rectangle(PenNode.RectangleData(width: .fixed(50), height: .fixed(50)))
         )
         try editable.apply(.insertNode(EditOperation.InsertNode(
-            node: newNode, parentID: "root1"
+            node: newNode, parentID: "root1", pageID: nil
         )))
 
         let cache = try #require(editable._layoutCache)
@@ -150,7 +150,7 @@ struct LayoutCacheIntegrationTests {
         editable._layoutCache?.store(rects: [:])
 
         try editable.apply(.moveNode(EditOperation.MoveNode(
-            nodeID: "child1", newParentID: "root2"
+            nodeID: "child1", newParentID: "root2", pageID: nil
         )))
 
         let cache = try #require(editable._layoutCache)

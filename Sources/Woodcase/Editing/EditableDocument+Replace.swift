@@ -106,7 +106,7 @@ extension EditableDocument {
         guard PenID.isValid(node.id) else {
             throw EditingError.invalidNodeID(id: node.id)
         }
-        guard nodes[node.id] == nil || freed.contains(node.id), !pageNodeIDs.contains(node.id), seen.insert(node.id).inserted else {
+        guard nodes[node.id] == nil || freed.contains(node.id), pageIndex(of: node.id) == nil, seen.insert(node.id).inserted else {
             throw EditingError.duplicateNodeID(id: node.id)
         }
         for child in node.kind.inlineChildren {

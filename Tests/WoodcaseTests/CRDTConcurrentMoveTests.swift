@@ -23,7 +23,7 @@ struct CRDTConcurrentMoveTests {
     }
 
     private func assertConverged(_ a: EditableDocument, _ b: EditableDocument, sourceLocation: SourceLocation = #_sourceLocation) {
-        #expect(a.rootOrder == b.rootOrder, "rootOrder diverged", sourceLocation: sourceLocation)
+        #expect(a.rootIDs(onPage: a.firstPageID) == b.rootIDs(onPage: b.firstPageID), "rootOrder diverged", sourceLocation: sourceLocation)
         #expect(a.nodes.keys.sorted() == b.nodes.keys.sorted(), "node keys diverged", sourceLocation: sourceLocation)
         for key in a.nodes.keys {
             #expect(a.nodes[key] == b.nodes[key], "node \(key) diverged", sourceLocation: sourceLocation)
@@ -67,9 +67,9 @@ struct CRDTConcurrentMoveTests {
         let (a, b) = makePair(from: makeTwoFrameDoc())
 
         // A moves frameX under frameY
-        let opsA = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "frameX", newParentID: "frameY")))
+        let opsA = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "frameX", newParentID: "frameY", pageID: nil)))
         // B moves frameY under frameX
-        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "frameY", newParentID: "frameX")))
+        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "frameY", newParentID: "frameX", pageID: nil)))
 
         // Exchange — one of the moves should be rejected to prevent cycle
         sync(a, to: b, ops: opsA)
@@ -113,9 +113,9 @@ struct CRDTConcurrentMoveTests {
         let (a, b) = makePair(from: doc)
 
         // A moves childA under frameY
-        let opsA = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "childA", newParentID: "frameY")))
+        let opsA = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "childA", newParentID: "frameY", pageID: nil)))
         // B moves childA under frameZ
-        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "childA", newParentID: "frameZ")))
+        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "childA", newParentID: "frameZ", pageID: nil)))
 
         sync(a, to: b, ops: opsA)
         sync(b, to: a, ops: opsB)
@@ -153,11 +153,11 @@ struct CRDTConcurrentMoveTests {
         let c = EditableDocument(from: doc, peerID: peerC)
 
         // A moves fA under fB
-        let opsA = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "fA", newParentID: "fB")))
+        let opsA = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "fA", newParentID: "fB", pageID: nil)))
         // B moves fB under fC
-        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "fB", newParentID: "fC")))
+        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "fB", newParentID: "fC", pageID: nil)))
         // C moves fC under fA
-        let opsC = try c.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "fC", newParentID: "fA")))
+        let opsC = try c.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "fC", newParentID: "fA", pageID: nil)))
 
         // Full exchange
         let allOps = opsA + opsB + opsC
@@ -198,9 +198,9 @@ struct CRDTConcurrentMoveTests {
         let (a, b) = makePair(from: makeTwoFrameDoc())
 
         // A moves childA from frameX to frameY
-        let opsA = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "childA", newParentID: "frameY")))
+        let opsA = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "childA", newParentID: "frameY", pageID: nil)))
         // B moves childA from frameX to root
-        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "childA", newParentID: nil)))
+        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "childA", newParentID: nil, pageID: nil)))
 
         // Exchange in both orders to verify convergence
         sync(a, to: b, ops: opsA)
@@ -211,7 +211,7 @@ struct CRDTConcurrentMoveTests {
         // childA should be in exactly one parent's children
         let inFrameX = a.children["frameX"]?.contains("childA") ?? false
         let inFrameY = a.children["frameY"]?.contains("childA") ?? false
-        let inRoot = a.rootOrder.contains("childA")
+        let inRoot = a.rootIDs(onPage: a.firstPageID).contains("childA")
         let parentCount = [inFrameX, inFrameY, inRoot].count(where: { $0 })
         #expect(parentCount == 1, "childA should appear in exactly one parent")
     }
@@ -243,9 +243,9 @@ struct CRDTConcurrentMoveTests {
         let (a, b) = makePair(from: doc)
 
         // A moves childA to frameY
-        let opsA = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "childA", newParentID: "frameY")))
+        let opsA = try a.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "childA", newParentID: "frameY", pageID: nil)))
         // B reorders childA within frameX (move to end)
-        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "childA", newParentID: "frameX", index: 1)))
+        let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "childA", newParentID: "frameX", index: 1, pageID: nil)))
 
         sync(a, to: b, ops: opsA)
         sync(b, to: a, ops: opsB)

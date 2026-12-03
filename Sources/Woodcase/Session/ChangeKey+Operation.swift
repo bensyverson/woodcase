@@ -77,6 +77,16 @@ public extension ChangeKey {
             [.themeAxis(op.name)]
         case let .setDocumentProperties(op):
             op.properties.keys.sorted().map { .document($0) }
+        case let .insertPage(op):
+            [.page(id: op.page.id, field: .existence)]
+                + op.page.children.flatMap(document.collectInsertedIDs(in:)).map { .existence(node: $0) }
+                + op.page.children.map { .placement(node: $0.id) }
+        case let .deletePage(op):
+            try deletePageKeys(op, in: document)
+        case let .movePage(op):
+            [.page(id: op.pageID, field: .order)]
+        case let .updatePage(op):
+            updatePageKeys(op, in: document)
         }
         return unique(keys)
     }
@@ -114,6 +124,37 @@ public extension ChangeKey {
             for fill in fills {
                 keys += try Self.keys(of: .overrideDescendant(fill.override), in: document)
             }
+        }
+        return keys
+    }
+
+    /// A page delete's keys: the page, every node on it and its boards' places, and what
+    /// its detaches write.
+    private static func deletePageKeys(_ op: EditOperation.DeletePage, in document: EditableDocument) throws -> [ChangeKey] {
+        try document.requirePage(op.pageID)
+        let roots = document.rootIDs(onPage: op.pageID)
+        var keys: [ChangeKey] = [.page(id: op.pageID, field: .existence)]
+        keys += roots.flatMap(document.descendantIDs(of:)).map { .existence(node: $0) }
+        keys += roots.map { .placement(node: $0) }
+        guard op.instances == .detach else { return keys }
+        let plans = try document.detachPlans(deletingPage: op)
+        let fills = document.fillDetaches(deletingPage: op, besides: plans)
+        keys += detachKeys(plans, fills: fills, in: document)
+        for fill in fills {
+            keys += try Self.keys(of: .overrideDescendant(fill.override), in: document)
+        }
+        return keys
+    }
+
+    /// A header update's keys: the fields it changes.
+    private static func updatePageKeys(_ op: EditOperation.UpdatePage, in document: EditableDocument) -> [ChangeKey] {
+        let page = document.page(id: op.pageID)
+        var keys: [ChangeKey] = []
+        if page?.name != op.name {
+            keys.append(.page(id: op.pageID, field: .name))
+        }
+        if page?.extras != op.extras {
+            keys.append(.page(id: op.pageID, field: .extras))
         }
         return keys
     }

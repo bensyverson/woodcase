@@ -132,7 +132,7 @@ extension PenClip {
     /// — or `nil` for a node drawn inside an instance.
     private static func index(of node: Selected, in document: EditableDocument) -> Int? {
         guard node.instanceID == nil else { return nil }
-        guard let parentID = document.parents[node.key] else { return document.rootOrder.firstIndex(of: node.key) }
+        guard let parentID = document.parents[node.key] else { return document.firstPageRootIDs.firstIndex(of: node.key) }
         return document.children[parentID]?.firstIndex(of: node.key)
     }
 }

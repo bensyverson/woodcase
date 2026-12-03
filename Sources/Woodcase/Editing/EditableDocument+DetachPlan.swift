@@ -33,6 +33,8 @@ extension EditableDocument {
         var parentID: String?
         /// The ref's index among its siblings.
         var index: Int?
+        /// The page a top-level ref is on; `nil` for a ref with a parent.
+        var pageID: String?
         /// The expansion with its derived ids, ready to insert in the ref's place.
         var subtree: PenNode
         /// Expanded id → derived id, for every node of the subtree.
@@ -46,7 +48,7 @@ extension EditableDocument {
     /// The ids no detach may mint: every id the document holds, and in a collaborative
     /// session every id the replica has deleted, which a peer still holds as a tombstone.
     var detachTakenIDs: Set<String> {
-        var taken = Set(nodes.keys).union(pageNodeIDs)
+        var taken = Set(nodes.keys).union(pageIDs)
         if let tombstones = crdtDocument?.tombstones {
             taken.formUnion(tombstones)
         }
@@ -103,7 +105,7 @@ extension EditableDocument {
             let index: Int? = if let parentID {
                 children[parentID]?.firstIndex(of: refID)
             } else {
-                rootOrder.firstIndex(of: refID)
+                rootPosition(of: refID)?.index
             }
             let endMapping = Self.endMapping(of: expanded, refID: refID, idMapping: ids.replacements)
             var subtree = ids.applied(to: expanded)
@@ -117,6 +119,7 @@ extension EditableDocument {
                 refID: refID,
                 parentID: parentID,
                 index: index,
+                pageID: rootPages[refID],
                 subtree: subtree,
                 idMapping: ids.replacements,
                 endMapping: endMapping
@@ -146,7 +149,19 @@ extension EditableDocument {
     func detachPlans(deleting op: EditOperation.DeleteNode) throws -> [PlannedDetach] {
         let stranded = try instancesToDetach(for: op)
         guard !stranded.isEmpty else { return [] }
-        let removed = Set(descendantIDs(of: op.nodeID).filter { componentRegistry[$0] != nil })
+        return try detachPlans(stranding: stranded, removing: descendantIDs(of: op.nodeID))
+    }
+
+    /// The detaches of the instances a removal strands.
+    ///
+    /// - Parameters:
+    ///   - stranded: The instances, from ``instancesToDetach(removing:target:_:)``.
+    ///   - doomed: Every node going away.
+    /// - Returns: One plan per instance.
+    /// - Throws: ``EditingError`` if an instance cannot be detached.
+    func detachPlans(stranding stranded: [String], removing doomed: [String]) throws -> [PlannedDetach] {
+        guard !stranded.isEmpty else { return [] }
+        let removed = Set(doomed.filter { componentRegistry[$0] != nil })
         return try detachPlans(for: stranded, dropping: removed)
     }
 

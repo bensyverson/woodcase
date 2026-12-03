@@ -65,7 +65,7 @@ struct PenLayoutIndexIncrementalTests {
     func insertIndexesItsBoard() throws {
         let host = try Host(EditableDocument(from: Self.fixture()))
         try host.document.apply(.insertNode(EditOperation.InsertNode(
-            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List", index: 1
+            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List", index: 1, pageID: nil
         )))
         let change = host.update(after: "an insert")
         #expect(change.stats.nodesIndexed == Self.boardSize(holding: "b1Row4", in: host.state.index))
@@ -88,20 +88,20 @@ struct PenLayoutIndexIncrementalTests {
         let total = host.state.index.count
         let edits: [(String, EditOperation)] = [
             ("a delete", .deleteNode(EditOperation.DeleteNode(nodeID: "b1Row1"))),
-            ("a move between boards", .moveNode(EditOperation.MoveNode(nodeID: "b1Row2", newParentID: "b4List", index: 0))),
-            ("a reorder", .moveNode(EditOperation.MoveNode(nodeID: "b4Ghost", newParentID: "B4", index: 0))),
-            ("a move to the top level", .moveNode(EditOperation.MoveNode(nodeID: "b1Row3", newParentID: nil, index: 2))),
-            ("a move back into a board", .moveNode(EditOperation.MoveNode(nodeID: "b1Row3", newParentID: "B2", index: 1))),
+            ("a move between boards", .moveNode(EditOperation.MoveNode(nodeID: "b1Row2", newParentID: "b4List", index: 0, pageID: nil))),
+            ("a reorder", .moveNode(EditOperation.MoveNode(nodeID: "b4Ghost", newParentID: "B4", index: 0, pageID: nil))),
+            ("a move to the top level", .moveNode(EditOperation.MoveNode(nodeID: "b1Row3", newParentID: nil, index: 2, pageID: nil))),
+            ("a move back into a board", .moveNode(EditOperation.MoveNode(nodeID: "b1Row3", newParentID: "B2", index: 1, pageID: nil))),
             ("a new board", .insertNode(EditOperation.InsertNode(
                 node: PenNode(
                     id: "B6", common: PenNodeCommon(x: .literal(3000), y: .literal(0)),
                     kind: .frame(PenNode.FrameData(layout: .vertical, children: [StructuralLayoutFixture.text("b6Title", "B6")]))
                 ),
-                parentID: nil, index: 3
+                parentID: nil, index: 3, pageID: nil
             ))),
             ("a deleted board", .deleteNode(EditOperation.DeleteNode(nodeID: "B4"))),
             ("an insert into a component a top-level instance draws", .insertNode(EditOperation.InsertNode(
-                node: StructuralLayoutFixture.text("cardFooter", "Card footer"), parentID: "Card"
+                node: StructuralLayoutFixture.text("cardFooter", "Card footer"), parentID: "Card", pageID: nil
             ))),
             ("a delete inside a nested component", .deleteNode(EditOperation.DeleteNode(nodeID: "panelTitle"))),
         ]
@@ -132,19 +132,19 @@ struct PenLayoutIndexIncrementalTests {
         let total = host.state.index.count
         var batch: [CRDTOperation] = []
         try batch += peer.edit(.insertNode(EditOperation.InsertNode(
-            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List", index: 0
+            node: StructuralLayoutFixture.text("b1Row4", "B1 row four"), parentID: "b1List", index: 0, pageID: nil
         )))
-        try batch += peer.edit(.moveNode(EditOperation.MoveNode(nodeID: "b1Row2", newParentID: "b4List", index: 1)))
+        try batch += peer.edit(.moveNode(EditOperation.MoveNode(nodeID: "b1Row2", newParentID: "b4List", index: 1, pageID: nil)))
         try batch += peer.edit(.deleteNode(EditOperation.DeleteNode(nodeID: "b4Row1")))
         document.applyRemote(batch)
         let change = host.update(after: "a remote batch")
         #expect(change.stats.nodesIndexed < total)
 
         try document.applyRemote(peer.edit(.insertNode(EditOperation.InsertNode(
-            node: StructuralLayoutFixture.text("cardFooter", "Card footer"), parentID: "Card"
+            node: StructuralLayoutFixture.text("cardFooter", "Card footer"), parentID: "Card", pageID: nil
         ))))
         host.update(after: "a remote insert into a component")
-        try document.applyRemote(peer.edit(.moveNode(EditOperation.MoveNode(nodeID: "b1Title", newParentID: nil))))
+        try document.applyRemote(peer.edit(.moveNode(EditOperation.MoveNode(nodeID: "b1Title", newParentID: nil, pageID: nil))))
         host.update(after: "a remote move to the top level")
     }
 
@@ -169,9 +169,9 @@ struct PenLayoutIndexIncrementalTests {
         }
         """))
         let host = Host(document)
-        try document.apply(.insertNode(EditOperation.InsertNode(node: StructuralLayoutFixture.text("aText", "A"), parentID: "A")))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: StructuralLayoutFixture.text("aText", "A"), parentID: "A", pageID: nil)))
         host.update(after: "an insert beside a duplicate")
-        try document.apply(.insertNode(EditOperation.InsertNode(node: StructuralLayoutFixture.text("bMore", "B"), parentID: "B")))
+        try document.apply(.insertNode(EditOperation.InsertNode(node: StructuralLayoutFixture.text("bMore", "B"), parentID: "B", pageID: nil)))
         host.update(after: "an insert on another board")
     }
 }

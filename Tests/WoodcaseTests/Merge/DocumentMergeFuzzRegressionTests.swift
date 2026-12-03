@@ -98,7 +98,7 @@ struct DocumentMergeFuzzRegressionTests {
             theirs: F.frame("P", F.rect("N"))
         )
         #expect(merged.parents["N"] == nil)
-        #expect(merged.rootOrder.contains("N"))
+        #expect(merged.rootIDs(onPage: merged.firstPageID).contains("N"))
         #expect(result.conflicts.contains { $0.subject == .parent(nodeID: "N") })
     }
 
@@ -157,7 +157,7 @@ struct DocumentMergeFuzzRegressionTests {
         let (result, merged) = try Self.merge(base: base, ours: ours, theirs: theirs)
         #expect(merged.nodes["A"] == nil)
         #expect(merged.nodes["c"] == nil)
-        #expect(merged.rootOrder == ["b"])
+        #expect(merged.rootIDs(onPage: merged.firstPageID) == ["b"])
         #expect(!result.conflicts.contains { $0.subject == .existence(nodeID: "A") })
         let again = try DocumentMerge.merge(base: F.document(base), ours: merged, theirs: F.document(theirs))
         #expect(again.operations.isEmpty)
