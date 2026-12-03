@@ -311,6 +311,31 @@ extension BatchErrorMessage {
                 in: dialect
             )
 
+        case let .pageNotNode(address, pageID):
+            return sentence(
+                "\(address) is a page (\(pageID)), not a node",
+                batch: "name a node on it, as `\(address)/<name>`",
+                command: "run `woodcase tree \(file) --page \(pageID)` to list it, or name a node on it as "
+                    + "`\(address)/<name>`",
+                in: dialect
+            )
+
+        case let .pageNotNamed(address, pages):
+            return sentence(
+                "\(address) names no page of this document; its pages: \(list(pages))",
+                batch: "name one by its name or `id`",
+                command: "run `woodcase tree \(file)` to see them",
+                in: dialect
+            )
+
+        case let .ambiguousPage(address, candidates):
+            return sentence(
+                "\(address) matches \(candidates.count) pages: \(list(candidates))",
+                batch: "name the page by its id, `\(candidates.first?.id ?? "<id>")`",
+                command: "name the page by its id, `\(candidates.first?.id ?? "<id>")`",
+                in: dialect
+            )
+
         // MARK: Consequences
 
         case let .wouldCloseComponentLoop(path):

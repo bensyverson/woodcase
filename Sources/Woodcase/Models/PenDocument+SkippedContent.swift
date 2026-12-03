@@ -8,26 +8,22 @@ import Foundation
 /// What a document holds that this build reads but does not yet handle, said to whoever
 /// parses it.
 extension PenDocument {
-    /// Notes the pages a reader will not see, and warns about every `ref` to a variants
-    /// set, which is not expanded.
+    /// Warns about every `ref` to a variants set, which is not expanded.
     ///
     /// - Parameter diagnostics: The collector.
     func noteSkippedContent(to diagnostics: PenDiagnosticCollector) {
-        if let message = skippedPagesMessage {
-            diagnostics.notice(message, stage: .migration)
-        }
         for (ref, set) in refsToVariantSets {
             diagnostics.warn(Self.unresolvedVariantMessage(set: set), stage: .refExpansion, nodeID: ref)
         }
     }
 
-    /// What to say about pages two and up, or `nil` for a document of one page.
+    /// What a consumer that covers only the first page says about the others, or `nil`
+    /// for a document of one page.
     var skippedPagesMessage: String? {
         guard pages.count > 1 else { return nil }
         let names = pages.map { "\"\($0.name ?? $0.id)\"" }
-        return "This document has \(pages.count) pages (\(names.joined(separator: ", "))). `woodcase render` "
-            + "and `shot` draw every page; Woodcase lists, lints and generates only the first, "
-            + "\(names[0]), and opens the file read-only; components on every page still resolve."
+        return "This document has \(pages.count) pages (\(names.joined(separator: ", "))). Code generation "
+            + "and the viewer cover only the first, \(names[0]); components on every page still resolve."
     }
 
     /// What to say about a `ref` naming a variants set.

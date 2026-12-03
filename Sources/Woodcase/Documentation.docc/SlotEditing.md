@@ -57,7 +57,7 @@ default content with the instance's overrides folded in.
   ``EditPlanner/planMove(nodeID:into:at:keepingDrawnPlace:snapping:in:layout:)`` still refuses
   slots, so a caller that plans node by node and concatenates can't write a slot from a
   stale copy.
-- ``EditPlanner/planInsert(_:into:at:in:)`` places new or pasted nodes;
+- ``EditPlanner/planInsert(_:into:at:onPage:in:)`` places new or pasted nodes;
   ``EditPlanner/planDuplicate(nodeIDs:in:)`` copies nodes after themselves, with the
   connectors between them; ``EditPlanner/planDelete(nodeIDs:in:)`` deletes slot content
   from its fill.
@@ -138,7 +138,7 @@ node anywhere has them (``EditableDocument`` counts fills as in use). `woodcase 
 
 - ``StructuralEditPlan``
 - ``EditPlanner/planMove(nodeIDs:into:at:keepingDrawnPlace:snapping:in:layout:)``
-- ``EditPlanner/planInsert(_:into:at:in:)``
+- ``EditPlanner/planInsert(_:into:at:onPage:in:)``
 - ``EditPlanner/planDuplicate(nodeIDs:in:)``
 - ``EditPlanner/planGroup(nodeIDs:kind:named:in:layout:)``
 - ``EditPlanner/planUngroup(groupIDs:in:layout:)``

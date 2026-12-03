@@ -46,6 +46,15 @@ public extension EditableDocument {
     /// ``PenRefExpander`` applies it: the injected node's own id, and the id path
     /// through an injected `ref` for a node inside the component it places.
     ///
+    /// ## Pages
+    ///
+    /// A path that names no page means the **first** one: a first segment's name matches
+    /// nodes on the first page only, while its id matches a node on any page. A first
+    /// segment may also be a page, by name or id, and then the next segment may name any
+    /// node on that page (`Parts/Button/Label`). In a document of several pages, a first
+    /// segment that is both a page's name and a first-page node's is ambiguous. A name
+    /// found only on a later page fails, and the near misses give its `Page/Name` path.
+    ///
     /// ## Tags
     ///
     /// `@hero` looks `hero` up in `tags`, the map a batch builds as it creates nodes.
@@ -121,18 +130,81 @@ extension EditableDocument {
 
     /// Walks every segment, then reports the single match, the ambiguity, or the miss.
     ///
-    /// The first segment may name any node in the document, so the walk starts from
-    /// every node that answers to it.
+    /// The first segment may name any node of the first page, any node at all by id, or a
+    /// page, whose nodes the next segment then names.
     private func resolveWalk(segments: [String], first: String, written: String) throws -> ResolvedNodeAddress {
-        let seeds = preferringIDMatches(
-            nodes.keys
-                .filter { matches(nodeID: $0, segment: first) }
-                .map { AddressCursor(refChain: [], nodeID: $0) },
-            segment: first
-        )
-        return try resolveWalk(
-            from: seeds, through: Array(segments.dropFirst()), written: written, missing: first
-        )
+        let rest = Array(segments.dropFirst())
+        let matched = nodes.keys.filter { matches(nodeID: $0, segment: first) }
+        let isID = matched.contains { $0 == first || $0 == NodeAddress.forcedID(in: first) }
+        let paged = pages.count > 1
+        let onFirst = isID || !paged ? matched : matched.filter { pageID(containing: $0) == firstPageID }
+        let named = isID ? [] : pageMatches(first)
+
+        if paged, !onFirst.isEmpty, !named.isEmpty, !named.contains(where: { isPageID(first, of: $0) }) {
+            throw ambiguity(of: written, pages: named, nodes: onFirst, rest: rest)
+        }
+        if !onFirst.isEmpty, !named.contains(where: { isPageID(first, of: $0) }) {
+            return try resolveWalk(from: seeds(onFirst, segment: first), through: rest, written: written, missing: first)
+        }
+        if let page = named.first {
+            guard let next = rest.first else {
+                guard named.count == 1 else {
+                    throw EditingError.ambiguousPage(
+                        address: written,
+                        candidates: named.map { NodeAddressCandidate(id: $0.id, path: $0.name ?? $0.id) }
+                    )
+                }
+                throw EditingError.pageNotNode(address: written, pageID: page.id)
+            }
+            let ids = Set(named.map(\.id))
+            let found = nodes.keys.filter { id in
+                matches(nodeID: id, segment: next) && pageID(containing: id).map(ids.contains) == true
+            }
+            return try resolveWalk(
+                from: seeds(found, segment: next), through: Array(rest.dropFirst()), written: written, missing: next
+            )
+        }
+        if !matched.isEmpty {
+            // Named only on later pages: what the walk would reach from there, each by the
+            // path that names its page.
+            let later = candidates(from: seeds(matched, segment: first), through: rest)
+            if !later.isEmpty {
+                throw EditingError.addressNotFound(address: written, nearMisses: later)
+            }
+        }
+        return try resolveWalk(from: [], through: rest, written: written, missing: first)
+    }
+
+    /// The cursors on stored nodes, ids preferred.
+    private func seeds(_ ids: [String], segment: String) -> [AddressCursor] {
+        preferringIDMatches(ids.map { AddressCursor(refChain: [], nodeID: $0) }, segment: segment)
+    }
+
+    /// Every target a walk from `seeds` reaches, as sorted candidates.
+    private func candidates(from seeds: [AddressCursor], through path: [String]) -> [NodeAddressCandidate] {
+        var cursors = seeds
+        for segment in path {
+            cursors = preferringIDMatches(
+                cursors.flatMap(steps(from:)).filter { matches(cursor: $0, segment: segment) },
+                segment: segment
+            )
+        }
+        return cursors
+            .map { NodeAddressCandidate(id: $0.resolved.address, path: namePath(of: $0.resolved)) }
+            .sorted { ($0.path, $0.id) < ($1.path, $1.id) }
+    }
+
+    /// The error for a first segment that is both a page and a node of the first page,
+    /// each candidate written by id so that it pastes back.
+    private func ambiguity(
+        of written: String, pages named: [EditablePage], nodes ids: [String], rest: [String]
+    ) -> EditingError {
+        func address(_ id: String) -> String {
+            ([NodeAddress.marker(forID: id)] + rest).joined(separator: String(NodeAddress.separator))
+        }
+        let candidates = named.map { NodeAddressCandidate(id: address($0.id), path: "page \($0.name ?? $0.id)") }
+            + ids.sorted().map { NodeAddressCandidate(id: address($0), path: namePath(of: $0)) }
+        return EditingError.ambiguousAddress(address: written, candidates: candidates)
     }
 
     /// Steps a set of cursors down a path, then reports the single match, the ambiguity,

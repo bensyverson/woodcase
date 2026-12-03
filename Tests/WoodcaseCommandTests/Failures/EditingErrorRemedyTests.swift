@@ -165,6 +165,9 @@ struct EditingErrorRemedyTests {
             refID: "Chi01", key: "width", expected: "a number", actual: "an array"
         ),
         .revisionConflict(nodeID: "Ttl01", expected: "0000000000000000", actual: "62b06f8ec3102d5c"),
+        .pageNotNode(address: "Parts", pageID: "pgTwo"),
+        .pageNotNamed(address: "Nope", pages: [NodeAddressCandidate(id: "pgTwo", path: "Parts")]),
+        .ambiguousPage(address: "Parts", candidates: [NodeAddressCandidate(id: "pgTwo", path: "Parts")]),
     ]
 
     /// One representative payload per ``BatchError`` case.
@@ -244,6 +247,9 @@ struct EditingErrorRemedyTests {
         case .wouldCloseComponentLoop: "Component"
         case let .pageNotFound(id): id
         case let .lastPage(id): id
+        case let .pageNotNode(address, _): address
+        case let .pageNotNamed(address, _): address
+        case let .ambiguousPage(address, _): address
         case let .pageWithParent(pageID, _): pageID
         case .pageCollaborationUnsupported: "pages"
         }

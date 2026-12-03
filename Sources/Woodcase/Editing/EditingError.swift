@@ -140,6 +140,16 @@ public enum EditingError: Error, Equatable, Sendable {
     /// matches the address's last segment, each with its full name path.
     case addressNotFound(address: String, nearMisses: [NodeAddressCandidate])
 
+    /// An address named a page where a node is wanted.
+    case pageNotNode(address: String, pageID: String)
+
+    /// No page answers to a page argument. `pages` lists every page, by id and name.
+    case pageNotNamed(address: String, pages: [NodeAddressCandidate])
+
+    /// A page argument matches more than one page: names may repeat. Every candidate is
+    /// listed by id and name.
+    case ambiguousPage(address: String, candidates: [NodeAddressCandidate])
+
     // MARK: - Consequence guards
 
     /// Deleting this reusable component would silently turn its instances into

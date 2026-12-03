@@ -179,6 +179,10 @@ public struct TreeRow: Friendly {
     /// A connection's two ends, or `nil` for a node that is not a connection.
     public let connection: Connection?
 
+    /// The id of the page the row's node is on, in a document of several pages; `nil` in
+    /// a document of one page.
+    public let page: String?
+
     /// What a row says about a text node's rich text (``PenNode/textSpans``).
     public struct Spans: Friendly {
         /// How many runs the spans hold.
@@ -240,7 +244,8 @@ public struct TreeRow: Friendly {
         childCount: Int,
         properties: [String: AnyCodable]?,
         spans: Spans? = nil,
-        connection: Connection? = nil
+        connection: Connection? = nil,
+        page: String? = nil
     ) {
         self.id = id
         self.address = address
@@ -260,5 +265,6 @@ public struct TreeRow: Friendly {
         self.properties = properties
         self.spans = spans
         self.connection = connection
+        self.page = page
     }
 }

@@ -49,11 +49,14 @@ extension BatchApplier {
     /// - Parameters:
     ///   - node: The subtree about to be inserted at the root.
     ///   - document: The document it is going into.
+    ///   - pageID: The page it is going onto, the first for `nil`: only that page's
+    ///     artboards are avoided.
     ///   - coordinates: Where the node's own coordinates came from.
     /// - Returns: The node, with coordinates if it needed them.
     static func placedAtRoot(
         _ node: PenNode,
         in document: EditableDocument,
+        onPage pageID: String? = nil,
         coordinates: RootCoordinates
     ) -> PenNode {
         if coordinates == .authored, node.common.x != nil || node.common.y != nil {
@@ -65,7 +68,7 @@ extension BatchApplier {
         }
 
         // A connection is no artboard: its x and y mean nothing, so it never pushes one along.
-        let roots = RootOverlap.roots(in: document)
+        let roots = RootOverlap.roots(in: document, pageID: pageID)
             .filter { !RootOverlap.isConnection(document.nodes[$0.id]) }
             .map(\.rect)
         guard !roots.isEmpty else { return node }

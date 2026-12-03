@@ -69,18 +69,41 @@ public enum TreeFormatter {
     ///     never has to work out which number is which.
     ///   - listing: Whether the rows are a walk (``Listing/outline``) or picked from
     ///     anywhere (``Listing/selection``).
+    ///   - pages: The pages the rows are headed by, one `page` line before each page's rows
+    ///     (``TreeView/pageHeadings(of:root:page:)``). A walk lists every one of them, a
+    ///     selection only those it has rows from.
     /// - Returns: The header row and the outline, with no trailing newline. Empty for
-    ///   no rows.
+    ///   no rows and no pages.
     public static func text(
         _ rows: [TreeRow],
         properties: [String] = [],
         absolute: Bool = false,
-        listing: Listing = .outline
+        listing: Listing = .outline,
+        pages: [TreeReport.Page] = []
     ) -> String {
-        guard !rows.isEmpty else { return "" }
+        guard !rows.isEmpty || !pages.isEmpty else { return "" }
 
         var table: [[String]] = [["name", "type", absolute ? "absRect" : "rect"] + properties + ["id"]]
+        var headings = pages[...]
+        // Heads every page up to the one with this id, or all that are left for `nil`.
+        func head(through pageID: String?) {
+            while let page = headings.first {
+                if pageID != nil, !headings.contains(where: { $0.id == pageID }) {
+                    return
+                }
+                headings.removeFirst()
+                if listing == .outline || page.id == pageID {
+                    table.append(heading(page, properties: properties))
+                }
+                if page.id == pageID {
+                    return
+                }
+            }
+        }
         for (index, row) in rows.enumerated() {
+            if let pageID = row.page {
+                head(through: pageID)
+            }
             table.append(cells(
                 for: row,
                 depth: listing == .outline ? row.depth : 0,
@@ -89,6 +112,7 @@ public enum TreeFormatter {
                 absolute: absolute
             ))
         }
+        head(through: nil)
         return AlignedTable.text(table)
     }
 
@@ -99,16 +123,23 @@ public enum TreeFormatter {
     ///   - rows: The rows to render.
     ///   - revision: The document revision the rows were read at
     ///     (``EditableDocument/documentRevision``).
+    ///   - pages: The pages the read covers, in a document of several.
     /// - Returns: The JSON text of a ``TreeReport``.
     /// - Throws: Whatever `JSONEncoder` throws for a value that cannot be encoded.
-    public static func json(_ rows: [TreeRow], revision: String) throws -> String {
+    public static func json(_ rows: [TreeRow], revision: String, pages: [TreeReport.Page] = []) throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
-        let data = try encoder.encode(TreeReport(revision: revision, rows: rows))
+        let data = try encoder.encode(TreeReport(revision: revision, rows: rows, pages: pages.isEmpty ? nil : pages))
         return String(decoding: data, as: UTF8.self)
     }
 
     // MARK: - Cells
+
+    /// The line that heads one page's rows.
+    private static func heading(_ page: TreeReport.Page, properties: [String]) -> [String] {
+        let name = page.name.flatMap { $0.isEmpty ? nil : oneLine($0) } ?? NodeAddress.marker(forID: page.id)
+        return [name, "page", ""] + properties.map { _ in "" } + [page.id]
+    }
 
     /// Whether the row at `index` has children that this listing does not show.
     ///

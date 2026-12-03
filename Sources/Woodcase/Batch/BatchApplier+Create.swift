@@ -23,20 +23,21 @@ extension BatchApplier {
         if let swallowed = firstLiteralRootOverridesKey(in: op.node, ancestorNames: []) {
             throw swallowed
         }
-        let parentID = try op.parent.map { try containerID($0, in: document, tags: tags) }
+        let target = try container(op.parent, in: document, tags: tags)
+        let parentID = target.parentID
         let plan = try SubtreeIDPlan.keeping(op.node, avoiding: document.allNodeIDs.union(document.pageIDs))
         let authored = NodePropertyCodec.storingWoodcaseKeysInNamespace(in: plan.applied(to: op.node)) { _ in nil }
         try NodePropertyCodec.checkAuthoredPostIts(in: authored) { _ in nil }
         var node = authored
         if parentID == nil {
-            node = placedAtRoot(node, in: document, coordinates: .authored)
+            node = placedAtRoot(node, in: document, onPage: target.pageID, coordinates: .authored)
         }
         return BatchPlan(
             operations: [.insertNode(EditOperation.InsertNode(
-                node: node, parentID: parentID, index: op.at, pageID: nil
+                node: node, parentID: parentID, index: op.at, pageID: target.pageID
             ))],
-            expecting: parentID.map { expecting(op.rev, on: $0) } ?? [:],
-            expectedDocumentRevision: parentID == nil ? op.rev : nil,
+            expecting: (parentID ?? target.pageID).map { expecting(op.rev, on: $0) } ?? [:],
+            expectedDocumentRevision: parentID == nil && target.pageID == nil ? op.rev : nil,
             createdRootID: node.id,
             actedOnID: node.id,
             divergences: [placement(of: node, from: authored, coordinates: .authored)]
@@ -129,7 +130,9 @@ extension BatchApplier {
     ) throws -> (plan: BatchPlan, rootID: String) {
         let rootProperties = CopyAssignment.split(op.props ?? [:]).root
         let sourceID = try nodeID(op.source, in: document, tags: tags)
-        let parentID = try op.parent.map { try containerID($0, in: document, tags: tags) }
+        let target = try container(op.parent, in: document, tags: tags)
+        let parentID = target.parentID
+        let page = parentID.flatMap(document.pageID(containing:)) ?? target.pageID
         guard let source = document.node(id: sourceID) else {
             throw EditingError.nodeNotFound(id: sourceID)
         }
@@ -158,11 +161,11 @@ extension BatchApplier {
         let connectors = EditPlanner.connectorCopies(of: carried, in: document, taken: &taken, end: end)
         let carriedNode = node
         if parentID == nil {
-            node = placedAtRoot(node, in: document, coordinates: .copied)
+            node = placedAtRoot(node, in: document, onPage: page, coordinates: .copied)
         }
 
         var operations: [EditOperation] = [.insertNode(EditOperation.InsertNode(
-            node: node, parentID: parentID, index: op.at, pageID: nil
+            node: node, parentID: parentID, index: op.at, pageID: target.pageID
         ))]
         var divergences: [WriteDivergence] = []
         // A copy's own properties are applied after the insert and win outright, so
@@ -178,7 +181,7 @@ extension BatchApplier {
         if placedCoordinates, let moved = placement(of: renamed(node, by: rootProperties), from: carriedNode, coordinates: .copied) {
             divergences.insert(moved, at: 0)
         }
-        operations += connectors.map { .insertNode(EditOperation.InsertNode(node: $0, pageID: nil)) }
+        operations += connectors.map { .insertNode(EditOperation.InsertNode(node: $0, pageID: page)) }
         if let note = connectorCarry(of: carried, copying: sourceID, in: document) {
             divergences.append(note)
         }
@@ -186,8 +189,8 @@ extension BatchApplier {
         return (
             BatchPlan(
                 operations: operations,
-                expecting: parentID.map { expecting(op.rev, on: $0) } ?? [:],
-                expectedDocumentRevision: parentID == nil ? op.rev : nil,
+                expecting: (parentID ?? target.pageID).map { expecting(op.rev, on: $0) } ?? [:],
+                expectedDocumentRevision: parentID == nil && target.pageID == nil ? op.rev : nil,
                 createdRootID: node.id,
                 actedOnID: node.id,
                 divergences: divergences

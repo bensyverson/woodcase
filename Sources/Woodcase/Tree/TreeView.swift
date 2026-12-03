@@ -43,7 +43,9 @@ public enum TreeView {
     ///   - document: The document to read.
     ///   - root: The address of the subtree to read, in any form
     ///     ``EditableDocument/resolve(_:tags:)-(String,_)`` accepts. `nil` reads every
-    ///     root node in ``EditableDocument/pages``.
+    ///     root node of every page, page by page.
+    ///   - page: The id of the one page to read; `nil` reads every page. A `root` on
+    ///     another page is not found.
     ///   - depth: How many levels below the root to descend. `0` lists the root rows
     ///     alone, `nil` descends without limit. A row whose children are left out
     ///     still reports its ``TreeRow/childCount``.
@@ -61,6 +63,7 @@ public enum TreeView {
     public static func rows(
         of document: EditableDocument,
         root: String? = nil,
+        page: String? = nil,
         depth: Int? = nil,
         expandInstances: Bool = false,
         theme: [String: String]? = nil,
@@ -70,6 +73,7 @@ public enum TreeView {
             of: document,
             settled: SettledTree(document: document, theme: theme ?? [:]),
             root: root,
+            page: page,
             depth: depth,
             expandInstances: expandInstances,
             properties: properties
@@ -89,6 +93,7 @@ public enum TreeView {
     ///   - document: The document the rows describe.
     ///   - settled: The already-settled tree, built for the theme the caller wants.
     ///   - root: The address of the subtree to read, or `nil` for every root node.
+    ///   - page: The id of the one page to read, or `nil` for all of them.
     ///   - depth: How many levels below the root to descend; `nil` for all of them.
     ///   - expandInstances: Whether to descend into component instances.
     ///   - properties: Property paths to read onto each row.
@@ -100,6 +105,7 @@ public enum TreeView {
         of document: EditableDocument,
         settled: SettledTree,
         root: String? = nil,
+        page: String? = nil,
         depth: Int? = nil,
         expandInstances: Bool = false,
         properties: [String] = []
@@ -109,20 +115,38 @@ public enum TreeView {
             settled: settled,
             limit: depth,
             expandInstances: expandInstances,
-            properties: properties
+            properties: properties,
+            pageSegments: document.pages.count > 1 ? document.pagePathSegments() : nil
         )
 
         // Pre-order from a work list rather than by recursion: a debug build's frame for
         // one row is several kilobytes, and a deep tree overflowed a Swift task's stack
         // (`project/2026-09-26-debug-stack-depth.md`).
         var rows: [TreeRow] = []
-        var pending = try starts(in: document, root: root).reversed().map {
+        var pending = try starts(in: document, root: root, page: page).reversed().map {
             Visit(source: $0.source, prefix: $0.prefix, scope: $0.scope, depth: 0, parentRect: nil)
         }
         while let next = pending.popLast() {
             pending.append(contentsOf: visit(next, context: context, into: &rows).reversed())
         }
         return rows
+    }
+
+    /// The pages a listing of ``rows(of:root:page:depth:expandInstances:theme:properties:)``
+    /// covers, for ``TreeFormatter`` to head the rows with.
+    ///
+    /// - Parameters:
+    ///   - document: The document.
+    ///   - root: The subtree the listing reads, if one; a subtree is headed by nothing.
+    ///   - page: The id of the one page it reads, or `nil` for all of them.
+    /// - Returns: Empty for a document of one page and for a subtree.
+    public static func pageHeadings(
+        of document: EditableDocument, root: String? = nil, page: String? = nil
+    ) -> [TreeReport.Page] {
+        guard document.pages.count > 1, root == nil else { return [] }
+        return document.pages
+            .filter { page == nil || $0.id == page }
+            .map { TreeReport.Page(id: $0.id, name: $0.name) }
     }
 
     // MARK: - Walk
@@ -134,6 +158,8 @@ public enum TreeView {
         let limit: Int?
         let expandInstances: Bool
         let properties: [String]
+        /// Each page's path segment, in a document of several; `nil` for one page.
+        let pageSegments: [String: String]?
     }
 
     /// Where one walk begins: a node, the chain of `ref` ids it sits inside (outermost
@@ -149,11 +175,23 @@ public enum TreeView {
     /// A root inside an instance may name a child the instance *injected*, which the
     /// flat store has no entry for — the walk has to carry the node itself, exactly as
     /// it does for such a row reached from above.
-    private static func starts(in document: EditableDocument, root: String?) throws -> [Start] {
-        guard let root else {
-            return document.firstPageRootIDs.map { Start(source: .stored($0), prefix: [], scope: .document) }
+    private static func starts(in document: EditableDocument, root: String?, page: String?) throws -> [Start] {
+        if let page, document.page(id: page) == nil {
+            throw EditingError.pageNotFound(id: page)
         }
-        switch try document.resolve(root) {
+        guard let root else {
+            let ids = page.map { document.rootIDs(onPage: $0) } ?? document.allRootIDs
+            return ids.map { Start(source: .stored($0), prefix: [], scope: .document) }
+        }
+        let target = try document.resolve(root)
+        if let page, document.pageID(containing: target.targetID) != page,
+           case let .node(id) = target, document.pageID(containing: id) != page
+        {
+            throw EditingError.addressNotFound(
+                address: root, nearMisses: [NodeAddressCandidate(id: id, path: document.namePath(of: id))]
+            )
+        }
+        switch target {
         case let .node(id):
             return [Start(source: .stored(id), prefix: [], scope: .document)]
         case let .instanceDescendant(refID, key):
@@ -226,7 +264,9 @@ public enum TreeView {
 
         rows.append(TreeRow(
             id: settledID,
-            address: prefix.isEmpty ? context.document.namePath(of: nodeID) : settledID,
+            address: prefix.isEmpty
+                ? context.document.namePath(of: nodeID, pageSegments: context.pageSegments)
+                : settledID,
             rev: rev,
             depth: depth,
             type: node.kind.typeName,
@@ -241,7 +281,8 @@ public enum TreeView {
             childCount: children.count,
             properties: propertyColumns(of: node, paths: context.properties),
             spans: node.textSpans.map { TreeRow.Spans(runs: $0.runs.count, isStale: node.hasStaleTextSpans) },
-            connection: connectionEnds(of: node, in: context.document)
+            connection: connectionEnds(of: node, in: context.document),
+            page: context.pageSegments == nil ? nil : context.document.pageID(containing: prefix.first ?? nodeID)
         ))
 
         if let limit = context.limit, depth >= limit {

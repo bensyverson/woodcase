@@ -62,14 +62,24 @@ extension BatchApplier {
         tags: [String: String]
     ) throws -> BatchPlan {
         let id = try nodeID(op.target, in: document, tags: tags)
-        let parentID = try op.parent.map { try containerID($0, in: document, tags: tags) }
+        let target = try container(op.parent, in: document, tags: tags)
+        let parentID = target.parentID
         let kept = EditPlanner.keptSizes(movingNode: id, into: parentID, in: document) {
             PenLayoutState(document: PenVariableResolver.resolve(document.expandedDocument().0))
         }
+        let current = document.pageID(containing: id)
+        let page = parentID.flatMap(document.pageID(containing:)) ?? target.pageID ?? current
+        let crossing = page.flatMap { page in
+            page == current ? nil : EditPlanner.pageCrossing(of: [id], to: page, asBoards: parentID == nil, in: document)
+        }
+        let move = EditOperation.moveNode(EditOperation.MoveNode(
+            nodeID: id, newParentID: parentID, index: op.at, pageID: target.pageID
+        ))
         return BatchPlan(
-            operations: [.moveNode(EditOperation.MoveNode(nodeID: id, newParentID: parentID, index: op.at, pageID: nil))] + kept,
+            operations: [move] + kept + (crossing?.operations ?? []),
             expecting: expecting(op.rev, on: id),
-            actedOnID: id
+            actedOnID: id,
+            divergences: crossing.map { pageCrossing($0, in: document) } ?? []
         )
     }
 
@@ -232,20 +242,36 @@ extension BatchApplier {
         return id
     }
 
-    /// The id of a node used as a parent, with the message a parent deserves.
-    static func containerID(
-        _ address: NodeAddress,
+    /// Where a line's `parent` puts what it writes.
+    struct Container {
+        /// The parent node, or `nil` for the top level of a page.
+        var parentID: String?
+
+        /// The page, for a parent that names one; `nil` for a node, and for `document`,
+        /// which is the first page to an `add` or a `cp` and the node's own to an `mv`.
+        var pageID: String?
+    }
+
+    /// What a line's parent names: a node, a page (by name or id), or, absent, `document`.
+    static func container(
+        _ address: NodeAddress?,
         in document: EditableDocument,
         tags: [String: String]
-    ) throws -> String {
-        let resolved = try document.resolve(address, tags: tags)
+    ) throws -> Container {
+        guard let address else { return Container() }
+        let resolved: ResolvedNodeAddress
+        do {
+            resolved = try document.resolve(address, tags: tags)
+        } catch let EditingError.pageNotNode(_, pageID) {
+            return Container(pageID: pageID)
+        }
         guard case let .node(id) = resolved else {
             throw BatchError.parentInsideInstance(
                 address: address.description,
                 instancePath: document.namePath(of: resolved.targetID)
             )
         }
-        return id
+        return Container(parentID: id)
     }
 
     /// The revision map for a line that guards one node.

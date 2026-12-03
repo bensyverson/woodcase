@@ -144,7 +144,7 @@ public enum NodeLookup {
         in document: EditableDocument
     ) throws -> PenNode {
         let id = document.expandedID(of: resolved)
-        let tree = document.expanded(for: .canvas).firstPageChildren
+        let tree = document.expanded(for: .canvas).allPageChildren
         guard let found = first(in: tree, where: { $0.id == id }) else {
             throw EditingError.addressNotFound(address: id, nearMisses: [])
         }

@@ -26,13 +26,34 @@ public struct TreeReport: Friendly {
     /// The rows, in pre-order.
     public let rows: [TreeRow]
 
+    /// The pages a whole-document read of several pages covers, in order, empty ones
+    /// included; `nil` for a document of one page and for a read of one subtree.
+    public let pages: [Page]?
+
+    /// One page of a listing.
+    public struct Page: Friendly {
+        /// The page's id.
+        public let id: String
+
+        /// The page's name; `nil` for a page the file leaves unnamed.
+        public let name: String?
+
+        /// Creates a page heading.
+        public init(id: String, name: String?) {
+            self.id = id
+            self.name = name
+        }
+    }
+
     /// Creates a report.
     ///
     /// - Parameters:
     ///   - revision: The document revision the rows were read at.
     ///   - rows: The rows, in pre-order.
-    public init(revision: String, rows: [TreeRow]) {
+    ///   - pages: The pages the read covers, or `nil` for one page.
+    public init(revision: String, rows: [TreeRow], pages: [Page]? = nil) {
         self.revision = revision
         self.rows = rows
+        self.pages = pages
     }
 }

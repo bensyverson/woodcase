@@ -20,8 +20,10 @@ public extension EditableDocument {
     /// - a segment whose name cannot be a segment at all — missing, holding a `/`, or
     ///   beginning with `#` or `@` — as in ``namePath(of:)-(String)``;
     /// - the first segment, when the path from it would also match from some other node of
-    ///   that name — a first segment may name any node in the document, not only a root
-    ///   (`#S1/Item`).
+    ///   that name — a first segment may name any node of the first page, not only a root
+    ///   (`#S1/Item`) — or is also a page's name.
+    ///
+    /// A node on a page past the first is led by its page (`Parts/Button`).
     ///
     /// Inside a component instance the siblings are the ones the resolver steps among
     /// there, so two instances of one component named `Chip` print `Board/#Inst/Label`,
@@ -38,12 +40,17 @@ public extension EditableDocument {
             addressSegment(for: child, among: steps(from: parent))
         }
         let rootName = componentNode(root.nodeID).map(pathSegment(of:)) ?? NodeAddress.marker(forID: root.nodeID)
-        let named = joinedAddress([rootName] + rest)
-        if (try? resolve(named)) == resolved {
-            return named
+        let rootMarker = NodeAddress.marker(forID: root.nodeID)
+        var spellings = [[rootName] + rest]
+        if pages.count > 1, let pageID = pageID(containing: root.nodeID), pageID != firstPageID {
+            let page = pageSegment(for: pageID)
+            spellings = [[page, rootName] + rest, [page, rootMarker] + rest]
         }
-        let anchored = joinedAddress([NodeAddress.marker(forID: root.nodeID)] + rest)
-        return (try? resolve(anchored)) == resolved ? anchored : idAddress(of: resolved)
+        spellings.append([rootMarker] + rest)
+        for spelling in spellings.map(joinedAddress) where (try? resolve(spelling)) == resolved {
+            return spelling
+        }
+        return idAddress(of: resolved)
     }
 }
 

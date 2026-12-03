@@ -63,7 +63,7 @@ struct PageFeedTests {
     @Test("A board moved to another page names that page")
     func movedAcrossPages() throws {
         let changes = try Self.changes(.moveNode(EditOperation.MoveNode(nodeID: "rect1", index: 0, pageID: "pgSix")))
-        #expect(changes.map(\.line) == ["#rect1  moved from pgOne at 0 to Other at 0"])
+        #expect(changes.map(\.line) == ["Other/#rect1  moved from pgOne at 0 to Other at 0"])
     }
 
     @Test("A board reordered on its page reads as before")

@@ -208,7 +208,7 @@ are four forms and one escape:
 | forced id | `#msdSu` | `#` makes a segment an id, never a name |
 | batch tag | `@hero`, `@hero/Title` | Inside one `apply` batch: what an earlier line created, and any path down from it |
 
-A name path may start at **any** node, not only a root — `header/hdrG/hdrL` and
+A name path may start at **any** node of the first page, not only a root — `header/hdrG/hdrL` and
 `hdrL` both resolve here. That is what makes short addresses usable, and it is also
 why a name that repeats needs saying which one:
 
@@ -279,6 +279,32 @@ Writing to a node inside an instance is `override`, not `set` — a write there 
 instance only, never the component, so it has to be asked for by name; see **Overrides**,
 below. The underlying resolver is documented in <doc:EditingDocuments> under
 *Addressing Nodes*.
+
+### Pages
+
+A file of several pages (format 2.26) reads page by page: `tree`, `find` and `lint`
+cover every page, `tree` heads each page's rows with a `page` line, and `--page`
+(a name or an id) reads one. Addresses follow four rules:
+
+- **No page means the first.** `Card/Title` is the first page's `Card`, whatever later
+  pages hold.
+- **A page leads a path**, by name or id: `Parts/Button/Label`. After it, the next
+  segment may name any node on that page. This is how a later page's node prints.
+- **Ids reach every page**, plain or as `#id`, alone or leading a path.
+- **A name found only on a later page fails**, and the error gives the `Page/Name` path
+  that works. A first segment that is both a page's name and a first-page node's is
+  ambiguous; each is then printed and written by id (`#pgTwo/Dot`, `#prt01/Dot`).
+
+A document of one page lists and prints exactly as it always has.
+
+On the write side, a page stands wherever a parent does: `"parent":"Parts"` in a batch
+line puts a node at the top level of that page, placed clear of its boards alone, and a
+`rev` or guard naming the page pins it. `document` is the first page to an `add` or a
+`cp`; to an `mv` it keeps the node's page. An `mv` to another page keeps a board's `x`/`y`
+unless it would cover a board there, takes the connectors that lie wholly inside it, and
+notes any it leaves joining two pages. A comment lands on the page of the node it is
+about, and a reply on its thread's. The editing verbs and scripts still refuse to write a
+file of several pages.
 
 ## Property paths
 

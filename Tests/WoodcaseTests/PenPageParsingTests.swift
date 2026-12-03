@@ -200,18 +200,15 @@ struct PenPageParsingTests {
         #expect(document.firstPageChildren.map(\.id) == ["x1", "x1"])
     }
 
-    @Test("A document of more than one page says that reads see only the first")
+    @Test("Parsing says nothing about pages; only what covers the first page alone does")
     func multiPageNotice() throws {
         let diagnostics = PenDiagnosticCollector()
-        _ = try parse([page("pgA", [rect("a")]), page("pgB", [rect("b")])], diagnostics: diagnostics)
-        let notice = diagnostics.diagnostics.first { $0.message.contains("2 pages") }
-        #expect(notice?.severity == .notice)
-        #expect(notice?.message.contains("PGA") == true)
-        #expect(notice?.message.contains("read-only") == true)
-
-        let one = PenDiagnosticCollector()
-        _ = try parse([page("pgA", [rect("a")])], diagnostics: one)
-        #expect(one.diagnostics.isEmpty)
+        let two = try parse([page("pgA", [rect("a")]), page("pgB", [rect("b")])], diagnostics: diagnostics)
+        #expect(diagnostics.diagnostics.isEmpty)
+        let notice = try #require(two.skippedPagesMessage)
+        #expect(notice.contains("2 pages"))
+        #expect(notice.contains("PGA"))
+        #expect(try parse([page("pgA", [rect("a")])]).skippedPagesMessage == nil)
     }
 
     // MARK: - Whole-document passes

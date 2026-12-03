@@ -46,8 +46,8 @@ extension EditRefusal {
     /// The family, refused property and expected form an ``EditingError`` carries.
     private static func classify(_ error: EditingError) -> (Code, String?, String?) {
         switch error {
-        case .addressNotFound, .nodeNotFound: (.addressNotFound, nil, nil)
-        case .ambiguousAddress: (.ambiguousAddress, nil, nil)
+        case .addressNotFound, .nodeNotFound, .pageNotNode, .pageNotNamed: (.addressNotFound, nil, nil)
+        case .ambiguousAddress, .ambiguousPage: (.ambiguousAddress, nil, nil)
         case .overrideTargetNotFound: (.overrideTargetNotFound, nil, nil)
         case let .unknownProperty(_, key, _): (.unknownProperty, key, nil)
         case let .propertyTypeMismatch(_, key, expected, _): (.invalidForm, key, expected)
@@ -91,9 +91,10 @@ extension EditRefusal {
         case let .wouldCreateCycle(nodeID, targetParentID):
             return .wouldCreateCycle(nodeID: nodeID, targetParentID: targetParentID)
         case let .ambiguousAddress(_, candidates), let .addressNotFound(_, candidates),
-             let .overrideTargetNotFound(_, _, candidates):
+             let .overrideTargetNotFound(_, _, candidates), let .pageNotNamed(_, candidates),
+             let .ambiguousPage(_, candidates):
             return candidates.isEmpty ? nil : .candidates(candidates)
-        case .variantSetUnsupported, .reusableNotKept, .noteTintRetired,
+        case .variantSetUnsupported, .reusableNotKept, .noteTintRetired, .pageNotNode,
              .pageNotFound, .lastPage, .pageWithParent, .pageCollaborationUnsupported,
              .nodeNotFound, .duplicateNodeID, .invalidNodeID, .parentNotFound, .cannotHaveChildren,
              .invalidIndex, .variableNotFound, .variableAlreadyExists, .importNotFound,

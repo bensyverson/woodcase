@@ -130,24 +130,28 @@ public extension BatchApplier {
         // caller read is gone — which is the conflict a guard exists to report. Every
         // other resolution failure (an ambiguous path, above all) is a malformed
         // invocation, and the resolver's own message lists the candidates for it.
-        let resolved: ResolvedNodeAddress
+        // A guard may pin a page, as a parent may name one.
+        let targetID: String
         do {
-            resolved = try document.resolve(address)
+            targetID = try document.resolve(address).targetID
+        } catch let EditingError.pageNotNode(_, pageID) {
+            targetID = pageID
         } catch let error as EditingError {
             guard case .addressNotFound = error else { throw error }
             throw BatchError.guardNodeMissing(node: address.description)
         }
-        guard let actual = document.revision(of: resolved.targetID) else {
+        guard let actual = document.revision(of: targetID) else {
             throw BatchError.guardNodeMissing(node: address.description)
         }
         guard actual != pin.rev else { return }
         throw BatchError.guardConflict(
-            node: BatchErrorMessage.name(resolved.targetID, in: document),
+            node: document.page(id: targetID).map { "the page \($0.name ?? $0.id)" }
+                ?? BatchErrorMessage.name(targetID, in: document),
             address: address.description,
             expected: pin.rev,
             actual: actual,
             writer: writer(
-                touching: document.revisionCoverage(of: resolved.targetID),
+                touching: document.revisionCoverage(of: targetID),
                 log: log, file: file
             )
         )

@@ -49,6 +49,10 @@ struct Tree: AsyncParsableCommand {
         ids name the nodes but are not yet addresses any verb resolves: change what \
         a slot holds by writing its `children` override again, whole.
 
+        A file of several pages is listed page by page, each page's rows under a `page` \
+        line; --page lists one. A node on a page past the first is addressed with its \
+        page in front (Parts/Button), and a path naming no page means the first.
+
         The last column of a row is an address every other verb accepts. Property \
         paths are the same ones `set` writes, prefixed `common.` or `kind.`, and \
         --props takes a comma-separated list of them. Written bare, --props widens \
@@ -64,6 +68,8 @@ struct Tree: AsyncParsableCommand {
 
     @Argument(help: "The subtree to list — an id, a name path, or an instance path. Omit for the whole file.")
     var node: String?
+
+    @OptionGroup var pageFilter: PageFilterOption
 
     @Option(name: .long, help: "How many levels below the root to descend. 0 lists the roots alone.")
     var depth: Int?
@@ -109,15 +115,20 @@ struct Tree: AsyncParsableCommand {
             defer { StandardError.write(diagnostics) }
             let read = try await CommandTransaction.read(at: url, diagnostics: diagnostics, fonts: .shared) { document in
                 do {
+                    let page = try pageFilter.pageID(in: document)
                     let rows = try TreeView.rows(
                         of: document,
                         root: node,
+                        page: page,
                         depth: depth,
                         expandInstances: expand,
                         theme: pins,
                         properties: properties
                     )
-                    let text = try render(rows, revision: document.documentRevision, properties: properties)
+                    let text = try render(
+                        rows, revision: document.documentRevision, properties: properties,
+                        pages: TreeView.pageHeadings(of: document, root: node, page: page)
+                    )
                     print(text)
                     PropertyColumnWarning.warnAboutEmptyColumns(properties, in: rows, expand: expand)
                     return (revision: document.documentRevision, nodes: rows.map(\.id))
@@ -141,16 +152,18 @@ struct Tree: AsyncParsableCommand {
     ///   - properties: The property columns that were asked for.
     /// - Returns: The whole of stdout, without a trailing newline.
     /// - Throws: Whatever the JSON encoder throws.
-    private func render(_ rows: [TreeRow], revision: String, properties: [String]) throws -> String {
+    private func render(
+        _ rows: [TreeRow], revision: String, properties: [String], pages: [TreeReport.Page]
+    ) throws -> String {
         guard !output.json else {
-            return try TreeFormatter.json(rows, revision: revision)
+            return try TreeFormatter.json(rows, revision: revision, pages: pages)
         }
         // The header says which coordinate system the rect column is in, because a
         // saved outline outlives the command line that produced it and the two forms
         // are indistinguishable on a top-level node.
         let header = "rev \(revision)  \(rows.count) \(rows.count == 1 ? "row" : "rows")"
             + (absolute ? "  absolute" : "")
-        let outline = TreeFormatter.text(rows, properties: properties, absolute: absolute)
+        let outline = TreeFormatter.text(rows, properties: properties, absolute: absolute, pages: pages)
         return outline.isEmpty ? header : "\(header)\n\(outline)"
     }
 

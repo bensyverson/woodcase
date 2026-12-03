@@ -369,7 +369,8 @@ struct ApplyLocalFailClosedTests {
         case .rootOverrideValueRejected: "rootOverrideValueRejected"
         case .revisionConflict: "revisionConflict"
         case .wouldCloseComponentLoop: "wouldCloseComponentLoop"
-        case .pageNotFound, .lastPage, .pageWithParent, .pageCollaborationUnsupported: "page"
+        case .pageNotFound, .lastPage, .pageWithParent, .pageCollaborationUnsupported,
+             .pageNotNode, .pageNotNamed, .ambiguousPage: "page"
         }
     }
 }

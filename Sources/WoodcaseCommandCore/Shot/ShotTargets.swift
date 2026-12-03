@@ -80,6 +80,16 @@ enum ShotTargets {
             let resolved = try document.resolve(node)
             let boxes = try outlines.map { address -> Box in
                 let target = try document.resolve(address)
+                if document.pageID(containing: target.targetID) != document.pageID(containing: resolved.targetID) {
+                    throw CommandFailure(
+                        message: """
+                        --outline \(address) is on another page than \(node), and one image covers \
+                        one page. Shoot it on its own: `woodcase shot \(url.path) \(address) --out \
+                        <path>`.
+                        """,
+                        exitCode: .usage
+                    )
+                }
                 return Box(
                     id: document.expandedID(of: target),
                     address: address,
@@ -95,6 +105,8 @@ enum ShotTargets {
                 ),
                 outlines: boxes
             )
+        } catch let failure as CommandFailure {
+            throw failure
         } catch {
             throw CommandFailure.describing(error, in: document, editing: url)
         }
@@ -307,21 +319,21 @@ enum ShotTargets {
                 case .frame, .ref: break
                 default: return nil
                 }
-                let label = node.common.name ?? NodeAddress.marker(forID: id)
+                let label = paged ? document.namePath(of: id) : node.common.name ?? NodeAddress.marker(forID: id)
                 let marker = node.common.reusable == true ? "  (component definition)" : ""
                 return "  \(label)  \(id)\(marker)"
             }
             guard !entries.isEmpty else { return nil }
-            let heading = paged ? ["Page \(page.name ?? "(unnamed)") (\(page.id))"] : []
+            let name = page.name.flatMap { $0.allSatisfy(\.isWhitespace) ? nil : $0 } ?? "(unnamed)"
+            let heading = paged ? ["Page \(name) (\(page.id))"] : []
             return (heading + entries).joined(separator: "\n")
         }
         let list = sections.isEmpty
             ? "  (this document has nothing renderable at the top level)"
             : sections.joined(separator: "\n")
-        let how = paged ? "by name or id (by id on a page after the first)" : "by name or id"
         return """
         No node given — rendering the whole document risks a giant, misleading image. \
-        Pick one of these, \(how):
+        Pick one of these, by name or id:
         \(list)
         """
     }

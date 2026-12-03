@@ -5,31 +5,32 @@
 
 import Foundation
 
-/// The ``LintCheck/pageKeyStripped``, ``LintCheck/pagesSkipped`` and
+/// The ``LintCheck/pageKeyStripped``, ``LintCheck/pageNameBlank`` and
 /// ``LintCheck/variantRefUnresolved`` checks.
 extension DocumentLinter {
-    /// The document-level findings about pages: one for the pages a lint does not reach,
-    /// and one per page holding keys Pen strips.
+    /// The document-level findings about pages: what Pen changes in a page when it saves
+    /// the file.
     ///
-    /// - Parameter document: The document.
+    /// - Parameters:
+    ///   - document: The document.
+    ///   - page: The id of the one page to check, or `nil` for all of them.
     /// - Returns: The findings, carrying no node.
-    static func pageFindings(in document: EditableDocument) -> [LintFinding] {
-        let pages = document.pages.map(\.header)
+    static func pageFindings(in document: EditableDocument, page: String? = nil) -> [LintFinding] {
         var found: [LintFinding] = []
-        if pages.count > 1 {
-            let skipped = pages.dropFirst().map(pageName).joined(separator: ", ")
-            found.append(LintFinding(
-                check: .pagesSkipped, nodeID: nil, path: nil,
-                message: "This document has \(pages.count) pages; only the first, \(pageName(pages[0])), was linted. "
-                    + "Not linted: \(skipped)."
-            ))
-        }
-        for page in pages where !page.extras.isEmpty {
-            found.append(LintFinding(
-                check: .pageKeyStripped, nodeID: nil, path: nil,
-                message: "The page \(pageName(page)) holds \(page.extras.keys.joined(separator: ", ")), "
-                    + "which Pen strips when it saves the file."
-            ))
+        for header in document.pages.map(\.header) where page == nil || header.id == page {
+            if !header.extras.isEmpty {
+                found.append(LintFinding(
+                    check: .pageKeyStripped, nodeID: nil, path: nil,
+                    message: "The page \(pageName(header)) holds \(header.extras.keys.joined(separator: ", ")), "
+                        + "which Pen strips when it saves the file."
+                ))
+            }
+            if header.name?.allSatisfy(\.isWhitespace) != false {
+                found.append(LintFinding(
+                    check: .pageNameBlank, nodeID: nil, path: nil,
+                    message: "The page \(header.id) has no name, so Pen names it Page N when it saves the file."
+                ))
+            }
         }
         return found
     }

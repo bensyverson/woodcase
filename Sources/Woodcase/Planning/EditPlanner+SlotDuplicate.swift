@@ -72,9 +72,12 @@ public extension EditPlanner {
             // copied into a fill renamed it first, and the duplicate renamed that.
             let materialized = StructuralEditPlan(operations: [], renamedIDs: session.renamedIDs)
             let end = { (path: String) in mappingSteps(of: materialized.renamed(path), through: steps) }
-            let connectors = connectorCopies(
-                of: connectorIDs(enclosedBy: nodeIDs, in: document), in: document, taken: &session.taken, end: end
-            ).map { EditOperation.insertNode(EditOperation.InsertNode(node: $0, pageID: nil)) }
+            // Each copy goes on its original's page.
+            let carried = connectorIDs(enclosedBy: nodeIDs, in: document)
+            let copies = connectorCopies(of: carried, in: document, taken: &session.taken, end: end)
+            let connectors = zip(carried, copies).map { original, copy in
+                EditOperation.insertNode(EditOperation.InsertNode(node: copy, pageID: document.pageID(containing: original)))
+            }
             let overrides = session.writeOperations()
             let operations = followingCopies(stored, ends: end) + overrides + connectors
             // Each copy's index counts the copies before it, which the document as it stands

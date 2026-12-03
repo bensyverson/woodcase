@@ -60,19 +60,24 @@ struct RootRectsEquivalenceTests {
     /// Compares one document's roots both ways and records what it covered.
     private static func compare(_ parsed: PenDocument, at url: URL, coverage: inout Coverage) throws {
         let document = PenFileTransaction.editableDocument(from: parsed, at: url, fonts: nil)
-        let reference = try TreeView.rows(of: document, depth: 0).compactMap { row in
-            row.rect.map { RootOverlap.Root(id: row.id, name: row.name, rect: $0) }
-        }
-        let measured = RootOverlap.roots(in: document)
-        #expect(
-            measured.map(\.id) == reference.map(\.id),
-            "\(url.lastPathComponent): the roots measured are not the roots a full settle places"
-        )
-        for (mine, settled) in zip(measured, reference) where mine.id == settled.id {
+        // A canvas is one page's, so each page is compared with itself.
+        var reference: [RootOverlap.Root] = []
+        for page in document.pages {
+            let settledRoots = try TreeView.rows(of: document, page: page.id, depth: 0).compactMap { row in
+                row.rect.map { RootOverlap.Root(id: row.id, name: row.name, rect: $0) }
+            }
+            let measured = RootOverlap.roots(in: document, pageID: page.id)
             #expect(
-                mine.rect == settled.rect,
-                "\(url.lastPathComponent) root \(mine.id): \(mine.rect) ≠ settled \(settled.rect)"
+                measured.map(\.id) == settledRoots.map(\.id),
+                "\(url.lastPathComponent): the roots measured are not the roots a full settle places"
             )
+            for (mine, settled) in zip(measured, settledRoots) where mine.id == settled.id {
+                #expect(
+                    mine.rect == settled.rect,
+                    "\(url.lastPathComponent) root \(mine.id): \(mine.rect) ≠ settled \(settled.rect)"
+                )
+            }
+            reference += settledRoots
         }
 
         coverage.documents += 1

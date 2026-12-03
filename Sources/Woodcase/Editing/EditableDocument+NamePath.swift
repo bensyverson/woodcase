@@ -19,15 +19,15 @@ public extension EditableDocument {
     /// named `Title` both read `Board/Title`, which resolves to neither; the form that
     /// always resolves back is ``address(of:)``.
     ///
+    /// In a document of several pages, a node on a page past the first is led by its page
+    /// (`"Parts/Button/Label"`), and a first-page node whose first segment is also a
+    /// page's name leads with its id marker instead.
+    ///
     /// - Parameter nodeID: The node to describe.
     /// - Returns: The node's full name path. For an id that is not in the document,
     ///   its marker alone (`"#gone1"`).
     func namePath(of nodeID: String) -> String {
-        guard nodes[nodeID] != nil else { return NodeAddress.marker(forID: nodeID) }
-        let chain = Array(ancestors(of: nodeID).reversed()) + [nodeID]
-        return chain
-            .map(pathSegment(for:))
-            .joined(separator: String(NodeAddress.separator))
+        namePath(of: nodeID, pageSegments: nil)
     }
 
     /// The full path to a node inside a component instance.
@@ -76,6 +76,26 @@ public extension EditableDocument {
 // MARK: - Segments
 
 extension EditableDocument {
+    /// ``namePath(of:)-(String)``, with the later pages' segments already worked out, for a
+    /// listing that prints a path per row.
+    ///
+    /// - Parameters:
+    ///   - nodeID: The node to describe.
+    ///   - pageSegments: ``pagePathSegments()``, or `nil` to work out the one needed.
+    func namePath(of nodeID: String, pageSegments: [String: String]?) -> String {
+        guard nodes[nodeID] != nil else { return NodeAddress.marker(forID: nodeID) }
+        let chain = Array(ancestors(of: nodeID).reversed()) + [nodeID]
+        var segments = chain.map(pathSegment(for:))
+        if pages.count > 1, let pageID = pageID(containing: nodeID) {
+            if pageID != firstPageID {
+                segments.insert(pageSegments?[pageID] ?? pageSegment(for: pageID), at: 0)
+            } else if pages.contains(where: { $0.name == segments[0] || $0.id == segments[0] }) {
+                segments[0] = NodeAddress.marker(forID: chain[0])
+            }
+        }
+        return segments.joined(separator: String(NodeAddress.separator))
+    }
+
     /// The segments naming one node inside its component: every step from just below
     /// the component root down to the node itself.
     ///
@@ -130,7 +150,7 @@ extension EditableDocument {
     }
 
     /// Whether a name can stand as a path segment without changing what it addresses.
-    private func isUsableAsSegment(_ name: String) -> Bool {
+    func isUsableAsSegment(_ name: String) -> Bool {
         guard let first = name.first else { return false }
         return first != NodeAddress.idPrefix
             && first != NodeAddress.tagPrefix

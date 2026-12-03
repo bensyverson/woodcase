@@ -107,7 +107,7 @@ extension EditPlanner {
     /// drawn on top of an earlier one.
     private static func drawOrder(of layout: PenLayoutState) -> [String: Int] {
         var order: [String: Int] = [:]
-        var pending = Array(layout.document.firstPageChildren.reversed())
+        var pending = Array(layout.document.allPageChildren.reversed())
         while let node = pending.popLast() {
             order[node.id] = order.count
             pending.append(contentsOf: node.kind.inlineChildren.reversed())

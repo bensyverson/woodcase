@@ -88,6 +88,10 @@ public struct WriteDivergence: Friendly {
         /// ``Severity/note``: it is what copying a node means.
         case carriedConnectors
 
+        /// A move to another page left connectors joining two pages, which draws nothing:
+        /// their other end stayed behind.
+        case splitConnectors
+
         /// A `var` line carried a themed value: several values on one line, one per
         /// theme option, plus whatever axes the document had to grow to hold them.
         case themedVariable

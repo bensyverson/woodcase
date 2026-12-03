@@ -6,8 +6,8 @@
 import Foundation
 import Testing
 
-/// Every verb that reads a document of several pages says, once, that it only sees the
-/// first.
+/// A verb that covers only the first page of a document of several says so, once; a verb
+/// that covers them all says nothing.
 struct PageNoticeCommandTests {
     private static let twoPages = #"""
     {"version":"2.26","children":[
@@ -22,16 +22,22 @@ struct PageNoticeCommandTests {
         return fixture
     }
 
-    @Test("A read verb says it skips pages, exactly once", arguments: [["tree"], ["get"], ["react"], ["swiftui"]])
+    @Test("A verb covering every page says nothing about pages", arguments: [["tree"], ["get"], ["lint"]])
+    func covers(verb: [String]) throws {
+        let fixture = try fixture()
+        let file = fixture.file.path
+        let run = verb[0] == "get" ? try fixture.run("get", file, "Board") : try fixture.run(verb[0], file)
+
+        #expect(run.status != 4, "\(run.stderr)")
+        #expect(!run.stderr.contains("has 2 pages"), "stderr: \(run.stderr)")
+    }
+
+    @Test("A verb that skips pages says so, exactly once", arguments: [["react"], ["swiftui"]])
     func says(verb: [String]) throws {
         let fixture = try fixture()
         let output = fixture.root.appendingPathComponent("out").path
         let file = fixture.file.path
-        let run = switch verb[0] {
-        case "get": try fixture.run("get", file, "Board")
-        case "react", "swiftui": try fixture.run("generate", verb[0], file, "--output", output)
-        default: try fixture.run(verb[0], file)
-        }
+        let run = try fixture.run("generate", verb[0], file, "--output", output)
 
         #expect(run.status == 0, "\(run.stderr)")
         #expect(run.stderr.components(separatedBy: "has 2 pages").count == 2, "stderr: \(run.stderr)")

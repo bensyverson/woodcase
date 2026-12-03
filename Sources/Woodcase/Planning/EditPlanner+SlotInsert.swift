@@ -34,6 +34,8 @@ public extension EditPlanner {
     ///     `nil` for the canvas.
     ///   - index: Where the first goes among the parent's children, the rest after it;
     ///     `nil` puts them last.
+    ///   - pageID: The page they land on when `parentID` is `nil`; the first for `nil`.
+    ///     An editor passes the page on screen.
     ///   - document: The document, as it stands.
     /// - Returns: The edits, to submit as one, and where the nodes answer afterward.
     /// - Throws: ``EditRefusal`` naming why nothing should be written.
@@ -41,16 +43,17 @@ public extension EditPlanner {
         _ nodes: [PenNode],
         into parentID: String?,
         at index: Int? = nil,
+        onPage pageID: String? = nil,
         in document: EditableDocument
     ) throws(EditRefusal) -> StructuralEditPlan {
         try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> StructuralEditPlan in
-            try planInsert(nodes, into: parentID, at: index, reserving: [], in: document).plan
+            try planInsert(nodes, into: parentID, at: index, onPage: pageID, reserving: [], in: document).plan
         }
     }
 }
 
 extension EditPlanner {
-    /// ``planInsert(_:into:at:in:)`` with ids reserved for other nodes the caller writes in
+    /// ``planInsert(_:into:at:onPage:in:)`` with ids reserved for other nodes the caller writes in
     /// the same edit — a paste's definitions and connectors — so a default content copied
     /// into a fill never takes one.
     ///
@@ -59,6 +62,7 @@ extension EditPlanner {
     ///   - parentID: A stored id, a slot's or a slot content container's expanded id, or
     ///     `nil` for the canvas.
     ///   - index: Where the first goes among the parent's children; `nil` puts them last.
+    ///   - pageID: The page, when `parentID` is `nil`; the first for `nil`.
     ///   - reserving: Ids no copy of default content may take.
     ///   - document: The document, as it stands.
     /// - Returns: The plan, and for a slot the expanded-id prefix of its content after the
@@ -68,6 +72,7 @@ extension EditPlanner {
         _ nodes: [PenNode],
         into parentID: String?,
         at index: Int?,
+        onPage pageID: String? = nil,
         reserving: Set<String>,
         in document: EditableDocument
     ) throws(EditRefusal) -> (plan: StructuralEditPlan, contentBase: String?) {
@@ -81,7 +86,8 @@ extension EditPlanner {
             for (step, node) in nodes.enumerated() {
                 let settled = SlotJSON.settlingIDs(of: node, taken: &session.taken)
                 operations.append(.insertNode(EditOperation.InsertNode(
-                    node: settled, parentID: parent, index: index.map { $0 + step }, pageID: nil
+                    node: settled, parentID: parent, index: index.map { $0 + step },
+                    pageID: parent == nil ? pageID : nil
                 )))
                 placed.append(settled.id)
             }

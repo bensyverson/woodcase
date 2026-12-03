@@ -180,7 +180,7 @@ expanded id of a node drawn inside an instance: a slot frame, or a frame or grou
 slot's content, to paste after its last child; any node of a slot's content, to paste right
 after it. The copies are placed as anywhere else — in the flow of a stack slot, at their
 offsets or beside the node in a free one — then written by
-``EditPlanner/planInsert(_:into:at:in:)`` as **one `children` override of the slot**, the
+``EditPlanner/planInsert(_:into:at:onPage:in:)`` as **one `children` override of the slot**, the
 default content copied into a fill first when the slot shows it (<doc:SlotEditing>).
 ``PastePlan/insertedRootIDs`` names the copies by their expanded ids (`Filled/k3Fq9`).
 Carried components still land as roots, before the fill that places them; connectors still

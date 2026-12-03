@@ -42,6 +42,9 @@ struct Lint: AsyncParsableCommand {
 
             woodcase lint design.pen --summary
 
+        Every page is linted; --page lints one. Two roots of different pages never \
+        overlap, and may share a name.
+
         Fonts are not checked: deciding whether a family is a typo or a downloadable \
         Google font needs the network, and lint stays offline.
 
@@ -79,6 +82,8 @@ struct Lint: AsyncParsableCommand {
 
     @Argument(help: "Lint only this subtree, by name path or id. Default: the whole document.")
     var node: String?
+
+    @OptionGroup var pageFilter: PageFilterOption
 
     @Flag(help: "List every check with its id and one-line description, and read no file.")
     var list: Bool = false
@@ -122,6 +127,9 @@ struct Lint: AsyncParsableCommand {
                         + "or drop --list to lint \(file?.path ?? "a file")."
                 )
             }
+            guard pageFilter.page == nil else {
+                throw ValidationError("--page picks a page of a file, and --list reads none.")
+            }
             guard themePin.theme == nil else {
                 throw ValidationError("--theme pins a document's variables, and --list settles no document.")
             }
@@ -152,6 +160,7 @@ struct Lint: AsyncParsableCommand {
                     return try DocumentLinter.findings(
                         in: document,
                         root: node,
+                        page: pageFilter.pageID(in: document),
                         theme: pins,
                         diagnostics: diagnostics.diagnostics
                     )

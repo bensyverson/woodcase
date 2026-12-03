@@ -26,7 +26,8 @@ public extension PenComment {
         try PenCommentThread.Anchor(node: document.resolve(address).address, x: x, y: y)
     }
 
-    /// Starts a thread: a root-level comment note, open, anchored, stamped.
+    /// Starts a thread: a root-level comment note, open, anchored, stamped, on the page of
+    /// the node it anchors to (the first page for none).
     ///
     /// The note is unnamed — a message is addressed by its id, and a name shared by
     /// every message at the root would be a duplicate — and placed past every root, as
@@ -58,8 +59,10 @@ public extension PenComment {
         var metadata = stamped(author: author, at: date)
         metadata[woodcase: .state] = .string(PenPostIt.State.open.rawValue)
         metadata[woodcase: .anchor] = anchor.value
-        let note = try message(content, metadata: metadata, id: id, in: document)
-        return Write(operation: .insertNode(EditOperation.InsertNode(node: note, pageID: nil)), threadID: note.id, messageID: note.id)
+        // An anchor inside an instance is led by the instance's id.
+        let page = anchor.node.flatMap { document.pageID(containing: String($0.prefix { $0 != NodeAddress.separator })) }
+        let note = try message(content, metadata: metadata, id: id, onPage: page, in: document)
+        return Write(operation: .insertNode(EditOperation.InsertNode(node: note, pageID: page)), threadID: note.id, messageID: note.id)
     }
 
     /// Replies to a thread: a root-level comment note naming the thread's first message.
@@ -86,8 +89,10 @@ public extension PenComment {
         let firstID = try threadID(of: messageID, in: document)
         var metadata = stamped(author: author, at: date)
         metadata[woodcase: .replyTo] = .string(firstID)
-        let note = try message(content, metadata: metadata, id: id, in: document)
-        return Write(operation: .insertNode(EditOperation.InsertNode(node: note, pageID: nil)), threadID: firstID, messageID: note.id)
+        // On the thread's page: its first message's, or the answered one's when that is gone.
+        let page = document.pageID(containing: firstID) ?? document.pageID(containing: messageID)
+        let note = try message(content, metadata: metadata, id: id, onPage: page, in: document)
+        return Write(operation: .insertNode(EditOperation.InsertNode(node: note, pageID: page)), threadID: firstID, messageID: note.id)
     }
 
     /// Resolves or reopens a thread: sets its first message's `woodcase.state`.
@@ -153,10 +158,10 @@ public extension PenComment {
 
     /// A comment note, sized and placed at the root.
     private static func message(
-        _ content: String, metadata: PenMetadata, id: String?, in document: EditableDocument
+        _ content: String, metadata: PenMetadata, id: String?, onPage pageID: String?, in document: EditableDocument
     ) throws -> PenNode {
         guard !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw WriteError.emptyMessage }
-        let id = try id.map { try usable($0, in: document) } ?? PenID.generate(avoiding: Set(document.nodes.keys))
+        let id = try id.map { try usable($0, in: document) } ?? PenID.generate(avoiding: document.allNodeIDs.union(document.pageIDs))
         let note = PenNode(
             id: id,
             common: PenNodeCommon(metadata: metadata),
@@ -164,13 +169,13 @@ public extension PenComment {
                 width: .fixed(PenPostIt.defaultSize), height: .fixed(PenPostIt.defaultSize), content: .literal(content)
             ))
         )
-        return BatchApplier.placedAtRoot(note, in: document, coordinates: .authored)
+        return BatchApplier.placedAtRoot(note, in: document, onPage: pageID, coordinates: .authored)
     }
 
     /// A caller's id, refused when it is malformed or taken.
     private static func usable(_ id: String, in document: EditableDocument) throws -> String {
         guard PenID.isValid(id) else { throw EditingError.invalidNodeID(id: id) }
-        guard document.node(id: id) == nil else { throw EditingError.duplicateNodeID(id: id) }
+        guard !document.isIDInUse(id) else { throw EditingError.duplicateNodeID(id: id) }
         return id
     }
 
@@ -189,7 +194,7 @@ public extension PenComment {
             }
             document.childIDs(of: id).forEach(visit)
         }
-        document.firstPageRootIDs.forEach(visit)
+        document.allRootIDs.forEach(visit)
         return ids
     }
 }

@@ -65,7 +65,8 @@ extension DocumentLinter {
             defer { ancestors.append(row) }
 
             guard let name = row.name else { continue }
-            let key = SiblingName(parentID: ancestors.last?.id, name: name)
+            // A top row's siblings are the roots of its own page.
+            let key = SiblingName(parentID: ancestors.last?.id ?? row.page, name: name)
             guard let first = firstBySiblingName[key] else {
                 firstBySiblingName[key] = row
                 continue

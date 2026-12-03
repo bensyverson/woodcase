@@ -65,6 +65,14 @@ public extension EditPlanner {
             guard let front = members.last else {
                 throw EditRefusal(code: .noNodes, address: "", message: "Select something to \(kind.verb).")
             }
+            let page = document.pageID(containing: front)
+            if let stray = members.first(where: { document.pageID(containing: $0) != page }) {
+                throw EditRefusal(
+                    code: .documentRefused, address: stray,
+                    message: "\(stray) is on another page than \(front); a \(kind.verb) never moves a node "
+                        + "between pages. Move it there first."
+                )
+            }
             let parent = document.parentID(of: front)
             for member in members where document.parentID(of: member) != parent {
                 do {

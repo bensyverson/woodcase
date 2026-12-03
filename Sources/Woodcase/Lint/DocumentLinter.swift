@@ -69,6 +69,7 @@ public enum DocumentLinter {
     ///     ``EditableDocument/resolve(_:tags:)-(String,_)`` accepts. `nil` lints every
     ///     root node. Note that the subtree's own root has no parent *in this listing*,
     ///     so it is never reported as clipped — exactly as `tree` shows it.
+    ///   - page: The id of the one page to lint; `nil` lints every page.
     ///   - theme: Theme axes to pin for variable resolution, merged over the document's
     ///     default theme. `nil` uses the default theme.
     ///   - diagnostics: Diagnostics the caller collected from the pipeline. Each becomes
@@ -84,6 +85,7 @@ public enum DocumentLinter {
     public static func findings(
         in document: EditableDocument,
         root: String? = nil,
+        page: String? = nil,
         theme: [String: String]? = nil,
         diagnostics: [PenDiagnostic] = []
     ) throws -> [LintFinding] {
@@ -92,6 +94,7 @@ public enum DocumentLinter {
             settled: SettledTree(document: document, theme: theme ?? [:]),
             theme: theme ?? [:],
             root: root,
+            page: page,
             diagnostics: diagnostics
         )
     }
@@ -111,6 +114,7 @@ public enum DocumentLinter {
     ///     would report findings against geometry nobody asked for, so the two travel
     ///     together.
     ///   - root: The address of the subtree to lint, or `nil` for the whole document.
+    ///   - page: The id of the one page to lint, or `nil` for all of them.
     ///   - diagnostics: Diagnostics the caller collected from the pipeline.
     /// - Returns: The findings, in document order.
     /// - Throws: ``EditingError/addressNotFound(address:nearMisses:)`` or
@@ -121,9 +125,11 @@ public enum DocumentLinter {
         settled: SettledTree,
         theme: [String: String],
         root: String? = nil,
+        page: String? = nil,
         diagnostics: [PenDiagnostic] = []
     ) throws -> [LintFinding] {
-        let rows = try TreeView.rows(of: document, settled: settled, root: root)
+        let rows = try TreeView.rows(of: document, settled: settled, root: root, page: page)
+        let whole = root == nil && page == nil
         let context = Context(document: document, settled: settled, theme: theme)
 
         var index: [String: Int] = [:]
@@ -132,12 +138,13 @@ public enum DocumentLinter {
         }
 
         var perRow: [Int: [PenDiagnostic]] = [:]
-        var found: [LintFinding] = root == nil
-            ? pageFindings(in: document) + importFindings(in: document) + componentLoopFindings(in: document)
-            : []
+        var found: [LintFinding] = root == nil ? pageFindings(in: document, page: page) : []
+        if whole {
+            found += importFindings(in: document) + componentLoopFindings(in: document)
+        }
         for diagnostic in diagnostics {
             guard let nodeID = diagnostic.nodeID else {
-                if root == nil {
+                if whole {
                     found.append(finding(for: diagnostic, at: nil))
                 }
                 continue

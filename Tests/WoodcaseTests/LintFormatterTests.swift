@@ -94,7 +94,7 @@ struct LintFormatterTests {
             "override-target-not-found",
             "override-value-rejected",
             "page-key-stripped",
-            "pages-skipped",
+            "page-name-blank",
             "paint-blend-lowest",
             "pen-deletes-connection",
             "pen-drops-override",

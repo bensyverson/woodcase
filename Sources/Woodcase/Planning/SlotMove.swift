@@ -120,7 +120,7 @@ struct SlotMove {
                 deletes += deletion(of: id)
                 landings.append(.slot(refID: refID, slotKey: slotKey, localID: SlotJSON.id(of: kept) ?? id))
 
-            case let (.content(_, key), _):
+            case let (.content(refID, key), _):
                 guard let taken = takenOut[step] else { throw Self.unreadable(key) }
                 let moved = try Self.patched(taken, with: writes[step], address: key, in: document)
                 switch destination {
@@ -133,7 +133,9 @@ struct SlotMove {
                     let kept = SlotJSON.keepingIDs(moved, base: "", taken: &session.taken, renames: &renames)
                     guard let node = SlotJSON.node(from: kept) else { throw Self.unreadable(key) }
                     let index = storedLanding?.land(node.id)
-                    stored.append(.insertNode(EditOperation.InsertNode(node: node, parentID: parent, index: index, pageID: nil)))
+                    // On the canvas, content stays on its instance's page.
+                    let page = parent == nil ? document.pageID(containing: refID) : nil
+                    stored.append(.insertNode(EditOperation.InsertNode(node: node, parentID: parent, index: index, pageID: page)))
                     landings.append(.stored(node.id))
                 }
             }
@@ -266,7 +268,7 @@ struct SlotMove {
     ///   - id: The node's expanded id.
     ///   - layout: The layout, whose document is the expanded one.
     static func flipParity(ofExpanded id: String, in layout: PenLayoutState) -> (x: Bool, y: Bool) {
-        var pending = layout.document.firstPageChildren.reversed().map { (node: $0, parity: (x: false, y: false)) }
+        var pending = layout.document.allPageChildren.reversed().map { (node: $0, parity: (x: false, y: false)) }
         while let (node, parent) = pending.popLast() {
             var parity = parent
             if node.common.flipX?.literalValue == true {

@@ -51,6 +51,9 @@ public extension EditingError {
         case .storedAtNaturalPath: "storedAtNaturalPath"
         case .ambiguousAddress: "ambiguousAddress"
         case .addressNotFound: "addressNotFound"
+        case .pageNotNode: "pageNotNode"
+        case .pageNotNamed: "pageNotNamed"
+        case .ambiguousPage: "ambiguousPage"
         case .componentHasInstances: "componentHasInstances"
         case .componentTypeChange: "componentTypeChange"
         case .overrideTargetNotFound: "overrideTargetNotFound"
@@ -74,6 +77,8 @@ public extension EditingError {
         case let .ambiguousAddress(_, candidates): candidates
         case let .addressNotFound(_, nearMisses): nearMisses
         case let .overrideTargetNotFound(_, _, candidates): candidates
+        case let .pageNotNamed(_, pages): pages
+        case let .ambiguousPage(_, candidates): candidates
         default: []
         }
     }

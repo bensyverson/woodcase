@@ -90,7 +90,7 @@ no document, so accepting any of those would be accepting an argument it ignores
 | `stroke-dash-ignored` | warning | A `metadata.woodcase.strokeDash` every target draws solid: on a per-side `strokeWidth`, or one that is not an array of at most 16 non-negative lengths, not all zero |
 | `pen-deletes-connection` | warning | A `connection` node, which Pen deletes when it saves the file: it is not in the published .pen schema |
 | `page-key-stripped` | warning | A page holding keys beyond `id`, `name` and `children` (`metadata` among them), which Pen strips when it saves the file |
-| `pages-skipped` | warning | A document of several pages, of which only the first is linted; names the rest |
+| `page-name-blank` | warning | A page with no name, or a blank one, which Pen renames `Page N` when it saves the file |
 | `variant-ref-unresolved` | warning | A `ref` to a `variants` set, which Woodcase does not resolve yet, so it draws nothing |
 | `connection-style-ignored` | warning | A connection whose `metadata.woodcase` routing or arrowhead is not a spelling Woodcase draws, so it draws straight or with no arrowhead there |
 | `shadow-spread-stale` | warning | A `metadata.woodcase.shadowSpread` entry made for a shadow the node no longer has at its place — Pen changed, moved or removed it — so the shadow casts without its spread |

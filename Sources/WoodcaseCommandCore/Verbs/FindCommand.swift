@@ -70,6 +70,8 @@ struct Find: AsyncParsableCommand {
     )
     var predicateFile: String?
 
+    @OptionGroup var pageFilter: PageFilterOption
+
     @Option(
         name: .long,
         help: ArgumentHelp(
@@ -100,10 +102,13 @@ struct Find: AsyncParsableCommand {
             defer { StandardError.write(diagnostics) }
             let read = try await CommandTransaction.read(at: url, diagnostics: diagnostics, fonts: .shared) { document in
                 let rows: [TreeRow]
+                let page: String?
                 do {
+                    page = try pageFilter.pageID(in: document)
                     rows = try TreeView.rows(
                         of: document,
                         root: subtree,
+                        page: page,
                         expandInstances: expand,
                         properties: properties
                     )
@@ -125,7 +130,8 @@ struct Find: AsyncParsableCommand {
                 let text = try render(
                     outcome.rows,
                     revision: document.documentRevision,
-                    properties: properties
+                    properties: properties,
+                    pages: TreeView.pageHeadings(of: document, root: subtree, page: page)
                 )
                 print(text)
                 return (revision: document.documentRevision, nodes: outcome.rows.map(\.id))
@@ -192,12 +198,18 @@ struct Find: AsyncParsableCommand {
     ///   - properties: The property columns that were asked for.
     /// - Returns: The whole of stdout, without a trailing newline.
     /// - Throws: Whatever the JSON encoder throws.
-    private func render(_ rows: [TreeRow], revision: String, properties: [String]) throws -> String {
+    private func render(
+        _ rows: [TreeRow], revision: String, properties: [String], pages: [TreeReport.Page]
+    ) throws -> String {
         guard !output.json else {
-            return try TreeFormatter.json(rows, revision: revision)
+            let covered = pages.filter { page in rows.contains { $0.page == page.id } }
+            return try TreeFormatter.json(rows, revision: revision, pages: covered)
         }
         let header = "rev \(revision)  \(rows.count) \(rows.count == 1 ? "row" : "rows")"
             + (absolute ? "  absolute" : "")
-        return "\(header)\n\(TreeFormatter.text(rows, properties: properties, absolute: absolute, listing: .selection))"
+        let listing = TreeFormatter.text(
+            rows, properties: properties, absolute: absolute, listing: .selection, pages: pages
+        )
+        return "\(header)\n\(listing)"
     }
 }
