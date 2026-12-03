@@ -102,8 +102,8 @@ public enum UndoStep: Friendly {
         ///
         /// - Parameters:
         ///   - revision: The document's revision with the folded-in work taken out.
-        ///   - touchesFoldedWork: Whether the event's node is, or holds, a node the
-        ///     folded-in work touched.
+        ///   - touchesFoldedWork: Whether undoing the event would reach the folded-in
+        ///     work, or its inverse no longer applies to the document that holds it.
         public init(revision: String, touchesFoldedWork: Bool) {
             self.revision = revision
             self.touchesFoldedWork = touchesFoldedWork
@@ -112,7 +112,8 @@ public enum UndoStep: Friendly {
         /// The document's revision with the folded-in work taken out.
         public var revision: String
 
-        /// Whether the event's node is, or holds, a node the folded-in work touched.
+        /// Whether undoing the event would reach the folded-in work, or its inverse no
+        /// longer applies to the document that holds it.
         public var touchesFoldedWork: Bool
     }
 

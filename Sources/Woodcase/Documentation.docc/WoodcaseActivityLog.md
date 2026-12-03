@@ -404,7 +404,9 @@ while applying their inverses to the real document. So `undo --as ben` takes bac
 own edits and leaves the merged-in values in place. A row whose undo would reach the
 folded-in work — its node is, or holds, one the merge touched, or its inverse writes one,
 as taking the first child back out of a container written without a `children` key
-rewrites that container — is refused as stale rather than taking that work with it. Without an inverse, or once the file has moved on
+rewrites that container — is refused as stale rather than taking that work with it. So is a
+row whose inverse the document no longer takes: an old position past the end of a list the
+folded-in work shortened, or an old parent it deleted or retyped. Without an inverse, or once the file has moved on
 from the row's state, the rows below are judged against the file as usual.
 
 ## Undo is by transaction

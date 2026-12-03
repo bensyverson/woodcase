@@ -152,10 +152,7 @@ public enum ActivityUndo {
                 identity: identity,
                 allIdentities: allIdentities,
                 afterUndo: afterUndo,
-                unfolded: unfolding.map { UndoStep.Unfolded(
-                    revision: $0.document.documentRevision,
-                    touchesFoldedWork: $0.touches(event, in: document)
-                ) }
+                unfolded: unfolding.map { $0.judging(event, in: document) }
             )
             switch decision {
             case .undo:
@@ -249,6 +246,36 @@ public enum ActivityUndo {
             for operation in inverse {
                 try? document.apply(operation)
             }
+        }
+
+        /// What ``UndoStep/decide(_:currentRevision:identity:allIdentities:afterUndo:unfolded:)``
+        /// is told about an event below the merge rows.
+        ///
+        /// An event this view explains has its inverse run on the real document, which
+        /// the folded-in work has changed in ways ``touches(_:in:)`` does not see: an old
+        /// index past the end of a shortened list, an old parent deleted or retyped. So
+        /// the inverse is tried on a copy first, and one that is refused counts as
+        /// reaching that work.
+        func judging(_ event: ActivityEvent, in current: EditableDocument) -> UndoStep.Unfolded {
+            let revision = document.documentRevision
+            return UndoStep.Unfolded(
+                revision: revision,
+                touchesFoldedWork: touches(event, in: current)
+                    || LogLineage.explains(event, at: revision) && !Self.applies(event.inverse, to: current)
+            )
+        }
+
+        /// Whether a copy of the document takes every operation of an inverse.
+        private static func applies(_ inverse: [EditOperation], to current: EditableDocument) -> Bool {
+            let copy = EditableDocument(from: current.materialize())
+            do {
+                for operation in inverse {
+                    try copy.apply(operation)
+                }
+            } catch {
+                return false
+            }
+            return true
         }
 
         /// Whether undoing an event would reach folded-in work: its subject, or what an
