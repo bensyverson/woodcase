@@ -79,7 +79,7 @@ struct ComponentLoopRevert {
             let page = base.nodes[id] != nil ? base.rootPages[id] : ours.rootPages[id]
             // The external side may have dropped that page along with the move.
             if let page, !copy.isIDInUse(page) {
-                copy.pages.append(EditablePage(id: page))
+                restorePage(page, in: copy)
             }
             copy.addRoot(id, toPage: page)
             copy.parents[id] = nil
@@ -90,6 +90,18 @@ struct ComponentLoopRevert {
             ours: Self.parentValue(of: id, in: ours), theirs: Self.parentValue(of: id, in: theirs)
         )
         return (copy, conflict)
+    }
+
+    /// Puts a page the external side dropped back into its copy, empty: the header the
+    /// base gave it, after the nearest page before it there that the copy still holds.
+    /// A bare page would merge as the external side unnaming and reordering it.
+    private func restorePage(_ pageID: String, in copy: EditableDocument) {
+        let source = base.page(id: pageID) != nil ? base : ours
+        guard let index = source.pageIndex(of: pageID) else { return }
+        var page = source.pages[index]
+        page.rootIDs = []
+        let before = source.pages[..<index].reversed().lazy.compactMap { copy.pageIndex(of: $0.id) }.first
+        copy.pages.insert(page, at: before.map { $0 + 1 } ?? 0)
     }
 
     /// Puts back the content the base gave a node the external side rewrote.
