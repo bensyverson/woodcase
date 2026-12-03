@@ -295,3 +295,12 @@ Building Woodcase on Linux: guarding the 87 core files that import CoreGraphics,
 ## 2026-10-20 — Instance overrides of Woodcase-owned properties in a hidden holder node, so they survive Pen
 
 Pen drops `metadata` inside a `descendants` override and on a `ref` node (natural-paths design doc, rule 6 correction; leaf 9Sw8C0), so an instance's override of a dash, miter limit, blend mode or lock is lost if the file is saved through Pen. A zero-size, disabled root frame whose `metadata.woodcase` holds instance id → descendant path → {key: value} would survive, since Pen keeps ordinary nodes' metadata and node ids, and moving an instance in Pen would not orphan it. Parked (Ben, Penumbra session 40): transfers are expected one way, Pen → Penumbra, and the holder is hacky — it shows in Pen's layer list where a user or agent can delete it, a duplicate made in Pen loses its overrides, every consumer must skip it, and it splits an instance's overrides across two places. The storage sits behind the natural paths, so adopting it later is a Woodcase-internal migration. Un-park: someone needs instance overrides to survive a round trip through Pen.
+
+## 2026-12-02: Unsaved Penumbra edits when one outside write adds a page and raises the format version
+
+**What:** the window turns view-only for the newer format, which Woodcase won't write, so edits not yet saved cannot be written anywhere. Before `abb91e1` the session refused the whole file and a one-page copy was possible.
+
+**Why parked:** it needs both changes in one write inside Penumbra's half-second autosave (or under another unsaved state). Ben, 2026-12-02: "This is such an extreme edge case." Nothing is overwritten, and the window says it is view only.
+
+**What would un-park it:** a report of lost edits, or a newer format that Pen writes over files people have open in Penumbra.
+
