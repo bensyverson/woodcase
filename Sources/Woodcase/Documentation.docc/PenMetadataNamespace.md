@@ -187,7 +187,9 @@ an inner instance, writes, and a detach then writes it natively. Pen, which stri
 metadata, goes on drawing the inner one until then.
 
 A node of its own that writes both `strokeDash` and `metadata.woodcase.strokeDash` keeps
-only the native value when Woodcase writes it: that is the one drawn.
+only the native value when Woodcase writes it: that is the one drawn. That it writes the
+native key is a mark among its extras, so a diff, a merge or a detach that changes the mark
+writes `extras.strokeDash` (``EditOperation/setProperties(_:)``).
 
 **Pen drops these overrides**, and Ben accepts it: a `metadata` object in a `descendants`
 override, and the metadata of a `ref` node, are both gone after Pen's load and save (pen CLI
