@@ -32,7 +32,9 @@ extension MergeOracle {
             let b = sides[0] ?? [:]
             for key in Set(b.keys).union(o.keys).union(t.keys).union(m.keys).sorted() where key != "type" {
                 let (expected, contested) = Self.pick(b[key], o[key], t[key])
-                if m[key] != expected {
+                // A change of theirs left out of a component loop keeps ours' value.
+                let leftOut = m[key] == o[key] && reportedLoop(nodeID: id)
+                if m[key] != expected, !leftOut {
                     out.append("\(id).\(key): expected \(String(describing: expected)), got \(String(describing: m[key]))")
                 }
                 if contested, !reportedAny(nodeID: id) {

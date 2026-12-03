@@ -62,7 +62,7 @@ struct DetachRecursiveComponentTests {
         #expect(editable.nodes["IR"] == nil, "the page's instance is detached")
         // The inverse puts the self-rendering component back, which an edit may no longer
         // do (a component loop); replaying history is what the guard lets through.
-        try editable.allowingComponentLoops {
+        try editable.replayingSettledState {
             for step in inverse {
                 try editable.apply(step)
             }

@@ -50,7 +50,8 @@ public struct GuardedInverse: Friendly {
     /// - Returns: The operation to apply.
     public func resolved(in document: EditableDocument) -> EditOperation {
         guard let placement else {
-            return resolvedPageField(in: document) ?? resolvedMetadataEntry(in: document) ?? operation
+            return resolvedPageField(in: document) ?? resolvedDeclaration(in: document)
+                ?? resolvedMetadataEntry(in: document) ?? operation
         }
         switch operation {
         case var .moveNode(move):
@@ -72,6 +73,16 @@ public struct GuardedInverse: Friendly {
         default:
             return operation
         }
+    }
+
+    /// A step with no keys that writes only whether a container declares its child
+    /// list, carrying the kind the container has now.
+    private func resolvedDeclaration(in document: EditableDocument) -> EditOperation? {
+        guard case var .updateKind(update) = operation, keys.isEmpty,
+              let node = document.nodes[update.nodeID]
+        else { return nil }
+        update.kind = node.kind
+        return .updateKind(update)
     }
 
     /// A step that restores one field of a page's header, the other field kept as the

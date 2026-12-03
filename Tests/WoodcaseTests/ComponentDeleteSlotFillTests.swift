@@ -313,7 +313,7 @@ struct ComponentDeleteSlotFillTests {
         ]}
         """#.utf8)))
 
-        try editable.allowingComponentLoops {
+        try editable.replayingSettledState {
             try editable.apply(.deleteNode(EditOperation.DeleteNode(nodeID: "Loop", instances: .detach)))
         }
 

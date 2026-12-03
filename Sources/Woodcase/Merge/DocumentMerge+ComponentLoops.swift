@@ -43,10 +43,10 @@ extension DocumentMerge {
         for _ in 0 ..< loopPassLimit {
             guard let merged = replay(result.operations, on: ours),
                   let edge = newLoopEdge(in: merged, comparedWith: ours),
-                  let (reverted, conflict) = leaveOut(edge, merged: merged, base: base, ours: ours, theirs: external)
+                  let (reverted, conflicts) = leaveOut(edge, merged: merged, base: base, ours: ours, theirs: external)
             else { break }
             external = reverted
-            left.append(conflict)
+            left += conflicts
             result = merge(external)
         }
         result.conflicts += left
@@ -65,7 +65,7 @@ extension DocumentMerge {
         guard addsComponentEdge(operations, to: ours) else { return nil }
         let merged = EditableDocument(from: ours.materialize())
         do {
-            try merged.allowingComponentLoops {
+            try merged.replayingSettledState {
                 for operation in operations {
                     try merged.apply(operation)
                 }
@@ -116,7 +116,7 @@ extension DocumentMerge {
     /// each node from the `ref` that renders the target up to the source: the first one
     /// the merge holds differently from the local side is the external change.
     ///
-    /// - Returns: The external document without that change, and the conflict; `nil`
+    /// - Returns: The external document without that change, and the conflicts; `nil`
     ///   when no external change explains the edge.
     private static func leaveOut(
         _ edge: (source: String, target: String),
@@ -124,7 +124,7 @@ extension DocumentMerge {
         base: EditableDocument,
         ours: EditableDocument,
         theirs: EditableDocument
-    ) -> (EditableDocument, MergeConflict)? {
+    ) -> (EditableDocument, [MergeConflict])? {
         var candidates = [edge.target, edge.source].filter { ours.componentRegistry[$0] == nil }
         if candidates.isEmpty, let witness = renderingRef(of: edge.target, in: edge.source, merged: merged) {
             var cursor: String? = witness
@@ -137,7 +137,7 @@ extension DocumentMerge {
             }
         }
         for id in candidates {
-            if let reverted = ComponentLoopRevert(id: id, merged: merged, base: base, ours: ours, theirs: theirs).run() {
+            if let reverted = ComponentLoopRevert(id: id, edge: edge, merged: merged, base: base, ours: ours, theirs: theirs).run() {
                 return reverted
             }
         }

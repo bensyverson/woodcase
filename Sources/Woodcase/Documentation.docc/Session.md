@@ -58,11 +58,16 @@ document's own cache bookkeeping does not: the parent a node was moved or delete
 of, every node of a deleted subtree, and every node a detach inserts.
 
 A ``LocalEdit`` lands whole or not at all. Its ``LocalEdit/expecting`` revisions are
-checked before anything is applied; if an operation part-way through fails, the ones
-before it are undone and the session is left exactly as it was — no sequence number,
-no ledger stamp, no activity. In collaborative mode that includes the CRDT: a refused
-edit was never broadcast, so its CRDT state is restored rather than unwound, and no
-peer ever has to hear of it.
+checked before anything is applied; if an operation part-way through fails, the document
+is written back as it stood and the session is left exactly as it was — no sequence
+number, no ledger stamp, no activity. It is written back rather than unwound operation by
+operation, since a guard can refuse an inverse and leave the edit half applied. In
+collaborative mode that includes the CRDT: a refused edit was never broadcast, so no peer
+ever has to hear of it. An undo, a redo and a file merge land whole the same way.
+
+Undo, redo, rollback and file merges move toward a state a document or a file already
+held, so the guards on authored writes — component loops, writes through a variants set,
+a reusable note or browser — do not judge them.
 
 A ``LocalEdit`` is held to the lock rule as well, however it was built: one that writes a
 locked node or anything inside it, other than its ``LockExemptProperty`` values, throws the

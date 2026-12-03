@@ -61,8 +61,7 @@ struct MergeReviewProbeTests {
     }
 
     @Test(
-        "A left-out rewrite keeps the file's other changes to the node",
-        .disabled("Issue ukLIZV")
+        "A left-out rewrite keeps the file's other changes to the node"
     )
     func leftOutRewriteKeepsOtherProperties() throws {
         let base = try Fixture.document(Fixture.page("pa", [
@@ -90,8 +89,7 @@ struct MergeReviewProbeTests {
     }
 
     @Test(
-        "A file that retypes a variants set and writes its former ref's overrides can be followed",
-        .disabled("Issue 7WehwO")
+        "A file that retypes a variants set and writes its former ref's overrides can be followed"
     )
     func formerVariantsSetFollows() throws {
         let base = try EditableDocument(from: PageProofFixture.document())
@@ -109,24 +107,5 @@ struct MergeReviewProbeTests {
             }
         }
         _ = Fixture.merge(base, ours, theirs)
-    }
-
-    @Test(
-        "Abandoning a half-applied merge that inserted an instance before its component restores the document",
-        .disabled("Issue 2isZDS")
-    )
-    func abandonedMergeTakesBackAForwardInstance() throws {
-        let base = try Fixture.document(Fixture.page("pa", [Fixture.rect("rect")]))
-        let theirs = try Fixture.document(
-            Fixture.page("pa", [Fixture.rect("rect"), Fixture.ref("inst", "comp"), Fixture.component("comp")])
-        )
-        let live = EditableDocument(from: base.materialize())
-        let session = DocumentSession(editing: live, author: Author(name: "ana", peerID: PeerID(rawValue: "ana")), file: nil)
-        var pending = PendingChange(logsActivity: false)
-        for operation in DocumentMerge.diff(from: base, to: theirs) {
-            try session.apply(operation, into: &pending)
-        }
-        session.abandon(pending, restoring: nil)
-        #expect(Fixture.layout(live) == ["pa: rect"])
     }
 }

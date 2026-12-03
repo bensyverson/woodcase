@@ -22,11 +22,21 @@ extension PenNode {
     ///   for anything but a `ref`.
     var renderedComponentIDs: [String] {
         guard case let .ref(refData) = kind else { return [] }
-        var named: Set<String> = []
-        var pending: [AnyCodable] = (refData.descendants ?? [:]).values.map { .dictionary($0.properties) }
+        var values: [AnyCodable] = (refData.descendants ?? [:]).values.map { .dictionary($0.properties) }
         if let rootOverrides = refData.rootOverrides {
-            pending.append(.dictionary(rootOverrides))
+            values.append(.dictionary(rootOverrides))
         }
+        let named = Self.componentIDs(namedIn: values)
+        return [refData.ref] + named.subtracting([refData.ref]).sorted()
+    }
+
+    /// Every string `ref` an object holds, at any depth of some override values.
+    ///
+    /// - Parameter values: The override values to search.
+    /// - Returns: The names, whether or not any names a component.
+    static func componentIDs(namedIn values: [AnyCodable]) -> Set<String> {
+        var named: Set<String> = []
+        var pending = values
         while let value = pending.popLast() {
             switch value {
             case let .dictionary(fields):
@@ -40,6 +50,6 @@ extension PenNode {
                 continue
             }
         }
-        return [refData.ref] + named.subtracting([refData.ref]).sorted()
+        return named
     }
 }

@@ -50,7 +50,7 @@ enum PageMergeFixture {
         let merged = EditableDocument(from: ours.materialize())
         for operation in result.operations {
             do {
-                try merged.allowingComponentLoops { try merged.apply(operation) }
+                try merged.replayingSettledState { try merged.apply(operation) }
             } catch {
                 Issue.record("refused: \(error)\n\(operation)", sourceLocation: sourceLocation)
                 break

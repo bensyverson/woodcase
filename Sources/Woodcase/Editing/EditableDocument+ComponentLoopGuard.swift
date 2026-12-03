@@ -21,28 +21,12 @@ import Foundation
 /// content naming one, and it is a walk of the components the new edge reaches; a nudge
 /// or a rename never reads the graph.
 extension EditableDocument {
-    /// Runs `body` with the loop guard off, then puts it back as it was.
-    ///
-    /// For replaying operations whose end state is settled — a session's undo, redo and
-    /// rollback return to states the document held, and a merge's operations, checked as
-    /// a whole by ``DocumentMerge``, may pass through a loop between two of them.
-    ///
-    /// - Parameter body: The operations to replay.
-    /// - Returns: Whatever `body` returns.
-    /// - Throws: Whatever `body` throws.
-    func allowingComponentLoops<T>(_ body: () throws -> T) rethrows -> T {
-        let previous = _componentLoopPolicy
-        _componentLoopPolicy = .allow
-        defer { _componentLoopPolicy = previous }
-        return try body()
-    }
-
     /// Refuses an operation that would close a component loop.
     ///
     /// - Parameter operation: The operation about to be applied, already otherwise valid.
     /// - Throws: ``EditingError/wouldCloseComponentLoop(path:)``, naming the loop.
     func refuseComponentLoops(closedBy operation: EditOperation) throws {
-        guard _componentLoopPolicy == .refuse, let edit = componentGraphEdit(for: operation),
+        guard _writePolicy == .authored, let edit = componentGraphEdit(for: operation),
               let path = loopClosed(by: edit)
         else { return }
         throw EditingError.wouldCloseComponentLoop(path: path)

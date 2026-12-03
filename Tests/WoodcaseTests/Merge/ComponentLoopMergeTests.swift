@@ -47,7 +47,7 @@ struct ComponentLoopMergeTests {
     /// Applies a merge's operations to a copy of ours, as a session does.
     private static func applying(_ result: MergeResult, to ours: EditableDocument) throws -> EditableDocument {
         let merged = copy(ours)
-        try merged.allowingComponentLoops {
+        try merged.replayingSettledState {
             for operation in result.operations {
                 try merged.apply(operation)
             }

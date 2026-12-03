@@ -8,8 +8,8 @@ import Woodcase
 
 /// What one local edit costs through a session on a 2,580-node, 30-component document:
 /// a property nudge and a plain-rectangle insert, on the page and inside a component,
-/// each alone and followed by one instance's expansion, then inside a component with the
-/// document's layout cache primed.
+/// each alone and followed by one instance's expansion; two nudges in one edit; then
+/// inside a component with the document's layout cache primed.
 enum ComponentLoopEditCostBench {
     /// The bench.
     static let bench = Bench(
@@ -87,6 +87,14 @@ enum ComponentLoopEditCostBench {
             try measure("insert rect in component\(tag)", session, { i in
                 .insertNode(EditOperation.InsertNode(node: node("NC\(tag)\(i)", .rectangle(PenNode.RectangleData())), parentID: "C7k2", pageID: nil))
             }, readBack: readBack)
+        }
+        // An edit of several operations also takes a savepoint to fail back to.
+        var nudge = 0
+        try BenchClock.measure("set x on two page rects in one edit", runs: 40) {
+            nudge += 1
+            try session.submit(.local(LocalEdit(operations: ["B5r1l0", "B5r1l1"].map {
+                .setProperties(EditOperation.SetProperties(nodeID: $0, properties: ["common.x": .int(nudge)]))
+            })))
         }
         // A host that keeps the document's layout cache — Penumbra primes it — has each
         // structural edit work out which boards it changes.

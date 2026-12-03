@@ -27,7 +27,13 @@ struct MergeOracle {
 
     /// Every rule the merged document breaks, one line each.
     func violations() -> [String] {
-        pages() + existence() + nodeKeys() + placement() + childOrder() + documentKeys()
+        componentLoops() + pages() + existence() + nodeKeys() + placement() + childOrder() + documentKeys()
+    }
+
+    /// A merge adds no component loop the local document did not hold.
+    private func componentLoops() -> [String] {
+        guard ours.componentLoops.isEmpty else { return [] }
+        return merged.componentLoops.map { "component loop \($0)" }
     }
 
     // MARK: - The rule
@@ -53,6 +59,12 @@ struct MergeOracle {
     /// its existence.
     func reportedAny(nodeID id: String) -> Bool {
         result.conflicts.contains { $0.subject.nodeID == id }
+    }
+
+    /// Whether a change to node `id` was left out because it would close a component
+    /// loop.
+    func reportedLoop(nodeID id: String) -> Bool {
+        result.conflicts.contains { $0.subject.nodeID == id && $0.kind == .wouldCloseComponentLoop }
     }
 
     // MARK: - Existence

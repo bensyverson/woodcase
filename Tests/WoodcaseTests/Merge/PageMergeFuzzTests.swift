@@ -49,7 +49,7 @@ struct PageMergeFuzzTests {
         let result = copy(document)
         for (index, operation) in operations.enumerated() {
             do {
-                try result.allowingComponentLoops { try result.apply(operation) }
+                try result.replayingSettledState { try result.apply(operation) }
             } catch {
                 Issue.record("seed \(seed): operation \(index) of \(operations.count) refused — \(error)\n\(operation)")
                 return nil

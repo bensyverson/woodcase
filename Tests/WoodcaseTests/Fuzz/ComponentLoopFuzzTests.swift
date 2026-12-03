@@ -38,7 +38,7 @@ struct ComponentLoopFuzzTests {
             let theirs = EditableDocument(from: base.materialize())
             var theirsOperations: [EditOperation] = []
             for (side, label, scope) in [(ours, "O", scopes[0]), (theirs, "T", scopes[1])] {
-                side.allowingComponentLoops {
+                side.replayingSettledState {
                     for index in 0 ..< DocumentMergeFuzzTests.operationsPerSide {
                         guard let operation = generator.mergeOperation(for: side, label: label, index: index, scope: scope)
                         else { continue }
@@ -51,7 +51,7 @@ struct ComponentLoopFuzzTests {
                 }
             }
             let replayed = EditableDocument(from: ours.materialize())
-            replayed.allowingComponentLoops {
+            replayed.replayingSettledState {
                 for operation in theirsOperations {
                     slowest = max(slowest, clock.measure { _ = try? replayed.apply(operation) })
                 }

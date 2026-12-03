@@ -20,6 +20,9 @@ public extension EditableDocument {
     /// - A move, a delete and a detach put nodes back through a ``Placement`` anchored
     ///   on the sibling they sat after; ``GuardedInverse/resolved(in:)`` turns it into
     ///   an index when the step is applied.
+    /// - An insert or a move into a container written without a `children` key adds a
+    ///   step with no keys that takes the list away again, leaving the container's
+    ///   other writes alone; a list another node has joined meanwhile stays.
     /// - Everything else wraps ``prepareInverse(of:)``'s operations, guarded by the
     ///   forward operation's keys.
     ///
@@ -45,13 +48,29 @@ public extension EditableDocument {
         default:
             let keys = try ChangeKey.keys(of: normalized, in: self)
             return try prepareInverse(of: normalized).map {
-                GuardedInverse(operation: $0, keys: keys, placement: placement(restoring: $0))
+                GuardedInverse(
+                    operation: $0,
+                    keys: Self.restoresDeclaration($0, undoing: normalized) ? [] : keys,
+                    placement: placement(restoring: $0)
+                )
             }
         }
     }
 }
 
 extension EditableDocument {
+    /// Whether an inverse step only takes away the child list an insert or a move gave a
+    /// container. Such a step writes no key another author could contest, so it carries
+    /// none, which is also how ``GuardedInverse/resolved(in:)`` knows to keep the
+    /// container's kind as it then stands.
+    private static func restoresDeclaration(_ inverse: EditOperation, undoing forward: EditOperation) -> Bool {
+        guard case .updateKind = inverse else { return false }
+        switch forward {
+        case .insertNode, .moveNode: return true
+        default: return false
+        }
+    }
+
     /// One step per path, each writing back that path's value as it stands; one per
     /// entry a `common.metadata` write changes.
     private func propertySteps(_ op: EditOperation.SetProperties) throws -> [GuardedInverse] {

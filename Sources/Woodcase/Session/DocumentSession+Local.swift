@@ -10,16 +10,9 @@ extension DocumentSession {
     ///
     /// Each operation is normalized, keyed and given its granular inverse against the
     /// document as it stands, then applied — through the CRDT in collaborative mode.
-    /// If one fails, the ones already applied are undone in reverse before the error is
-    /// rethrown, and nothing is stamped, journaled or numbered.
-    ///
-    /// In collaborative mode the CRDT must forget the refused edit too: its operations
-    /// were never broadcast, so unwinding through the CRDT would log forward and
-    /// compensating operations no peer receives, leaving gaps in this replica's clock
-    /// and letting a concurrent remote write land on different sides of them here and
-    /// there. So a multi-operation edit captures the CRDT state first and, on failure,
-    /// unwinds the flat store alone and restores that state. A single operation needs
-    /// no capture: ``EditableDocument/applyLocal(_:)`` refuses before the CRDT sees it.
+    /// If one fails, the document goes back to where it stood
+    /// (``applyingWhole(_:_:)``) before the error is rethrown, and nothing is stamped,
+    /// journaled or numbered.
     ///
     /// The edit is held to the lock rule before anything is applied, however it was
     /// built (``EditPlanner/refuseLockedWrites(_:in:)``): only the author's own edits are,
@@ -41,15 +34,11 @@ extension DocumentSession {
         try refuseLockedWrites(edit.operations, exemptingInside: exemptRootID)
         guard !edit.operations.isEmpty else { return emptyChange(origin: .local) }
 
-        let crdtBefore = edit.operations.count > 1 ? document.crdtDocument?.snapshot() : nil
         var pending = pendingChange(activityKind: edit.activityKind)
-        do {
+        try applyingWhole(edit.operations.count) {
             for operation in edit.operations {
                 try apply(operation, into: &pending)
             }
-        } catch {
-            abandon(pending, restoring: crdtBefore)
-            throw error
         }
 
         var change = commit(pending, origin: .local, isUndoable: edit.undoGroup != .none)
@@ -101,20 +90,23 @@ extension DocumentSession {
         }
     }
 
-    /// Takes back a change that failed part-way, leaving the session as it was.
+    /// Runs the application of a change's operations, leaving the document as it was if
+    /// one of them fails.
+    ///
+    /// The document is written back from a savepoint rather than unwound operation by
+    /// operation: a guard that judges an edit can refuse an inverse — deleting a
+    /// component again while an instance inserted before it still stands — and would
+    /// leave the change half applied. A collaborative session's CRDT goes back too,
+    /// since the refused change's operations were never broadcast. A single operation
+    /// needs no savepoint: it is refused before it writes, or before the CRDT sees it.
     ///
     /// - Parameters:
-    ///   - pending: The change, as far as it got.
-    ///   - crdtBefore: The CRDT state captured before the change, to restore instead of
-    ///     unwinding through the CRDT; `nil` to unwind through the same path that
-    ///     applied the operations.
-    func abandon(_ pending: PendingChange, restoring crdtBefore: CRDTSnapshot?) {
-        if let crdtBefore, let crdt = document.crdtDocument {
-            unwindFlatStore(pending.applied)
-            crdt.restore(crdtBefore)
-        } else {
-            unwind(pending.applied)
-        }
+    ///   - operationCount: How many operations the change holds, at most.
+    ///   - body: The application.
+    /// - Throws: Whatever `body` throws.
+    func applyingWhole(_ operationCount: Int, _ body: () throws -> Void) throws {
+        guard operationCount > 1 else { return try body() }
+        try document.allOrNothing(body)
     }
 
     /// Numbers, stamps and describes a change that applied in full.
@@ -170,8 +162,8 @@ extension DocumentSession {
         return []
     }
 
-    /// Takes back applied operations, newest first, through the same path that applied
-    /// them.
+    /// Takes back committed operations, newest first, through the same path that applied
+    /// them, so collaborators receive the compensating operations.
     ///
     /// Each inverse was captured before its operation and is exact against the state
     /// that operation left, so an inverse that fails here is a bug in the inverse, not a
@@ -183,7 +175,7 @@ extension DocumentSession {
     @discardableResult
     func unwind(_ applied: [AppliedOperation]) -> [CRDTOperation] {
         var broadcast: [CRDTOperation] = []
-        document.allowingComponentLoops {
+        document.replayingSettledState {
             for operation in applied.reversed() {
                 for step in operation.inverse {
                     if let ops = try? applyThroughCRDT(step.resolved(in: document)) {
@@ -193,20 +185,6 @@ extension DocumentSession {
             }
         }
         return broadcast
-    }
-
-    /// Takes back applied operations, newest first, in the flat store alone, leaving the
-    /// CRDT state for the caller to restore.
-    ///
-    /// - Parameter applied: The operations to take back, in the order they were applied.
-    private func unwindFlatStore(_ applied: [AppliedOperation]) {
-        document.allowingComponentLoops {
-            for operation in applied.reversed() {
-                for step in operation.inverse {
-                    try? document.apply(step.resolved(in: document))
-                }
-            }
-        }
     }
 
     /// Refuses a local edit that writes a locked node, unless the lock that refuses it

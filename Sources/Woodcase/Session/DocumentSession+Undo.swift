@@ -49,14 +49,13 @@ extension DocumentSession {
             return emptyChange(origin: origin)
         }
 
-        let crdtBefore = document.crdtDocument?.snapshot()
         var pending = pendingChange(activityKind: direction == .undo ? .undo : .redo)
         var objected: [Objection] = []
         var reversals: [UndoEntry.Reversal] = []
-        do {
-            // A history step returns to a state the document held, so it is never
-            // refused for a component loop: undoing a loop's fix puts the loop back.
-            try document.allowingComponentLoops {
+        try document.allOrNothing {
+            // A history step returns to a state the document held, so no guard on
+            // authored writes refuses it: undoing a loop's fix puts the loop back.
+            try document.replayingSettledState {
                 for reversal in entry.reversals {
                     let start = pending.applied.count
                     try objected.append(apply(reversal, since: entry.sequence, into: &pending))
@@ -66,9 +65,6 @@ extension DocumentSession {
                     }
                 }
             }
-        } catch {
-            abandon(pending, restoring: crdtBefore)
-            throw error
         }
 
         switch direction {

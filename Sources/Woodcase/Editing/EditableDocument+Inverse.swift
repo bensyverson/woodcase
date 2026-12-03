@@ -11,7 +11,9 @@ public extension EditableDocument {
     /// Call **before** applying the operation. The returned operations, when applied
     /// in order after the forward operation, will undo its effects.
     ///
-    /// Most operations return a single-element array. ``EditOperation/detachRef(_:)``
+    /// Most operations return a single-element array. An insert or a move into a container
+    /// written without a `children` key is followed by the ``EditOperation/updateKind(_:)``
+    /// that takes the list away again. ``EditOperation/detachRef(_:)``
     /// returns two operations (delete expanded subtree + re-insert original ref), and a
     /// delete that detaches instances returns the re-insert followed by that pair for
     /// each instance. Both are complete before the operation runs: a detach's ids are
@@ -26,7 +28,7 @@ public extension EditableDocument {
         case let .moveNode(op):
             try prepareInverseMove(op)
         case let .insertNode(op):
-            [prepareInverseInsert(op)]
+            [prepareInverseInsert(op)] + undeclaring(op.parentID)
         case let .deleteNode(op):
             try prepareInverseDelete(op)
         case let .replaceSubtree(op):
@@ -78,6 +80,18 @@ public extension EditableDocument {
 // MARK: - Structural Inverses
 
 extension EditableDocument {
+    /// The step that takes away the child list a node gains by receiving its first
+    /// child, for the inverse of an insert or a move into a container written without a
+    /// `children` key: once that child has left again, the list would stay as
+    /// `"children": []`.
+    ///
+    /// - Parameter parentID: The node about to receive a child, or `nil` for a page.
+    /// - Returns: The step, or none when the parent declares a list already.
+    private func undeclaring(_ parentID: String?) -> [EditOperation] {
+        guard let parentID, children[parentID] == nil, let parent = nodes[parentID] else { return [] }
+        return [.updateKind(EditOperation.UpdateKind(nodeID: parentID, kind: parent.kind, emptyChildren: .absent))]
+    }
+
     /// Inverse of move: move back to old parent at old index.
     private func prepareInverseMove(_ op: EditOperation.MoveNode) throws -> [EditOperation] {
         guard nodes[op.nodeID] != nil else {
@@ -95,7 +109,7 @@ extension EditableDocument {
             newParentID: oldParentID,
             index: oldIndex,
             pageID: root?.pageID
-        ))]
+        ))] + undeclaring(op.newParentID)
     }
 
     /// Inverse of insert: delete the inserted node. Replayed as the redo of a delete,

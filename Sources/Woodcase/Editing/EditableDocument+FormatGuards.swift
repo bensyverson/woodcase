@@ -29,9 +29,10 @@ extension EditableDocument {
     /// - Parameters:
     ///   - refID: The ref.
     ///   - kind: The kind it would take.
-    /// - Throws: ``EditingError/variantSetUnsupported(refID:setID:)``.
+    /// - Throws: ``EditingError/variantSetUnsupported(refID:setID:)``, for an authored
+    ///   write (``WritePolicy/authored``).
     func refuseOverridingVariantSet(_ refID: String, with kind: PenNode.Kind) throws {
-        guard case let .ref(old)? = nodes[refID]?.kind, case let .ref(new) = kind,
+        guard _writePolicy == .authored, case let .ref(old)? = nodes[refID]?.kind, case let .ref(new) = kind,
               old.descendants != new.descendants || old.rootOverrides != new.rootOverrides
         else { return }
         try refuseWritingThroughVariantSet(refID)
@@ -69,9 +70,10 @@ extension EditableDocument {
     /// - Parameters:
     ///   - node: The node as it would be written.
     ///   - current: The node it replaces; a `reusable` it already holds passes.
-    /// - Throws: ``EditingError/reusableNotKept(nodeID:type:)``.
+    /// - Throws: ``EditingError/reusableNotKept(nodeID:type:)``, for an authored write
+    ///   (``WritePolicy/authored``).
     func refuseReusablePenDrops(_ node: PenNode, replacing current: PenNode?) throws {
-        guard let type = node.kind.nodeType, Self.typesWithoutReusable.contains(type),
+        guard _writePolicy == .authored, let type = node.kind.nodeType, Self.typesWithoutReusable.contains(type),
               let reusable = node.common.reusable, reusable != false, reusable != current?.common.reusable
         else { return }
         throw EditingError.reusableNotKept(nodeID: node.id, type: type.rawValue)

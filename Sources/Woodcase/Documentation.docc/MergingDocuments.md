@@ -125,16 +125,37 @@ it traces an edge ours lacks to the external change that made it and leaves that
 out — the local side is kept — reporting it as ``MergeConflict/Kind/wouldCloseComponentLoop``:
 
 - an external **insert** is dropped (``MergeConflict/Subject/existence(nodeID:)``, the
-  subtree in ``MergeConflict/theirs``);
+  subtree in ``MergeConflict/theirs``). A node the local side or base already held, which
+  theirs moved into it, goes back where it was, or to its page's top level when that place
+  is gone, as a ``MergeConflict/Subject/parent(nodeID:)``;
 - an external **move** is left undone (``MergeConflict/Subject/parent(nodeID:)``);
-- an external **rewrite** of a `ref`, its overrides or a `reusable` flag keeps ours'
-  node (``MergeConflict/Subject/property(nodeID:path:)``, path `kind.ref`,
-  `kind.descendants`, `kind.rootOverrides` or `common.reusable`).
+- of an external **rewrite**, only the part that closes the loop is left out, and every
+  other change theirs made to the node merges:
+  - a `reusable` flag (``MergeConflict/Subject/property(nodeID:path:)``, `common.reusable`);
+  - a retype into a `ref` (the same subject, `type`): the node keeps its type, and what
+    theirs deleted from under it stays deleted;
+  - a retargeted `ref` (`kind.ref`), together with the overrides theirs wrote with it
+    (`kind.descendants`, `kind.rootOverrides`), which name nodes of the component they
+    point at;
+  - a single override key, or a whole replacement, naming the component
+    (``MergeConflict/Subject/descendantOverride(nodeID:descendant:key:)``,
+    ``MergeConflict/Subject/rootOverride(nodeID:key:)``).
 
 Every other change of theirs is taken, and ``MergeResult/keepsLocalChanges`` is true. A
 merge's operations may still pass through a loop *between* two of them — theirs swapped
-which component holds which — so a session applies them with the loop guard off; the
-result, checked whole, holds none. See <doc:ComponentLoops>.
+which component holds which — though the result, checked whole, holds none. See
+<doc:ComponentLoops>.
+
+### Guards on authored writes
+
+A merge takes what theirs' file holds, so a session applies its operations with the
+guards on authored writes off: the component-loop rule, the refusal to write overrides on
+a `ref` naming a variants set (``EditingError/variantSetUnsupported(refID:setID:)``) and
+the refusal to make a note or a browser reusable
+(``EditingError/reusableNotKept(nodeID:type:)``). Refusing them would leave the file
+unfollowable without unmaking its state. A merge can also combine the two sides into such a
+state, as when ours points a `ref` at a variants set and theirs writes its overrides; both
+changes are kept.
 
 ### What a merge does not do
 

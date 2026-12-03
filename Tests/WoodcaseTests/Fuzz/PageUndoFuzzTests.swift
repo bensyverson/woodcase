@@ -36,27 +36,6 @@ struct PageUndoFuzzTests {
         "insert page", "delete page", "detaching page delete", "move page", "update page", "move across pages",
     ]
 
-    /// Whether an operation puts a node into a container written without a `children`
-    /// key. Undoing it leaves `"children": []` behind, on one page or several: the open
-    /// defect ``PageUndoDeclarationProbeTests`` states. The runs leave such operations
-    /// out.
-    private static func fillsUndeclaredList(_ operation: EditOperation, in document: EditableDocument) -> Bool {
-        let parent: String? = switch operation {
-        case let .insertNode(insert): insert.parentID
-        case let .moveNode(move): move.newParentID
-        default: nil
-        }
-        return parent.map { document.nodes[$0] != nil && document.children[$0] == nil } ?? false
-    }
-
-    /// One seed's next operation, unless it is one the runs leave out.
-    private static func draw(
-        _ generator: inout RandomEditGenerator, for document: EditableDocument, label: String, index: Int
-    ) -> EditOperation? {
-        generator.pageOperation(for: document, label: label, index: index)
-            .flatMap { fillsUndeclaredList($0, in: document) ? nil : $0 }
-    }
-
     @Test("The seeds between them exercise every page operation")
     func seedsCoverPageWork() throws {
         var seen: Set<String> = []
@@ -64,7 +43,7 @@ struct PageUndoFuzzTests {
             var generator = RandomEditGenerator(seed: seed)
             let document = try EditableDocument(from: PageProofFixture.document())
             for index in 0 ..< Self.steps {
-                guard let operation = Self.draw(&generator, for: document, label: "C", index: index) else { continue }
+                guard let operation = generator.pageOperation(for: document, label: "C", index: index) else { continue }
                 let feature = Self.feature(operation, in: document)
                 if (try? document.apply(operation)) != nil, let feature {
                     seen.insert(feature)
@@ -91,7 +70,7 @@ struct PageUndoFuzzTests {
         let document = session.document
         let original = try PageProofFixture.bytes(document)
         for index in 0 ..< Self.steps {
-            guard let operation = Self.draw(&generator, for: document, label: "S", index: index) else { continue }
+            guard let operation = generator.pageOperation(for: document, label: "S", index: index) else { continue }
             let group: UndoGroup = Int.random(in: 0 ..< 4, using: &generator.rng) == 0 ? .coalesce("g\(index / 8)") : .new
             let before = document.materialize()
             do {
@@ -132,7 +111,7 @@ struct PageUndoFuzzTests {
         let original = try PageProofFixture.bytes(document)
         var rows: [ActivityEvent] = []
         for index in 0 ..< Self.steps {
-            guard let operation = Self.draw(&generator, for: document, label: "L", index: index) else { continue }
+            guard let operation = generator.pageOperation(for: document, label: "L", index: index) else { continue }
             let recorder = ActivityRecorder(document: document, file: url, identity: "ana", batch: "b\(index)")
             guard (try? recorder.apply(operation)) != nil else { continue }
             rows += recorder.events

@@ -46,7 +46,9 @@ public enum DocumentMerge {
     /// side is kept and the external change that closes the loop is reported as a
     /// ``MergeConflict/Kind/wouldCloseComponentLoop``. The operations may pass through a
     /// loop between two of them — an external side that swapped which component holds
-    /// which — so they are applied with the loop guard off, as ``DocumentSession`` does.
+    /// which — or write what an author may not, such as overrides on a `ref` to a
+    /// variants set that the external file holds, so they are applied as ``DocumentSession``
+    /// applies them, with the guards on authored writes off.
     ///
     /// - Parameters:
     ///   - base: The version both sides started from — what the local side last read

@@ -25,8 +25,8 @@ extension DocumentSession {
     ///   file unless local work survived the merge (``MergeResult/keepsLocalChanges``).
     ///
     /// Like a local edit, the merge lands whole or not at all: if an operation fails,
-    /// the ones before it are taken back, the base does not move, and the error is
-    /// rethrown.
+    /// the document goes back to where it stood, the base does not move, and the error
+    /// is rethrown.
     ///
     /// Pages merge as nodes do. Collaborators cannot receive a change of page yet, so a
     /// shared session whose file changed in a way that involves pages — any side holds
@@ -97,22 +97,18 @@ extension DocumentSession {
     ///   - result: The merge.
     ///   - writer: Who wrote the file.
     /// - Returns: The committed change.
-    /// - Throws: The ``EditingError`` of the operation that failed, after taking back the
-    ///   operations before it.
+    /// - Throws: The ``EditingError`` of the operation that failed, the document unchanged.
     private func applyMerge(_ result: MergeResult, by writer: Author) throws -> CommittedChange {
-        let crdtBefore = result.operations.count > 1 ? document.crdtDocument?.snapshot() : nil
         var pending = PendingChange(logsActivity: false)
-        do {
-            // The merge checked its result whole for component loops; its steps may pass
-            // through one between two of them (theirs swapped which component holds which).
-            try document.allowingComponentLoops {
+        try applyingWhole(result.operations.count) {
+            // The merge takes what the file holds, which no guard on authored writes may
+            // refuse, and checked its result whole for component loops, though its steps
+            // may pass through one (theirs swapped which component holds which).
+            try document.replayingSettledState {
                 for operation in result.operations {
                     try apply(operation, into: &pending)
                 }
             }
-        } catch {
-            abandon(pending, restoring: crdtBefore)
-            throw error
         }
         return commit(
             pending,

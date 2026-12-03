@@ -150,9 +150,9 @@ public final class EditableDocument {
     /// ``reconcileChildrenWithParents(after:)``.
     var _placementUnsettled = false
 
-    /// Whether an edit that would close a component loop is refused — always, except
-    /// while ``allowingComponentLoops(_:)`` replays a state the document has held.
-    var _componentLoopPolicy = ComponentLoopPolicy.refuse
+    /// Whose write is being judged — an author's, except while
+    /// ``replayingSettledState(_:)`` runs.
+    var _writePolicy = WritePolicy.authored
 
     /// Backing storage for ``readContext``: what the document was read with, never
     /// written back.
