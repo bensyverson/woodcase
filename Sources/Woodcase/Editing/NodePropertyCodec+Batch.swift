@@ -37,13 +37,14 @@ extension NodePropertyCodec {
     ///   - properties: The values to write, keyed by property path — any path
     ///     ``setting(_:at:on:)`` takes.
     ///   - node: The node to patch.
-    /// - Returns: The patched node.
+    /// - Returns: The patched node, in the form it is held (a `ref`'s dash among its root
+    ///   overrides moved to its metadata, say).
     /// - Throws: Whatever the first refused key's ``setting(_:at:on:)`` throws:
     ///   ``EditingError/unknownProperty(nodeID:key:nodeType:)`` or
     ///   ``EditingError/propertyTypeMismatch(nodeID:key:expected:actual:)``.
     public static func setting(_ properties: [String: AnyCodable], on node: PenNode) throws -> PenNode {
-        guard properties.count > 1 else { return try setting(inOrder: properties, on: node) }
-        return try setting(inOrder: applicationOrder(of: properties), on: node)
+        guard properties.count > 1 else { return try setting(inOrder: properties, on: node).inStoredForm() }
+        return try setting(inOrder: applicationOrder(of: properties), on: node).inStoredForm()
     }
 
     /// Writes `entries` in the order given, batching the plain payload keys.

@@ -64,7 +64,7 @@ extension CRDTDocument {
         let replacement = PenNode(
             id: node.id, common: node.common, kind: op.kind.withChildren(declares ? [] : nil), extras: node.extras
         )
-        let createOp = makeOp(.createNode(CRDTOperation.CreateNode(node: replacement, parentID: parentID)))
+        let createOp = makeOp(.createNode(CRDTOperation.CreateNode(node: replacement.inStoredForm(), parentID: parentID)))
         ops.append(createOp)
         recordExistence(of: node.id, alive: true, at: createOp.id, holding: nil)
         recordCreateDeclarations(of: replacement, under: parentID, at: createOp.id)

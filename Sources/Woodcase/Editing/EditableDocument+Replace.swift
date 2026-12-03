@@ -73,7 +73,7 @@ extension EditableDocument {
     private func writeSubtree(_ node: PenNode, parentID: String?) {
         nodes[node.id] = PenNode(
             id: node.id, common: node.common, kind: node.kind.withEmptyChildren(), extras: node.extras
-        )
+        ).inStoredForm()
         if let parentID {
             parents[node.id] = parentID
         }

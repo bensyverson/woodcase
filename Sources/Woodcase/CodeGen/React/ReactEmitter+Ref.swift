@@ -8,7 +8,8 @@ extension ReactEmitter {
 
     /// An instance: a call to its component — `<Card title="Revenue" />`, with a prop per
     /// slot the instance fills (``ReactSlot``) — or, when it overrides what no prop
-    /// carries, the component inlined with a warning.
+    /// carries, or its own metadata changes how the component's root draws
+    /// (``InstanceOverrides/drawnRootKeys(of:on:)``), the component inlined with a warning.
     ///
     /// - Parameters:
     ///   - node: The `ref` node.
@@ -45,7 +46,9 @@ extension ReactEmitter {
         // The slots the instance fills, by slot frame id, which the call passes as props.
         let slots = component.map(ReactSlot.slots(of:)) ?? []
         let fills: [String: [PenNode]] = if let component, !slots.isEmpty {
-            InstanceOverrides(of: data, against: component, slots: Set(slots.map(\.frame.id))).slotFills
+            InstanceOverrides(
+                of: data, metadata: node.common.metadata, against: component, slots: Set(slots.map(\.frame.id))
+            ).slotFills
         } else {
             [:]
         }
@@ -57,7 +60,10 @@ extension ReactEmitter {
             false
         }
 
-        if hasUnmappedOverrides, let component {
+        // A dash, blend or other drawing key on the instance's root, which no call carries.
+        let drawsRootAnew = component.map { !InstanceOverrides.drawnRootKeys(of: node.common.metadata, on: $0.sourceNode).isEmpty } ?? false
+
+        if hasUnmappedOverrides || drawsRootAnew, let component {
             return emitInlinedRef(
                 node, data: data, component: component,
                 componentName: componentName, indent: indent, ctx: ctx
@@ -213,6 +219,9 @@ extension ReactEmitter {
             patched = PenNodePatcher.patchNode(patched, with: rootOverrides)
         }
 
+        // The ref's own Woodcase keys, over the root's key by key.
+        patched.common.metadata = PenMetadata.instanceRoot(of: patched.common.metadata, under: node.common.metadata)
+
         // Apply all descendant overrides
         if let descendants = data.descendants {
             patched = PenNodePatcher.applyOverrides(to: patched, overrides: descendants)
@@ -233,8 +242,7 @@ extension ReactEmitter {
 
         // Emit the patched node tree, then the diagnostic
         let severity: PenDiagnostic.Severity = ctx.options.strict ? .error : .warning
-        let unmappedIDs = unmappedOverrideIDs(data.descendants, in: component)
-        let message = "Inlined component '\(componentName)' due to unmapped descendant overrides: \(unmappedIDs.sorted().joined(separator: ", "))"
+        let message = inliningMessage(of: node, data: data, component: component, name: componentName)
         return [
             .node(patched, component: dummyComp, indent: indent, isRoot: false, parentLayout: nil),
             .then {
@@ -246,6 +254,20 @@ extension ReactEmitter {
                 ))
             },
         ]
+    }
+
+    /// The warning for an instance drawn as the component inlined, naming the root keys and
+    /// descendants no call carries.
+    private static func inliningMessage(
+        of node: PenNode, data: PenNode.RefData, component: ComponentDefinition, name: String
+    ) -> String {
+        let rootKeys = InstanceOverrides.drawnRootKeys(of: node.common.metadata, on: component.sourceNode)
+            .map(\.rawValue)
+        let descendants = unmappedOverrideIDs(data.descendants, in: component).sorted()
+        let reasons = [("root", rootKeys), ("descendant", descendants)]
+            .filter { !$0.1.isEmpty }
+            .map { "unmapped \($0.0) overrides: \($0.1.joined(separator: ", "))" }
+        return "Inlined component '\(name)' due to \(reasons.joined(separator: "; "))"
     }
 
     /// Returns the set of override node IDs that have no corresponding prop in the component.

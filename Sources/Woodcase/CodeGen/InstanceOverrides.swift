@@ -26,15 +26,16 @@ import Foundation
 /// Target-neutral: it reads the document model and ``PropMapper`` and formats nothing.
 /// ``SwiftUIEmitter`` inlines an instance with anything unmapped, or a resized root no
 /// frame at the call can size. React is looser: it
-/// inlines only for a key no prop names, and drops the other properties of a key one
-/// does.
+/// inlines only for a key no prop names, or a drawing key in the `ref`'s own metadata
+/// (``drawnRootKeys(of:on:)``), and drops the other properties of a key one does.
 struct InstanceOverrides: Friendly {
     /// The prop values the overrides set, in prop-name order, without those equal to the
     /// prop's default.
     var arguments: [PropMapper.MappedProp] = []
 
-    /// What no prop carries and changes the drawing, sorted: a descendant's id, or a
-    /// root property's name.
+    /// What no prop carries and changes the drawing, sorted: a descendant's id, a root
+    /// property's name, or a drawing key of the `ref`'s own metadata
+    /// (``drawnRootKeys(of:on:)``).
     var unmapped: [String] = []
 
     /// The nodes the overrides write into the component's slots, by slot frame id.
@@ -48,12 +49,15 @@ struct InstanceOverrides: Friendly {
     /// differently.
     var rootHeight: PenSizing?
 
-    /// Sort `data`'s overrides against `component`, whose ``ComponentDefinition/props``
-    /// are the props its emitted code can take and whose frames `slots`, by id, the slots
-    /// its emitted code can fill.
-    init(of data: PenNode.RefData, against component: ComponentDefinition, slots: Set<String> = []) {
+    /// Sort the overrides of a `ref`, its payload `data` and its own `metadata`, against
+    /// `component`, whose ``ComponentDefinition/props`` are the props its emitted code can
+    /// take and whose frames `slots`, by id, the slots its emitted code can fill.
+    init(
+        of data: PenNode.RefData, metadata: PenMetadata?, against component: ComponentDefinition,
+        slots: Set<String> = []
+    ) {
         let root = component.sourceNode
-        var unmapped: Set<String> = []
+        var unmapped = Set(Self.drawnRootKeys(of: metadata, on: root).map(\.rawValue))
         for (key, value) in data.rootOverrides ?? [:] where !Self.isNoOp(key, value, on: root, inFlow: false) {
             let resized = PenNodePatcher.patchNode(root, with: [key: value])
             switch key {

@@ -53,7 +53,11 @@ public extension NodePropertyCodec {
             writes.append((.shadowSpread, shadowSpread))
         }
         let removals = unset.compactMap(naturalOverrideKey)
-        guard !writes.isEmpty || !removals.isEmpty else { return (written, unset) }
+        guard !writes.isEmpty || !removals.isEmpty else {
+            // A whole metadata write may still hold a `null` dash, which clears.
+            let cleared = nullDash == .drawsSolid ? PenStrokeDash.canonicalizingNull(written, clears: true) : written
+            return (cleared, unset)
+        }
 
         let metadataKey = rawKey(for: metadataPath)
         var metadata: [String: AnyCodable] = switch written[metadataKey] ?? existing[metadataKey] {
@@ -98,6 +102,9 @@ public extension NodePropertyCodec {
             }
             folded[metadataKey] = .dictionary(metadata)
             remaining.removeAll { $0 == metadataKey }
+        }
+        if nullDash == .drawsSolid {
+            folded = PenStrokeDash.canonicalizingNull(folded, clears: true)
         }
         return (folded, remaining)
     }

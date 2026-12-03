@@ -12,6 +12,7 @@ import Foundation
 /// everywhere, so that one rule reads, merges, undoes and replicates it. `stored` turns the
 /// first into the second as it is read, `native` the second into the first as a file is
 /// written (``PenDocument/spellingStrokeDashes()``, which does the same for typed nodes).
+/// The file has no `null` dash, so none is held either (``canonicalizingNull(_:clears:)``).
 extension PenStrokeDash {
     /// The format's own key.
     static let nativeKey = "strokeDash"
@@ -60,10 +61,24 @@ extension PenStrokeDash {
         if type == .ref {
             result = mappingDescendants(of: result) { entry in
                 guard entry[PenDescendantOverride.typeKey] == nil else { return stored(inNode: entry) }
-                return movingToStored(stored(inChildrenOf: entry))
+                return canonicalizingNull(movingToStored(stored(inChildrenOf: entry)), clears: true)
             }
         }
-        return type == .ref || dashes(type) ? movingToStored(result) : result
+        guard type == .ref || dashes(type) else { return result }
+        return canonicalizingNull(movingToStored(result), clears: type == .ref)
+    }
+
+    /// An object with a `null` metadata dash in the form reading its file back gives: the
+    /// empty, solid list where it `clears` a component's dash (a `ref` and an override),
+    /// and otherwise no key. Unchanged when it holds no `null` dash.
+    static func canonicalizingNull(_ object: [String: AnyCodable], clears: Bool) -> [String: AnyCodable] {
+        var metadata = woodcaseObject(object[metadataKey])
+        let key = PenMetadata.WoodcaseKey.strokeDash.rawValue
+        guard metadata.keys[key] == .null else { return object }
+        metadata.keys[key] = clears ? .array([]) : Optional.none
+        var result = object
+        result[metadataKey] = metadata.value
+        return result
     }
 
     /// Properties with the nodes their `children` write read (``stored(inNode:)``).
@@ -100,7 +115,7 @@ extension PenStrokeDash {
 
     // MARK: - Private
 
-    private static let metadataKey = "metadata"
+    static let metadataKey = "metadata"
 
     /// An object with its native dash in metadata; unchanged when it writes none. A
     /// `null` removes the metadata dash.
@@ -115,7 +130,7 @@ extension PenStrokeDash {
     }
 
     /// A ref object with each of its `descendants` entries replaced.
-    private static func mappingDescendants(
+    static func mappingDescendants(
         of object: [String: AnyCodable], _ transform: ([String: AnyCodable]) -> [String: AnyCodable]
     ) -> [String: AnyCodable] {
         guard case let .dictionary(descendants)? = object["descendants"] else { return object }
@@ -130,7 +145,7 @@ extension PenStrokeDash {
     /// An object with its metadata dash in the native key; unchanged when it holds none the
     /// key can say. A `null`, which clears a component's dash, is written as the empty list
     /// where `emptyForNull`, and otherwise dropped.
-    private static func movingToNative(
+    static func movingToNative(
         _ object: [String: AnyCodable], emptyForNull: Bool
     ) -> [String: AnyCodable] {
         var metadata = woodcaseObject(object[metadataKey])
@@ -148,7 +163,7 @@ extension PenStrokeDash {
     }
 
     /// A metadata value taken apart: the object and its `woodcase` keys.
-    private static func woodcaseObject(_ value: AnyCodable?) -> WoodcaseObject {
+    static func woodcaseObject(_ value: AnyCodable?) -> WoodcaseObject {
         let object: [String: AnyCodable] = if case let .dictionary(object)? = value {
             object
         } else {
@@ -163,7 +178,7 @@ extension PenStrokeDash {
     }
 
     /// A metadata object and its `woodcase` keys, put back together by ``value``.
-    private struct WoodcaseObject {
+    struct WoodcaseObject {
         let object: [String: AnyCodable]
         var keys: [String: AnyCodable]
 
@@ -183,7 +198,7 @@ extension PenStrokeDash {
     }
 
     /// Properties with each node of their `children` list replaced.
-    private static func mappingChildren(
+    static func mappingChildren(
         of object: [String: AnyCodable], _ transform: ([String: AnyCodable]) -> [String: AnyCodable]
     ) -> [String: AnyCodable] {
         guard case let .array(children)? = object[PenNodePatcher.childrenKey] else { return object }

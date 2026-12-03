@@ -190,8 +190,20 @@ anything in it.
 - **A value the native key cannot hold**, anything but a list of numbers, stays in metadata,
   where `stroke-dash-ignored` names it. So does a dash on a type Woodcase does not dash, such
   as a text.
-- **A null in an override** clears the component's dash on the instance, and is written `[]`,
-  solid. A null on a `ref`'s root override removes the instance's own, showing the component's.
+- **A null is never held**, since the file has no null dash. A `null`
+  `metadata.woodcase.strokeDash` on a `ref` or in an override clears the component's dash on
+  the instance, and is held and written as `[]`, solid; on a node of a type that dashes, the
+  nodes a `ref` writes included, it is no key. Parsing and every edit do the same
+  (``EditableDocument/apply(_:)``), so a document is held as its file reads back. A `null`
+  `strokeDash` among a `ref`'s root overrides removes the instance's own, showing the
+  component's.
+- **A `ref`'s root overrides never hold a dash.** A raw write of `kind.rootOverrides` naming
+  one, or another Woodcase-owned key, puts it on the ref's metadata, replacing the value there.
+  ``EditOperation/normalized(in:)`` names `common.metadata` on such a write, so its undo
+  restores both.
+- **A variants set** (``PenNode/variantSetTypeName``) is kept unmodeled, so its nodes hold a
+  dash natively from the parse on, and the next write upgrades theirs too. Only an object
+  with a metadata dash changes.
 - **Where one object writes both** `strokeDash` and a different `metadata.woodcase.strokeDash`,
   the native one is drawn, as Pen draws it, and the other is kept as
   `metadata.woodcase.shadowedStrokeDash`, which nothing reads, so that a write loses nothing.

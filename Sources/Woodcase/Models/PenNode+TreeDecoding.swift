@@ -69,6 +69,7 @@ extension PenNode {
             let moved = movingRootNaturalKeys(common, data, readingObject: true)
             (common, kind) = (moved.common, .ref(moved.data))
         }
+        common = canonicalizingNullDash(common, of: nodeType)
         let extras = try Self.extras(of: nodeType, from: decoder)
         return (PenNode(id: id, common: common, kind: kind, extras: extras), payloadDecoder.children)
     }
@@ -91,6 +92,10 @@ extension PenNode {
         var props: [String: AnyCodable] = [:]
         for key in dynContainer.allKeys where !Self.sharedKeys.contains(key.stringValue) {
             props[key.stringValue] = try dynContainer.decode(AnyCodable.self, forKey: key)
+        }
+        // A variants set's nodes are held as written, so their dashes are upgraded here.
+        if typeString == variantSetTypeName {
+            props = PenStrokeDash.upgraded(inVariantSet: props)
         }
         return PenNode(id: id, common: common, kind: .unknown(typeName: typeString, properties: props), extras: PenExtras())
     }

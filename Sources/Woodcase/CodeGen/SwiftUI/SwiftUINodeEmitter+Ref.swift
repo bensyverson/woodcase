@@ -72,7 +72,8 @@ extension SwiftUINodeEmitter {
         case undeclared(String)
         /// The instance is turned or flipped.
         case placement
-        /// No prop carries these overrides: descendant ids or root properties.
+        /// No prop carries these overrides: descendant ids, root properties or the drawing
+        /// keys of the ref's metadata.
         case unmapped([String])
         /// No frame at the call sizes the root on this axis as the instance does.
         case size(Axis)
@@ -108,7 +109,7 @@ extension SwiftUINodeEmitter {
             measured.props = []
         }
         let slots = pinned == nil ? Set(component.slots.map(\.frame.id)) : []
-        let overrides = InstanceOverrides(of: data, against: measured, slots: slots)
+        let overrides = InstanceOverrides(of: data, metadata: node.common.metadata, against: measured, slots: slots)
         guard overrides.unmapped.isEmpty else { return .done(.failure(.unmapped(overrides.unmapped))) }
         if let slot = component.slots.first(where: { !$0.holds(overrides.slotFills[$0.frame.id] ?? []) }) {
             return .done(.failure(.unmapped([slot.frame.id])))

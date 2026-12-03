@@ -6,12 +6,14 @@
 import Foundation
 import Woodcase
 
-/// JSON printed in the form a `.pen` file is written in: sorted keys, two-space
+/// JSON printed in the layout a `.pen` file is written in: sorted keys, two-space
 /// indentation, `"key": value`.
 ///
-/// A verb that prints a node, or a report wrapping one, prints it exactly as the file
-/// stores it — so a fragment can be diffed against the file it came from, pasted back
-/// into one, or handed to `-F` without a reformatting step. The bytes come from
+/// A verb that prints a node, or a report wrapping one, prints it in that layout — so a
+/// fragment can be handed to `-F` without a reformatting step. A fragment is printed as
+/// Woodcase holds it, which differs from the file in one place: a dash stays in
+/// `metadata.woodcase.strokeDash`, where a file write puts it in `strokeDash`. Reading
+/// either spelling gives the same node. The bytes come from
 /// ``Woodcase/PenParser/encodeCanonical(_:)``, the layout
 /// ``Woodcase/PenFileTransaction`` writes in, so there is one canonical form and not
 /// two. It checks no version: a read verb prints a file this build may only read.

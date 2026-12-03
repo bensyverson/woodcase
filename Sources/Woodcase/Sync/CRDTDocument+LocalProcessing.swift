@@ -54,7 +54,7 @@ extension CRDTDocument {
                     ops.append(makeOp(.listDelete(CRDTOperation.ListDelete(listID: listID, positionID: posID))))
                 }
             }
-            let createOp = makeOp(.createNode(CRDTOperation.CreateNode(node: strippedNode, parentID: parentID)))
+            let createOp = makeOp(.createNode(CRDTOperation.CreateNode(node: strippedNode.inStoredForm(), parentID: parentID)))
             ops.append(createOp)
             // Newer than every write this replica has seen, so it wins the node's
             // existence register and every write kept for it.
@@ -279,8 +279,10 @@ extension CRDTDocument {
         // Metadata replicates per entry, and a natural path (`kind.blendMode`) is one of its
         // entries, so either kind of write emits the entries the patch changed, once.
         // So is a `kind.effects` whose shadows name spreads, which are stored in metadata.
+        // A `kind.rootOverrides` naming a Woodcase key moves it there too.
         let writesMetadata = op.properties.keys.contains { NodePropertyCodec.writesMetadata(at: $0, on: node.kind) }
             || NodePropertyCodec.writesNamedSpread(op.properties, on: node.kind)
+            || patched.common.metadata != node.common.metadata
         if writesMetadata {
             ops += processLocalMetadata(nodeID: op.nodeID, from: node.common.metadata, to: patched.common.metadata)
         }

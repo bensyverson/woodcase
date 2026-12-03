@@ -66,6 +66,11 @@ public extension EditOperation {
     ///   - lookup: The stored node an id names at this point, or `nil` for none.
     /// - Returns: The equivalent per-path operation, or `self`.
     internal func normalized(in document: EditableDocument, nodeAt lookup: (String) -> PenNode?) -> EditOperation {
+        perPath(in: document, nodeAt: lookup).namingMovedRootKeys(nodeAt: lookup)
+    }
+
+    /// The operation spelled per path and per entry, as ``normalized(in:)`` describes.
+    private func perPath(in document: EditableDocument, nodeAt lookup: (String) -> PenNode?) -> EditOperation {
         switch self {
         case .insertNode, .moveNode:
             return namingPage(in: document)
@@ -113,6 +118,27 @@ public extension EditOperation {
 }
 
 private extension EditOperation {
+    /// A patch writing a `ref`'s `kind.rootOverrides` with a Woodcase-owned key in it, which
+    /// the ref holds in its own metadata, writing `common.metadata` too, so that an undo
+    /// restores both; any other operation as it is.
+    func namingMovedRootKeys(nodeAt lookup: (String) -> PenNode?) -> EditOperation {
+        guard case let .setProperties(op) = self,
+              case let .dictionary(overrides)? = op.properties[Self.rootOverridesPath],
+              overrides.keys.contains(where: { NodePropertyCodec.naturalOverrideKey($0) != nil }),
+              let node = lookup(op.nodeID), case .ref = node.kind,
+              let patched = try? NodePropertyCodec.setting(op.properties, on: node),
+              let metadata = try? NodePropertyCodec.value(at: NodePropertyCodec.metadataPath, of: patched),
+              let remaining = try? NodePropertyCodec.value(at: Self.rootOverridesPath, of: patched)
+        else { return self }
+        var properties = op.properties.filter { !NodePropertyCodec.writesMetadata(at: $0.key, on: node.kind) }
+        properties[Self.rootOverridesPath] = remaining
+        properties[NodePropertyCodec.metadataPath] = metadata
+        return .setProperties(SetProperties(nodeID: op.nodeID, properties: properties))
+    }
+
+    /// The path of a ref's whole root-override map.
+    static let rootOverridesPath = "kind.rootOverrides"
+
     /// The marker ``PropertyDiff/diffKind(old:new:)`` emits for a change of node type.
     static let kindTypePath = "kind.type"
 

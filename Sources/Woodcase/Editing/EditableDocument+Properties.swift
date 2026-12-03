@@ -25,7 +25,7 @@ extension EditableDocument {
         var node = try requireNode(op.nodeID)
         let oldCommon = node.common
         node.common = op.common
-        nodes[op.nodeID] = node
+        nodes[op.nodeID] = node.inStoredForm()
         updateComponentRegistry(for: op.nodeID)
 
         // Invalidate layout cache based on what changed
@@ -58,7 +58,7 @@ extension EditableDocument {
         let oldKind = node.kind
         // Strip children from the provided kind to preserve flat store invariant
         node.kind = op.kind.withEmptyChildren()
-        nodes[op.nodeID] = node
+        nodes[op.nodeID] = node.inStoredForm()
         updateComponentRegistry(for: op.nodeID)
         if !op.kind.canHaveChildren {
             children[op.nodeID] = nil

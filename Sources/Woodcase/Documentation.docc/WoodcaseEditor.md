@@ -1493,7 +1493,8 @@ written inline:
 ```
 
 and `set kind.rootOverrides={…}` still replaces the whole map at once, where
-`override` merges one key and `override --unset` removes one. A subtree carrying a
+`override` merges one key and `override --unset` removes one; either way, a Woodcase-owned
+key named there, such as `strokeDash`, lands on the ref's own metadata. A subtree carrying a
 literal `"rootOverrides"` key is refused: the decoder would sweep it in with the rest
 and leave an override *named* `rootOverrides`, patching a property no node has — an
 edit that applies, reads back, and does nothing.

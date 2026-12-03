@@ -57,6 +57,6 @@ struct InstanceOverridesRootSizeTests {
         } else {
             nil
         }
-        return try InstanceOverrides(of: #require(ref), against: component)
+        return try InstanceOverrides(of: #require(ref), metadata: document.firstPageChildren[1].common.metadata, against: component)
     }
 }

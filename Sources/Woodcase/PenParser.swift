@@ -250,8 +250,9 @@ public enum PenParser {
     /// editing layer want. This form reads and diffs like a hand-written file.
     ///
     /// A fragment of a document — a single ``PenNode`` printed by `woodcase get`, say —
-    /// comes out in the same canonical form as the file it was read from, rather than
-    /// in a second, subtly different one. So does a whole document of any version,
+    /// comes out in the same layout, but as Woodcase holds it: a dash stays in
+    /// `metadata.woodcase.strokeDash`, which every parse reads, since only a whole
+    /// ``PenDocument`` is spelled as a file writes it. A document of any version is encoded,
     /// which is why this is for printing: to write a file, use ``encodeForFile(_:)``,
     /// which checks the version.
     ///

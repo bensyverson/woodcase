@@ -56,6 +56,6 @@ struct InstanceOverridesSlotTests {
             nil
         }
         let data = try #require(ref)
-        return InstanceOverrides(of: data, against: component, slots: slots)
+        return InstanceOverrides(of: data, metadata: document.firstPageChildren[1].common.metadata, against: component, slots: slots)
     }
 }
