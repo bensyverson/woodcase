@@ -56,10 +56,13 @@ public enum ActivityUndo {
         ///   - undone: The events reversed, newest first.
         ///   - stopped: The step that ended the walk early, or `nil` if none did.
         ///   - recorded: How many events the log holds for this file.
-        public init(undone: [ActivityEvent], stopped: UndoStep?, recorded: Int) {
+        ///   - migration: The `migrate` row directly above an external row that stopped
+        ///     the walk, if one is.
+        public init(undone: [ActivityEvent], stopped: UndoStep?, recorded: Int, migration: ActivityEvent? = nil) {
             self.undone = undone
             self.stopped = stopped
             self.recorded = recorded
+            self.migration = migration
         }
 
         /// The events whose inverses were replayed, in the order they were reversed —
@@ -76,6 +79,17 @@ public enum ActivityUndo {
         /// How many events the log holds for this file, so a caller reporting "nothing
         /// to undo" can tell an unlogged file from one whose history is all undone.
         public var recorded: Int
+
+        /// The ``ActivityEvent/Kind/migrate`` row logged directly after the
+        /// ``ActivityEvent/Kind/external`` row that stopped the walk, or `nil` when the
+        /// walk stopped for anything else.
+        ///
+        /// A migrate records an external row first when the log does not explain the
+        /// file it found. That is what history written by a build of an older .pen
+        /// format looks like: its rows name revisions of a document this build never
+        /// holds, so they cannot be replayed. An edit made outside woodcase just before
+        /// the migrate looks the same.
+        public var migration: ActivityEvent?
     }
 
     /// Walks the log's tail for one file, newest-first, replaying inverses.
@@ -115,6 +129,7 @@ public enum ActivityUndo {
 
         var undone: [ActivityEvent] = []
         var stopped: UndoStep?
+        var migration: ActivityEvent?
         var steps = 0
         var afterUndo = false
         // The batch id of the event just reversed, or nil when the last thing the walk
@@ -169,12 +184,18 @@ public enum ActivityUndo {
                     .map { $0.adding(unfolding?.folded ?? []) }
             case .reachedCreation:
                 break walk
-            case .blockedByOther, .blockedByStale, .blockedByExternal:
+            case .blockedByOther, .blockedByStale:
                 stopped = decision
+                break walk
+            case .blockedByExternal:
+                stopped = decision
+                // `index` has already stepped below this event, so the row logged
+                // after it is two above.
+                migration = events.dropFirst(index + 2).first.flatMap { $0.op == .migrate ? $0 : nil }
                 break walk
             }
         }
-        return Result(undone: undone, stopped: stopped, recorded: recorded.count)
+        return Result(undone: undone, stopped: stopped, recorded: recorded.count, migration: migration)
     }
 
     /// The document as it would be without a merge row's folded-in work, so the rows

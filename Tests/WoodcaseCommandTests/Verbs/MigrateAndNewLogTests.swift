@@ -104,6 +104,26 @@ struct MigrateAndNewLogTests {
         #expect(!get.stdout.contains(#""name": "One""#))
     }
 
+    @Test("undo stopping at the row under a migrate says the history before it cannot be replayed")
+    func undoStopsUnderMigrate() throws {
+        let fixture = try CommandFixture(fixture: "batch.pen", editedOutsideWoodcase: true)
+        #expect(try fixture.run("set", fixture.file.path, "Ttl01", "common.name=One", "--as", "ana").status == 0)
+        // The file as an older format's woodcase left it, to this build: a state no row
+        // explains, found by the migrate.
+        let text = try String(contentsOf: fixture.file, encoding: .utf8)
+        try text.replacingOccurrences(of: "One", with: "Elsewhere").write(to: fixture.file, atomically: true, encoding: .utf8)
+        try compact(fixture.file)
+        #expect(try fixture.run("migrate", fixture.file.path, "--force", "--as", "ana").status == 0)
+        #expect(try ops(in: fixture) == ["set", "external", "migrate"])
+
+        let undo = try fixture.run("undo", fixture.file.path, "--as", "ana")
+
+        #expect(undo.status == 3, "\(undo.stderr)")
+        #expect(undo.stderr.contains("cannot undo past `woodcase migrate`"), "\(undo.stderr)")
+        #expect(undo.stderr.contains("older .pen format"), "\(undo.stderr)")
+        #expect(!undo.stderr.contains("an edit made outside woodcase at"), "\(undo.stderr)")
+    }
+
     // MARK: - new
 
     @Test("new records the file's first event, naming the writer and the revision it reports")

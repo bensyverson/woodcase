@@ -83,7 +83,7 @@ public extension EditableDocument {
             // Unreachable while `validate(_:)` mirrors every guard `apply(_:)` enforces.
             // If one ever escapes it, the CRDT state is already mutated and replicated,
             // so the flat store is brought into line with it rather than left behind:
-            // reconciliation handles parents/children/rootOrder, but nodes created by
+            // reconciliation handles parents, children and top-level order, but nodes created by
             // processLocal must be added explicitly.
             let created: [PenNode] = ops.compactMap { op in
                 if case let .createNode(p) = op.payload {

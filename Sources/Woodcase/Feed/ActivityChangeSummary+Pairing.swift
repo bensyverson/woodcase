@@ -110,13 +110,7 @@ extension ActivityChangeSummary {
                     parent: name(of: removed?.place.parent), index: removed?.place.index
                 )))
             case let .moveNode(op):
-                let origin = before.origins[op.nodeID]
-                entries.append(.made(Change(
-                    kind: kind, node: op.nodeID, path: paths[op.nodeID],
-                    old: origin.map { placeValue(parent: $0.parent, index: $0.index) },
-                    new: placeValue(parent: op.newParentID, index: op.index),
-                    parent: name(of: op.newParentID), index: op.index
-                )))
+                pairMove(op, kind: kind)
             case let .replaceSubtree(op):
                 entries.append(.made(Change(
                     kind: kind, node: op.node.id, path: paths[op.node.id],
@@ -139,11 +133,27 @@ extension ActivityChangeSummary {
             case let .movePage(op):
                 entries.append(.made(Change(
                     kind: kind, node: op.pageID, path: paths[op.pageID],
-                    old: before.pageIndices[op.pageID].map(AnyCodable.int), new: .int(op.index), index: op.index
+                    old: before.pageIndices[op.pageID].map { placeValue(parent: nil, index: $0) },
+                    new: placeValue(parent: nil, index: op.index), index: op.index
                 )))
             default:
                 break
             }
+        }
+
+        /// A node's move. A board that changed pages, which is when the row names the
+        /// page it went to, reads as moving from one page to the other; a page the row
+        /// has no name for reads as its id.
+        private mutating func pairMove(_ op: EditOperation.MoveNode, kind: ActivityEvent.Kind) {
+            let origin = before.origins[op.nodeID]
+            let arrival = op.newParentID == nil ? op.pageID.flatMap { paths[$0] == nil ? nil : $0 } : nil
+            let destination = arrival ?? op.newParentID
+            entries.append(.made(Change(
+                kind: kind, node: op.nodeID, path: paths[op.nodeID],
+                old: origin.map { placeValue(parent: $0.parent ?? (arrival == nil ? nil : $0.page), index: $0.index) },
+                new: placeValue(parent: destination, index: op.index),
+                parent: name(of: destination), index: op.index
+            )))
         }
 
         /// The `common.*` keys a whole-struct update changed: diffed against a whole

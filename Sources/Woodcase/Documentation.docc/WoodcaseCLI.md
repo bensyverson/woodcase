@@ -1192,6 +1192,12 @@ With nothing left to reverse, `undo` exits 1 and says why. An edit made *outside
 woodcase is recorded in the log as an `external` row and has no inverse, so `undo`
 stops at it and says when it happened (exit 3) — see <doc:WoodcaseActivityLog>.
 
+An `external` row logged directly before a `migrate` row gets its own refusal, *cannot
+undo past `woodcase migrate`*. The log did not explain the file the migrate found: usually
+its history was written by a woodcase that read an older .pen format, whose rows cannot be
+replayed, though an outside edit just before the migrate looks the same. Rows written
+since the migrate undo as usual.
+
 ### `vars`
 
 List, set and remove the document's variables and theme axes. A bare `vars <file>`

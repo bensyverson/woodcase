@@ -44,6 +44,8 @@ extension ActivityChangeSummary {
         var parent: String?
         /// The index among the parent's children.
         var index: Int?
+        /// The page of a node at the top level, where the operation names it.
+        var page: String?
     }
 
     /// Everything a row's inverse says about the state before the row.
@@ -141,7 +143,7 @@ extension ActivityChangeSummary {
                     values[.document(key)] = Held(value: value)
                 }
             case let .moveNode(op):
-                origins[op.nodeID] = Place(parent: op.newParentID, index: op.index)
+                origins[op.nodeID] = Place(parent: op.newParentID, index: op.index, page: op.pageID)
             case let .insertNode(op):
                 removed[op.node.id] = (op.node, Place(parent: op.parentID, index: op.index))
             case let .replaceSubtree(op):

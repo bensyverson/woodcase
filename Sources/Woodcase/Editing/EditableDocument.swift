@@ -30,7 +30,7 @@ import Observation
 /// let editable = EditableDocument(from: document)
 ///
 /// // Apply operations...
-/// try editable.apply(.insertNode(EditOperation.InsertNode(node: newNode, parentID: "frame1")))
+/// try editable.apply(.insertNode(EditOperation.InsertNode(node: newNode, parentID: "frame1", pageID: nil)))
 ///
 /// // Convert back to PenDocument for rendering
 /// let updated = editable.materialize()

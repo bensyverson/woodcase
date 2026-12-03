@@ -15,13 +15,15 @@ enum UndoFailures {
     ///
     /// - Parameters:
     ///   - step: The step the scan stopped on.
+    ///   - migration: The `migrate` row directly above an external row, if that is what
+    ///     stopped the scan (``ActivityUndo/Result/migration``).
     ///   - url: The .pen file being undone.
     ///   - currentRevision: The document's revision right now, which is what the
     ///     blocked event's own revision is being compared against.
     /// - Returns: The message and ``ArgumentParser/ExitCode/conflict``, or `nil` when
     ///   the step is not a refusal at all.
     static func blocked(
-        _ step: UndoStep, editing url: URL, currentRevision: String
+        _ step: UndoStep, under migration: ActivityEvent?, editing url: URL, currentRevision: String
     ) -> CommandFailure? {
         switch step {
         case let .blockedByOther(event):
@@ -42,6 +44,18 @@ enum UndoFailures {
                 \(ActivityEvent.wireTime(event.time)) left it at revision \(event.revision) — \
                 something changed the file outside the log. Undo never guesses. See the history \
                 with `woodcase activity --file \(url.path)`.
+                """,
+                exitCode: .conflict
+            )
+        case let .blockedByExternal(event) where migration != nil:
+            CommandFailure(
+                message: """
+                Cannot undo \(url.path): cannot undo past `woodcase migrate` at \
+                \(ActivityEvent.clockTime(migration?.time ?? event.time)). The history before it does \
+                not explain the file it found, at revision \(event.revision): either a woodcase \
+                that read an older .pen format recorded that history, and its rows cannot be \
+                replayed, or the file changed outside woodcase before the migrate. See the \
+                history with `woodcase activity --file \(url.path)`.
                 """,
                 exitCode: .conflict
             )

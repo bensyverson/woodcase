@@ -261,7 +261,10 @@ lists the board, then the destination page. An ordinary top-level edit names no 
 `nodes`. Every recorded `insertNode` and `moveNode` with no parent carries its `pageID`,
 since "the first page" changes when pages move. A detaching page delete is one row whose
 inverse is a list: the page put back, then each instance. Wherever a row names a page id,
-the `merge` row included, its path is the page name.
+the `merge` row included, its path is the page name. In a feed
+(``ActivityChangeSummary``) a moved page reads `Other  moved from the document at 2 to
+the document at 0`, and a board that changed pages `#rect1  moved from pgOne at 0 to Other
+at 0`: the row names the destination page, and the one it left only by id.
 
 ## Writes from outside
 
@@ -330,7 +333,10 @@ lock and leave a row, so the log accounts for every byte woodcase writes:
   A migration happens as a file is *read*, so the document was already migrated before
   the rewrite: the row's `revision` is the one the file had and still has, and it carries
   no inverse. `undo` passes over it — whoever wrote it — because every edit before it is
-  still exact against the document.
+  still exact against the document. Where the log did not explain the file the rewrite
+  found, the `external` row before it stops `undo`, which says so
+  (``ActivityUndo/Result/migration``): history recorded by a build that read an older .pen
+  format looks that way, and its rows cannot be replayed.
 - **`new`** — `woodcase new` created the file
   (``PenFileTransaction/create(at:document:identity:log:effect:)``), under a lock taken
   before the file appears at its path. It is the file's first row, and `undo` stops

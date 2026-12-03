@@ -9,7 +9,7 @@ import Foundation
 ///
 /// ```swift
 /// let edit = LocalEdit(
-///     operations: [.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2"))],
+///     operations: [.moveNode(EditOperation.MoveNode(nodeID: "c2", newParentID: "f2", pageID: nil))],
 ///     expecting: ["c2": revision]
 /// )
 /// let change = try session.submit(.local(edit))

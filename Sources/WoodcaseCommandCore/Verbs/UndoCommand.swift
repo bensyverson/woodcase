@@ -160,7 +160,9 @@ struct Undo: AsyncParsableCommand {
             unit: unit
         )
         let stopped = reversal.stopped.flatMap {
-            UndoFailures.blocked($0, editing: url, currentRevision: document.documentRevision)
+            UndoFailures.blocked(
+                $0, under: reversal.migration, editing: url, currentRevision: document.documentRevision
+            )
         }
         guard !reversal.undone.isEmpty else {
             throw stopped ?? UndoFailures.nothingToUndo(

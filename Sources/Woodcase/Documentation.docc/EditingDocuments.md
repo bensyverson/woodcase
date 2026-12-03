@@ -49,7 +49,7 @@ let editable = EditableDocument(from: document)
 
 // Apply operations...
 try editable.apply(.insertNode(EditOperation.InsertNode(
-    node: newNode, parentID: "frame1"
+    node: newNode, parentID: "frame1", pageID: nil
 )))
 
 // Reconstruct back to PenDocument for the rendering pipeline
@@ -544,7 +544,7 @@ var state = PenLayoutState(document: resolved)            // once, in full
 let preview = state.hypothetical([.move("row7", toIndex: 2)])
 draw(preview.applied(to: state.rects))                      // the document is untouched
 
-try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "row7", newParentID: "list", index: 2)))
+try editable.apply(.moveNode(EditOperation.MoveNode(nodeID: "row7", newParentID: "list", index: 2, pageID: nil)))
 let invalidation = editable.layoutInvalidation
 editable.clearDirtyNodes()
 let change = state.update(to: PenVariableResolver.resolve(editable.expandedDocument().0),
