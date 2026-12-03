@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// Phase 3: every child list the merge changes, made left to right.
+/// Phase 3: every child list the merge changes, made with as few moves as reach it.
 extension OpSequencer {
     /// Makes every changed child list, parents before their children.
     ///
@@ -52,13 +52,20 @@ extension OpSequencer {
     }
 
     /// Makes one list — a container's, or a page's top-level nodes — match the merged
-    /// one from the left, inserting what is new and moving what sits elsewhere.
+    /// one, inserting what is new and moving what sits elsewhere. As many of the
+    /// members already in it as are in the merged order stay put
+    /// (``SiblingOrder/staying(_:in:)``): a move is a write of that node's place, so a
+    /// node that only slides up or down must not be moved. Left to right, every other
+    /// member goes right after the one before it in the merged list.
     private mutating func makeList(of slot: ThreeWayResolver.Slot) {
-        for (index, id) in finalChildren(of: slot).enumerated() {
-            let now = listNow(of: slot)
-            if index < now.count, now[index] == id {
-                continue
-            }
+        let wanted = finalChildren(of: slot)
+        let staying = SiblingOrder.staying(wanted, in: listNow(of: slot))
+        var previous: String?
+        for id in wanted {
+            defer { previous = id }
+            guard !staying.contains(id) else { continue }
+            let siblings = listNow(of: slot).filter { $0 != id }
+            let index = previous.flatMap(siblings.firstIndex(of:)).map { $0 + 1 } ?? 0
             if isNew(id), placedParent[id] == nil {
                 let subtree = buildSubtree(id)
                 operations.append(.insertNode(EditOperation.InsertNode(

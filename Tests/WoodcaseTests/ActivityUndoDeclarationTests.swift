@@ -8,8 +8,9 @@ import Testing
 @testable import Woodcase
 
 /// The inverse of an insert or a move into a container written without a `children` key
-/// rewrites the container's kind, so `undo` past a merge row has to weigh the container
-/// as well as the node the row names.
+/// ends in a step that takes the list away again. Past a merge row, `undo` runs it as a
+/// session's undo does, on the container as it stands, so what another writer wrote
+/// there is kept and does not stop the walk.
 @MainActor
 struct ActivityUndoDeclarationTests {
     private static let json = Data(#"""
@@ -69,13 +70,32 @@ struct ActivityUndoDeclarationTests {
         return try (before, EditableDocument(from: PenParser.parse(contentsOf: url)), result)
     }
 
-    @Test("Undo refuses a step whose inverse would rewrite a container another writer changed", arguments: [insert, move])
-    func refusesOverAChangedContainer(edit: EditOperation) async throws {
-        let (before, after, result) = try await Self.undone(edit, outside: Self.widen)
+    @Test("Undo takes a node back out of a container another writer changed, keeping the change", arguments: [insert, move])
+    func keepsAChangeToTheContainer(edit: EditOperation) async throws {
+        let (_, after, result) = try await Self.undone(edit, outside: Self.widen)
 
-        #expect(result.undone.isEmpty)
-        #expect(result.stopped != nil)
-        #expect(after.materialize() == before.materialize())
+        #expect(result.undone.count == 1)
+        #expect(after.children["bare1"] == nil)
+        #expect(after.nodes["kid01"] == nil)
+        #expect(after.parents["loose"] == nil)
+        guard case let .frame(frame)? = after.nodes["bare1"]?.kind else {
+            Issue.record("bare1 is no frame")
+            return
+        }
+        #expect(frame.width == .fixed(77))
+    }
+
+    @Test("Undo takes back a move into a bare container another writer added to, keeping their child")
+    func keepsAnotherWritersChild() async throws {
+        let theirs = EditOperation.insertNode(EditOperation.InsertNode(
+            node: PenNode(id: "kid02", common: PenNodeCommon(), kind: .rectangle(PenNode.RectangleData())),
+            parentID: "bare1", pageID: nil
+        ))
+        let (_, after, result) = try await Self.undone(Self.move, outside: theirs)
+
+        #expect(result.undone.count == 1)
+        #expect(after.children["bare1"] == ["kid02"])
+        #expect(after.parents["loose"] == nil)
     }
 
     @Test("Undo takes back an insert or a move into a bare container nobody else touched", arguments: [insert, move])

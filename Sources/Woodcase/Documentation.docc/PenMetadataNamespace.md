@@ -186,6 +186,11 @@ slot. So a dash is read, merged, undone and replicated as every Woodcase-owned k
 file that still keeps one in metadata is read the same and upgraded by the next write of
 anything in it.
 
+An operation that writes a dash another way — an `updateKind` or a patch of
+`kind.rootOverrides` naming `strokeDash` — is held the same way. A replica sends the node
+as it stores it, and the operation's inverse also writes back the metadata the dash moved
+into, as its own step, so a later write of the dash by another author is kept.
+
 - **The offset stays in metadata.** The format has no key for `strokeDashOffset`.
 - **A value the native key cannot hold**, anything but a list of numbers, stays in metadata,
   where `stroke-dash-ignored` names it. So does a dash on a type Woodcase does not dash, such

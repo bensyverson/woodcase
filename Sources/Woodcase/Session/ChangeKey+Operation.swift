@@ -46,7 +46,7 @@ public extension ChangeKey {
         case let .updateCommon(op):
             try commonKeys(nodeID: op.nodeID, old: document.requireNode(op.nodeID).common, new: op.common)
         case let .updateKind(op):
-            try kindKeys(nodeID: op.nodeID, old: document.requireNode(op.nodeID).kind, new: op.kind)
+            try kindWriteKeys(op, in: document)
         case let .setProperties(op):
             propertyKeys(op, in: document)
         case let .overrideDescendant(op):
@@ -109,6 +109,14 @@ public extension ChangeKey {
             .union(PropertyDiff.allKindKeys(new))
         return [.property(node: nodeID, path: wholeKindPath)]
             + paths.sorted().map { .property(node: nodeID, path: $0) }
+    }
+
+    /// A kind write's keys: the kind paths it changes, and the metadata entries it writes
+    /// where a dash among a ref's overrides moves there.
+    private static func kindWriteKeys(_ op: EditOperation.UpdateKind, in document: EditableDocument) throws -> [ChangeKey] {
+        let node = try document.requireNode(op.nodeID)
+        return kindKeys(nodeID: node.id, old: node.kind, new: op.kind)
+            + metadataKeys(nodeID: node.id, from: node.common.metadata, to: node.storing(kind: op.kind).common.metadata)
     }
 
     /// A delete's keys: every node of the subtree, its root's place, each instance a

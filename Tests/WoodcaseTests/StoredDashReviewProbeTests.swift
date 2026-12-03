@@ -7,8 +7,8 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// Red probes for what a review of instance root dashes and the stored form of a dash
-/// found and left open. Each is disabled until its fix lands.
+/// Probes from a review of instance root dashes and the stored form of a dash: what an
+/// undo and a peer must give back.
 @MainActor
 struct StoredDashReviewProbeTests {
     private static let component = ##"""
@@ -44,10 +44,7 @@ struct StoredDashReviewProbeTests {
         return data
     }
 
-    @Test(
-        "Undoing a retype into a ref with a root dash gives the node its own dash back",
-        .disabled("7PbY9H: the inverse of an updateKind restores the kind only, and the moved dash stays")
-    )
+    @Test("Undoing a retype into a ref with a root dash gives the node its own dash back")
     func retypeUndo() throws {
         let session = try DocumentSession(document: Self.source(), author: Author(name: "a", peerID: PeerID(rawValue: "a")))
         let before = try #require(session.document.node(id: "Plain"))
@@ -58,10 +55,7 @@ struct StoredDashReviewProbeTests {
         #expect(session.document.node(id: "Plain") == before)
     }
 
-    @Test(
-        "The prepared inverse of a raw root-override write naming the dash restores the ref",
-        .disabled("7PbY9H: prepareInverse restores kind.rootOverrides only, and the moved dash stays")
-    )
+    @Test("The prepared inverse of a raw root-override write naming the dash restores the ref")
     func preparedInverse() throws {
         let document = try EditableDocument(from: Self.source())
         let before = try #require(document.node(id: "Ref01"))
@@ -78,7 +72,6 @@ struct StoredDashReviewProbeTests {
 
     @Test(
         "A raw updateKind naming a dash among a ref's overrides reaches a peer in the stored form",
-        .disabled("jXttad: the replica diffs the operation's kind, not the form the document stores"),
         arguments: [true, false]
     )
     func updateKindReplicates(onRoot: Bool) throws {
@@ -95,7 +88,6 @@ struct StoredDashReviewProbeTests {
 
     @Test(
         "A raw updateCommon writing a null dash reaches a peer in the stored form",
-        .disabled("jXttad: a peer drops the entry, so a ref that cleared its dash shows the component's"),
         arguments: ["Ref01", "Plain"]
     )
     func updateCommonNullReplicates(id: String) throws {

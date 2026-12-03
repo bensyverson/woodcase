@@ -26,8 +26,6 @@ struct ActivityUndoInapplicableInverseTests {
 
     /// What claude writes to the file while ana's edit is unsaved.
     enum Outside: String, CaseIterable {
-        /// Deletes the siblings above ana's, so her old index is past the end.
-        case siblingsDeleted
         /// Deletes the container ana's node came from.
         case containerDeleted
         /// Empties that container and retypes it to a node that holds no children.
@@ -41,7 +39,6 @@ struct ActivityUndoInapplicableInverseTests {
                 nodeID: "boxA1", kind: .rectangle(PenNode.RectangleData())
             ))
             return switch self {
-            case .siblingsDeleted: [delete("s1"), delete("s2")]
             case .containerDeleted: [delete("boxA1")]
             case .containerRetyped: [delete("s1"), delete("s2"), delete("s3"), retype]
             }
@@ -50,7 +47,6 @@ struct ActivityUndoInapplicableInverseTests {
         /// Ana's edit that the outside write leaves no way to take back.
         var edit: EditOperation {
             switch self {
-            case .siblingsDeleted: .deleteNode(EditOperation.DeleteNode(nodeID: "s3"))
             case .containerDeleted, .containerRetyped:
                 .moveNode(EditOperation.MoveNode(nodeID: "s3", newParentID: "boxB1", pageID: nil))
             }

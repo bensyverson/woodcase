@@ -402,11 +402,24 @@ an inverse and the file is in the state it recorded, `undo` replays that inverse
 scratch copy and judges the rows below against the copy — exactly, as it judges any row —
 while applying their inverses to the real document. So `undo --as ben` takes back ben's
 own edits and leaves the merged-in values in place. A row whose undo would reach the
-folded-in work — its node is, or holds, one the merge touched, or its inverse writes one,
-as taking the first child back out of a container written without a `children` key
-rewrites that container — is refused as stale rather than taking that work with it. So is a
-row whose inverse the document no longer takes: an old position past the end of a list the
-folded-in work shortened, or an old parent it deleted or retyped. Without an inverse, or once the file has moved on
+folded-in work — its node is, or holds, one the merge touched, or its inverse writes one —
+is refused as stale rather than taking that work with it. So is a row whose inverse the
+document no longer takes, such as one whose old parent the folded-in work deleted or
+retyped, or whose node it locked.
+
+A row's recorded position says nothing once the folded-in work has added or removed
+siblings above it, so past a `merge` row a node or page put back lands beside the
+sibling it sat after, read from the scratch copy, as a session's undo places it
+(``Placement``). With that sibling gone, it takes the old position, no further than the
+end of the list.
+
+One other step of an inverse is not applied as recorded. Taking the first child back out of a
+container written without a `children` key ends in an `updateKind` with
+`"emptyChildren":"absent"`, which takes the list away again. `undo` gives it the
+container's kind as it stands, as a session's undo does, so it writes nothing of anybody
+else's: a width another writer set stays, and a child they added keeps the list.
+
+Without an inverse, or once the file has moved on
 from the row's state, the rows below are judged against the file as usual.
 
 ## Undo is by transaction

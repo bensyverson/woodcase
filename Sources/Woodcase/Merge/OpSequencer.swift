@@ -16,8 +16,9 @@ import Foundation
 ///    pages: changed headers, and new pages, empty, for the structural pass to fill.
 /// 2. Nodes that become containers are retyped, so children can move into them.
 /// 3. The structural pass: every page's top-level nodes, then every child list the
-///    merge changes, parents before children, is made left to right by inserting new subtrees and moving existing
-///    nodes to absolute indices. A node leaving a list drifts to its tail until it is
+///    merge changes, parents before children, is made by inserting new subtrees and
+///    moving existing nodes to absolute indices, with as few moves as reach the order
+///    (``SiblingOrder/staying(_:in:)``). A node leaving a list stays in it until it is
 ///    moved or deleted, and since a parent's own place is final before its list is
 ///    made, no move can put a node under itself.
 /// 4. Each kept node's content, as `setProperties` — after the structure, so a ref

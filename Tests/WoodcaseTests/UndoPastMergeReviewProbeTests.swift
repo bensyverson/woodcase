@@ -7,9 +7,8 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// Red probes for what a review of `undo` past a merge row found and left open: steps it
-/// refuses although the other writer changed nothing they write. Each is disabled until
-/// its fix lands.
+/// Probes from a review of `undo` past a merge row: steps it must take, since the other
+/// writer changed nothing they write.
 @MainActor
 struct UndoPastMergeReviewProbeTests {
     private static let json = Data(#"""
@@ -51,10 +50,7 @@ struct UndoPastMergeReviewProbeTests {
         return try (EditableDocument(from: PenParser.parse(contentsOf: url)), result)
     }
 
-    @Test(
-        "Another writer deleting a board leaves ana's rename of a later board undoable",
-        .disabled("U60oqH: the merge's sibling moves count every later board as touched")
-    )
+    @Test("Another writer deleting a board leaves ana's rename of a later board undoable")
     func renameAfterABoardIsDeleted() async throws {
         let (after, result) = try await Self.undone(
             .setProperties(.init(nodeID: "later", properties: ["common.name": "mine"])),
@@ -65,9 +61,19 @@ struct UndoPastMergeReviewProbeTests {
     }
 
     @Test(
-        "Another writer's child in a bare container leaves ana's own insert there undoable",
-        .disabled("cC9VV1: the declaration step names the container, so the whole row is refused")
+        "Another writer moving the first board last leaves ana's rename of a later board undoable"
     )
+    func renameAfterABoardIsMovedLast() async throws {
+        let (after, result) = try await Self.undone(
+            .setProperties(.init(nodeID: "later", properties: ["common.name": "mine"])),
+            outside: .moveNode(.init(nodeID: "first", index: 3, pageID: nil))
+        )
+        #expect(result.undone.count == 1)
+        #expect(after.nodes["later"]?.common.name == nil)
+        #expect(after.pages.first?.rootIDs.last == "first")
+    }
+
+    @Test("Another writer's child in a bare container leaves ana's own insert there undoable")
     func insertBesideAnotherWritersChild() async throws {
         func insert(_ id: String) -> EditOperation {
             .insertNode(.init(
@@ -80,10 +86,7 @@ struct UndoPastMergeReviewProbeTests {
         #expect(after.children["bare1"] == ["theirs"])
     }
 
-    @Test(
-        "Another writer deleting a sibling leaves ana's delete of the last child undoable",
-        .disabled("zbBbCD: a logged inverse carries an index and no anchor, so the row is refused")
-    )
+    @Test("Another writer deleting a sibling leaves ana's delete of the last child undoable")
     func deleteOfTheLastChild() async throws {
         let (after, result) = try await Self.undone(
             .deleteNode(.init(nodeID: "s2")), outside: .deleteNode(.init(nodeID: "s1"))

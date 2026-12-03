@@ -30,6 +30,28 @@ extension PenNode {
         return node
     }
 
+    /// This node with its kind replaced, as Woodcase holds the result: what a kind write
+    /// stores, in the kind and in the metadata a dash among a ref's overrides moves to.
+    ///
+    /// - Parameter kind: The kind written.
+    /// - Returns: The node as stored.
+    func storing(kind: Kind) -> PenNode {
+        var node = self
+        node.kind = kind.withEmptyChildren()
+        return node.inStoredForm()
+    }
+
+    /// This node with its shared properties replaced, as Woodcase holds the result: what a
+    /// shared-property write stores.
+    ///
+    /// - Parameter common: The shared properties written.
+    /// - Returns: The node as stored.
+    func storing(common: PenNodeCommon) -> PenNode {
+        var node = self
+        node.common = common
+        return node.inStoredForm()
+    }
+
     /// A node's shared properties with a `null` metadata dash in the form its file reads
     /// back as: the empty, solid list on a `ref`, where it clears the component's dash, and
     /// no key on a type that dashes. A type that takes no dash keeps what it holds.

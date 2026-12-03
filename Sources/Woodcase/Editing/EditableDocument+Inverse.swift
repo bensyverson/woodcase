@@ -13,7 +13,9 @@ public extension EditableDocument {
     ///
     /// Most operations return a single-element array. An insert or a move into a container
     /// written without a `children` key is followed by the ``EditOperation/updateKind(_:)``
-    /// that takes the list away again. ``EditOperation/detachRef(_:)``
+    /// that takes the list away again. An ``EditOperation/updateKind(_:)`` that moves a
+    /// dash among a ref's overrides to the node's metadata is followed by the write that
+    /// puts the metadata back. ``EditOperation/detachRef(_:)``
     /// returns two operations (delete expanded subtree + re-insert original ref), and a
     /// delete that detaches instances returns the re-insert followed by that pair for
     /// each instance. Both are complete before the operation runs: a detach's ids are
@@ -36,7 +38,7 @@ public extension EditableDocument {
         case let .updateCommon(op):
             try [prepareInverseUpdateCommon(op)]
         case let .updateKind(op):
-            try [prepareInverseUpdateKind(op)]
+            try prepareInverseUpdateKind(op)
         case let .setProperties(op):
             try [prepareInverseSetProperties(op)]
         case let .overrideDescendant(op):
@@ -192,17 +194,30 @@ extension EditableDocument {
     }
 
     /// Inverse of updateKind: restore old kind data, and for a container holding no
-    /// children, whether it declared its empty list.
-    private func prepareInverseUpdateKind(_ op: EditOperation.UpdateKind) throws -> EditOperation {
+    /// children, whether it declared its empty list. A write that moves a dash among a
+    /// ref's overrides to the node's metadata, as a retype can, is followed by the
+    /// write that puts the metadata back.
+    private func prepareInverseUpdateKind(_ op: EditOperation.UpdateKind) throws -> [EditOperation] {
         guard let node = nodes[op.nodeID] else {
             throw EditingError.nodeNotFound(id: op.nodeID)
         }
-        let list = children[op.nodeID]
+        let restore = prepareKindRestore(of: node)
+        guard node.storing(kind: op.kind).common != node.common else { return [restore] }
+        let path = NodePropertyCodec.metadataPath
+        return try [restore, .setProperties(EditOperation.SetProperties(
+            nodeID: op.nodeID,
+            properties: [path: NodePropertyCodec.value(at: path, of: node)]
+        ))]
+    }
+
+    /// The ``EditOperation/updateKind(_:)`` that gives a node the kind it has now.
+    func prepareKindRestore(of node: PenNode) -> EditOperation {
+        let list = children[node.id]
         let empty: EditOperation.UpdateKind.EmptyChildren? = node.kind.canHaveChildren && (list ?? []).isEmpty
             ? (list == nil ? .absent : .declared)
             : nil
         return .updateKind(EditOperation.UpdateKind(
-            nodeID: op.nodeID,
+            nodeID: node.id,
             kind: node.kind,
             emptyChildren: empty
         ))
@@ -219,6 +234,17 @@ extension EditableDocument {
         var priorValues: [String: AnyCodable] = [:]
         for path in op.properties.keys {
             priorValues[path] = try NodePropertyCodec.value(at: path, of: node)
+        }
+        // A write may store into metadata under a path that does not name it — a dash
+        // among a ref's root overrides — and writing the named paths back would leave it.
+        let metadataPath = NodePropertyCodec.metadataPath
+        if let patched = try? NodePropertyCodec.setting(op.properties, on: node),
+           patched.common.metadata != node.common.metadata,
+           let restored = try? NodePropertyCodec.setting(priorValues, on: patched),
+           restored.common.metadata != node.common.metadata
+        {
+            priorValues = priorValues.filter { !NodePropertyCodec.writesMetadata(at: $0.key, on: node.kind) }
+            priorValues[metadataPath] = try NodePropertyCodec.value(at: metadataPath, of: node)
         }
         return .setProperties(EditOperation.SetProperties(
             nodeID: op.nodeID,

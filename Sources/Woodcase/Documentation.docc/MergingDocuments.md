@@ -192,9 +192,11 @@ The operations are ordered so each one applies when its turn comes:
 1. Imports, theme axes and variables added or changed, then the root's properties. Then
    changed page headers, and new pages, empty.
 2. Nodes that become containers are retyped.
-3. Every page's boards, then every changed child list, is built left to right, parents first: new subtrees are
-   inserted whole, and existing nodes are moved to absolute indices. A node leaving a
-   list drifts to its tail until it is moved or deleted. Because a container's own place
+3. Every page's boards, then every changed child list, is built, parents first: new
+   subtrees are inserted whole, and existing nodes are moved to absolute indices. Only
+   the nodes whose order changed are moved, since a move writes a node's place: a node
+   that only slides up or down as its siblings come and go is left alone, and a node
+   leaving a list stays in it until it is moved or deleted. Because a container's own place
    is final before its list is built, no move puts a node under itself; a parent and
    child that swap nesting are two plain moves.
 4. Each kept node's content, as one ``EditOperation/setProperties(_:)`` per node. This

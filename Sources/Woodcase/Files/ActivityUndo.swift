@@ -158,7 +158,13 @@ public enum ActivityUndo {
             case .undo:
                 // One local edit per event, labeled undo: the event's inverse lands
                 // whole or not at all, through the same session as any other write.
-                try recorder.apply(event.inverse, as: .undo)
+                // A row the document itself explains replays exactly; one only the
+                // unfolded document explains is fitted to the folded-in work.
+                var inverse = event.inverse
+                if let unfolding, !LogLineage.explains(event, at: document.documentRevision) {
+                    inverse = try event.inverse(on: document, unfolded: unfolding.document)
+                }
+                try recorder.apply(inverse, as: .undo)
                 unfolding?.replay(event.inverse)
                 undone.append(event)
                 if !continues {
@@ -215,8 +221,12 @@ public enum ActivityUndo {
         guard !row.inverse.isEmpty, LogLineage.explains(row, at: document.documentRevision) else { return nil }
         let unfolded = EditableDocument(from: document.materialize())
         do {
-            for operation in row.inverse {
-                try unfolded.apply(operation)
+            // Back to a state the session held, so no guard on authored writes refuses
+            // it: another writer may have repaired what an author could not write.
+            try unfolded.replayingSettledState {
+                for operation in row.inverse {
+                    try unfolded.apply(operation)
+                }
             }
         } catch {
             return nil
@@ -243,8 +253,10 @@ public enum ActivityUndo {
         /// Replays an undone row's inverse on the unfolded document too, so the next
         /// row down is judged against the state before it.
         func replay(_ inverse: [EditOperation]) {
-            for operation in inverse {
-                try? document.apply(operation)
+            document.replayingSettledState {
+                for operation in inverse {
+                    try? document.apply(operation)
+                }
             }
         }
 
@@ -253,29 +265,24 @@ public enum ActivityUndo {
         ///
         /// An event this view explains has its inverse run on the real document, which
         /// the folded-in work has changed in ways ``touches(_:in:)`` does not see: an old
-        /// index past the end of a shortened list, an old parent deleted or retyped. So
-        /// the inverse is tried on a copy first, and one that is refused counts as
+        /// parent deleted or retyped, a lock put around the node. So the inverse is
+        /// tried on a copy first, as it will be applied
+        /// (``ActivityEvent/inverse(on:unfolded:)``), and one that is refused counts as
         /// reaching that work.
         func judging(_ event: ActivityEvent, in current: EditableDocument) -> UndoStep.Unfolded {
             let revision = document.documentRevision
             return UndoStep.Unfolded(
                 revision: revision,
                 touchesFoldedWork: touches(event, in: current)
-                    || LogLineage.explains(event, at: revision) && !Self.applies(event.inverse, to: current)
+                    || LogLineage.explains(event, at: revision) && !takes(event, on: current)
             )
         }
 
-        /// Whether a copy of the document takes every operation of an inverse.
-        private static func applies(_ inverse: [EditOperation], to current: EditableDocument) -> Bool {
-            let copy = EditableDocument(from: current.materialize())
-            do {
-                for operation in inverse {
-                    try copy.apply(operation)
-                }
-            } catch {
-                return false
-            }
-            return true
+        /// Whether the real document takes an event's inverse: every operation applies,
+        /// and none writes what the folded-in work has locked.
+        private func takes(_ event: ActivityEvent, on current: EditableDocument) -> Bool {
+            guard let inverse = try? event.inverse(on: current, unfolded: document) else { return false }
+            return (try? EditPlanner.refuseLockedWrites(inverse, in: current)) != nil
         }
 
         /// Whether undoing an event would reach folded-in work: its subject, or what an
@@ -283,11 +290,13 @@ public enum ActivityUndo {
         /// holds one in the document, or the inverse writes a node the work touched.
         ///
         /// The inverse is weighed as well as the subject because it can write more than
-        /// the row names: taking a node back out of a container written without a
-        /// `children` key rewrites the container's kind as the row recorded it.
+        /// the row names. The step that takes back a container's child list writes
+        /// nothing another writer could have written, since it keeps the kind the
+        /// container has (``ActivityEvent/inverse(on:unfolded:)``).
         func touches(_ event: ActivityEvent, in document: EditableDocument) -> Bool {
             guard let subject = event.nodes.first else { return false }
-            return holdsFoldedWork(subject, in: document) || event.inverse.contains { operation in
+            let writes = event.inverse.filter { !event.isDeclarationStep($0) }
+            return holdsFoldedWork(subject, in: document) || writes.contains { operation in
                 switch operation {
                 case let .deleteNode(op):
                     holdsFoldedWork(op.nodeID, in: document)

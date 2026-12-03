@@ -51,6 +51,47 @@ enum SiblingOrder {
         return Outcome(order: placement.order, bothReordered: oursMoved && theirsMoved && oursOrder != theirsOrder)
     }
 
+    /// The most members of a list that can stay where they are while the others are
+    /// moved around them into the wanted order: a longest run of `wanted`, not
+    /// necessarily adjacent, that `current` already holds in that order.
+    ///
+    /// - Parameters:
+    ///   - wanted: The order to reach.
+    ///   - current: The list as it stands; it may lack some of `wanted` and hold others.
+    /// - Returns: The ids that need no move.
+    static func staying(_ wanted: [String], in current: [String]) -> Set<String> {
+        let positions = Dictionary(current.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let held = wanted.compactMap { id in positions[id].map { (id: id, position: $0) } }
+        // Patience sorting: `tails[n]` ends the lowest-ending increasing run of length n + 1.
+        var tails: [Int] = []
+        var before = [Int?](repeating: nil, count: held.count)
+        for (index, member) in held.enumerated() {
+            var low = 0
+            var high = tails.count
+            while low < high {
+                let middle = (low + high) / 2
+                if held[tails[middle]].position < member.position {
+                    low = middle + 1
+                } else {
+                    high = middle
+                }
+            }
+            before[index] = low > 0 ? tails[low - 1] : nil
+            if low == tails.count {
+                tails.append(index)
+            } else {
+                tails[low] = index
+            }
+        }
+        var staying: Set<String> = []
+        var cursor = tails.last
+        while let index = cursor {
+            staying.insert(held[index].id)
+            cursor = before[index]
+        }
+        return staying
+    }
+
     /// A list being built, with the ids the local side's pass inserted.
     private struct Placement {
         /// The list so far.

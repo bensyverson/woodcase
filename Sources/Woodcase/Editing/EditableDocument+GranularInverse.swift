@@ -45,6 +45,8 @@ public extension EditableDocument {
             return try rootOverrideSteps(op)
         case let .updatePage(op):
             return try pageHeaderSteps(op)
+        case let .updateKind(op) where try movesMetadata(op):
+            return try movingKindSteps(op)
         default:
             let keys = try ChangeKey.keys(of: normalized, in: self)
             return try prepareInverse(of: normalized).map {
@@ -87,6 +89,25 @@ extension EditableDocument {
                 keys: [.property(node: op.nodeID, path: path)]
             )]
         }
+    }
+
+    /// Whether a kind write also writes the node's metadata, moving a dash there.
+    private func movesMetadata(_ op: EditOperation.UpdateKind) throws -> Bool {
+        let node = try requireNode(op.nodeID)
+        return node.storing(kind: op.kind).common != node.common
+    }
+
+    /// The steps that undo a kind write that moves a dash to the node's metadata: the
+    /// kind, guarded by the kind's keys, then one step per metadata entry, so another
+    /// author's later write to the entry is theirs to keep.
+    private func movingKindSteps(_ op: EditOperation.UpdateKind) throws -> [GuardedInverse] {
+        let node = try requireNode(op.nodeID)
+        let path = NodePropertyCodec.metadataPath
+        let written = try NodePropertyCodec.value(at: path, of: node.storing(kind: op.kind))
+        return try [GuardedInverse(
+            operation: prepareKindRestore(of: node),
+            keys: ChangeKey.kindKeys(nodeID: op.nodeID, old: node.kind, new: op.kind)
+        )] + metadataEntrySteps(writing: written, on: node)
     }
 
     /// One step per header field the edit changes, each guarded by that field's key.
@@ -163,7 +184,7 @@ extension EditableDocument {
     /// - Parameter inverse: One operation of ``prepareInverse(of:)``'s result.
     /// - Returns: The node's current placement for a move or an insert of a node the
     ///   document holds now; `nil` for anything else.
-    private func placement(restoring inverse: EditOperation) -> Placement? {
+    func placement(restoring inverse: EditOperation) -> Placement? {
         switch inverse {
         case let .moveNode(move): Placement.of(move.nodeID, in: self)
         case let .insertNode(insert): Placement.of(insert.node.id, in: self)

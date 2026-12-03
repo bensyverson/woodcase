@@ -200,15 +200,17 @@ extension CRDTDocument {
     func processLocalUpdateCommon(_ op: EditOperation.UpdateCommon, document: EditableDocument) -> [CRDTOperation] {
         guard let node = document.nodes[op.nodeID] else { return [] }
 
-        let changedProps = PropertyDiff.diffCommon(old: node.common, new: op.common)
+        // What this replica stores, which is what a peer has to land on.
+        let common = node.storing(common: op.common).common
+        let changedProps = PropertyDiff.diffCommon(old: node.common, new: common)
         var ops: [CRDTOperation] = []
 
         for property in changedProps.sorted() {
             if property == NodePropertyCodec.metadataPath {
-                ops += processLocalMetadata(nodeID: op.nodeID, from: node.common.metadata, to: op.common.metadata)
+                ops += processLocalMetadata(nodeID: op.nodeID, from: node.common.metadata, to: common.metadata)
                 continue
             }
-            let value = extractCommonValue(property: property, from: op.common)
+            let value = extractCommonValue(property: property, from: common)
             let crdtOp = makeOp(.setProperty(CRDTOperation.SetProperty(
                 nodeID: op.nodeID,
                 property: property,
@@ -233,13 +235,17 @@ extension CRDTDocument {
             return processLocalReplacement(op, of: node, document: document)
         }
 
-        let changedProps = PropertyDiff.diffKind(old: node.kind, new: op.kind)
+        // What this replica stores, which is what a peer has to land on: a dash the
+        // operation names among a ref's overrides is moved before it is held.
+        let stored = node.storing(kind: op.kind)
+        let changedProps = PropertyDiff.diffKind(old: node.kind, new: stored.kind)
+        var ops = processLocalMetadata(nodeID: op.nodeID, from: node.common.metadata, to: stored.common.metadata)
         // A ref's override maps replicate entry by entry, never whole.
-        var ops = processLocalOverrideEntries(nodeID: op.nodeID, from: node.kind, to: op.kind)
+        ops += processLocalOverrideEntries(nodeID: op.nodeID, from: node.kind, to: stored.kind)
         ops += processLocalDeclareChildren(op, document: document)
 
-        for property in changedProps where !Self.isReplicatedByEntry(property, from: node.kind, to: op.kind) {
-            let value = extractKindValue(property: property, from: op.kind)
+        for property in changedProps where !Self.isReplicatedByEntry(property, from: node.kind, to: stored.kind) {
+            let value = extractKindValue(property: property, from: stored.kind)
             let crdtOp = makeOp(.setProperty(CRDTOperation.SetProperty(
                 nodeID: op.nodeID,
                 property: property,
