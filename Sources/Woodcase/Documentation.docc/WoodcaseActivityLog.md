@@ -402,8 +402,9 @@ an inverse and the file is in the state it recorded, `undo` replays that inverse
 scratch copy and judges the rows below against the copy — exactly, as it judges any row —
 while applying their inverses to the real document. So `undo --as ben` takes back ben's
 own edits and leaves the merged-in values in place. A row whose undo would reach the
-folded-in work — its node is, or holds, one the merge touched — is refused as stale
-rather than taking that work with it. Without an inverse, or once the file has moved on
+folded-in work — its node is, or holds, one the merge touched, or its inverse writes one,
+as taking the first child back out of a container written without a `children` key
+rewrites that container — is refused as stale rather than taking that work with it. Without an inverse, or once the file has moved on
 from the row's state, the rows below are judged against the file as usual.
 
 ## Undo is by transaction

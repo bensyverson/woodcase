@@ -75,6 +75,19 @@ public struct GuardedInverse: Friendly {
         }
     }
 
+    /// Whether the step only takes back a container's child list and the container is
+    /// gone, which leaves it nothing to do.
+    ///
+    /// Such a step has no key to be weighed by, so applying it would fail the whole
+    /// undo, every time it was tried.
+    ///
+    /// - Parameter document: The document the step is about to be applied to.
+    /// - Returns: `true` when the step is to be passed over.
+    func isMoot(in document: EditableDocument) -> Bool {
+        guard case let .updateKind(update) = operation, keys.isEmpty else { return false }
+        return document.nodes[update.nodeID] == nil
+    }
+
     /// A step with no keys that writes only whether a container declares its child
     /// list, carrying the kind the container has now.
     private func resolvedDeclaration(in document: EditableDocument) -> EditOperation? {

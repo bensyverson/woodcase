@@ -224,7 +224,8 @@ table is built once and shared, so ``PenSchema/field(_:for:)`` is a dictionary l
 
 An insert or a move into a container written without a `children` key gives it a list,
 so its inverse has a second step, an ``EditOperation/updateKind(_:)`` that takes the list
-away once the child has left (a list something else has joined stays).
+away once the child has left (a list something else has joined stays, and a session
+passes the step over when the container itself is gone).
 
 The inverse of a patch is a patch: ``EditableDocument/prepareInverse(of:)`` returns a
 `setProperties` carrying the prior value of exactly the same keys, so undo restores a

@@ -97,4 +97,23 @@ struct UndeclaredListUndoTests {
 
         #expect(session.document.children["bare1"] == ["kid02"])
     }
+
+    @Test("Undo still runs once another author has deleted the container the node has left")
+    func undoAfterTheContainerIsGone() throws {
+        let session = try Self.session()
+        try session.submit(.local(LocalEdit(operations: [Self.insert])))
+        try session.submit(.local(LocalEdit(operations: [
+            .moveNode(EditOperation.MoveNode(nodeID: "kid01", newParentID: nil, pageID: nil)),
+        ])))
+        var theirs = PendingChange(logsActivity: false)
+        try session.apply(.deleteNode(EditOperation.DeleteNode(nodeID: "bare1")), into: &theirs)
+        session.ledger.stamp(theirs.keys, by: Author(name: "bo", peerID: PeerID(rawValue: "bo")), at: 99)
+        // The move back is bo's to keep; the insert below it can still be taken back.
+        try session.submit(.undo)
+
+        try session.submit(.undo)
+
+        #expect(session.document.nodes["kid01"] == nil)
+        #expect(!session.canUndo)
+    }
 }

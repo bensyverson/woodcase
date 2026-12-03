@@ -54,10 +54,15 @@ struct ComponentLoopRevert {
         let copy = EditableDocument(from: theirs.materialize())
         let subtree = try? NodePropertyCodec.encode(theirs.materializeSubtree(rootID: id))
         var conflicts = [MergeConflict(subject: .existence(nodeID: id), kind: .wouldCloseComponentLoop, theirs: subtree)]
-        // Outermost first, so a node moved back takes along what is still under it.
-        while let moved = copy.descendantIDs(of: id).dropFirst().first(where: { base.nodes[$0] != nil || ours.nodes[$0] != nil }) {
+        // Outermost first, so a node moved back takes along what is still under it. A
+        // node whose old parent is itself still waiting to leave goes after that parent.
+        while true {
+            let inside = Set(copy.descendantIDs(of: id))
+            let waiting = copy.descendantIDs(of: id).dropFirst().filter { base.nodes[$0] != nil || ours.nodes[$0] != nil }
+            let ready = waiting.first { originalParent(of: $0).map { !inside.contains($0) } ?? true }
+            guard let moved = ready ?? waiting.first else { break }
             var home = originalParent(of: moved)
-            if let parent = home, copy.nodes[parent] == nil || copy.descendantIDs(of: id).contains(parent) {
+            if let parent = home, copy.nodes[parent] == nil || inside.contains(parent) {
                 home = nil
             }
             conflicts.append(moving(moved, under: home, in: copy))

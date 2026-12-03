@@ -134,9 +134,9 @@ out — the local side is kept — reporting it as ``MergeConflict/Kind/wouldClo
   - a `reusable` flag (``MergeConflict/Subject/property(nodeID:path:)``, `common.reusable`);
   - a retype into a `ref` (the same subject, `type`): the node keeps its type, and what
     theirs deleted from under it stays deleted;
-  - a retargeted `ref` (`kind.ref`), together with the overrides theirs wrote with it
-    (`kind.descendants`, `kind.rootOverrides`), which name nodes of the component they
-    point at;
+  - a retargeted `ref` (`kind.ref`), together with the overrides and variant theirs
+    wrote with it (`kind.descendants`, `kind.rootOverrides`, `kind.variant`), which name
+    nodes and axes of the component they point at;
   - a single override key, or a whole replacement, naming the component
     (``MergeConflict/Subject/descendantOverride(nodeID:descendant:key:)``,
     ``MergeConflict/Subject/rootOverride(nodeID:key:)``).

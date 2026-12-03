@@ -13,8 +13,8 @@ import Foundation
 ///
 /// - the `reusable` flag, on an end of the edge the file made a component;
 /// - a retype, when the new kind renders the target;
-/// - a `ref` retargeted at the target, together with the overrides written for it, which
-///   name nodes of the component they point at;
+/// - a `ref` retargeted at the target, together with the overrides and variant written
+///   for it, which name nodes and axes of the component they point at;
 /// - single override keys, or a whole-node replacement, naming the target.
 extension ComponentLoopRevert {
     /// The external document without the part of the node that closes the loop, and a
@@ -50,6 +50,9 @@ extension ComponentLoopRevert {
                     }
                     if data.rootOverrides != was.rootOverrides {
                         conflicts.append(propertyConflict("kind.rootOverrides", local: local, external: external))
+                    }
+                    if data.variant != was.variant {
+                        conflicts.append(propertyConflict("kind.variant", local: local, external: external))
                     }
                     data = was
                 } else {

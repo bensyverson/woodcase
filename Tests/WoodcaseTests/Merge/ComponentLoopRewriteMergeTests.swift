@@ -188,4 +188,39 @@ struct ComponentLoopRewriteMergeTests {
         #expect(merged.parents["box"] == "compB")
         #expect(merged.children["box"] == ["text"])
     }
+
+    @Test("A left-out retarget reports the variant the file chose for the new target")
+    func retargetWithVariant() throws {
+        let (merged, result) = try Self.merge(theirs: { theirs in
+            try theirs.apply(Self.set("inst", ["kind.ref": "compA", "kind.variant": ["size": "small"]]))
+        })
+
+        #expect(Set(result.conflicts.map(\.subject)) == [
+            .property(nodeID: "inst", path: "kind.ref"), .property(nodeID: "inst", path: "kind.variant"),
+        ])
+        #expect(try Self.refData("inst", in: merged) == PenNode.RefData(ref: "compC"))
+    }
+
+    @Test("A left-out inserted component gives back a parent and child the file moved into it one by one")
+    func leftOutInsertKeepsParentAndChild() throws {
+        let (merged, _) = try Self.merge(theirs: { theirs in
+            try theirs.apply(.insertNode(EditOperation.InsertNode(
+                node: PenNode(id: "wrap", common: PenNodeCommon(reusable: true), kind: .frame(PenNode.FrameData(children: [
+                    PenNode(id: "uses", common: PenNodeCommon(), kind: .ref(PenNode.RefData(ref: "compA"))),
+                ]))),
+                parentID: nil, pageID: nil
+            )))
+            try theirs.apply(.insertNode(EditOperation.InsertNode(
+                node: PenNode(id: "link", common: PenNodeCommon(), kind: .ref(PenNode.RefData(ref: "wrap"))),
+                parentID: "compB", pageID: nil
+            )))
+            // The child leaves first, so it sits ahead of its old parent inside `wrap`.
+            for id in ["text", "box"] {
+                try theirs.apply(.moveNode(EditOperation.MoveNode(nodeID: id, newParentID: "wrap", pageID: nil)))
+            }
+        })
+
+        #expect(merged.parents["box"] == "compB")
+        #expect(merged.parents["text"] == "box")
+    }
 }

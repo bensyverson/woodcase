@@ -251,11 +251,39 @@ public enum ActivityUndo {
             }
         }
 
-        /// Whether undoing an event would reach folded-in work: its subject is a node
-        /// the work touched, or holds one in the document.
+        /// Whether undoing an event would reach folded-in work: its subject, or what an
+        /// operation of its inverse removes or rebuilds, is a node the work touched or
+        /// holds one in the document, or the inverse writes a node the work touched.
+        ///
+        /// The inverse is weighed as well as the subject because it can write more than
+        /// the row names: taking a node back out of a container written without a
+        /// `children` key rewrites the container's kind as the row recorded it.
         func touches(_ event: ActivityEvent, in document: EditableDocument) -> Bool {
             guard let subject = event.nodes.first else { return false }
-            return folded.contains { node in
+            return holdsFoldedWork(subject, in: document) || event.inverse.contains { operation in
+                switch operation {
+                case let .deleteNode(op):
+                    holdsFoldedWork(op.nodeID, in: document)
+                case let .replaceSubtree(op):
+                    holdsFoldedWork(op.node.id, in: document)
+                case let .detachRef(op):
+                    holdsFoldedWork(op.refNodeID, in: document)
+                case let .deletePage(op):
+                    holdsFoldedWork(op.pageID, in: document)
+                // A parent that only gains or loses an entry in its list is not written.
+                case let .insertNode(op):
+                    folded.contains(op.node.id)
+                case let .moveNode(op):
+                    folded.contains(op.nodeID)
+                default:
+                    ActivityEvent.nodeIDs(touchedBy: operation).contains(where: folded.contains)
+                }
+            }
+        }
+
+        /// Whether a node or page is, or holds, one the folded-in work touched.
+        private func holdsFoldedWork(_ subject: String, in document: EditableDocument) -> Bool {
+            folded.contains { node in
                 node == subject || document.ancestors(of: node).contains(subject)
                     || document.pageID(containing: node) == subject
             }

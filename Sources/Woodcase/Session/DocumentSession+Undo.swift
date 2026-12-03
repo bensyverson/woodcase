@@ -52,7 +52,7 @@ extension DocumentSession {
         var pending = pendingChange(activityKind: direction == .undo ? .undo : .redo)
         var objected: [Objection] = []
         var reversals: [UndoEntry.Reversal] = []
-        try document.allOrNothing {
+        try applyingWhole(entry.reversals.reduce(0) { $0 + $1.steps.count }) {
             // A history step returns to a state the document held, so no guard on
             // authored writes refuses it: undoing a loop's fix puts the loop back.
             try document.replayingSettledState {
@@ -117,13 +117,13 @@ extension DocumentSession {
                 scope.advance(past: step.operation, in: document)
             }
             guard objected.isEmpty else { return Objection.merged(objected) }
-            for step in reversal.steps {
+            for step in reversal.steps where !step.isMoot(in: document) {
                 try apply(step.resolved(in: document), into: &pending)
             }
             return Objection()
         }
         var objected: [Objection] = []
-        for step in reversal.steps {
+        for step in reversal.steps where !step.isMoot(in: document) {
             if let objection = objections(to: step, since: sequence) {
                 objected.append(objection)
             } else {

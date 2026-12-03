@@ -63,7 +63,8 @@ is written back as it stood and the session is left exactly as it was — no seq
 number, no ledger stamp, no activity. It is written back rather than unwound operation by
 operation, since a guard can refuse an inverse and leave the edit half applied. In
 collaborative mode that includes the CRDT: a refused edit was never broadcast, so no peer
-ever has to hear of it. An undo, a redo and a file merge land whole the same way.
+ever has to hear of it. An undo, a redo and a file merge land whole the same way. A
+change of one operation needs no such copy: it is refused before it writes.
 
 Undo, redo, rollback and file merges move toward a state a document or a file already
 held, so the guards on authored writes — component loops, writes through a variants set,
