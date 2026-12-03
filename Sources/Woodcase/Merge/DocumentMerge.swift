@@ -39,6 +39,12 @@ public enum DocumentMerge {
     /// Pure and synchronous: none of the three documents is changed. The inputs'
     /// revision caches are read, and warmed.
     ///
+    /// No operation changes a page, so when `ours` and `theirs` hold different pages past
+    /// the first, nothing is merged: the result has no operations and one
+    /// ``MergeConflict/Kind/pagesNotMerged``. So it is too when either has more than one
+    /// page and their first pages' own keys differ. A session takes the file's pages
+    /// before it calls this (<doc:MergingDocuments>).
+    ///
     /// When the two sides together would make components contain each other, the local
     /// side is kept and the external change that closes the loop is reported as a
     /// ``MergeConflict/Kind/wouldCloseComponentLoop``. The operations may pass through a
@@ -52,7 +58,13 @@ public enum DocumentMerge {
     ///   - theirs: The external version being folded in.
     /// - Returns: The operations, the conflicts, and whether local work survived.
     public static func merge(base: EditableDocument, ours: EditableDocument, theirs: EditableDocument) -> MergeResult {
-        keepingComponentLoopsOut(base: base, ours: ours, theirs: theirs) { external in
+        if ours.pagesDiffer(from: theirs) {
+            return MergeResult(
+                conflicts: [MergeConflict(subject: .document(key: "children"), kind: .pagesNotMerged)],
+                keepsLocalChanges: true
+            )
+        }
+        return keepingComponentLoopsOut(base: base, ours: ours, theirs: theirs) { external in
             mergeOnce(base: base, ours: ours, theirs: external)
         }
     }
@@ -77,6 +89,9 @@ public enum DocumentMerge {
 
     /// The operations that turn one document into another: a merge in which the local
     /// side changed nothing.
+    ///
+    /// Both documents are taken to hold the same page: no operation adds, removes or
+    /// renames one.
     ///
     /// - Parameters:
     ///   - from: The document the operations apply to.

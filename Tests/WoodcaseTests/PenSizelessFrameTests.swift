@@ -62,7 +62,7 @@ struct PenSizelessFrameTests {
             named: "render-sizeless-frames-\(board)", fixturesDir: Self.fixturesDir
         ))
         let document = try Self.document()
-        let node = try #require(document.children.first { $0.common.name == board })
+        let node = try #require(document.firstPageChildren.first { $0.common.name == board })
         let rects = PenLayoutEngine.layout(document)
         let rendered = try #require(PenRenderer.render(
             document, layoutRects: rects,

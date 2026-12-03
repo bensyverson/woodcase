@@ -126,7 +126,7 @@ struct ChangeFeedTests {
             try await Self.setWidth(120, of: url, as: "ben", log: log)
             let logged = try #require(ActivityReader(log: log).read().events.last)
             var document = try PenParser.parse(Data(contentsOf: url))
-            document.children[0].common.name = "renamed outside"
+            document.firstPageChildren[0].common.name = "renamed outside"
             try PenParser.encodeForFile(document).write(to: url)
 
             let report = try await ChangeFeed(file: url, identity: "claude", log: log).read()
@@ -183,7 +183,7 @@ struct ChangeFeedTests {
             async let report = feed.wait(timeout: .seconds(30))
             try await Task.sleep(for: .milliseconds(300))
             var document = try PenParser.parse(Data(contentsOf: url))
-            document.children[0].common.name = "renamed outside"
+            document.firstPageChildren[0].common.name = "renamed outside"
             try PenParser.encodeForFile(document).write(to: url)
 
             #expect(try await report.unlogged != nil)

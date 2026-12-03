@@ -209,6 +209,9 @@ struct EditingErrorRemedyTests {
         switch error {
         case let .nodeNotFound(id): id
         case let .duplicateNodeID(id): id
+        case let .variantSetUnsupported(_, setID): setID
+        case let .reusableNotKept(nodeID, _): nodeID
+        case let .noteTintRetired(nodeID): nodeID
         case let .invalidNodeID(id): id
         case let .parentNotFound(id): id
         case .cannotHaveChildren: "Canvas/Title"

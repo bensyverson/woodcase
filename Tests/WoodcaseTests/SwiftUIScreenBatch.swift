@@ -91,7 +91,7 @@
             let document = try SwiftUIFixtures.document("woodcase-app")
             let components = ComponentAnalyzer.analyze(document)
             let pages = try screens.map { screen in
-                let instance = try #require(document.children.first { $0.id == screen.instanceID }, "no instance \(screen.instanceID)")
+                let instance = try #require(document.firstPageChildren.first { $0.id == screen.instanceID }, "no instance \(screen.instanceID)")
                 return PageDefinition(id: screen.instanceID, name: screen.pageName, sourceNode: instance)
             }
             let result = try SwiftUIEmitter.emit(
@@ -166,7 +166,7 @@
             let reference = try #require(
                 PenSnapshotTestHelpers.loadFixtureImage(named: screen.referenceName, fixturesDir: SwiftUIFixtures.directory)
             )
-            let root = try #require(document.children.first { $0.id == screen.componentID })
+            let root = try #require(document.firstPageChildren.first { $0.id == screen.componentID })
             guard case let .fixed(width) = PenLayoutEngine.widthSizing(of: root), width > 0 else { return 1 }
             return max(1, Int((Double(reference.width) / width).rounded()))
         }

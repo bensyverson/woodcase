@@ -8,7 +8,7 @@ import Foundation
 public extension PenPostIt {
     /// A note expanded into the parts of the rev 2 look.
     ///
-    /// A note is tinted paper — `woodcase.tint`, absent or malformed is Post-it yellow —
+    /// A note is colored paper (``paperColor(of:)``) —
     /// with its markdown body and, when it names an author, the author's identity dot and
     /// name at the bottom. A note has no state: a `state` it still carries draws nothing
     /// (only comments are open or resolved). No note carries a kind mark. See
@@ -88,7 +88,7 @@ extension PenPostIt {
     ) -> PenPostItExpansion {
         let chrome = drawing.chrome
         let style = chrome.style
-        let paper = metadata?.tint?.value ?? Tint.default.color
+        let paper = paperColor(of: node)
         let ink = Ink(on: paper, style: style)
         var parts = [plate(
             paper, box: box, cornerRadius: style.noteCornerRadius, hairline: style.hairline,

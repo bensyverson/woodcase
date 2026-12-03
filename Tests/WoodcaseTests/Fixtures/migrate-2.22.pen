@@ -1,0 +1,17 @@
+{
+  "version": "2.22",
+  "children": [
+    {"type": "frame", "id": "page", "name": "Board", "x": 0, "y": 0, "width": 300, "height": 200, "layout": "none", "layoutIncludeStroke": true, "children": [
+      {"type": "note", "id": "Nte22", "x": 0, "y": 0, "width": 80, "height": 80, "content": "native", "color": "#AEDEFF"},
+      {"type": "note", "id": "Tnt22", "x": 90, "y": 0, "width": 80, "height": 80, "content": "tinted", "metadata": {"type": "woodcase", "woodcase": {"tint": "#A5D6A7", "author": "ana"}}},
+      {"type": "browser", "id": "Bar22", "x": 0, "y": 90, "width": 40, "height": 40, "url": "example.com/docs"},
+      {"type": "browser", "id": "Loc22", "x": 50, "y": 90, "width": 40, "height": 40, "url": "localhost:3000"},
+      {"type": "browser", "id": "Abs22", "x": 100, "y": 90, "width": 40, "height": 40, "url": "https://example.com/a"},
+      {"type": "rectangle", "id": "Dsh22", "x": 150, "y": 90, "width": 40, "height": 40, "stroke": "#000000", "strokeWidth": 2, "strokeDash": [4, 2]}
+    ]},
+    {"type": "frame", "id": "Cmp22", "name": "Card", "reusable": true, "x": 400, "y": 0, "width": 100, "height": 60, "children": [
+      {"type": "text", "id": "Ttl22", "content": "Title", "fontFamily": "Inter", "fontSize": 12}
+    ]},
+    {"type": "ref", "id": "Ins22", "ref": "Cmp22", "x": 400, "y": 100, "descendants": {"Ttl22": {"content": "Mine"}}}
+  ]
+}

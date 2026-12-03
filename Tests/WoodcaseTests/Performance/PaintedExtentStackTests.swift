@@ -26,7 +26,7 @@
                     let document = try PenParser.parse(Data(DeepDocuments.frameTree(depth: 200).utf8))
                     let rects = PenLayoutEngine.layout(document)
                     kept.append(document)
-                    let root = try #require(document.children.first)
+                    let root = try #require(document.firstPageChildren.first)
                     return try (root, #require(rects[root.id]), rects)
                 }
             }.result.get()

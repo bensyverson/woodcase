@@ -180,6 +180,7 @@ public enum NodePropertyCodec {
             switch field {
             case "ref": return .string(data.ref)
             case "descendants": return try encode(data.descendants)
+            case "variant": return try encode(data.variant)
             default: return data.rootOverrides.map { .dictionary($0) } ?? .null
             }
         default:

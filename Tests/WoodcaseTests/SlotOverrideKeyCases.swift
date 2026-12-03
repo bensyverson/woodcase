@@ -54,7 +54,7 @@ enum SlotOverrideKeyCases {
 
     private static func instances(in file: String) throws -> [String: (id: String, component: String, keys: [String])] {
         var result: [String: (id: String, component: String, keys: [String])] = [:]
-        for artboard in try document(file).children where artboard.common.reusable != true {
+        for artboard in try document(file).firstPageChildren where artboard.common.reusable != true {
             guard let name = artboard.common.name,
                   let instance = artboard.kind.inlineChildren.first,
                   case let .ref(data) = instance.kind
@@ -82,12 +82,12 @@ enum SlotOverrideKeyCases {
 
     /// The names of a fixture's artboards, in document order.
     static func artboards(in fixture: String) throws -> [String] {
-        try document("\(fixture).pen").children
+        try document("\(fixture).pen").firstPageChildren
             .filter { $0.common.reusable != true }
             .compactMap(\.common.name)
     }
 
     static func registry(of fixture: String) throws -> [String: PenNode] {
-        try PenRefExpander.buildRegistry(from: document("\(fixture).pen").children)
+        try PenRefExpander.buildRegistry(from: document("\(fixture).pen").firstPageChildren)
     }
 }

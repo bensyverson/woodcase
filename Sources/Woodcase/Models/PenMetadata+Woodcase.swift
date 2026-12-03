@@ -14,7 +14,7 @@ import Foundation
 ///
 /// ```swift
 /// var metadata = node.common.metadata ?? PenMetadata(type: nil)
-/// metadata[woodcase: .tint]                      // .string("#A5D6A7"), either spelling
+/// metadata[woodcase: .stage]                     // .string("Capture"), either spelling
 /// metadata[woodcase: .state] = .string("resolved")
 /// // {"woodcase": {"state": "resolved"}} — and a bare "state" is gone
 /// ```

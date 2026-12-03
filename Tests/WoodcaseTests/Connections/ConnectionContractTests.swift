@@ -23,7 +23,7 @@ struct ConnectionContractTests {
         let canvasRects: [String: PenRect]
 
         func node(_ id: String) throws -> PenNode {
-            try #require(document.children.first { $0.id == id })
+            try #require(document.firstPageChildren.first { $0.id == id })
         }
     }
 

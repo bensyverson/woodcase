@@ -174,7 +174,7 @@ struct PenTextPaintTests {
     static func render(_ artboard: String) throws -> Board {
         let data = try Data(contentsOf: fixturesDir.appendingPathComponent("\(fixture).pen"))
         let document = try PenVariableResolver.resolve(PenRefExpander.expand(PenParser.parse(data)))
-        let node = try #require(document.children.first { $0.common.name == artboard })
+        let node = try #require(document.firstPageChildren.first { $0.common.name == artboard })
         let rects = PenLayoutEngine.layout(document)
         let rect = try #require(rects[node.id])
         guard case let .frame(frame) = node.kind else { throw BoardError.notAFrame(artboard) }

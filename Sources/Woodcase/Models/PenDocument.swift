@@ -16,7 +16,8 @@ import Foundation
 /// - Optional `variables` (typed, theme-aware bindings)
 /// - Optional `fileToken` (a per-save token the format's own editor writes)
 /// - Optional `fonts` (font files the document ships — see ``PenFontDeclaration``)
-/// - A `children` array of top-level nodes
+/// - A `children` array of pages (``PenPage``), at least one, each holding its top-level
+///   nodes
 /// - Any root key the model does not claim, kept verbatim in ``extras``
 ///
 /// Woodcase models exactly one format version. A document parsed by ``PenParser``
@@ -28,7 +29,7 @@ public struct PenDocument: Friendly {
     /// The .pen format version Woodcase's model represents.
     public static let currentFormatVersion = PenFormatVersion.current.description
 
-    /// Creates a document.
+    /// Creates a document of pages.
     ///
     /// - Parameters:
     ///   - version: The .pen format version string.
@@ -37,7 +38,41 @@ public struct PenDocument: Friendly {
     ///   - variables: Variable definitions by name.
     ///   - fileToken: The format's own editor's per-save token, if the file had one.
     ///   - fonts: The font files the document declares.
-    ///   - children: The top-level nodes.
+    ///   - pages: The pages; an empty list becomes one empty page, since a document
+    ///     holds at least one.
+    ///   - extras: Root keys a file wrote that the model does not claim.
+    public init(
+        version: String = PenDocument.currentFormatVersion,
+        themes: [String: [String]]? = nil,
+        imports: [String: String]? = nil,
+        variables: [String: PenVariable]? = nil,
+        fileToken: String? = nil,
+        fonts: [PenFontDeclaration]? = nil,
+        pages: [PenPage],
+        extras: PenExtras = PenExtras()
+    ) {
+        self.version = version
+        self.themes = themes
+        self.imports = imports
+        self.variables = variables
+        self.fileToken = fileToken
+        self.fonts = fonts
+        self.pages = pages.isEmpty ? [PenPage()] : pages
+        self.extras = extras
+    }
+
+    /// Creates a document of one page holding `children`: the page Pen makes for a file
+    /// that had none, id `page` (or `page2` and so on where a node holds it), name
+    /// `Page 1`.
+    ///
+    /// - Parameters:
+    ///   - version: The .pen format version string.
+    ///   - themes: Theme axes and their options.
+    ///   - imports: Import aliases and the files they name.
+    ///   - variables: Variable definitions by name.
+    ///   - fileToken: The format's own editor's per-save token, if the file had one.
+    ///   - fonts: The font files the document declares.
+    ///   - children: The page's top-level nodes.
     ///   - extras: Root keys a file wrote that the model does not claim.
     public init(
         version: String = PenDocument.currentFormatVersion,
@@ -49,14 +84,12 @@ public struct PenDocument: Friendly {
         children: [PenNode],
         extras: PenExtras = PenExtras()
     ) {
-        self.version = version
-        self.themes = themes
-        self.imports = imports
-        self.variables = variables
-        self.fileToken = fileToken
-        self.fonts = fonts
-        self.children = children
-        self.extras = extras
+        self.init(
+            version: version, themes: themes, imports: imports, variables: variables,
+            fileToken: fileToken, fonts: fonts,
+            pages: [PenPage(id: PenPage.newID(avoiding: Self.idsTakenFromNewPage(in: children)), children: children)],
+            extras: extras
+        )
     }
 
     /// The .pen format version string: the model's for a document parsed from an
@@ -88,8 +121,13 @@ public struct PenDocument: Friendly {
     /// ``PenFontDeclaration/resolvedURL(relativeTo:)``, passing the .pen file's directory.
     public var fonts: [PenFontDeclaration]?
 
-    /// The top-level nodes in the scene graph.
-    public var children: [PenNode]
+    /// The document's pages, at least one, in the file's order. Each holds its own
+    /// top-level nodes.
+    ///
+    /// A document of more than one page is read-only for now
+    /// (``requireWritableFormat(at:)``), and most readers see only the first
+    /// (``firstPageChildren``).
+    public var pages: [PenPage]
 
     /// Root keys the file wrote that the model does not claim, kept verbatim. See
     /// ``PenExtras``.

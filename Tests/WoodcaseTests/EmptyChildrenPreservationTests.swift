@@ -33,7 +33,7 @@ struct EmptyChildrenPreservationTests {
 
     /// The node `id` in a materialized document's roots.
     private func root(_ id: String, in document: PenDocument) throws -> PenNode {
-        try #require(document.children.first { $0.id == id })
+        try #require(document.firstPageChildren.first { $0.id == id })
     }
 
     // MARK: - Local edits
@@ -76,7 +76,7 @@ struct EmptyChildrenPreservationTests {
         let declared = try PenParser.parse(#"""
         {"version": "2.17", "children": [{"id": "Box", "type": "frame", "children": []}]}
         """#)
-        #expect(box == declared.children.first)
+        #expect(box == declared.firstPageChildren.first)
     }
 
     // MARK: - CRDT

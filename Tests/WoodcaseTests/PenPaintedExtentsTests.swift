@@ -80,7 +80,7 @@ struct PenPaintedExtentsTests {
         let data = try Data(contentsOf: Self.fixturesDir.appendingPathComponent("\(fixture).pen"))
         let document = try PenVariableResolver.resolve(PenRefExpander.expand(PenParser.parse(data)))
         var families: Set<String> = []
-        var pending = document.children
+        var pending = document.firstPageChildren
         while let node = pending.popLast() {
             if case let .text(text) = node.kind {
                 families.insert(PenTextStyle(text).fontFamily)
@@ -109,7 +109,7 @@ struct PenPaintedExtentsTests {
     func subtreeTable() throws {
         let document = try PenParser.parse(Data(Self.handmade.utf8))
         let rects = PenLayoutEngine.layout(document)
-        let frame = try #require(PenLayoutEngine.node(id: "f", in: document.children))
+        let frame = try #require(PenLayoutEngine.node(id: "f", in: document.firstPageChildren))
         let extents = try PenLayoutEngine.paintedExtents(of: frame, rect: #require(rects["f"]), layoutRects: rects)
         #expect(Set(extents.keys) == ["f", "t1", "clipper", "t2", "e"])
         #expect(try extents["f"] == PenLayoutEngine.paintedExtent(of: frame, rect: #require(rects["f"]), layoutRects: rects))
@@ -152,7 +152,7 @@ struct PenPaintedExtentsTests {
         let rects = layoutRects ?? PenLayoutEngine.layout(document)
         let extents = PenLayoutEngine.paintedExtents(in: document, layoutRects: rects)
         var expected: [String: PenRect] = [:]
-        var pending = document.children
+        var pending = document.firstPageChildren
         while let node = pending.popLast() {
             guard let rect = rects[node.id] else { continue }
             expected[node.id] = PenLayoutEngine.paintedExtent(of: node, rect: rect, layoutRects: rects)

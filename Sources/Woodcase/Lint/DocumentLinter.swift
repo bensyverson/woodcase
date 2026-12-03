@@ -132,7 +132,9 @@ public enum DocumentLinter {
         }
 
         var perRow: [Int: [PenDiagnostic]] = [:]
-        var found: [LintFinding] = root == nil ? importFindings(in: document) + componentLoopFindings(in: document) : []
+        var found: [LintFinding] = root == nil
+            ? pageFindings(in: document) + importFindings(in: document) + componentLoopFindings(in: document)
+            : []
         for diagnostic in diagnostics {
             guard let nodeID = diagnostic.nodeID else {
                 if root == nil {
@@ -204,7 +206,7 @@ public enum DocumentLinter {
             self.document = document
             self.settled = settled
             unexpanded = SettledTree.indexed(
-                PenVariableResolver.resolve(document.materializeWithImports(), theme: theme).children
+                PenVariableResolver.resolve(document.materializeWithImports(), theme: theme).firstPageChildren
             )
             components = document.materializedComponents()
         }
@@ -241,6 +243,7 @@ public enum DocumentLinter {
         guard let node = context.resolved(row) else { return [] }
         var found: [LintFinding] = []
         found += brokenRef(row, node: node, in: context)
+        found += variantRefUnresolved(row, node: node, in: context)
         found += unresolvedVariables(row, node: node)
         found += overrideFindings(row, node: node, in: context)
         found += textWithoutFill(row, node: node)
@@ -274,7 +277,7 @@ public enum DocumentLinter {
     /// A `ref` whose component id is in no registry entry — the document's own, or the
     /// one its imports contribute.
     private static func brokenRef(_ row: TreeRow, node: PenNode, in context: Context) -> [LintFinding] {
-        guard case let .ref(data) = node.kind,
+        guard case let .ref(data) = node.kind, !context.document.isVariantSet(data.ref),
               context.document.reusableComponent(data.ref) == nil
         else { return [] }
         return [finding(.brokenRef, row, brokenRefMessage(for: data.ref, in: context.document))]

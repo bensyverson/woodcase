@@ -55,7 +55,7 @@ public extension PenLayoutEngine {
     ) -> PenPlacement? {
         // A work list, not recursion, so a deep tree cannot overflow a Swift task's stack
         // in a debug build (`project/2026-09-26-debug-stack-depth.md`).
-        var pending = document.children.reversed().map { (node: $0, parent: PlaneTransform.identity) }
+        var pending = document.firstPageChildren.reversed().map { (node: $0, parent: PlaneTransform.identity) }
         while let (node, parent) = pending.popLast() {
             guard let rect = layoutRects[node.id] else {
                 if node.id == nodeID {

@@ -109,11 +109,11 @@
                 props["disabled"] = "true"
                 referenceName = "\(Self.fixture)-\(testCase.card)-disabled"
             case .variantBoard:
-                var variant = try #require(document.children.first { $0.common.name == variantName })
+                var variant = try #require(document.firstPageChildren.first { $0.common.name == variantName })
                 componentName = "\(testCase.card)Variant"
                 variant.common.name = componentName
                 variant.common.reusable = true
-                document.children = [variant]
+                document.firstPageChildren = [variant]
                 referenceName = "\(Self.fixture)-\(testCase.card)-disabled"
             }
             let components = ComponentAnalyzer.analyze(document)

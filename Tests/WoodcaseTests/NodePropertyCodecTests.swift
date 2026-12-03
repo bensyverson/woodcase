@@ -207,7 +207,7 @@ struct NodePropertyCodecTests {
 
     // MARK: - Ref nodes (custom Codable — rootOverrides is flattened on the wire)
 
-    @Test("A ref node's three paths read and write without disturbing each other")
+    @Test("A ref node's own paths read and write without disturbing each other")
     func refPathsRoundTrip() throws {
         let refNode = PenNode(
             id: "ref1",
@@ -215,7 +215,7 @@ struct NodePropertyCodecTests {
             kind: .ref(PenNode.RefData(ref: "Button", rootOverrides: ["width": .int(80)]))
         )
         #expect(Set(NodePropertyCodec.paths(for: refNode).filter { $0.hasPrefix("kind.") })
-            == ["kind.ref", "kind.descendants", "kind.rootOverrides"])
+            == ["kind.ref", "kind.descendants", "kind.rootOverrides", "kind.variant"])
 
         #expect(try NodePropertyCodec.value(at: "kind.rootOverrides", of: refNode)
             == .dictionary(["width": .int(80)]))

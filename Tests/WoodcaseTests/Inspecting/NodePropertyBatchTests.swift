@@ -60,7 +60,7 @@ struct NodePropertyBatchTests {
         var shapes: Set<[String]> = []
         for url in urls {
             guard let document = try? PenParser.parse(contentsOf: url) else { continue }
-            var stack = Array(document.children.reversed())
+            var stack = Array(document.firstPageChildren.reversed())
             while let node = stack.popLast() {
                 let stripped = strippingChildren(node)
                 let held = NodePropertyCodec.paths(for: stripped).filter {

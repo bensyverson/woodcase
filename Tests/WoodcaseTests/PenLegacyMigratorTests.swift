@@ -194,7 +194,7 @@ struct PenLegacyMigratorTests {
     func modernGetsShadowThenImage(declared: String) {
         #expect(Set(ruleNames(upgrading: declared)) == [
             "PenVersionMigrationRule", "PenShadowMigrationRule", "PenImageModeMigrationRule",
-            "PenPromptContextMigrationRule",
+            "PenPromptContextMigrationRule", "PenBrowserAddressMigrationRule", "PenLayoutIncludeStrokeMigrationRule",
         ])
         #expect(runs("PenShadowMigrationRule", before: "PenImageModeMigrationRule", upgrading: declared))
     }
@@ -203,15 +203,19 @@ struct PenLegacyMigratorTests {
     func format219SkipsTheShadowRule() {
         #expect(Set(ruleNames(upgrading: "2.19")) == [
             "PenVersionMigrationRule", "PenImageModeMigrationRule", "PenPromptContextMigrationRule",
+            "PenBrowserAddressMigrationRule", "PenLayoutIncludeStrokeMigrationRule",
         ])
     }
 
-    @Test("A document at the model's version gets only the rule that targets past it")
-    func currentGetsOnlyTheRemoval() {
-        #expect(ruleNames(upgrading: "2.21") == ["PenPromptContextMigrationRule"])
+    @Test("A 2.21 document gets the removal, browser-address and layoutIncludeStroke rules, and a stamp")
+    func format221GetsTheLaterRules() {
+        #expect(ruleNames(upgrading: "2.21") == [
+            "PenPromptContextMigrationRule", "PenBrowserAddressMigrationRule", "PenVersionMigrationRule",
+            "PenLayoutIncludeStrokeMigrationRule",
+        ])
     }
 
-    @Test("A document at or past the newest target gets no rules", arguments: ["2.22", "2.26"])
+    @Test("A document at or past the newest target gets no rules", arguments: ["2.26", "2.27"])
     func newestGetsNothing(declared: String) {
         #expect(ruleNames(upgrading: declared).isEmpty)
     }

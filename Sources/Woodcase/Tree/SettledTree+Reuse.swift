@@ -165,15 +165,15 @@ extension SettledTree {
         var forest = document.document(withRoots: roots)
         let registry = document.materializedComponents()
         let loops = document.componentLoopIndex
-        forest.children = forest.children.map { PenRefExpander.expand($0, registry: registry, loops: loops) }
+        forest.firstPageChildren = forest.firstPageChildren.map { PenRefExpander.expand($0, registry: registry, loops: loops) }
         let resolved = PenVariableResolver.resolve(forest, theme: theme)
         document.registerFonts(forSettling: resolved)
         let generation = textSizes.fontGeneration
 
         var pieces: [String: Piece] = [:]
-        for (id, root) in zip(roots, resolved.children) {
+        for (id, root) in zip(roots, resolved.firstPageChildren) {
             var single = resolved
-            single.children = [root]
+            single.firstPageChildren = [root]
             let rects = PenLayoutEngine.layout(single, textMeasurer: textSizes.measurer)
             pieces[id] = Piece(
                 revision: revisions[id] ?? "",

@@ -60,7 +60,7 @@ struct BatchCopyConnectorTests {
           {"type": "connection", "id": "KComp", "source": {"path": "Comp", "anchor": "top"},
            "target": {"path": "Label", "anchor": "bottom"}}
         ]}
-        """.utf8)).children[0]
+        """.utf8)).firstPageChildren[0]
         try doc.apply(.insertNode(EditOperation.InsertNode(node: inner)))
         let before = Set(doc.nodeIDsInDocumentOrder())
 

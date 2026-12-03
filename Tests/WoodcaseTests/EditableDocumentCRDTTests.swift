@@ -225,6 +225,6 @@ struct EditableDocumentCRDTTests {
         editable.applyRemote(renameOp)
 
         let materialized = editable.materialize()
-        #expect(materialized.children.first?.common.name == "RemoteFrame")
+        #expect(materialized.firstPageChildren.first?.common.name == "RemoteFrame")
     }
 }

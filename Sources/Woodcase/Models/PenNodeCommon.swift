@@ -21,7 +21,7 @@ public struct PenNodeCommon: Friendly {
         enabled: PenValue<Bool>? = nil,
         flipX: PenValue<Bool>? = nil,
         flipY: PenValue<Bool>? = nil,
-        reusable: Bool? = nil,
+        reusable: PenReusable? = nil,
         theme: [String: String]? = nil,
         context: String? = nil,
         layoutPosition: PenLayoutPosition? = nil,
@@ -50,7 +50,8 @@ public struct PenNodeCommon: Friendly {
     public var enabled: PenValue<Bool>?
     public var flipX: PenValue<Bool>?
     public var flipY: PenValue<Bool>?
-    public var reusable: Bool?
+    /// Whether the node is a component, or how it takes part in a variants set.
+    public var reusable: PenReusable?
     public var theme: [String: String]?
     public var context: String?
     public var layoutPosition: PenLayoutPosition?

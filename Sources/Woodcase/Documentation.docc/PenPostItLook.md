@@ -61,10 +61,10 @@ There is no kind mark: the post-it kinds are gone (decision 1).
 
 ``PenPostIt/Style/standard`` holds every number; the defaults follow the rev 2 mockup.
 
-- **Paper.** A note is its `woodcase.tint` — absent or malformed is Post-it yellow,
-  ``PenPostIt/Tint/default`` — with corner radius 6, a 6% black hairline and two soft shadows
+- **Paper.** A note is its `color` (``PenPostIt/paperColor(of:)``) — absent, malformed or
+  an unresolved variable is Pen's yellow, `#FEE484`, ``PenPostIt/Tint/default`` — with corner radius 6, a 6% black hairline and two soft shadows
   (0,1 blur 3 at 10%; 0,4 blur 12 at 8%). The presets of spec §10 are ``PenPostIt/Tint``. A
-  former `prompt` or `context` is a note tinted `#AEDEFF` or `#DBDEE1`
+  former `prompt` or `context` is a note colored `#AEDEFF` or `#DBDEE1`
   (``PenPromptContextMigrationRule``).
 - **Ink.** Only black or only white, at an alpha (``PenPostIt/Ink``): black on paper whose
   relative luminance is above 0.36, white below. The body and a list's bullets take the

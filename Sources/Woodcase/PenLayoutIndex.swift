@@ -81,7 +81,7 @@ public struct PenLayoutIndex: Friendly {
     public init(_ document: PenDocument) {
         // Pre-order from a work list, not recursion, so a deep tree cannot overflow a
         // Swift task's stack in a debug build (`project/2026-09-26-debug-stack-depth.md`).
-        var pending: [(node: PenNode, entry: Entry)] = document.children.enumerated().reversed().map { index, node in
+        var pending: [(node: PenNode, entry: Entry)] = document.firstPageChildren.enumerated().reversed().map { index, node in
             (node, Entry(parent: nil, index: index, depth: 0, root: node.id))
         }
         while let (node, entry) = pending.popLast() {

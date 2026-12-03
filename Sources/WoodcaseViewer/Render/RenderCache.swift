@@ -384,16 +384,19 @@ public actor RenderCache {
     ) async throws -> PreparedDocument {
         let url = file.url
         let outcome = try await PenFileTransaction.read(at: url, fonts: fonts) { document in
-            (document.materializeForGeneration(), document.expanded(for: .canvas), document.documentRevision)
+            (
+                document.materializeForGeneration(), document.expanded(for: .canvas),
+                document.documentRevision, document.skippedPagesNotice
+            )
         }
-        let (source, expanded, revision) = outcome.value
+        let (source, expanded, revision, skippedPages) = outcome.value
 
         let resolved = PenVariableResolver.resolve(expanded, theme: theme)
         await fonts.prepareFonts(for: resolved, relativeTo: url)
         await images.prepareImages(for: resolved)
         let rects = PenLayoutEngine.layout(resolved)
 
-        let artboards: [Artboard] = resolved.children.compactMap { node in
+        let artboards: [Artboard] = resolved.firstPageChildren.compactMap { node in
             guard case let .frame(data) = node.kind, let rect = rects[node.id] else { return nil }
             return Artboard(
                 id: node.id, name: node.common.name,
@@ -411,7 +414,8 @@ public actor RenderCache {
             rects: rects,
             artboards: artboards,
             revision: revision,
-            directory: url.deletingLastPathComponent()
+            directory: url.deletingLastPathComponent(),
+            skippedPages: skippedPages
         )
     }
 

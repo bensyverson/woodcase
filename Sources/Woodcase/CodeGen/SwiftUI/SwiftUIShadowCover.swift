@@ -31,16 +31,16 @@ struct SwiftUIShadowCover: Friendly {
     /// with an outer shadow, a painting fill, no clip and children is examined; a document
     /// with none is not laid out at all.
     init(document: PenDocument) {
-        guard PenNode.enabledInDocumentOrder(document.children).contains(where: Self.isCandidate) else { return }
+        guard PenNode.enabledInDocumentOrder(document.firstPageChildren).contains(where: Self.isCandidate) else { return }
         // An instance the emitter inlines draws the expansion's copy, under the expansion's ids.
         let expanded = PenRefExpander.expand(document, for: .canvas)
-        var covered = Set(PenNode.enabledInDocumentOrder(expanded.children).filter(Self.isCandidate).map(\.id))
+        var covered = Set(PenNode.enabledInDocumentOrder(expanded.firstPageChildren).filter(Self.isCandidate).map(\.id))
         let themes = Self.themes(of: document)
         guard !themes.isEmpty else { return }
         for theme in themes {
             let resolved = PenVariableResolver.resolve(expanded, theme: theme)
             let rects = PenLayoutEngine.layout(resolved)
-            let frames = PenNode.enabledInDocumentOrder(resolved.children).filter { covered.contains($0.id) }
+            let frames = PenNode.enabledInDocumentOrder(resolved.firstPageChildren).filter { covered.contains($0.id) }
             covered.formIntersection(frames.filter { Self.covers($0, rects: rects) }.map(\.id))
             if covered.isEmpty {
                 return

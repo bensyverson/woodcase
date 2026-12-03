@@ -17,7 +17,7 @@ enum FigmaImportFixtures {
 
     /// The Pen node named `name` anywhere in `document`.
     static func node(_ name: String, in document: PenDocument) throws -> PenNode {
-        var work = document.children
+        var work = document.firstPageChildren
         while let node = work.popLast() {
             if node.common.name == name {
                 return node
@@ -31,7 +31,7 @@ enum FigmaImportFixtures {
     /// Every node of `document`, roots first.
     static func allNodes(_ document: PenDocument) -> [PenNode] {
         var result: [PenNode] = []
-        var work = document.children
+        var work = document.firstPageChildren
         while !work.isEmpty {
             let node = work.removeFirst()
             result.append(node)

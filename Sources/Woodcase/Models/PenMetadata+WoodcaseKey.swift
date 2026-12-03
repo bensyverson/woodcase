@@ -59,8 +59,6 @@ public extension PenMetadata {
         case leaf
         /// The part of the work, or the board lane, the note sits in.
         case stage
-        /// The note's paper color, as `#RRGGBB`; absent means Post-it yellow.
-        case tint
         /// On a copy, the original author, until the copier first edits it.
         case copiedFrom
         /// On a comment thread's first message, the node and the point on it the
@@ -188,8 +186,6 @@ public extension PenMetadata {
             case number
             /// One of these strings.
             case oneOf([String])
-            /// `#` and six hex digits.
-            case hexColor
             /// A text node's spans: `{text, runs: [{start, end, …}]}`, as
             /// ``PenTextSpans/init(metadataValue:)`` reads them.
             case textSpans
@@ -212,7 +208,7 @@ public extension PenMetadata {
         public var group: Group {
             switch self {
             case .props, .role, .states, .action, .scroll: .codegen
-            case .type, .state, .author, .leaf, .stage, .tint, .copiedFrom, .anchor, .replyTo, .createdAt:
+            case .type, .state, .author, .leaf, .stage, .copiedFrom, .anchor, .replyTo, .createdAt:
                 .note
             case .fontFamily, .fontSize, .fontWeight, .fontStyle, .letterSpacing, .lineHeight, .textAlign,
                  .textAlignVertical, .scale: .noteTextStyle
@@ -234,7 +230,7 @@ public extension PenMetadata {
         public var oldSpelling: String? {
             switch self {
             case .props, .role, .states, .action, .scroll: "_\(rawValue)"
-            case .type, .state, .author, .leaf, .stage, .tint, .copiedFrom: rawValue
+            case .type, .state, .author, .leaf, .stage, .copiedFrom: rawValue
             case .anchor, .replyTo, .createdAt, .fontFamily, .fontSize, .fontWeight, .fontStyle, .letterSpacing,
                  .lineHeight, .textAlign, .textAlignVertical, .scale, .spans, .textDecoration, .strokeDash, .strokeDashOffset,
                  .strokeMiterLimit, .shadowSpread, .blendMode, .locked, .defaultTextStyle, .routing, .startArrowhead,
@@ -250,7 +246,6 @@ public extension PenMetadata {
             case .state: .oneOf(PenPostIt.State.allCases.map(\.rawValue))
             case .textAlign: .oneOf(PenTextAlign.allCases.map(\.rawValue))
             case .textAlignVertical: .oneOf(PenTextAlignVertical.allCases.map(\.rawValue))
-            case .tint: .hexColor
             // Any string, as `kind.blendMode` takes: a mode Woodcase does not know is kept.
             case .author, .leaf, .stage, .copiedFrom, .replyTo, .fontFamily, .fontWeight, .fontStyle,
                  .blendMode:
@@ -272,7 +267,6 @@ public extension PenMetadata {
         public var spellings: [String] {
             switch shape {
             case let .oneOf(spellings): spellings
-            case .hexColor: [PenPostIt.tintForm]
             case .textSpans: [PenTextSpans.wireForm]
             case .utcTimestamp: [PenComment.createdAtForm]
             case .boolean: ["true", "false"]
@@ -295,7 +289,6 @@ public extension PenMetadata {
             case .author: "Who wrote it: the creator, or whoever first edited a copy."
             case .leaf: "The task it belongs to, such as a job id."
             case .stage: "The part of the work, or the board lane, it sits in."
-            case .tint: "The paper color; absent is Post-it yellow."
             case .copiedFrom: "On a copy, the original author, until the copier first edits it."
             case .anchor: "On a comment's first message, the node and point it is about."
             case .replyTo: "On a comment reply, the id of the thread's first message."
@@ -325,7 +318,7 @@ public extension PenMetadata {
         }
 
         /// The key's property path for a deep-key write, such as
-        /// `common.metadata.woodcase.tint`.
+        /// `common.metadata.woodcase.stage`.
         public var path: String {
             "common.metadata.\(PenMetadata.woodcaseNamespace).\(rawValue)"
         }

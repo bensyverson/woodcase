@@ -45,7 +45,8 @@ public enum ArtboardPageBuilder {
                 axes: prepared.document.themes ?? [:],
                 presence: PageData.presence(request.context),
                 state: state,
-                clock: clock
+                clock: clock,
+                skippedPages: prepared.skippedPages
             ).render()
         }
 
@@ -60,7 +61,8 @@ public enum ArtboardPageBuilder {
                 presence: PageData.presence(request.context),
                 editors: artboardEditors(in: prepared, events: events, clock: clock),
                 state: state,
-                clock: clock
+                clock: clock,
+                skippedPages: prepared.skippedPages
             ).render()
         }
         let artboard = try artboard(named: named, in: prepared, file: file)
@@ -101,7 +103,8 @@ public enum ArtboardPageBuilder {
             // pane costs a lookup and switching to it costs no round trip.
             code: ArtboardCode.of(artboard: artboard.id, in: emission, target: state.lang ?? .react),
             state: state,
-            clock: clock
+            clock: clock,
+            skippedPages: prepared.skippedPages
         ).render()
     }
 

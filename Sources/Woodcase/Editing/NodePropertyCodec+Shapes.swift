@@ -198,9 +198,15 @@ extension NodePropertyCodec {
         "underline": booleanOrVariable,
         "strikethrough": booleanOrVariable,
         "href": PenPropertyShape(forms: [.text(.plain)]),
+        // A note's paper
+        "color": textOrVariable(.color),
 
         // Components, icons, scripts
         "ref": PenPropertyShape(forms: [.text(.plain)]),
+        "variant": PenPropertyShape(forms: [.open(PenValueForm.OpenShape(
+            phrase: "an object mapping a variant axis to one of its values",
+            signature: "{axis: value}"
+        ))]),
         "descendants": PenPropertyShape(forms: [.open(PenValueForm.OpenShape(
             phrase: "an object mapping a descendant id to its overrides",
             signature: "{id: {key: value}}"

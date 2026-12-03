@@ -25,13 +25,13 @@ struct MetadataMergeGranularityTests {
     @Test("Three-way: edits to different namespaced keys of one note both survive")
     func threeWayDifferentNamespacedKeys() throws {
         let result = try F.resolve(
-            base: note(##"{"woodcase":{"tint":"#FFF59D","state":"open"}}"##),
-            ours: note(##"{"woodcase":{"tint":"#A5D6A7","state":"open"}}"##),
-            theirs: note(##"{"woodcase":{"tint":"#FFF59D","state":"resolved"}}"##)
+            base: note(##"{"woodcase":{"stage":"#FFF59D","state":"open"}}"##),
+            ours: note(##"{"woodcase":{"stage":"#A5D6A7","state":"open"}}"##),
+            theirs: note(##"{"woodcase":{"stage":"#FFF59D","state":"resolved"}}"##)
         )
 
         let merged = try #require(result.nodes["n"]?.node.common.metadata)
-        #expect(merged[woodcase: .tint] == .string("#A5D6A7"))
+        #expect(merged[woodcase: .stage] == .string("#A5D6A7"))
         #expect(merged[woodcase: .state] == .string("resolved"))
         #expect(result.conflicts.isEmpty)
     }
@@ -66,13 +66,13 @@ struct MetadataMergeGranularityTests {
         let result = try F.resolve(
             base: note(#"{"type":"scratch"}"#),
             ours: note(#"{"type":"scratch","mine":1}"#),
-            theirs: note(##"{"type":"board","woodcase":{"tint":"#FFFFFF"}}"##)
+            theirs: note(##"{"type":"board","woodcase":{"stage":"#FFFFFF"}}"##)
         )
 
         let merged = try #require(result.nodes["n"]?.node.common.metadata)
         #expect(merged.type == "board")
         #expect(merged.extensions["mine"] == .int(1))
-        #expect(merged[woodcase: .tint] == .string("#FFFFFF"))
+        #expect(merged[woodcase: .stage] == .string("#FFFFFF"))
         #expect(result.conflicts.isEmpty)
     }
 
@@ -120,7 +120,7 @@ struct MetadataMergeGranularityTests {
     private func makePair() throws -> (EditableDocument, EditableDocument) {
         let doc = try PenParser.parse(#"""
         {"version":"2.20","children":[{"type":"note","id":"n","content":"hi",
-          "metadata":{"type":"scratch","woodcase":{"tint":"#FFF59D","state":"open"}}}]}
+          "metadata":{"type":"scratch","woodcase":{"stage":"#FFF59D","state":"open"}}}]}
         """#)
         return (EditableDocument(from: doc, peerID: peerA), EditableDocument(from: doc, peerID: peerB))
     }
@@ -138,7 +138,7 @@ struct MetadataMergeGranularityTests {
     func crdtEmitsPerKey() throws {
         let (a, _) = try makePair()
 
-        let ops = try a.applyLocal(setMetadata(metadata(["tint": .string("#A5D6A7"), "state": .string("open")])))
+        let ops = try a.applyLocal(setMetadata(metadata(["stage": .string("#A5D6A7"), "state": .string("open")])))
 
         let paths = ops.compactMap { op -> String? in
             if case let .setProperty(p) = op.payload {
@@ -146,21 +146,21 @@ struct MetadataMergeGranularityTests {
             }
             return nil
         }
-        #expect(paths == ["common.metadata.woodcase.tint"])
+        #expect(paths == ["common.metadata.woodcase.stage"])
     }
 
     @Test("CRDT: concurrent edits to one note's tint and state both survive")
     func crdtDifferentNamespacedKeysSurvive() throws {
         let (a, b) = try makePair()
 
-        let opsA = try a.applyLocal(setMetadata(metadata(["tint": .string("#A5D6A7"), "state": .string("open")])))
-        let opsB = try b.applyLocal(setMetadata(metadata(["tint": .string("#FFF59D"), "state": .string("resolved")])))
+        let opsA = try a.applyLocal(setMetadata(metadata(["stage": .string("#A5D6A7"), "state": .string("open")])))
+        let opsB = try b.applyLocal(setMetadata(metadata(["stage": .string("#FFF59D"), "state": .string("resolved")])))
         b.applyRemote(opsA)
         a.applyRemote(opsB)
 
         #expect(a.nodes["n"] == b.nodes["n"])
         let merged = try #require(a.nodes["n"]?.common.metadata)
-        #expect(merged[woodcase: .tint] == .string("#A5D6A7"))
+        #expect(merged[woodcase: .stage] == .string("#A5D6A7"))
         #expect(merged[woodcase: .state] == .string("resolved"))
         #expect(merged.type == "scratch")
     }
@@ -169,8 +169,8 @@ struct MetadataMergeGranularityTests {
     func crdtSameKeyConverges() throws {
         let (a, b) = try makePair()
 
-        let opsA = try a.applyLocal(setMetadata(metadata(["tint": .string("#A5D6A7"), "state": .string("open")])))
-        let opsB = try b.applyLocal(setMetadata(metadata(["tint": .string("#000000"), "state": .string("open")])))
+        let opsA = try a.applyLocal(setMetadata(metadata(["stage": .string("#A5D6A7"), "state": .string("open")])))
+        let opsB = try b.applyLocal(setMetadata(metadata(["stage": .string("#000000"), "state": .string("open")])))
         b.applyRemote(opsA)
         a.applyRemote(opsB)
 
@@ -187,7 +187,7 @@ struct MetadataMergeGranularityTests {
         #expect(a.nodes["n"] == b.nodes["n"])
         let merged = try #require(b.nodes["n"]?.common.metadata)
         #expect(merged.type == "board")
-        #expect(merged[woodcase: .tint] == nil)
+        #expect(merged[woodcase: .stage] == nil)
         #expect(merged[woodcase: .state] == .string("open"))
     }
 
@@ -231,7 +231,7 @@ struct MetadataMergeGranularityTests {
     func crdtUpdateCommonPerKey() throws {
         let (a, b) = try makePair()
         var commonA = try #require(a.nodes["n"]?.common)
-        commonA.metadata?[woodcase: .tint] = .string("#A5D6A7")
+        commonA.metadata?[woodcase: .stage] = .string("#A5D6A7")
         var commonB = try #require(b.nodes["n"]?.common)
         commonB.metadata?[woodcase: .state] = .string("resolved")
 
@@ -242,7 +242,7 @@ struct MetadataMergeGranularityTests {
 
         #expect(a.nodes["n"] == b.nodes["n"])
         let merged = try #require(a.nodes["n"]?.common.metadata)
-        #expect(merged[woodcase: .tint] == .string("#A5D6A7"))
+        #expect(merged[woodcase: .stage] == .string("#A5D6A7"))
         #expect(merged[woodcase: .state] == .string("resolved"))
     }
 }

@@ -56,7 +56,7 @@ struct FigmaImportStrokeEffectTests {
             "strokeAlign": .enumeration("CENTER"), "dashPattern": .array([.float(8), .float(4)]),
         ])
         let result = try FigmaImporter().clip(from: Fixtures.message([node]))
-        let pen = try #require(result.clip.document.children.first)
+        let pen = try #require(result.clip.document.firstPageChildren.first)
         #expect(pen.strokeDash == PenStrokeDash(lengths: [8, 4], phase: 0))
         #expect(result.losses.isEmpty)
     }
@@ -112,7 +112,7 @@ struct FigmaImportStrokeEffectTests {
             "fillPaints": .array([Fixtures.solid(1, 1, 1)]), "effects": .array([effect]),
         ])
         let result = try FigmaImporter().clip(from: Fixtures.message([node]))
-        let pen = try #require(result.clip.document.children.first)
+        let pen = try #require(result.clip.document.firstPageChildren.first)
         #expect(pen.shadowSpread(forEffect: 0) == 3)
         #expect(result.losses.isEmpty)
     }

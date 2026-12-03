@@ -41,6 +41,7 @@ extension EditableDocument {
             try validateRootOverride(op)
         case let .detachRef(op):
             try requireRef(op.refNodeID)
+            try refuseWritingThroughVariantSet(op.refNodeID)
         case let .addVariable(op):
             try requireNoVariable(op.name)
         case let .updateVariable(op):
@@ -104,7 +105,7 @@ extension EditableDocument {
         var seen = Set<String>()
         var pending = [node]
         while let next = pending.popLast() {
-            guard nodes[next.id] == nil, seen.insert(next.id).inserted else {
+            guard nodes[next.id] == nil, !pageNodeIDs.contains(next.id), seen.insert(next.id).inserted else {
                 throw EditingError.duplicateNodeID(id: next.id)
             }
             pending.append(contentsOf: next.kind.inlineChildren.reversed())
@@ -122,6 +123,7 @@ extension EditableDocument {
     ///   or ``EditingError/wouldCloseComponentLoop(path:)``.
     func validateInsert(_ op: EditOperation.InsertNode) throws {
         try validateNoDuplicateIDs(in: op.node)
+        try refuseReusablePenDrops(in: op.node)
         guard let parentID = op.parentID else {
             try validateIndex(op.index, count: rootOrder.count)
             return try refuseComponentLoops(closedBy: .insertNode(op))
@@ -171,6 +173,7 @@ extension EditableDocument {
     ///   ``EditingError/overrideValueRejected(refID:descendantKey:key:expected:actual:)``.
     func validateOverride(_ op: EditOperation.OverrideDescendant) throws {
         try requireRef(op.refNodeID)
+        try refuseWritingThroughVariantSet(op.refNodeID)
         try validateOverrideTarget(op)
         try validateOverrideValues(op)
         try refuseComponentLoops(closedBy: .overrideDescendant(op))
@@ -185,6 +188,7 @@ extension EditableDocument {
     ///   ``EditingError/rootOverrideValueRejected(refID:key:expected:actual:)``.
     func validateRootOverride(_ op: EditOperation.OverrideRoot) throws {
         try requireRef(op.refNodeID)
+        try refuseWritingThroughVariantSet(op.refNodeID)
         try validateRootOverrideKeys(op)
         try validateRootOverrideValues(op)
         try refuseComponentLoops(closedBy: .overrideRoot(op))

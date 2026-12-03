@@ -149,7 +149,7 @@ struct PenImageFillModeTests {
         }
         let json = #"{"version":"2.20","children":[\#(children.joined(separator: ","))]}"#
         let document = try PenParser.parse(json)
-        let placements = document.children.compactMap { node -> PenImageFillMode.Placement? in
+        let placements = document.firstPageChildren.compactMap { node -> PenImageFillMode.Placement? in
             guard case let .rectangle(data) = node.kind, case let .image(image)? = data.fills?.all.first else {
                 return nil
             }

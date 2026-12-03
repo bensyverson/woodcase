@@ -22,7 +22,7 @@ struct SlotConnectorTests {
           {"type": "connection", "id": "K2", "source": {"path": "Default/Empty1/ETxt", "anchor": "right"},
            "target": {"path": "Loose", "anchor": "left"}}
         ]}
-        """.utf8)).children
+        """.utf8)).firstPageChildren
         for connector in connectors {
             try doc.apply(.insertNode(EditOperation.InsertNode(node: connector)))
         }

@@ -38,7 +38,7 @@ struct PenPaintedExtentProbeTests {
     @Test("Grown to whole pixels at 2x, the painted extent is the size of Pen's export", arguments: exports)
     func exportSize(board: String, width: Int, height: Int) throws {
         let (document, rects) = try Self.probe()
-        let node = try #require(document.children.first { $0.id == board })
+        let node = try #require(document.firstPageChildren.first { $0.id == board })
         let extent = try PenLayoutEngine.paintedExtent(of: node, rect: #require(rects[node.id]), layoutRects: rects)
         let grown = extent.grownToWholePixels(at: Double(Self.scale))
         #expect(Int((grown.width * Self.scale).rounded()) == width, "\(board): \(extent)")
@@ -59,7 +59,7 @@ struct PenPaintedExtentProbeTests {
             "x4": (3000 - 6, 900 - 6, 112, 72),
         ]
         for (id, (x, y, width, height)) in want.sorted(by: { $0.key < $1.key }) {
-            let node = try #require(document.children.first { $0.id == id })
+            let node = try #require(document.firstPageChildren.first { $0.id == id })
             let got = try PenLayoutEngine.paintedExtent(of: node, rect: #require(rects[id]), layoutRects: rects)
             #expect(
                 abs(got.x - x) < 1e-9 && abs(got.y - y) < 1e-9
@@ -74,7 +74,7 @@ struct PenPaintedExtentProbeTests {
     @Test("An unclipped board's painted extent reaches its children's bands")
     func freeBoard() throws {
         let (document, rects) = try Self.probe()
-        let node = try #require(document.children.first { $0.id == "free" })
+        let node = try #require(document.firstPageChildren.first { $0.id == "free" })
         let got = try PenLayoutEngine.paintedExtent(of: node, rect: #require(rects["free"]), layoutRects: rects)
         let top = 40 - (72 * 0.5 + 52 * cos(Double.pi / 6))
         #expect(abs(got.x - 1176) < 1e-9 && abs(got.width - 744) < 1e-9, "\(got)")
@@ -139,7 +139,7 @@ struct PenPaintedExtentProbeTests {
     )
     func textExtentApproachesPensExport(board: String, width: Int, height: Int, tolerance: Int) throws {
         let (document, rects) = try Self.probe()
-        let node = try #require(document.children.first { $0.id == board })
+        let node = try #require(document.firstPageChildren.first { $0.id == board })
         let extent = try PenLayoutEngine.paintedExtent(of: node, rect: #require(rects[node.id]), layoutRects: rects)
         let grown = extent.grownToWholePixels(at: Double(Self.scale))
         let gotWidth = Int((grown.width * Self.scale).rounded())
@@ -166,7 +166,7 @@ struct PenPaintedExtentProbeTests {
     )
     func iconExtentApproachesPensExport(board: String, width: Int, height: Int, tolerance: Int) throws {
         let (document, rects) = try Self.probe()
-        let node = try #require(document.children.first { $0.id == board })
+        let node = try #require(document.firstPageChildren.first { $0.id == board })
         let extent = try PenLayoutEngine.paintedExtent(of: node, rect: #require(rects[node.id]), layoutRects: rects)
         let grown = extent.grownToWholePixels(at: Double(Self.scale))
         let gotWidth = Int((grown.width * Self.scale).rounded())

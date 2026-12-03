@@ -16,7 +16,7 @@ struct PenStrokeDashTests {
            "strokeWidth": \(width), "metadata": {"type": "woodcase", "woodcase": {\(woodcase)}}}
         ]}
         """
-        return try #require(PenParser.parse(json).children.first)
+        return try #require(PenParser.parse(json).firstPageChildren.first)
     }
 
     // MARK: - Reading

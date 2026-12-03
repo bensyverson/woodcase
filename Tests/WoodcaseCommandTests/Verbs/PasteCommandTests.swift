@@ -38,7 +38,7 @@ struct PasteCommandTests {
 
         #expect(run.status == 0)
         let pasted = try PenParser.parse(Data(contentsOf: target))
-        #expect(pasted.children.count == 3)
+        #expect(pasted.firstPageChildren.count == 3)
         #expect(pasted.variables?.keys.sorted() == ["accent", "brand"])
         #expect(pasted.themes?["mode"] == ["light", "dark"])
     }

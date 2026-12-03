@@ -61,15 +61,11 @@ public enum PenVariableResolver {
         // Compute the default theme: first option per axis
         let rootTheme = Self.defaultTheme(from: document.themes)
 
-        var result = document
-        result.children = resolveTree(
-            document.children,
-            rootTheme: rootTheme,
-            variables: variables,
-            overrides: overrides,
-            definedNames: definedNames
-        )
-        return result
+        return document.mappingPageChildren {
+            resolveTree(
+                $0, rootTheme: rootTheme, variables: variables, overrides: overrides, definedNames: definedNames
+            )
+        }
     }
 
     /// Resolves all variable references using a specific theme at the root level.
@@ -100,15 +96,11 @@ public enum PenVariableResolver {
             rootTheme[axis] = value
         }
 
-        var result = document
-        result.children = resolveTree(
-            document.children,
-            rootTheme: rootTheme,
-            variables: variables,
-            overrides: overrides,
-            definedNames: definedNames
-        )
-        return result
+        return document.mappingPageChildren {
+            resolveTree(
+                $0, rootTheme: rootTheme, variables: variables, overrides: overrides, definedNames: definedNames
+            )
+        }
     }
 
     // MARK: - Theme Helpers
@@ -646,6 +638,7 @@ public enum PenVariableResolver {
         result.width = resolveSizing(data.width, from: table)
         result.height = resolveSizing(data.height, from: table)
         result.content = resolveTextContent(data.content, from: table, definedNames: definedNames)
+        result.color = resolve(data.color, from: table)
         resolveTextStyle(&result, from: table)
         return result
     }

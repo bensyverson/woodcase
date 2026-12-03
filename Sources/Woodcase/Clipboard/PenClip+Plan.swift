@@ -52,7 +52,7 @@ public extension PenClip {
     /// - Returns: The plan.
     /// - Throws: ``PasteError``, or ``EditRefusal`` for a paste a lock refuses.
     func plan(into document: EditableDocument, at target: PasteTarget) throws -> PastePlan {
-        let roots = Dictionary(self.document.children.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let roots = Dictionary(self.document.firstPageChildren.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let content = try contentIDs.map { id in
             guard let root = roots[id] else { throw PasteError.contentNotInClip(id: id) }
             return root
@@ -63,7 +63,7 @@ public extension PenClip {
             return root
         }
         let copied = Set(contentIDs).union(connectorIDs)
-        let carried = self.document.children.filter { !copied.contains($0.id) }
+        let carried = self.document.firstPageChildren.filter { !copied.contains($0.id) }
 
         let variables = PasteVariables(
             clip: self.document.variables ?? [:],

@@ -147,7 +147,7 @@ struct PenStrokeMissingWidthTests {
     /// The node `child` parses to.
     private static func node(_ child: String) throws -> PenNode {
         let document = try PenParser.parse(Data(##"{"version": "2.19", "children": [\##(child)]}"##.utf8))
-        return try #require(document.children.first)
+        return try #require(document.firstPageChildren.first)
     }
 
     /// How many red pixels a connection between two blue boxes draws, its stroke keys closed

@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""pen-migration-manifest — record how Pen migrates the .pen fixtures, for
+PenMigrationManifestTests to hold Woodcase's migration against.
+
+Re-saves every fixture with the `pen` CLI (`pen interactive --in/--out`, a plain
+`save()`) and writes what the save says about the document's shape: its pages, every
+node's id and type in tree order, and the properties a migration rewrites. The test
+reads the committed manifest and never calls `pen` (see project/2026-08-29-pen-cli.md).
+
+    scripts/pen-migration-manifest [--jobs N] [--saves DIR] [fixture.pen ...]
+
+With no fixture named it records every .pen under Tests/WoodcaseTests/Fixtures.
+Named fixtures replace their own entries and leave the rest. `--saves` keeps Pen's
+re-saves in DIR (which must exist). Writes
+Tests/WoodcaseTests/Fixtures/pen-migration-manifest.json.
+
+A record is one string per node, `<id> <type>`, indented by two spaces per level;
+a node a `ref` writes in its `descendants` sits under a `@<key>` line, and an
+override that names no type is one `@<key>` line. The migrated properties follow
+their node or key as a JSON object. PenMigrationRecord.swift reads Woodcase's own
+output the same way: change both together.
+
+Exits 0, 2 on usage, 5 when `pen` is missing or not logged in. Needs the Bash sandbox
+disabled. Standard library only.
+"""
+import argparse
+import concurrent.futures
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FIXTURES = os.path.join(ROOT, "Tests", "WoodcaseTests", "Fixtures")
+MANIFEST = os.path.join(FIXTURES, "pen-migration-manifest.json")
+TIMEOUT = 180
+
+# Keys a migration rule writes or removes, wherever they sit.
+PLAIN_KEYS = ["url", "layoutIncludeStroke", "model", "library", "icon", "iconFontName", "iconFontFamily"]
+# A group's layout keys, which the 2.11 rule removes.
+GROUP_KEYS = ["layout", "gap", "padding", "justifyContent", "alignItems", "width", "height"]
+
+
+def image_modes(value):
+    """The mode of every image paint in a `fill` or `stroke` value, missing read as cover."""
+    items = value if isinstance(value, list) else [value]
+    modes = []
+    for item in items:
+        if isinstance(item, dict):
+            if item.get("type") == "image":
+                modes.append(item.get("mode", "cover"))
+            elif "fill" in item:
+                modes += image_modes(item["fill"])
+    return modes
+
+
+def migrated(node):
+    """The migrated properties a node or an override writes."""
+    kind = node.get("type")
+    result = {key: node[key] for key in PLAIN_KEYS if key in node}
+    if kind in ("note", "prompt", "context") or kind is None:
+        for key in ("color", "content"):
+            if key in node:
+                result[key] = node[key]
+    if kind == "group":
+        result.update({key: node[key] for key in GROUP_KEYS if key in node})
+    modes = [m for key in ("fill", "stroke") if key in node for m in image_modes(node[key])]
+    if modes:
+        result["imageModes"] = modes
+    metadata = node.get("metadata")
+    if isinstance(metadata, dict):
+        woodcase = metadata.get("woodcase")
+        if isinstance(woodcase, dict) and "tint" in woodcase:
+            result["tint"] = woodcase["tint"]
+    return result
+
+
+def line(depth, head, properties):
+    text = "  " * depth + head
+    if properties:
+        text += " " + json.dumps(properties, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return text
+
+
+def records(nodes, depth, into):
+    for node in nodes:
+        into.append(line(depth, "%s %s" % (node.get("id"), node.get("type")), migrated(node)))
+        records(node.get("children") or [], depth + 1, into)
+        descendants = node.get("descendants") or {}
+        for key in sorted(descendants):
+            override = descendants[key]
+            if not isinstance(override, dict):
+                continue
+            if "type" in override:
+                into.append(line(depth + 1, "@" + key, {}))
+                records([override], depth + 2, into)
+            else:
+                properties = migrated(override)
+                if properties or "children" in override:
+                    into.append(line(depth + 1, "@" + key, properties))
+                    records(override.get("children") or [], depth + 2, into)
+
+
+def record(document):
+    pages = []
+    for entry in document.get("children") or []:
+        if entry.get("type") != "page":
+            raise ValueError("Pen's save holds a root node outside a page: %s" % entry.get("id"))
+        nodes = []
+        records(entry.get("children") or [], 0, nodes)
+        pages.append({"id": entry.get("id"), "name": entry.get("name"), "nodes": nodes})
+    return {"version": document.get("version"), "pages": pages}
+
+
+def resave(fixture, saves):
+    name = os.path.relpath(fixture, FIXTURES)
+    out = os.path.join(saves, name)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    try:
+        run = subprocess.run(
+            ["pen", "interactive", "--in", fixture, "--out", out],
+            input="save()\nexit()\n", capture_output=True, text=True, timeout=TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        return name, {"failed": "Pen did not finish"}
+    if run.returncode != 0 or not os.path.isfile(out) or os.path.getsize(out) == 0:
+        return name, {"failed": "Pen did not open the file"}
+    with open(out, encoding="utf-8") as handle:
+        return name, record(json.load(handle))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("fixtures", nargs="*")
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--saves")
+    options = parser.parse_args()
+    try:
+        status = subprocess.run(["pen", "status"], capture_output=True, text=True, timeout=TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired):
+        status = None
+    if status is None or "Active" not in status.stdout + status.stderr:
+        print("pen-migration-manifest: `pen` is missing or not logged in", file=sys.stderr)
+        return 5
+    version = subprocess.run(["pen", "version"], capture_output=True, text=True, timeout=TIMEOUT).stdout.split()
+
+    named = [os.path.abspath(f) for f in options.fixtures]
+    if not named:
+        named = [
+            os.path.join(folder, f)
+            for folder, _, files in os.walk(FIXTURES) for f in files if f.endswith(".pen")
+        ]
+    manifest = {"fixtures": {}}
+    if options.fixtures and os.path.isfile(MANIFEST):
+        with open(MANIFEST, encoding="utf-8") as handle:
+            manifest = json.load(handle)
+    manifest["pen"] = version[-1] if version else "unknown"
+
+    with tempfile.TemporaryDirectory(prefix="pen-migration-manifest.") as scratch:
+        saves = os.path.abspath(options.saves) if options.saves else scratch
+        with concurrent.futures.ThreadPoolExecutor(max_workers=options.jobs) as pool:
+            for name, entry in pool.map(lambda f: resave(f, saves), sorted(named)):
+                manifest["fixtures"][name] = entry
+                print(name, "FAILED" if "failed" in entry else "")
+
+    manifest["fixtures"] = dict(sorted(manifest["fixtures"].items()))
+    with open(MANIFEST, "w", encoding="utf-8") as handle:
+        json.dump(manifest, handle, indent=1, ensure_ascii=False)
+        handle.write("\n")
+    print("wrote", os.path.relpath(MANIFEST, ROOT))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

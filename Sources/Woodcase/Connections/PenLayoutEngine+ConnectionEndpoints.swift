@@ -47,7 +47,7 @@ public extension PenLayoutEngine {
         var paths: [String: String] = [:]
         // A work list, not recursion, so a deep tree cannot overflow a Swift task's stack
         // in a debug build (`project/2026-09-26-debug-stack-depth.md`).
-        var pending: [(node: PenNode, parentID: String?)] = document.children.reversed().map { ($0, nil) }
+        var pending: [(node: PenNode, parentID: String?)] = document.firstPageChildren.reversed().map { ($0, nil) }
         while let (node, parentID) = pending.popLast() {
             if let path = PenRefExpander.instancePath(ofExpandedID: node.id, parentID: parentID), paths[path] == nil {
                 paths[path] = node.id

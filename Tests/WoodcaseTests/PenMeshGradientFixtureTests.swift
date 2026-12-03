@@ -30,12 +30,16 @@ struct PenMeshGradientFixtureTests {
     /// The same JSON with its keys sorted and its whitespace fixed, so two documents
     /// that differ only in key order compare equal byte for byte.
     ///
-    /// `version` is dropped: ``PenParser`` stamps ``PenDocument/currentFormatVersion``
-    /// on every document it reads, so Pen's `"2.19"` comes back as Woodcase's own
-    /// version by construction, not by any loss in the mesh model.
+    /// `version` is dropped, and the one page Woodcase writes is unwrapped:
+    /// ``PenParser`` brings every document it reads to the model's format, whose nodes
+    /// sit on a page, so Pen's 2.19 save comes back wrapped by construction, not by any
+    /// loss in the mesh model.
     private func sortedBytes(_ data: Data) throws -> Data {
         var object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         object.removeValue(forKey: "version")
+        if let pages = object["children"] as? [[String: Any]], pages.count == 1, pages[0]["type"] as? String == "page" {
+            object["children"] = pages[0]["children"]
+        }
         return try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
     }
 
@@ -57,7 +61,7 @@ struct PenMeshGradientFixtureTests {
             }
             children.forEach(visit)
         }
-        document.children.forEach(visit)
+        document.firstPageChildren.forEach(visit)
         return result
     }
 

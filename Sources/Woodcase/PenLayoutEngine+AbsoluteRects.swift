@@ -22,7 +22,7 @@ public extension PenLayoutEngine {
         layoutRects: [String: PenRect]
     ) -> [String: PenRect] {
         var rects: [String: PenRect] = [:]
-        for node in document.children {
+        for node in document.firstPageChildren {
             rects.merge(absoluteRects(under: node.id, in: document, layoutRects: layoutRects)) { first, _ in first }
         }
         return rects
@@ -79,7 +79,7 @@ public extension PenLayoutEngine {
         in document: PenDocument,
         layoutRects: [String: PenRect]
     ) -> [String: PenRect] {
-        guard let root = node(id: rootID, in: document.children),
+        guard let root = node(id: rootID, in: document.firstPageChildren),
               let rootRect = layoutRects[rootID]
         else { return [:] }
 

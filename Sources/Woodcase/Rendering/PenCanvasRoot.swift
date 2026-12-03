@@ -51,7 +51,7 @@ struct PenCanvasRoot: Friendly {
         guard !wanted.isEmpty else { return [] }
         // A work list, not recursion, so a deep tree cannot overflow a Swift task's stack
         // in a debug build (`project/2026-09-26-debug-stack-depth.md`).
-        var pending = document.children.reversed().map {
+        var pending = document.firstPageChildren.reversed().map {
             (node: $0, parent: PenLayoutEngine.PlaneTransform.identity, clips: [Clip]())
         }
         var roots: [PenCanvasRoot] = []

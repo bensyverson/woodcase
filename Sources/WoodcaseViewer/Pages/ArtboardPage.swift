@@ -47,6 +47,7 @@ public struct ArtboardPage: HTML {
     ///     emitter writes none for this artboard.
     ///   - state: The current view state.
     ///   - clock: The moment the page is rendered for.
+    ///   - skippedPages: What to say about the file's pages past the first, or `nil`.
     public init(
         file: ViewerFile,
         artboard: Artboard,
@@ -65,8 +66,10 @@ public struct ArtboardPage: HTML {
         targets: [ViewerCodeTarget] = [],
         code: ArtboardCode? = nil,
         state: ViewState,
-        clock: ViewerClock
+        clock: ViewerClock,
+        skippedPages: String? = nil
     ) {
+        self.skippedPages = skippedPages
         self.file = file
         self.artboard = artboard
         self.artboards = artboards
@@ -86,6 +89,9 @@ public struct ArtboardPage: HTML {
         self.state = state
         self.clock = clock
     }
+
+    /// What to say about the file's pages past the first, or `nil`.
+    public let skippedPages: String?
 
     /// The file being shown.
     public let file: ViewerFile
@@ -158,7 +164,8 @@ public struct ArtboardPage: HTML {
                 axes: axes,
                 state: state,
                 action: path,
-                subject: .artboard
+                subject: .artboard,
+                skippedPages: skippedPages
             )
             main(.class("v-main"), .id("v-main")) {
                 aside(.class("v-side v-side-left"), .id("v-left")) {

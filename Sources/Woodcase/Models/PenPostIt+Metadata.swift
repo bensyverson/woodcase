@@ -67,7 +67,6 @@ public extension PenPostIt {
             let read = { (key: PenMetadata.WoodcaseKey) in metadata[woodcase: key] }
             type = read(.type).map { Self.field($0, NoteType.init(rawValue:)) }
             state = read(.state).map { Self.field($0, State.init(rawValue:)) }
-            tint = read(.tint).map { Self.field($0, PenPostIt.tint) }
             author = read(.author).flatMap(Self.string)
             leaf = read(.leaf).flatMap(Self.string)
             stage = read(.stage).flatMap(Self.string)
@@ -87,8 +86,6 @@ public extension PenPostIt {
         public var leaf: String?
         /// The part of the work it sits in.
         public var stage: String?
-        /// Its paper color; `nil` means Post-it yellow.
-        public var tint: Field<PenHexColor>?
         /// On a copy, the original author, until the copier first edits it.
         public var copiedFrom: String?
         /// On a comment thread's first message, what the comment is about, as written.

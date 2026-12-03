@@ -151,7 +151,7 @@ struct PenImportPrefixerOverrideTests {
         let expanded = PenRefExpander.expand(imported)
         let resolved = PenVariableResolver.resolve(expanded, theme: ["scheme": "day", "V:scheme": "day"])
 
-        let unresolvedRefs = countRefs(in: resolved.children)
+        let unresolvedRefs = countRefs(in: resolved.firstPageChildren)
         for ref in unresolvedRefs {
             print("  Unresolved ref: \(ref.id) → \(ref.ref)")
         }

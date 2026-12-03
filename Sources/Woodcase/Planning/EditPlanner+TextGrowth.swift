@@ -38,7 +38,7 @@ extension EditPlanner {
             // The node as this instance shows it, its overrides applied, is in the expanded
             // tree; it is expanded only for an override that changes the growth.
             guard case .instanceDescendant = target, writesGrowth(properties),
-                  let node = shownNode(document.expandedID(of: target), in: document.expandedDocument().0.children)
+                  let node = shownNode(document.expandedID(of: target), in: document.expandedDocument().0.firstPageChildren)
             else { return intent }
             let writes = textSizeWrites(
                 properties, unset: unset, on: node, at: target, dropping: .string(fitContent), in: document

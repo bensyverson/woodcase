@@ -23,8 +23,9 @@ import Foundation
 /// ``PenParser`` runs this automatically for any document a rule targets a newer version
 /// than, with the rules ``rules(upgrading:)`` picks for its declared version: those whose
 /// ``PenMigrationRule/target`` is newer than it. A legacy (2.8 – 2.10) document gets
-/// every rule; a 2.17 one the 2.19 shadow rule, the 2.20 image-mode rule and the 2.22
-/// prompt-and-context rule; a 2.21 one only the last. Call it directly only to migrate a
+/// every rule; a 2.17 one the 2.19 shadow rule, the 2.20 image-mode rule and the ones
+/// after it; a 2.21 one the 2.22 prompt-and-context rule, the 2.24 browser-address rule
+/// and the 2.26 `layoutIncludeStroke` rule. Call it directly only to migrate a
 /// file on disk.
 ///
 /// ## Adding a rule
@@ -47,6 +48,8 @@ public enum PenLegacyMigrator {
         PenImageModeMigrationRule(),
         PenVersionMigrationRule(),
         PenPromptContextMigrationRule(),
+        PenBrowserAddressMigrationRule(),
+        PenLayoutIncludeStrokeMigrationRule(),
     ])
 
     /// The rules a document declaring `version` needs to reach the model's shape.

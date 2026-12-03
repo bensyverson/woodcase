@@ -33,19 +33,19 @@ struct PenNoteBoardTests {
         try #require(notes.count == 3)
         let plan = try #require(notes.first)
         #expect(plan.author == "ana")
-        #expect(plan.tint == "#A5D6A7")
+        #expect(plan.color == "#A5D6A7")
         #expect(plan.size == PenSize(width: 200, height: 160))
         #expect(plan.firstLine == "Plan")
         #expect(plan.content == "# Plan\n- [ ] Ship the **comments** verb")
 
         let old = notes[1]
         #expect(old.author == "claude")
-        #expect(old.tint == "#90CAF9")
+        #expect(old.color == "#90CAF9")
         #expect(old.firstLine == "Old-style post-it")
 
         let empty = notes[2]
         #expect(empty.author == nil)
-        #expect(empty.tint == nil)
+        #expect(empty.color == nil)
         #expect(empty.firstLine == "")
         #expect(empty.size == PenSize(width: 200, height: 200))
     }

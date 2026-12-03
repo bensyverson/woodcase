@@ -110,7 +110,7 @@ package struct SettledTree {
         rects = layoutRects
         absoluteRects = Self.composed(layoutRects, of: resolved)
 
-        nodes = Self.indexed(resolved.children)
+        nodes = Self.indexed(resolved.firstPageChildren)
         ledger = nil
     }
 
@@ -144,7 +144,7 @@ package struct SettledTree {
         of document: PenDocument
     ) -> [String: PenRect] {
         var absolute: [String: PenRect] = [:]
-        for root in document.children {
+        for root in document.firstPageChildren {
             absolute.merge(
                 PenLayoutEngine.absoluteRects(
                     under: root.id, in: document, layoutRects: layoutRects

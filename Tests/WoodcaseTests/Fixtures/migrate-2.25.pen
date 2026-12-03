@@ -1,0 +1,15 @@
+{
+  "version": "2.25",
+  "children": [
+    {"type": "frame", "id": "page", "name": "Board", "x": 0, "y": 0, "width": 300, "height": 200, "layout": "none", "layoutIncludeStroke": false, "children": [
+      {"type": "browser", "id": "Bar25", "x": 0, "y": 0, "width": 40, "height": 40, "url": "example.com/docs"},
+      {"type": "note", "id": "Tnt25", "x": 90, "y": 0, "width": 80, "height": 80, "content": "tinted", "metadata": {"type": "woodcase", "woodcase": {"tint": "#F8BBD0"}}},
+      {"type": "rectangle", "id": "page2", "x": 150, "y": 90, "width": 40, "height": 40, "fill": "#FF0000"}
+    ]},
+    {"type": "variants", "id": "Set25", "name": "Chip", "x": 400, "y": 0, "gap": 10, "reusable": {"size": ["small", "large"]}, "children": [
+      {"type": "frame", "id": "Sml25", "name": "Small", "reusable": {"size": "small"}, "width": 40, "height": 20},
+      {"type": "frame", "id": "Lrg25", "name": "Large", "reusable": {"size": "large"}, "width": 120, "height": 40}
+    ]},
+    {"type": "ref", "id": "Ins25", "ref": "Set25", "variant": {"size": "large"}, "x": 400, "y": 100}
+  ]
+}

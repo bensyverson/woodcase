@@ -84,7 +84,7 @@ struct PenLayoutUnturnedSizeTests {
     @Test("The unturned box is read from the rect, never re-laid out: a fit_content node at 45°")
     func unturnedBoxReadsTheCarriedSize() throws {
         let document = try PenParser.parse(Data(Self.freeFrame(rotation: 45).utf8))
-        let node = try #require(PenLayoutEngine.node(id: "f", in: document.children))
+        let node = try #require(PenLayoutEngine.node(id: "f", in: document.firstPageChildren))
         // A size the node would never lay out at: only a read can answer it.
         let rect = PenRect(x: 0, y: 0, width: 100, height: 100, unturnedSize: PenSize(width: 60, height: 40))
         let box = PenLayoutEngine.unturnedBox(of: node, rect: rect, layoutRects: ["f": rect])
@@ -95,7 +95,7 @@ struct PenLayoutUnturnedSizeTests {
     func noSolver() throws {
         let json = ##"{"version": "2.19", "children": [{"type": "rectangle", "id": "r", "rotation": 20, "width": 100, "height": 50}]}"##
         let document = try PenParser.parse(Data(json.utf8))
-        let node = try #require(document.children.first)
+        let node = try #require(document.firstPageChildren.first)
         let rect = PenRect(x: 0, y: 0, width: 200, height: 200)
         let box = PenLayoutEngine.unturnedBox(of: node, rect: rect, layoutRects: ["r": rect])
         #expect(box == PenRect(x: 0, y: 0, width: 200, height: 200))

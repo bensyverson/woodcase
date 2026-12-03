@@ -17,7 +17,7 @@ struct ComponentAnalyzerTests {
     private func makeFrame(
         id: String = "frame1",
         name: String? = nil,
-        reusable: Bool? = nil,
+        reusable: PenReusable? = nil,
         metadata: PenMetadata? = nil,
         layout: PenLayoutDirection? = nil,
         fills: PenFills? = nil,

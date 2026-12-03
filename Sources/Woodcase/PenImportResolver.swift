@@ -47,7 +47,7 @@ public enum PenImportResolver {
         var result = definitions.merged(into: document)
         for alias in imports.keys.sorted() {
             guard let path = imports[alias], let library = libraries[path] else { continue }
-            result.children += extractReusables(from: library.children).compactMap { component in
+            result.firstPageChildren += extractReusables(from: library.allPageChildren).compactMap { component in
                 definitions.components["\(alias):\(component.id)"]
             }
         }
@@ -99,7 +99,7 @@ public enum PenImportResolver {
         for alias in (imports ?? [:]).keys.sorted() {
             guard let path = imports?[alias], let library = libraries[path] else { continue }
 
-            for component in extractReusables(from: library.children) {
+            for component in extractReusables(from: library.allPageChildren) {
                 let prefixed = PenImportPrefixer.prefixNode(component, alias: alias)
                 definitions.components[prefixed.id] = prefixed
             }

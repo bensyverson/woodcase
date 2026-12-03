@@ -133,6 +133,7 @@ public enum ViewerStylesheet {
 
     .v-crumbs { display: flex; align-items: center; gap: 0.35rem; flex: 1; min-width: 0; }
     .v-crumb { color: var(--v-muted); text-decoration: none; }
+    .v-pages-note { font-size: 11px; font-family: var(--v-mono); color: var(--v-muted); white-space: nowrap; }
     .v-crumb:hover { color: var(--v-text); }
     .v-crumb.is-current { color: var(--v-text); font-weight: 600; }
     .v-crumb-sep { color: var(--v-faint); }

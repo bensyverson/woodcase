@@ -244,7 +244,7 @@ struct CommandFailureTests {
     @Test("A write refused on a read-only format is a target failure that names the read verbs")
     func readOnlyFormatCarriesARemedy() {
         let failure = CommandFailure.describing(
-            PenFormatWriteRefusal(url: penFile, declared: PenFormatVersion(major: 3, minor: 0)),
+            PenFormatWriteRefusal(url: penFile, reason: .formatVersion(PenFormatVersion(major: 3, minor: 0))),
             editing: penFile
         )
         #expect(failure.exitCode == .targetFailure)

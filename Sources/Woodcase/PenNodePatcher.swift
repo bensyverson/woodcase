@@ -132,6 +132,13 @@ public enum PenNodePatcher {
         let metadataKey = NodePropertyCodec.rawKey(for: NodePropertyCodec.metadataPath)
         if patch[PenDescendantOverride.typeKey] == nil, let metadata = patch[metadataKey] {
             patchProperties[metadataKey] = PenMetadata.overlaying(metadata, onto: node.common.metadata)
+            // A node that writes its dash natively draws that one, so an override kept in
+            // metadata takes its place.
+            if patch[NodePropertyCodec.nativeDashField] == nil, node.writesNativeDash,
+               let dash = PenMetadata.overriddenDash(in: metadata)
+            {
+                patchProperties[NodePropertyCodec.nativeDashField] = dash
+            }
         }
         // A patch that renames the node's `type` reads every value it keeps as another
         // type's, which only the round trip can do.

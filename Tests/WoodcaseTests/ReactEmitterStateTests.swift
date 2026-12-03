@@ -13,7 +13,7 @@ struct ReactEmitterStateTests {
     private func makeFrame(
         id: String = "f1",
         name: String? = nil,
-        reusable: Bool? = nil,
+        reusable: PenReusable? = nil,
         metadata: PenMetadata? = nil,
         rotation: PenValue<Double>? = nil,
         fills: PenFills? = nil,

@@ -15,7 +15,7 @@ public extension RemoteImageResolver {
     /// - Returns: The set of remote image URLs, exactly as the file spells them.
     static func collectRemoteImageURLs(from document: PenDocument) -> Set<String> {
         var urls: Set<String> = []
-        for node in document.children {
+        for node in document.firstPageChildren {
             collectRemoteImageURLs(from: node, into: &urls)
         }
         return urls

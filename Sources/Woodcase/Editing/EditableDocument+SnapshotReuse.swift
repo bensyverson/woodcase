@@ -59,7 +59,7 @@ extension EditableDocument {
                 variables: source.variables,
                 fileToken: source.fileToken,
                 fonts: source.fonts,
-                children: roots,
+                pages: PenDocument.pages(first: source.firstPageShell, roots: roots, others: source.otherPages),
                 extras: source.extras
             )
             return (document, built)
@@ -75,7 +75,8 @@ extension EditableDocument {
         let snapshot = FlatStoreSnapshot(
             nodes: nodes, children: children, rootOrder: rootOrder,
             version: version, themes: themes, imports: imports, variables: variables,
-            fileToken: fileToken, fonts: fonts, extras: extras
+            fileToken: fileToken, fonts: fonts, extras: extras,
+            firstPageShell: firstPageShell, otherPages: otherPages
         )
         let cache = _materializedRoots
         let readTime = cache.beginRead(rootOrder: rootOrder)

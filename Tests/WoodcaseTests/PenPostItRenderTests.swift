@@ -87,7 +87,7 @@ struct PenPostItRenderTests {
 
     // MARK: - What it must show
 
-    @Test("A note's paper is its tint, and an empty Pen-saved note draws at 200×200 in Post-it yellow")
+    @Test("A note's paper is its color, and an empty Pen-saved note draws at 200×200 in Post-it yellow")
     func paper() throws {
         let grid = try #require(PixelGrid(render()))
         // PiN05: 40,400, laid out 200×200, no content and no author.
@@ -107,7 +107,7 @@ struct PenPostItRenderTests {
     func identityDot() throws {
         let (document, rects) = try load()
         let grid = try #require(PixelGrid(render()))
-        guard case let .frame(frame) = document.children.first?.kind,
+        guard case let .frame(frame) = document.firstPageChildren.first?.kind,
               let note = frame.children?.first(where: { $0.id == "PiN03" }),
               let rect = rects["PiN03"],
               let expansion = PenPostIt.expansion(of: note, width: rect.width, height: rect.height),
@@ -121,7 +121,7 @@ struct PenPostItRenderTests {
     func pillsAndBoxes() throws {
         let (document, rects) = try load()
         let grid = try #require(PixelGrid(render()))
-        guard case let .frame(frame) = document.children.first?.kind,
+        guard case let .frame(frame) = document.firstPageChildren.first?.kind,
               let note = frame.children?.first(where: { $0.id == "PiN01" }),
               let rect = rects["PiN01"],
               let expansion = PenPostIt.expansion(of: note, width: rect.width, height: rect.height),
@@ -167,7 +167,7 @@ struct PenPostItRenderTests {
     @Test("A note's painted extent reaches its shadow")
     func paintedExtent() throws {
         let (document, rects) = try load()
-        guard case let .frame(frame) = document.children.first?.kind,
+        guard case let .frame(frame) = document.firstPageChildren.first?.kind,
               let note = frame.children?.first(where: { $0.id == "PiN01" }),
               let rect = rects["PiN01"]
         else { throw CocoaError(.coderInvalidValue) }

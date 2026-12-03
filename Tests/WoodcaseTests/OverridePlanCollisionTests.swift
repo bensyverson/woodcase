@@ -24,7 +24,7 @@ struct OverridePlanCollisionTests {
           {"id": "Top", "type": "frame", "reusable": true, "children": [{"id": "Mm", "type": "ref", "ref": "Mid"}]}
         ]}
         """
-        let registry = try PenRefExpander.buildRegistry(from: PenParser.parse(Data(json.utf8)).children)
+        let registry = try PenRefExpander.buildRegistry(from: PenParser.parse(Data(json.utf8)).firstPageChildren)
         let component = try #require(registry["Mid"])
         let resolver = PenOverrideKeyResolver(component: component, registry: registry)
         let kept = "Nn/Sub/\(id)"

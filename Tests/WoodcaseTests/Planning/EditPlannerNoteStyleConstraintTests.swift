@@ -84,7 +84,7 @@ struct EditPlannerNoteStyleConstraintTests {
 
     @Test("A note whose file already holds a bad type size can be edited around it")
     func unchangedValuePasses() throws {
-        #expect(try refusal(.set(["common.metadata.woodcase.tint": "#A5D6A7"]), at: "Board/Broken") == nil)
+        #expect(try refusal(.set(["common.metadata.woodcase.stage": "#A5D6A7"]), at: "Board/Broken") == nil)
     }
 
     @Test("The note keys carry the constraint of the kind key they stand in for")
@@ -92,7 +92,7 @@ struct EditPlannerNoteStyleConstraintTests {
         #expect(try PenMetadata.WoodcaseKey.fontSize.constraint == Self.constraint(of: "fontSize"))
         #expect(try PenMetadata.WoodcaseKey.lineHeight.constraint == Self.constraint(of: "lineHeight"))
         #expect(try PenMetadata.WoodcaseKey.letterSpacing.constraint == Self.constraint(of: "letterSpacing"))
-        #expect(PenMetadata.WoodcaseKey.tint.constraint == nil)
+        #expect(PenMetadata.WoodcaseKey.stage.constraint == nil)
     }
 
     @Test("An added note carrying a bad type size is refused with the range it takes")

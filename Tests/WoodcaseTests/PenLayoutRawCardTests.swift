@@ -43,7 +43,7 @@ struct PenLayoutRawCardTests {
     }
 
     private func card(in document: PenDocument) throws -> PenNode {
-        guard case let .frame(frame) = document.children.first?.kind else { throw CocoaError(.coderInvalidValue) }
+        guard case let .frame(frame) = document.firstPageChildren.first?.kind else { throw CocoaError(.coderInvalidValue) }
         return try #require(frame.children?.first { $0.id == "N1" })
     }
 

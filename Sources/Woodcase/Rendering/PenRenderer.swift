@@ -77,7 +77,7 @@ public enum PenRenderer {
 
         if let rootNodeID {
             // Subtree rendering: find the target node, translate to origin, render only that node
-            guard let targetNode = findNode(id: rootNodeID, in: document.children) else {
+            guard let targetNode = findNode(id: rootNodeID, in: document.firstPageChildren) else {
                 return context.makeImage()
             }
             if let rootRect = layoutRects[rootNodeID] {
@@ -118,7 +118,7 @@ public enum PenRenderer {
         if let rootNodeID {
             // Subtree rendering: find target node, render only that node
             // No coordinate translation — caller manages positioning
-            guard let targetNode = findNode(id: rootNodeID, in: document.children) else { return }
+            guard let targetNode = findNode(id: rootNodeID, in: document.firstPageChildren) else { return }
             renderNodesIteratively([targetNode], layoutRects: layoutRects, in: context, overrides: overrides, imageProvider: imageProvider, postIt: postIt)
             PenConnectionRenderer.renderConnections(
                 over: rootNodeID, in: document, layoutRects: layoutRects, into: context,
@@ -126,7 +126,7 @@ public enum PenRenderer {
             )
         } else {
             renderNodesIteratively(
-                document.children, layoutRects: layoutRects,
+                document.firstPageChildren, layoutRects: layoutRects,
                 canvasRects: PenConnectionRenderer.canvasRects(for: document, layoutRects: layoutRects),
                 in: context, overrides: overrides, imageProvider: imageProvider, postIt: postIt
             )

@@ -90,6 +90,7 @@ struct PropertyReadOracleTests {
                     switch field {
                     case "ref": return .string(data.ref)
                     case "descendants": return try NodePropertyCodec.encode(data.descendants)
+                    case "variant": return try NodePropertyCodec.encode(data.variant)
                     default: return data.rootOverrides.map { .dictionary($0) } ?? .null
                     }
                 default:
@@ -141,7 +142,7 @@ struct PropertyReadOracleTests {
         }
         for file in files {
             guard let document = try? PenParser.parse(contentsOf: file) else { continue }
-            document.children.forEach(walk)
+            document.firstPageChildren.forEach(walk)
         }
         return nodes
     }

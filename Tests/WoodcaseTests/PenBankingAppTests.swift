@@ -153,7 +153,7 @@ struct PenBankingAppTests {
     @Test("No unresolved refs remain after expansion")
     func noUnresolvedRefs() throws {
         let document = try loadAndProcess(theme: ["scheme": "day", "V:scheme": "day"])
-        let unresolvedRefs = countRefs(in: document.children)
+        let unresolvedRefs = countRefs(in: document.firstPageChildren)
         for ref in unresolvedRefs {
             print("  Unresolved ref: \(ref.id) → \(ref.ref)")
         }

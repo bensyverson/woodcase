@@ -205,7 +205,7 @@ struct CRDTReviveTests {
     @Test("a revived container takes back its revived children")
     func revivedContainerKeepsChildren() throws {
         let a = replica(peerA), b = replica(peerB)
-        let original = try #require(a.materialize().children.first { $0.id == "f1" })
+        let original = try #require(a.materialize().firstPageChildren.first { $0.id == "f1" })
         let deleted = try a.applyLocal(delete("f1"))
         let revived = try a.applyLocal(.insertNode(EditOperation.InsertNode(node: original, parentID: nil, index: 0)))
         b.applyRemote(deleted + revived)
@@ -220,7 +220,7 @@ struct CRDTReviveTests {
     @Test("a node moved into a container while it was deleted returns with the container")
     func nodeMovedIntoDeletedContainerReturns() throws {
         let a = replica(peerA), b = replica(peerB), c = replica(peerC)
-        let original = try #require(a.materialize().children.first { $0.id == "f1" })
+        let original = try #require(a.materialize().firstPageChildren.first { $0.id == "f1" })
         let opsA = try a.applyLocal(delete("f1"))
             + a.applyLocal(.insertNode(EditOperation.InsertNode(node: original, parentID: nil, index: 0)))
         let opsB = try b.applyLocal(.moveNode(EditOperation.MoveNode(nodeID: "loose", newParentID: "f1", index: nil)))

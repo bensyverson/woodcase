@@ -92,7 +92,7 @@ extension PenClip {
     private static func drawnNodes(_ ids: [String], in expanded: PenDocument) -> [String: PenNode] {
         let wanted = Set(ids)
         var found: [String: PenNode] = [:]
-        var pending = expanded.children
+        var pending = expanded.firstPageChildren
         while let node = pending.popLast(), found.count < wanted.count {
             if wanted.contains(node.id) {
                 found[node.id] = node

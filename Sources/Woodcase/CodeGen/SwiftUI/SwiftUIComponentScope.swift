@@ -52,7 +52,7 @@ struct SwiftUIComponentScope: Friendly {
     /// The scope of a module of `components`, named by `typeNames`, over `document`'s
     /// reusable nodes, reading variables through `theme`.
     init(document: PenDocument, components: [ComponentDefinition], typeNames: [String: String], theme: SwiftUITheme? = nil) {
-        reusable = PenRefExpander.buildRegistry(from: document.children)
+        reusable = PenRefExpander.buildRegistry(from: document.firstPageChildren)
         loops = ComponentLoopIndex(registry: reusable)
         shadowCover = SwiftUIShadowCover(document: document)
         self.theme = theme

@@ -34,6 +34,7 @@ public enum PreviewCatalog {
         KindMark.previews,
         DisclosureGlyph.previews,
         LiveBadge.previews,
+        SkippedPagesNote.previews,
         PaneGrip.previews,
         PresenceStack.previews,
         TopBar.previews,

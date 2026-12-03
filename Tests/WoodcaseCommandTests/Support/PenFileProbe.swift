@@ -32,7 +32,7 @@ struct PenFileProbe {
 
     /// The document's root nodes, in order.
     var roots: [PenNode] {
-        document.children
+        document.firstPageChildren
     }
 
     /// The node at a name path, walking from the roots.

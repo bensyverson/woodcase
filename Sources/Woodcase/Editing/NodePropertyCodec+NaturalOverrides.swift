@@ -9,7 +9,8 @@ import Foundation
 /// `metadata.woodcase`, never under the raw key (rule 6; Ben's ruling, 2026-10-20).
 ///
 /// A caller — or a file from before the rule, or a raw operation — may name the key the way
-/// `override` names any other, `strokeDash=[4,2]` or `kind.strokeDash=[4,2]`. This is the one
+/// `override` names any other, `blendMode=…` or `kind.blendMode=…` (raw `strokeDash` is
+/// format 2.26's own and stays as written; see `NodePropertyCodec.routingDash`). This is the one
 /// place that turns those into the override's `metadata`, laid over what the entry already
 /// keeps there, so the planner, ``EditOperation/normalized(in:)``, the document's apply, the
 /// CRDT and decoding all store the same thing. The entry's `metadata` is then one whole value,
@@ -89,8 +90,11 @@ public extension NodePropertyCodec {
     }
 
     /// Whether a write or removal names a Woodcase-owned key an override stores in its
-    /// metadata, by its raw field (`strokeDash`) or its natural path (`kind.strokeDash`).
+    /// metadata, by its raw field (`blendMode`) or its natural path (`kind.blendMode`); for a
+    /// dash only the natural path, since raw `strokeDash` is the native key.
     static func naturalOverrideKey(_ name: String) -> PenMetadata.WoodcaseKey? {
-        PenMetadata.WoodcaseKey(naturalField: name) ?? PenMetadata.WoodcaseKey(naturalPath: name)
+        // Raw `strokeDash` is format 2.26's own key, which an instance keeps as written.
+        guard name != nativeDashField else { return nil }
+        return PenMetadata.WoodcaseKey(naturalField: name) ?? PenMetadata.WoodcaseKey(naturalPath: name)
     }
 }

@@ -29,7 +29,7 @@ struct PenRendererPostItOptionsTests {
     }
 
     private func node(_ id: String, in document: PenDocument) throws -> PenNode {
-        guard case let .frame(frame) = document.children.first?.kind,
+        guard case let .frame(frame) = document.firstPageChildren.first?.kind,
               let node = frame.children?.first(where: { $0.id == id })
         else { throw CocoaError(.coderInvalidValue) }
         return node

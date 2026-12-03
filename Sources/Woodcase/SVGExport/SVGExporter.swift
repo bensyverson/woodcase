@@ -117,7 +117,7 @@ public enum SVGExporter {
         imageProvider: @escaping PenRenderer.ImageProvider = { _ in nil },
         postIt: PenPostIt.DrawingOptions = PenPostIt.DrawingOptions()
     ) -> Data? {
-        guard let node = PenLayoutEngine.node(id: rootNodeID, in: document.children) else { return nil }
+        guard let node = PenLayoutEngine.node(id: rootNodeID, in: document.firstPageChildren) else { return nil }
         let writer = SVGWriter(
             document: document, layoutRects: layoutRects, bounds: region, imageProvider: imageProvider, postIt: postIt
         )

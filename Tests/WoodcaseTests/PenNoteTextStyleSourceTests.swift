@@ -14,7 +14,7 @@ struct PenNoteTextStyleSourceTests {
     /// A node parsed from JSON.
     private func node(_ json: String) throws -> PenNode {
         let document = try PenParser.parse(#"{"version": "2.20", "children": ["# + json + "]}")
-        return try #require(document.children.first)
+        return try #require(document.firstPageChildren.first)
     }
 
     @Test("A metadata value wins over the note's own key, which wins over the default")
@@ -68,7 +68,7 @@ struct PenNoteTextStyleSourceTests {
     @Test("A key that is not a text-style key, or a node that is not a note, has no source")
     func noSource() throws {
         let note = try node(#"{"id": "N1", "type": "note", "content": "hi"}"#)
-        #expect(note.noteTextStyleSource(of: .tint) == nil)
+        #expect(note.noteTextStyleSource(of: .stage) == nil)
         let text = try node(#"{"id": "T1", "type": "text", "content": "hi", "fontSize": 18}"#)
         #expect(text.noteTextStyleSource(of: .fontSize) == nil)
     }

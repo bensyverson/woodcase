@@ -57,10 +57,10 @@ struct PenFormatVersionTests {
 
     // MARK: - Well-known versions
 
-    @Test("The current version is 2.21")
+    @Test("The current version is 2.26")
     func currentVersion() {
-        #expect(PenFormatVersion.current == PenFormatVersion(major: 2, minor: 21))
-        #expect(PenDocument.currentFormatVersion == "2.21")
+        #expect(PenFormatVersion.current == PenFormatVersion(major: 2, minor: 26))
+        #expect(PenDocument.currentFormatVersion == "2.26")
     }
 
     @Test("The newest legacy version is 2.10")

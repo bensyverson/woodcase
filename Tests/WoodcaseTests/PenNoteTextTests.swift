@@ -18,7 +18,7 @@ struct PenNoteTextTests {
     /// A note node parsed from JSON.
     private func note(_ json: String) throws -> PenNode {
         let document = try PenParser.parse(#"{"version": "2.17", "children": ["# + json + "]}")
-        return try #require(document.children.first)
+        return try #require(document.firstPageChildren.first)
     }
 
     @Test("A note's style comes from metadata.woodcase, then its own keys, then the defaults; a text has none")

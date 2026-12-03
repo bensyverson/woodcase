@@ -42,6 +42,11 @@ extension DocumentSession {
         guard let base else { throw SessionError.fileStateUnknown }
         let writer = writer ?? .external
         let theirs = EditableDocument(from: written)
+        // No edit changes a page, so the file's pages are the newer ones. They are taken
+        // before the merge, which refuses two documents whose pages differ, and given back
+        // if it fails.
+        let carried = document.carried
+        document.adoptPages(of: theirs)
         let result = merger.merge(base: base, ours: document, theirs: theirs)
 
         let change: CommittedChange
@@ -51,7 +56,12 @@ extension DocumentSession {
             empty.conflicts = result.conflicts
             change = empty
         } else {
-            change = try applyMerge(result, by: writer)
+            do {
+                change = try applyMerge(result, by: writer)
+            } catch {
+                document.take(carried)
+                throw error
+            }
         }
 
         mergeBase = .built(theirs)

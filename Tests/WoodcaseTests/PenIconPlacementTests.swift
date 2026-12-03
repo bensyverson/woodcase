@@ -89,7 +89,7 @@ struct PenIconPlacementTests {
         )
         let resolved = PenVariableResolver.resolve(PenRefExpander.expand(document))
         let rects = PenLayoutEngine.layout(resolved)
-        let root = try #require(resolved.children.first { $0.common.name == artboard })
+        let root = try #require(resolved.firstPageChildren.first { $0.common.name == artboard })
         let rect = try #require(rects[root.id])
         let rendered = try #require(PenRenderer.render(
             resolved, layoutRects: rects, size: CGSize(width: rect.width, height: rect.height),

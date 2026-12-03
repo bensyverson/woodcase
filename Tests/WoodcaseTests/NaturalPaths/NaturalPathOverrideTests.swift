@@ -105,11 +105,22 @@ struct NaturalPathOverrideTests {
     func rawOperationStoresMetadata() throws {
         let document = try Fixture.document()
         try document.apply(.overrideDescendant(EditOperation.OverrideDescendant(
-            refNodeID: "Ins01", descendantID: "Box01", properties: ["strokeDash": [5, 5]]
+            refNodeID: "Ins01", descendantID: "Box01", properties: ["strokeMiterLimit": 5]
         )))
         let stored = boxOverride(in: document)
-        #expect(stored?["strokeDash"] == nil)
-        #expect(woodcase(stored)?["strokeDash"] == [5, 5])
+        #expect(stored?["strokeMiterLimit"] == nil)
+        #expect(woodcase(stored)?["strokeMiterLimit"] == 5)
+    }
+
+    @Test("A raw override operation of strokeDash stores format 2.26's native key")
+    func rawDashStaysNative() throws {
+        let document = try Fixture.document()
+        try document.apply(.overrideDescendant(EditOperation.OverrideDescendant(
+            refNodeID: "Ins01", descendantID: "Box01", properties: ["strokeDash": [5, 5]]
+        )))
+        #expect(boxOverride(in: document)?["strokeDash"] == [5, 5])
+        #expect(woodcase(boxOverride(in: document))?["strokeDash"] == nil)
+        #expect(Fixture.expanded("Ins01/Box01", in: document)?.strokeDash?.lengths == [5, 5])
     }
 
     @Test("A locked override reaches the instance's node")

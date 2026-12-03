@@ -61,13 +61,21 @@ public struct PenNoteBoard: Friendly {
             } else {
                 notes.append(Note(
                     id: node.id, rev: row.rev, name: node.common.name, author: string(.author),
-                    tint: string(.tint), size: row.rect.map { PenSize(width: $0.width, height: $0.height) },
+                    color: data.color.map(Self.written), size: row.rect.map { PenSize(width: $0.width, height: $0.height) },
                     content: content, firstLine: Self.firstLine(of: PenNoteMarkdown(content))
                 ))
             }
         }
         self.notes = notes
         threads = Self.threads(of: messages, resolving: document.resolvesCommentAnchor)
+    }
+
+    /// A color as the file writes it: the hex, or the `$variable`.
+    private static func written(_ color: PenValue<String>) -> String {
+        switch color {
+        case let .literal(text): text
+        case let .variable(name): "$\(name)"
+        }
     }
 
     // MARK: - Queries

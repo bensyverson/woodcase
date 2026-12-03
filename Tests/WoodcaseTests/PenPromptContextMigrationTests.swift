@@ -8,7 +8,7 @@ import Testing
 @testable import Woodcase
 
 /// Format 2.22 removed the `prompt` and `context` node types. Reading an older file turns
-/// each into a note, the way Pen 0.3.22 does: tinted `#AEDEFF` or `#DBDEE1`, its `model`
+/// each into a note, the way Pen 0.3.22 does: colored `#AEDEFF` or `#DBDEE1`, its `model`
 /// gone, with the Run queue's `woodcase.state` and `woodcase.requestedBy` gone too.
 struct PenPromptContextMigrationTests {
     // MARK: - Helpers
@@ -33,10 +33,11 @@ struct PenPromptContextMigrationTests {
         return try PenParser.parse("{\(declared)\"children\": [\(children)]}", diagnostics: diagnostics)
     }
 
-    /// The document's top-level nodes as the file Woodcase would write holds them.
+    /// The first page's nodes as the file Woodcase would write holds them.
     private func written(_ document: PenDocument) throws -> [[String: AnyCodable]] {
         let tree = try JSONDecoder().decode([String: AnyCodable].self, from: PenParser.encode(document))
-        guard case let .array(children)? = tree["children"] else { return [] }
+        guard case let .array(pages)? = tree["children"], case let .array(children)? = object(pages.first)?["children"]
+        else { return [] }
         return children.compactMap(object)
     }
 
@@ -60,7 +61,8 @@ struct PenPromptContextMigrationTests {
 
         #expect(node["type"] == "note")
         #expect(node["model"] == nil)
-        #expect(woodcase(node) == ["tint": .string(tint), "author": "ana", "leaf": "L1"])
+        #expect(node["color"] == .string(tint))
+        #expect(woodcase(node) == ["author": "ana", "leaf": "L1"])
         #expect(object(node["metadata"])?["other"] == 1)
         #expect(node["id"] == "A1")
         #expect(node["name"] == "NA1")
@@ -82,10 +84,11 @@ struct PenPromptContextMigrationTests {
         #expect(node["futureKey"] == .dictionary(["a": 1]))
     }
 
-    @Test("A node with no metadata gains a typed object holding only the tint")
+    @Test("A node with no metadata gains the color and no metadata")
     func noMetadata() throws {
         let node = try #require(try written(parse(#"{"id": "P", "type": "prompt", "content": "a"}"#)).first)
-        #expect(node["metadata"] == .dictionary(["type": "woodcase", "woodcase": .dictionary(["tint": "#AEDEFF"])]))
+        #expect(node["color"] == "#AEDEFF")
+        #expect(node["metadata"] == nil)
     }
 
     @Test("Every version below 2.22 migrates, a file declaring none included",
@@ -95,7 +98,7 @@ struct PenPromptContextMigrationTests {
             #"{"id": "P", "type": "prompt", "content": "a", "model": "m"}, {"id": "C", "type": "context"}"#,
             version: version
         )
-        #expect(document.children.map(\.kind.typeName) == ["note", "note"])
+        #expect(document.firstPageChildren.map(\.kind.typeName) == ["note", "note"])
         #expect(document.version == PenDocument.currentFormatVersion)
         #expect(try written(document).allSatisfy { $0["model"] == nil })
     }
@@ -110,11 +113,11 @@ struct PenPromptContextMigrationTests {
         #expect(woodcase(node)?["state"] == "queued")
         #expect(woodcase(node)?["requestedBy"] == "ben")
         #expect(woodcase(node)?["tint"] == nil)
-        guard case .unknown = document.children.first?.kind else {
+        guard case .unknown = document.firstPageChildren.first?.kind else {
             Issue.record("A removed type is not modeled; the node is kept as an unknown one")
             return
         }
-        #expect(document.version == version)
+        #expect(document.version == PenDocument.currentFormatVersion)
     }
 
     @Test("Nodes nested in a frame migrate; a metadata type that reads prompt converts nothing")
@@ -145,7 +148,8 @@ struct PenPromptContextMigrationTests {
         #expect(metadata["requestedBy"] == nil)
         #expect(woodcase(node)?["state"] == nil)
         #expect(woodcase(node)?["requestedBy"] == nil)
-        #expect(woodcase(node)?["tint"] == "#AEDEFF")
+        #expect(node["color"] == "#AEDEFF")
+        #expect(woodcase(node)?["tint"] == nil)
         #expect(PenPostIt.Metadata(PenMetadata(object: metadata))?.author == "a")
 
         // A bare state on metadata that is not Woodcase's is someone else's, and stays.
@@ -174,7 +178,7 @@ struct PenPromptContextMigrationTests {
         return try #require(try object(written(document).last?["descendants"]))
     }
 
-    @Test("An override of a migrated node loses model and run state, and keeps the tint; others are untouched")
+    @Test("An override of a migrated node loses model and run state, keeping the component's color; others are untouched")
     func propertyPatch() throws {
         let patches = try descendants("""
         "Pr": {"content": "over", "model": "r",
@@ -184,7 +188,8 @@ struct PenPromptContextMigrationTests {
         let patch = try #require(object(patches["Pr"]))
         #expect(patch["content"] == "over")
         #expect(patch["model"] == nil)
-        #expect(woodcase(patch) == ["tint": "#AEDEFF", "author": "z"])
+        #expect(woodcase(patch) == ["author": "z"])
+        #expect(patch["color"] == nil)
         #expect(object(patches["Tx"])?["model"] == "r")
         #expect(object(patches["Tx"])?["metadata"] == nil)
     }
@@ -198,13 +203,13 @@ struct PenPromptContextMigrationTests {
         let replacement = try #require(object(patches["Pr"]))
         #expect(replacement["type"] == "note")
         #expect(replacement["model"] == nil)
-        #expect(woodcase(replacement)?["tint"] == "#AEDEFF")
+        #expect(replacement["color"] == "#AEDEFF")
         guard case let .array(children)? = object(patches["Slot"])?["children"] else {
             Issue.record("The slot lost its content")
             return
         }
         #expect(object(children.first)?["type"] == "note")
-        #expect(object(children.first).flatMap(woodcase)?["tint"] == "#DBDEE1")
+        #expect(object(children.first)?["color"] == "#DBDEE1")
     }
 
     @Test("A patch whose id another node of a kept type also carries is left as written")
@@ -241,7 +246,8 @@ struct PenPromptContextMigrationTests {
         let document = try parse(
             ##"{"id": "P", "type": "prompt", "metadata": {"woodcase": {"tint": "#123456"}}}"##, diagnostics: diagnostics
         )
-        #expect(try written(document).first.flatMap(woodcase)?["tint"] == "#AEDEFF")
+        #expect(try written(document).first?["color"] == "#AEDEFF")
+        #expect(try written(document).first.flatMap(woodcase)?["tint"] == nil)
         #expect(diagnostics.diagnostics.contains { $0.message.contains("#123456") })
     }
 
@@ -254,7 +260,7 @@ struct PenPromptContextMigrationTests {
 
     // MARK: - Migrating a file
 
-    @Test("A 2.21 file holding a prompt or context is not already current; the context string is no such node")
+    @Test("A file holding a prompt or context is rewritten; the context string is no such node")
     func fileNeedsMigrating() throws {
         let data = Data(#"{"version": "2.21", "children": [{"id": "P", "type": "prompt"}]}"#.utf8)
         let outcome = try PenFileMigrator.migrate(data)
@@ -267,7 +273,7 @@ struct PenPromptContextMigrationTests {
             {"id": "F", "type": "frame", "context": "context", "name": "prompt"},
             {"id": "G", "type": "frame", "metadata": {"type": "prompt"}}]}
         """.utf8)
-        #expect(try PenFileMigrator.migrate(lookalikes).wasAlreadyCurrent)
+        #expect(!PenPromptContextMigrationRule().rewrites(lookalikes, declaring: "2.21"))
     }
 
     // MARK: - The model

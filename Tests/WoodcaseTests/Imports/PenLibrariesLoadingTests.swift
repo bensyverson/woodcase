@@ -57,7 +57,7 @@ struct PenLibrariesLoadingTests {
         let libraries = PenLibraries.load(importedBy: host(["K": "kit.lib.pen"]), at: hostURL)
 
         #expect(libraries.problems.isEmpty)
-        #expect(libraries.documents["kit.lib.pen"]?.children.first?.id == "Cmp01")
+        #expect(libraries.documents["kit.lib.pen"]?.firstPageChildren.first?.id == "Cmp01")
     }
 
     @Test("A missing sibling is not found, naming the one path that was tried")
@@ -181,7 +181,7 @@ struct PenLibrariesLoadingTests {
         // Nothing is written at hostURL: the document in hand is the library, so the
         // load cannot be reading the file a second time.
         var document = host(["S": "app.pen"])
-        document.children = [PenNode(
+        document.firstPageChildren = [PenNode(
             id: "Own01", common: PenNodeCommon(reusable: true), kind: .frame(PenNode.FrameData())
         )]
 

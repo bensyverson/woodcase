@@ -12,7 +12,7 @@ struct ComponentAnalyzerStateTests {
     private func makeFrame(
         id: String = "f1",
         name: String? = nil,
-        reusable: Bool? = nil,
+        reusable: PenReusable? = nil,
         metadata: PenMetadata? = nil,
         fills: PenFills? = nil,
         opacity: PenValue<Double>? = nil,

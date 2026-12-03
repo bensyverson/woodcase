@@ -98,7 +98,7 @@ extension PenLayoutEngine {
         memo: inout Memo
     ) -> [String: PenRect] {
         var rects: [String: PenRect] = [:]
-        for node in document.children {
+        for node in document.firstPageChildren {
             // Clean or dirty, the map starts from the previous rects; a dirty root is then
             // laid out over them, and cache hits keep what they skip.
             copySubtreeRects(node, from: previousRects, into: &rects)

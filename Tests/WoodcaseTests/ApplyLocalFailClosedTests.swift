@@ -336,6 +336,9 @@ struct ApplyLocalFailClosedTests {
         switch error {
         case .nodeNotFound: "nodeNotFound"
         case .duplicateNodeID: "duplicateNodeID"
+        case .variantSetUnsupported: "variantSetUnsupported"
+        case .reusableNotKept: "reusableNotKept"
+        case .noteTintRetired: "noteTintRetired"
         case .invalidNodeID: "invalidNodeID"
         case .parentNotFound: "parentNotFound"
         case .cannotHaveChildren: "cannotHaveChildren"

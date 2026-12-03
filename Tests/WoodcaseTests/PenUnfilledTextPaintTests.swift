@@ -91,7 +91,7 @@ struct PenUnfilledTextPaintTests {
     static func render(_ artboard: String) throws -> CGImage {
         let data = try Data(contentsOf: fixturesDir.appendingPathComponent("\(fixture).pen"))
         let document = try PenVariableResolver.resolve(PenRefExpander.expand(PenParser.parse(data)))
-        let node = try #require(document.children.first { $0.common.name == artboard })
+        let node = try #require(document.firstPageChildren.first { $0.common.name == artboard })
         let rects = PenLayoutEngine.layout(document)
         let rect = try #require(rects[node.id])
         return try #require(PenRenderer.render(

@@ -101,9 +101,10 @@ meaningless layout rect.
 
 ### The version gate
 
-The `.pen` format has had one breaking change, 2.10 → 2.17, and two changes of meaning,
-2.17 → 2.19 (shadows) and 2.19 → 2.20 (image modes); 2.20 → 2.21 only added the shader
-effect, so it needs no rule. Woodcase models 2.21 (Pen 1.2.16) and keeps **one**
+The `.pen` format has had one breaking change, 2.10 → 2.17, and changes of meaning at
+2.19 (shadows), 2.20 (image modes), 2.22 (no more `prompt` or `context`), 2.24 (browser
+addresses) and 2.26 (pages, below); 2.21 only added the shader effect, and 2.25
+component variants, which need no rule. Woodcase models 2.26 (`pen` CLI 0.3.22) and keeps **one**
 in-memory model — the current one — so `PenParser` decodes the raw JSON tree first,
 parses the `version` field as a numeric ``PenFormatVersion`` (`"2.9"` sorts *below*
 `"2.17"` numerically but above it lexically, so the string comparison is not an
@@ -113,9 +114,8 @@ option), and dispatches:
 |------------------|----------|-----------------|
 | 2.8 – 2.10 | ``PenLegacyMigrator`` rewrites the JSON tree, then the current decoder runs | the model's version |
 | below 2.8 | migrated as legacy, with a warning | the model's version |
-| 2.11 – 2.19 | the rules ``PenLegacyMigrator/rules(upgrading:)`` picks rewrite the tree (the 2.19 shadow change for a pre-2.19 file, then the 2.20 image-mode change, both below), then the current decoder; a warning unless it is 2.17 or 2.19, the ones Pen has been seen to write | the model's version |
-| 2.20 | current decoder, silently; no rule, as Pen 1.2.16 rewrites only the version | the model's version |
-| 2.21 | current decoder | 2.21 |
+| 2.11 – 2.25 | the rules ``PenLegacyMigrator/rules(upgrading:)`` picks, those newer than the declared version (all below), rewrite the tree, then the current decoder; a warning for a version never seen from Pen (``PenFormatVersion/observedModern``) | the model's version |
+| 2.26 | current decoder | 2.26 |
 | newer 2.x | current decoder, with one **notice**; read-only | never — writes are refused |
 | another major | the structural probe below; read-only, with a warning | never — writes are refused |
 | unparsable | throws ``PenParserError/unsupportedVersion(url:version:)`` | — |
@@ -198,11 +198,11 @@ extra like any other key the model does not claim.
 
 Format 2.22 removed the `prompt` and `context` node types, and
 ``PenPromptContextMigrationRule`` turns each into a note on read, the way Pen 0.3.22 does:
-`metadata.woodcase.tint` is `#AEDEFF` for a prompt and `#DBDEE1` for a context, and a
+the note's `color` is `#AEDEFF` for a prompt and `#DBDEE1` for a context, and a
 prompt's `model` and the Run queue's `woodcase.state` and `woodcase.requestedBy` are
 dropped, each named in a diagnostic. Everything else on the node is kept, its text style and
 any key Woodcase does not know included; a `ref`'s overrides of such a node lose the same
-keys. The rule targets 2.22, past the model, so a 2.21 file is routed through it too. A file
+keys. A file
 declaring 2.22 or later should hold neither type: one that does keeps the node as an unknown
 one, every key as written, which Pen refuses to open.
 
@@ -328,6 +328,20 @@ reported through the diagnostic collector. Downstream, every group behaves as if
 `layout: "none"` — see the layout engine's *Groups are always absolute
 containers* note below.
 
+## Pages
+
+A format 2.26 document is a list of ``PenPage``s (``PenDocument/pages``), at least one and never nested; each page is a canvas of its own. Reading repairs what a file gets wrong, as Pen does, and drops nothing: a file older than 2.26, which holds only nodes, becomes one page (id `page`, named `Page 1`); nodes written beside pages move to the end of the first; nested pages move to the root, after the pages written there, in Pen's order; and a repeated id is renamed. ``PenDocument/firstPageChildren`` is what layout, rendering and code generation read; ``PenDocument/allPageChildren`` is every page's. Components on any page resolve.
+
+A document of more than one page is **read-only**: every writer refuses it, the editing store carries the pages past the first as written, and ``DocumentMerge`` refuses two documents whose pages differ. Parsing, every command that reads a file, the viewer (a *first page only* note on the file's card and pages, and `skippedPages` in `GET /files`), and lint (`pages-skipped`) say that only the first page is seen. `themes` reads only document-level data and says nothing. Lint also names page keys Pen strips (`page-key-stripped`).
+
+A `variants` node, an axis-map `reusable` and `ref.variant` round-trip as written. A `ref` to a variants set is not expanded and takes no override (`variant-ref-unresolved`). A `strokeDash` written on a node, format 2.26's own, is drawn and written back there.
+
+Reading a file older than 2.24 completes a bare `browser.url` (``PenBrowserAddressMigrationRule``), and one older than 2.26 drops `layoutIncludeStroke` (``PenLayoutIncludeStrokeMigrationRule``).
+
+`scripts/pen-migration-manifest` records what Pen 0.3.22's save of every test fixture says, and `PenMigrationManifestTests` holds Woodcase's migration to it, with each difference listed beside its reason (`PenMigrationException`).
+
+A page adds two levels of JSON nesting, so a file holds about 253 frames inside one another; writing a deeper tree, which a file older than 2.26 can still read, throws ``PenNestingRefusal``.
+
 ## Stage 2: Import Resolution
 
 ``PenImportResolver`` resolves cross-file imports by merging library components, variables, and themes into the host document with alias-prefixed identifiers.
@@ -365,7 +379,7 @@ let canvas = PenRefExpander.expand(document, for: .canvas) // definitions kept, 
 - **Positional transfer:** The ref node's positional properties (x, y, rotation, opacity, etc.) are transferred to the cloned component's root node.
 - **Nested refs:** Refs within components are expanded as the walk reaches them. A ref is left as written when its component, or any member of that component's loop, is already on the expansion chain — components that contain each other are a design error, and that nesting is not expanded at all; a definition drawn on the canvas counts as its component entered (<doc:ComponentLoops>). An override naming a node another component wrote is handed down to the nested instance its path starts at, and applies before that instance's own nested refs expand — so a path naming a nested *instance* (`Mid/Dot`) patches its `ref` node, as Pen does.
 - **Own slot content:** A key naming content the instance wrote into a slot itself is dropped, as Pen drops it: the patcher never enters children an override wrote.
-- **Stack depth:** Every walk — expanding, patching, prefixing, stripping, placing override keys — is `PenTreeRewrite`'s or an explicit work list, never recursion, and ``PenNode/Kind`` is `indirect`, so the expansion's stack use does not grow with the tree: a debug build expands sixteen nested instances, 108 levels deep, in about 100 KB of a Swift task's 512 KiB (`PenRefExpanderStackTests`). The same holds for the rest of the settled-tree read — decoding, flattening, materializing, variable resolution, font collection, layout, revisions and the tree listing (`TreePipelineStackTests`). So do a node's own walks: ``PenNode``'s `==`, `hash(into:)` and encoding walk the subtree from a work list, and a container's kind lives in a class whose `deinit` frees the subtree from one, so dropping a deep tree no longer recurses either (`PenNodeDeepTreeStackTests`). What still grows with depth is Foundation's: its JSON scanner, about 600 bytes a level in debug, and its JSON writer, about 460 bytes per level of nesting; JSON nesting caps a parsed frame tree at 255 levels. CodeGen's emitters still recurse. The measurements are in `project/2026-09-26-debug-stack-depth.md`.
+- **Stack depth:** Every walk — expanding, patching, prefixing, stripping, placing override keys — is `PenTreeRewrite`'s or an explicit work list, never recursion, and ``PenNode/Kind`` is `indirect`, so the expansion's stack use does not grow with the tree: a debug build expands sixteen nested instances, 108 levels deep, in about 100 KB of a Swift task's 512 KiB (`PenRefExpanderStackTests`). The same holds for the rest of the settled-tree read — decoding, flattening, materializing, variable resolution, font collection, layout, revisions and the tree listing (`TreePipelineStackTests`). So do a node's own walks: ``PenNode``'s `==`, `hash(into:)` and encoding walk the subtree from a work list, and a container's kind lives in a class whose `deinit` frees the subtree from one, so dropping a deep tree no longer recurses either (`PenNodeDeepTreeStackTests`). What still grows with depth is Foundation's: its JSON scanner, about 600 bytes a level in debug, and its JSON writer, about 460 bytes per level of nesting; JSON nesting caps a parsed frame tree at 254 levels (a page takes two levels of it). CodeGen's emitters still recurse. The measurements are in `project/2026-09-26-debug-stack-depth.md`.
 
 ## Stage 4: Variable Resolution
 

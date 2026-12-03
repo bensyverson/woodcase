@@ -95,7 +95,7 @@ public extension PenLayoutEngine {
     ///   every node with a rect whose ancestors all have one.
     static func paintedExtents(in document: PenDocument, layoutRects: [String: PenRect]) -> [String: PenRect] {
         var extents: [String: PenRect] = [:]
-        for root in document.children {
+        for root in document.firstPageChildren {
             guard let rect = layoutRects[root.id] else { continue }
             extents.merge(paintedExtents(of: root, rect: rect, layoutRects: layoutRects)) { $1 }
         }
@@ -120,7 +120,7 @@ public extension PenLayoutEngine {
         in document: PenDocument,
         layoutRects: [String: PenRect]
     ) -> PenRect? {
-        guard let node = node(id: nodeID, in: document.children),
+        guard let node = node(id: nodeID, in: document.firstPageChildren),
               let placement = canvasPlacement(of: nodeID, in: document, layoutRects: layoutRects)
         else { return nil }
         return mapped(localPaintedExtent(of: node, box: placement.box, layoutRects: layoutRects), by: placement)

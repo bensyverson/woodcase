@@ -38,7 +38,7 @@ struct NoteGrowTests {
 
     private func noteNode(_ json: String) throws -> PenNode {
         let document = try PenParser.parse(json)
-        guard case let .frame(frame) = document.children.first?.kind else { throw CocoaError(.coderInvalidValue) }
+        guard case let .frame(frame) = document.firstPageChildren.first?.kind else { throw CocoaError(.coderInvalidValue) }
         return try #require(frame.children?.first)
     }
 
@@ -143,6 +143,6 @@ struct NoteGrowTests {
         }
         #expect(ChangeCategory.categorize(oldCommon: before.common, newCommon: with(.fontSize, .int(30))) == .layout)
         #expect(ChangeCategory.categorize(oldCommon: before.common, newCommon: with(.spans, .dictionary([:]))) == .layout)
-        #expect(ChangeCategory.categorize(oldCommon: before.common, newCommon: with(.tint, .string("#A5D6A7"))) == .renderOnly)
+        #expect(ChangeCategory.categorize(oldCommon: before.common, newCommon: with(.stage, .string("#A5D6A7"))) == .renderOnly)
     }
 }

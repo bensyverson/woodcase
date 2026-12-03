@@ -136,7 +136,7 @@ struct PenExtrasEditingTests {
     func revisionCoversNodeExtras() throws {
         let plain = try editable()
         var document = try fixture()
-        document.children[0].extras = PenExtras(["futureNodeKey": "changed"])
+        document.firstPageChildren[0].extras = PenExtras(["futureNodeKey": "changed"])
         let changed = EditableDocument(from: document)
         #expect(plain.revision(of: "Board") != changed.revision(of: "Board"))
     }

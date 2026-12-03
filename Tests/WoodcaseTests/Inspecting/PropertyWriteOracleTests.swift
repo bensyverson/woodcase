@@ -112,7 +112,7 @@ struct PropertyWriteOracleTests {
     private static func nodes(in file: URL) -> [PenNode] {
         guard let document = try? PenParser.parse(contentsOf: file) else { return [] }
         var nodes: [PenNode] = []
-        var stack = Array(document.children.reversed())
+        var stack = Array(document.firstPageChildren.reversed())
         while let node = stack.popLast() {
             nodes.append(node)
             stack.append(contentsOf: (node.kind.inlineChildrenIfPresent ?? []).reversed())

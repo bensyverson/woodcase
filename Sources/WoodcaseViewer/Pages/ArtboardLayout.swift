@@ -145,7 +145,7 @@ public struct ArtboardLayout: Friendly {
         in prepared: PreparedDocument,
         scale: Double
     ) -> ArtboardLayout? {
-        guard let root = prepared.document.children.first(where: { $0.id == artboard.id }) else {
+        guard let root = prepared.document.firstPageChildren.first(where: { $0.id == artboard.id }) else {
             return nil
         }
         let placed = PenLayoutEngine.absoluteRects(

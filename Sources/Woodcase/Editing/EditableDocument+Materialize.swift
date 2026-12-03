@@ -19,7 +19,7 @@ extension EditableDocument {
             variables: snapshot.variables,
             fileToken: snapshot.fileToken,
             fonts: snapshot.fonts,
-            children: rootNodes,
+            pages: PenDocument.pages(first: snapshot.firstPageShell, roots: rootNodes, others: snapshot.otherPages),
             extras: snapshot.extras
         )
     }

@@ -135,6 +135,16 @@ extension NodePropertyCodec {
                         throw mismatch(path, field, value, nodeID, error)
                     }
                 }
+            case "variant":
+                switch value {
+                case .null: data.variant = nil
+                case let .dictionary(axes):
+                    data.variant = try axes.mapValues { axis in
+                        guard case let .string(chosen) = axis else { throw mismatch(path, field, value, nodeID) }
+                        return chosen
+                    }
+                default: throw mismatch(path, field, value, nodeID)
+                }
             default:
                 switch value {
                 case .null: data.rootOverrides = nil

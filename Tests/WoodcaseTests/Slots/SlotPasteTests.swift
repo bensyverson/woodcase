@@ -23,7 +23,7 @@ struct SlotPasteTests {
           {"type": "connection", "id": "KL", "source": {"path": "Loose", "anchor": "right"},
            "target": {"path": "Loose2", "anchor": "left"}}
         ]}
-        """.utf8)).children
+        """.utf8)).firstPageChildren
         try doc.apply(.insertNode(EditOperation.InsertNode(node: added[0], parentID: "Board")))
         try doc.apply(.insertNode(EditOperation.InsertNode(node: added[1])))
         return doc

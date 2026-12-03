@@ -101,7 +101,7 @@ struct EmbeddedDownloads {
             rewritten.fonts = (rewritten.fonts ?? []) + added
         }
         var operations: [EditOperation] = []
-        for (before, after) in zip(document.children, rewritten.children) where before != after {
+        for (before, after) in zip(document.firstPageChildren, rewritten.firstPageChildren) where before != after {
             operations.append(.replaceSubtree(EditOperation.ReplaceSubtree(node: after)))
         }
         if rewritten.fonts != document.fonts {

@@ -24,10 +24,10 @@ struct WoodcaseMetadataNamespaceTests {
 
     @Test("A namespaced key reads from metadata.woodcase")
     func readsNamespacedKey() throws {
-        let read = try metadata(##"{ "woodcase": { "role": "button", "tint": "#A5D6A7" } }"##)
+        let read = try metadata(#"{ "woodcase": { "role": "button", "stage": "Capture" } }"#)
 
         #expect(read[woodcase: .role] == .string("button"))
-        #expect(read[woodcase: .tint] == .string("#A5D6A7"))
+        #expect(read[woodcase: .stage] == .string("Capture"))
         #expect(read[woodcase: .state] == nil)
     }
 
@@ -48,14 +48,13 @@ struct WoodcaseMetadataNamespaceTests {
     @Test("Bare post-it keys read as namespaced keys on a type: postit object")
     func readsBarePostItKeys() throws {
         let read = try metadata("""
-        { "type": "postit", "state": "open", "author": "claude", "tint": "#FFF59D",
+        { "type": "postit", "state": "open", "author": "claude",
           "leaf": "pODcm0", "stage": "Capture", "copiedFrom": "ana" }
         """)
 
         #expect(read[woodcase: .type] == .string("postit"))
         #expect(read[woodcase: .state] == .string("open"))
         #expect(read[woodcase: .author] == .string("claude"))
-        #expect(read[woodcase: .tint] == .string("#FFF59D"))
         #expect(read[woodcase: .leaf] == .string("pODcm0"))
         #expect(read[woodcase: .stage] == .string("Capture"))
         #expect(read[woodcase: .copiedFrom] == .string("ana"))
@@ -63,12 +62,12 @@ struct WoodcaseMetadataNamespaceTests {
 
     @Test("Bare keys on metadata that is not a post-it's are not Woodcase's")
     func bareKeysElsewhereAreNotRead() throws {
-        let read = try metadata(##"{ "type": "scratch", "state": "open", "author": "ana", "tint": "#FFFFFF" }"##)
+        let read = try metadata(##"{ "type": "scratch", "state": "open", "author": "ana", "stage": "#FFFFFF" }"##)
 
         #expect(read[woodcase: .type] == nil)
         #expect(read[woodcase: .state] == nil)
         #expect(read[woodcase: .author] == nil)
-        #expect(read[woodcase: .tint] == nil)
+        #expect(read[woodcase: .stage] == nil)
     }
 
     @Test("Where both spellings are present, the namespace wins")
@@ -149,7 +148,7 @@ struct WoodcaseMetadataNamespaceTests {
     func listsOldSpellings() throws {
         let read = try metadata("""
         { "type": "postit", "state": "open", "kind": "question", "_role": "card",
-          "woodcase": { "tint": "#FFFFFF" } }
+          "woodcase": { "stage": "#FFFFFF" } }
         """)
 
         #expect(read.oldStyleWoodcaseKeys == [.role, .type, .state])
@@ -198,7 +197,7 @@ struct WoodcaseMetadataNamespaceTests {
     @Test("A type someone else wrote is never touched")
     func foreignTypeIsKept() throws {
         var written = try metadata(#"{ "type": "scratch", "_role": "card" }"#)
-        written[woodcase: .tint] = .string("#FFFFFF")
+        written[woodcase: .stage] = .string("#FFFFFF")
         #expect(written.type == "scratch")
         #expect(written.migratingOldStyleWoodcaseKeys().type == "scratch")
     }
@@ -208,7 +207,7 @@ struct WoodcaseMetadataNamespaceTests {
         #expect(PenMetadata.woodcaseNamespace == "woodcase")
         #expect(PenMetadata.WoodcaseKey.props.oldSpelling == "_props")
         #expect(PenMetadata.WoodcaseKey.scroll.oldSpelling == "_scroll")
-        #expect(PenMetadata.WoodcaseKey.tint.oldSpelling == "tint")
+        #expect(PenMetadata.WoodcaseKey.stage.oldSpelling == "stage")
         #expect(PenMetadata.WoodcaseKey.type.oldSpelling == "type")
         #expect(PenMetadata.WoodcaseKey.anchor.oldSpelling == nil)
         #expect(PenMetadata.WoodcaseKey.fontSize.oldSpelling == nil)

@@ -178,9 +178,9 @@
         /// it is measured against.
         func node(in document: PenDocument, reference: Bool = false) -> PenNode? {
             if let artboard = reference ? referenceArtboard ?? artboard : artboard {
-                return document.children.first { $0.common.name == artboard }
+                return document.firstPageChildren.first { $0.common.name == artboard }
             }
-            return document.children.first
+            return document.firstPageChildren.first
         }
 
         /// The reference's pixels per point: its width over the board's laid-out width.

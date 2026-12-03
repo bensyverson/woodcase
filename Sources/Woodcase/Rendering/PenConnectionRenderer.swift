@@ -32,7 +32,7 @@ enum PenConnectionRenderer {
     ///   `instance/child` path, and its root by its instance path too — measured from the
     ///   canvas origin.
     static func canvasRects(for document: PenDocument, layoutRects: [String: PenRect]) -> [String: PenRect] {
-        let hasConnection = document.children.contains { node in
+        let hasConnection = document.firstPageChildren.contains { node in
             if case .connection = node.kind {
                 true
             } else {

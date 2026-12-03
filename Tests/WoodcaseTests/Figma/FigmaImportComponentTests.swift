@@ -75,7 +75,7 @@ struct FigmaImportComponentTests {
     @Test("An instance whose component is not in the clipboard is a placeholder frame of its size, reported")
     func missingComponent() throws {
         let result = try FigmaImporter().clip(from: Fixtures.message([Self.orphan]))
-        let node = try #require(result.clip.document.children.first)
+        let node = try #require(result.clip.document.firstPageChildren.first)
         guard case let .frame(data) = node.kind else {
             Issue.record("\(node.kind)")
             return

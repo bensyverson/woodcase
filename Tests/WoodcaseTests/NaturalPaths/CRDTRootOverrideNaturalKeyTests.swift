@@ -59,13 +59,25 @@ struct CRDTRootOverrideNaturalKeyTests {
     @Test("A raw root override mixing a natural key and a plain one replicates both")
     func mixedReplicates() throws {
         let (peerA, peerB) = try replicas()
-        try overrideRoot(["strokeDash": [4, 4], "width": 120], on: peerA, to: peerB)
+        try overrideRoot(["strokeMiterLimit": 4, "width": 120], on: peerA, to: peerB)
 
         let ref = try #require(peerB.node(id: "Ins01"))
-        #expect(ref.common.metadata?[woodcase: .strokeDash] == [4, 4])
+        #expect(ref.common.metadata?[woodcase: .strokeMiterLimit] == 4)
         guard case let .ref(data) = ref.kind else { Issue.record("not a ref"); return }
         #expect(data.rootOverrides?["width"] == 120)
-        #expect(data.rootOverrides?["strokeDash"] == nil)
+        #expect(data.rootOverrides?["strokeMiterLimit"] == nil)
+        #expect(peerB.node(id: "Ins01") == peerA.node(id: "Ins01"))
+    }
+
+    @Test("A raw root override of strokeDash replicates as the native key")
+    func nativeDashReplicates() throws {
+        let (peerA, peerB) = try replicas()
+        try overrideRoot(["strokeDash": [4, 4]], on: peerA, to: peerB)
+
+        let ref = try #require(peerB.node(id: "Ins01"))
+        guard case let .ref(data) = ref.kind else { Issue.record("not a ref"); return }
+        #expect(data.rootOverrides?["strokeDash"] == [4, 4])
+        #expect(Fixture.expanded("Ins01/Bdg01", in: peerB)?.strokeDash?.lengths == [4, 4])
         #expect(peerB.node(id: "Ins01") == peerA.node(id: "Ins01"))
     }
 

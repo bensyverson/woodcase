@@ -42,8 +42,8 @@ extension EditableDocument {
         var rects: [String: PenRect] = [:]
 
         var declared = document(withRoots: [])
-        declared.children = present.compactMap { nodes[$0] }
-        for root in PenVariableResolver.resolve(declared, theme: [:]).children {
+        declared.firstPageChildren = present.compactMap { nodes[$0] }
+        for root in PenVariableResolver.resolve(declared, theme: [:]).firstPageChildren {
             guard let size = Self.declaredSize(of: root) else { continue }
             rects[root.id] = Self.rect(of: root, size: size)
         }
@@ -54,11 +54,11 @@ extension EditableDocument {
         var subtrees = document(withRoots: laidOut)
         let registry = materializedComponents()
         let loops = componentLoopIndex
-        subtrees.children = subtrees.children.map { PenRefExpander.expand($0, registry: registry, loops: loops) }
+        subtrees.firstPageChildren = subtrees.firstPageChildren.map { PenRefExpander.expand($0, registry: registry, loops: loops) }
         let resolved = PenVariableResolver.resolve(subtrees, theme: [:])
         registerFonts(forSettling: resolved)
         let layout = PenLayoutEngine.layout(resolved, textMeasurer: textMeasurer)
-        for (id, root) in zip(laidOut, resolved.children) {
+        for (id, root) in zip(laidOut, resolved.firstPageChildren) {
             rects[id] = layout[root.id]
         }
         return rects
@@ -73,7 +73,8 @@ extension EditableDocument {
         importedDefinitions.merged(into: Self.buildDocument(from: FlatStoreSnapshot(
             nodes: nodes, children: children, rootOrder: roots,
             version: version, themes: themes, imports: imports, variables: variables,
-            fileToken: fileToken, fonts: fonts, extras: extras
+            fileToken: fileToken, fonts: fonts, extras: extras,
+            firstPageShell: firstPageShell, otherPages: otherPages
         )))
     }
 

@@ -25,7 +25,7 @@ struct PenBoardReadingOrderTests {
         }
         let document = try PenParser.parse(JSONSerialization.data(withJSONObject: ["version": "2.20", "children": children]))
         let heights = Dictionary(uniqueKeysWithValues: boxes.map { ($0.id, $0.height) })
-        return PenBoardSelection.firstInReadingOrder(of: document.children) { heights[$0.id] ?? 0 }?.id
+        return PenBoardSelection.firstInReadingOrder(of: document.firstPageChildren) { heights[$0.id] ?? 0 }?.id
     }
 
     @Test("No boards have no first")
@@ -81,7 +81,7 @@ struct PenBoardReadingOrderTests {
         ]}
         """.utf8))
         var asked: [String] = []
-        _ = PenBoardSelection.firstInReadingOrder(of: document.children) { board in
+        _ = PenBoardSelection.firstInReadingOrder(of: document.firstPageChildren) { board in
             asked.append(board.id)
             return 10
         }

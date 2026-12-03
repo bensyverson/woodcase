@@ -33,7 +33,7 @@ extension PenSnapshotTestHelpers {
     ) throws -> CGImage? {
         let data = try Data(contentsOf: fixturesDir.appendingPathComponent("\(fixture).pen"))
         let resolved = try PenVariableResolver.resolve(PenRefExpander.expand(PenParser.parse(data)))
-        guard let node = resolved.children.first(where: { $0.common.name == artboard || $0.id == artboard }) else {
+        guard let node = resolved.firstPageChildren.first(where: { $0.common.name == artboard || $0.id == artboard }) else {
             return nil
         }
         let rects = PenLayoutEngine.layout(resolved)

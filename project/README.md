@@ -80,7 +80,7 @@ None of these is listed one by one; find them by name.
 
 ## Reference material outside `project/`
 
-- `../local/` (gitignored, so absent from a worktree; use the main checkout's): the .pen spec `Pen-Format.md`, Pen's published schemas — `Pen-Schema-2.26.md` (Pen's current), `Pen-Schema-2.21.md` (what Woodcase models), `Pen-Schema-2.17.md` (with a section on what Pen writes beyond the schema, still true), `Pen-Schema.js` (2.10) and `Pen-Schema-v2.js` (2.17 dev docs) — and `swiftui-docs/`, Apple's API docs offline (`scripts/swiftui-api`; see [scripts/README.md](../scripts/README.md)).
+- `../local/` (gitignored, so absent from a worktree; use the main checkout's): the .pen spec `Pen-Format.md`, Pen's published schemas — `Pen-Schema-2.26.md` (Pen's current, and what Woodcase models), `Pen-Schema-2.21.md`, `Pen-Schema-2.17.md` (with a section on what Pen writes beyond the schema, still true), `Pen-Schema.js` (2.10) and `Pen-Schema-v2.js` (2.17 dev docs) — and `swiftui-docs/`, Apple's API docs offline (`scripts/swiftui-api`; see [scripts/README.md](../scripts/README.md)).
 - [Penumbra's project index](../../Penumbra/project/README.md) and [RapidPro's](../../RapidPro/project/README.md) — the sibling repos' docs.
 
 ## Early history

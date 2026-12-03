@@ -59,7 +59,7 @@ struct PenFormat219MigrationTests {
     func legacyInnerBecomesOuter(version: String) throws {
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: version, children: innerShadowRectangle), diagnostics: diagnostics)
-        let node = try #require(doc.children.first)
+        let node = try #require(doc.firstPageChildren.first)
         #expect(try shadow(of: node).shadowType == .outer)
         let warning = try #require(diagnostics.diagnostics.first { $0.message.contains("inner") })
         #expect(warning.severity == .warning)
@@ -70,7 +70,7 @@ struct PenFormat219MigrationTests {
     @Test("A 2.9 legacy inner shadow is migrated to outer too")
     func legacy29InnerBecomesOuter() throws {
         let doc = try PenParser.parse(document(version: "2.9", children: innerShadowRectangle))
-        let node = try #require(doc.children.first)
+        let node = try #require(doc.firstPageChildren.first)
         #expect(try shadow(of: node).shadowType == .outer)
     }
 
@@ -78,7 +78,7 @@ struct PenFormat219MigrationTests {
     func current219InnerStaysInner() throws {
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: "2.19", children: innerShadowRectangle), diagnostics: diagnostics)
-        let node = try #require(doc.children.first)
+        let node = try #require(doc.firstPageChildren.first)
         #expect(try shadow(of: node).shadowType == .inner)
         #expect(diagnostics.diagnostics.isEmpty, "\(diagnostics.diagnostics)")
     }
@@ -92,7 +92,7 @@ struct PenFormat219MigrationTests {
           {"type":"blur","radius":2}]}]
         """#
         let doc = try PenParser.parse(document(version: "2.17", children: children))
-        let node = try #require(doc.children.first)
+        let node = try #require(doc.firstPageChildren.first)
         #expect(try shadow(of: node, at: 0).shadowType == .outer)
         #expect(try shadow(of: node, at: 1).shadowType == .outer)
     }
@@ -107,7 +107,7 @@ struct PenFormat219MigrationTests {
         """#
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: "2.17", children: children), diagnostics: diagnostics)
-        let instance = try #require(doc.children.last)
+        let instance = try #require(doc.firstPageChildren.last)
         guard case let .ref(data) = instance.kind else {
             Issue.record("I is not a ref")
             return
@@ -131,7 +131,7 @@ struct PenFormat219MigrationTests {
         """#
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: "2.17", children: children), diagnostics: diagnostics)
-        let node = try #require(doc.children.first)
+        let node = try #require(doc.firstPageChildren.first)
         #expect(try shadow(of: node).extras.isEmpty)
         #expect(node.shadowSpread(forEffect: 0) == 6)
         let entry = try #require(node.shadowSpreads.first)
@@ -139,7 +139,7 @@ struct PenFormat219MigrationTests {
         #expect(!diagnostics.diagnostics.contains { $0.message.contains("spread") })
         let written = try PenParser.encodeToString(doc)
         let reread = try PenParser.parse(Data(written.utf8))
-        #expect(try shadow(of: #require(reread.children.first)).extras.isEmpty)
+        #expect(try shadow(of: #require(reread.firstPageChildren.first)).extras.isEmpty)
     }
 
     @Test("A spread on an inner shadow is made for the outer shadow it migrates to, so it still applies")
@@ -149,7 +149,7 @@ struct PenFormat219MigrationTests {
           "effect":[{"type":"blur","radius":2},{"type":"shadow","shadowType":"inner","blur":4,"spread":3}]}]
         """#
         let doc = try PenParser.parse(document(version: "2.17", children: children))
-        let node = try #require(doc.children.first)
+        let node = try #require(doc.firstPageChildren.first)
         #expect(node.shadowSpread(forEffect: 1) == 3)
         #expect(node.shadowSpreads.map(\.effect) == [1])
         #expect(node.shadowSpreads.first?.shadow.shadowType == .outer)
@@ -162,7 +162,7 @@ struct PenFormat219MigrationTests {
         """#
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: "2.17", children: children), diagnostics: diagnostics)
-        #expect(try #require(doc.children.first).common.metadata == nil)
+        #expect(try #require(doc.firstPageChildren.first).common.metadata == nil)
         #expect(!diagnostics.diagnostics.contains { $0.message.contains("spread") })
     }
 
@@ -173,7 +173,7 @@ struct PenFormat219MigrationTests {
         """#
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: "2.17", children: children), diagnostics: diagnostics)
-        #expect(try #require(doc.children.first).common.metadata == nil)
+        #expect(try #require(doc.firstPageChildren.first).common.metadata == nil)
         let warning = try #require(diagnostics.diagnostics.first { $0.message.contains("spread") })
         #expect(warning.nodeID == "R5")
     }
@@ -184,7 +184,7 @@ struct PenFormat219MigrationTests {
         [{"id":"R6","type":"rectangle","width":10,"height":10,"metadata":{"type":"card","owner":"ben"},
           "effect":{"type":"shadow","blur":4,"spread":2}}]
         """#
-        let node = try #require(PenParser.parse(document(version: "2.17", children: children)).children.first)
+        let node = try #require(PenParser.parse(document(version: "2.17", children: children)).firstPageChildren.first)
         #expect(node.common.metadata?.type == "card")
         #expect(node.common.metadata?.extensions["owner"] == .string("ben"))
         #expect(node.shadowSpread(forEffect: 0) == 2)

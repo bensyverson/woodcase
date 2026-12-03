@@ -103,7 +103,7 @@ struct SlotFillIDTests {
         let connector = try PenParser.parse(Data("""
         {"version": "2.19", "children": [{"type": "connection", "id": "K1",
           "source": {"path": "Filled/Row2", "anchor": "right"}, "target": {"path": "Loose", "anchor": "left"}}]}
-        """.utf8)).children[0]
+        """.utf8)).firstPageChildren[0]
         try doc.apply(.insertNode(EditOperation.InsertNode(node: connector)))
         let clip = try PenClip.extract(nodeIDs: ["Filled", "Board"], from: doc, documentID: "doc")
 

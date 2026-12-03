@@ -15,7 +15,7 @@ struct ExpandedIDResolutionTests {
           arguments: InspectionFixture.roundTrip)
     func everyExpandedIDRoundTrips(fixture: String) throws {
         let document = try InspectionFixture.document(fixture)
-        for id in InspectionFixture.ids(in: document.expanded(for: .canvas).children) {
+        for id in InspectionFixture.ids(in: document.expanded(for: .canvas).firstPageChildren) {
             let resolved = try #require(document.resolve(expandedID: id), "\(id) maps to no address")
             #expect(document.expandedID(of: resolved) == id, "\(id) maps to \(resolved)")
         }
@@ -24,7 +24,7 @@ struct ExpandedIDResolutionTests {
     @Test("Ids inside an imported instance map back too")
     func importedInstanceIDsRoundTrip() throws {
         let document = try InspectionFixture.libraryDocument()
-        for id in InspectionFixture.ids(in: document.expanded(for: .canvas).children) {
+        for id in InspectionFixture.ids(in: document.expanded(for: .canvas).firstPageChildren) {
             let resolved = try #require(document.resolve(expandedID: id), "\(id) maps to no address")
             #expect(document.expandedID(of: resolved) == id, "\(id) maps to \(resolved)")
         }

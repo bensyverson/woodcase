@@ -192,7 +192,7 @@ public struct PenLayoutState: Sendable {
         textMeasurer: TextMeasurer,
         options: PenLayoutOptions
     ) {
-        for node in document.children where roots?.contains(node.id) ?? true {
+        for node in document.firstPageChildren where roots?.contains(node.id) ?? true {
             let size = PenLayoutEngine.layoutNode(
                 node, availableWidth: nil, availableHeight: nil,
                 textMeasurer: textMeasurer, options: options, into: &rects, memo: &memo
@@ -223,11 +223,11 @@ public struct PenLayoutState: Sendable {
     /// - Returns: `false` when the shape differs, or there are too many dirty nodes to
     ///   check cheaply.
     static func keepsShape(_ document: PenDocument, of index: PenLayoutIndex, at dirty: Set<String>) -> Bool {
-        guard dirty.count <= shapeCheckLimit, document.children.map(\.id) == index.roots else { return false }
+        guard dirty.count <= shapeCheckLimit, document.firstPageChildren.map(\.id) == index.roots else { return false }
         for id in dirty {
             guard index[id] != nil else { return false }
             let path = index.ancestors(of: id).reversed() + [id]
-            guard let node = node(along: path[...], in: document.children), (PenLayoutEngine.nodeChildren(node) ?? []).map(\.id) == index.children(of: id) else { return false }
+            guard let node = node(along: path[...], in: document.firstPageChildren), (PenLayoutEngine.nodeChildren(node) ?? []).map(\.id) == index.children(of: id) else { return false }
         }
         return true
     }
@@ -253,8 +253,8 @@ public struct PenLayoutState: Sendable {
         _ index: PenLayoutIndex, for document: PenDocument, invalidation: PenLayoutInvalidation, dirty: Set<String>
     ) -> (index: PenLayoutIndex, dirty: Set<String>, nodesIndexed: Int) {
         var reached = Set(dirty.compactMap { index[$0]?.root })
-        let added = Set(document.children.map(\.id)).subtracting(index.roots)
-        while reached.count * 2 <= document.children.count {
+        let added = Set(document.firstPageChildren.map(\.id)).subtracting(index.roots)
+        while reached.count * 2 <= document.firstPageChildren.count {
             var updated = index
             guard let count = updated.reindex(document, roots: reached) else { break }
             let translated = updated.expandedIDs(for: invalidation)

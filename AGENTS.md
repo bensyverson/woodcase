@@ -26,7 +26,7 @@ You are working on Woodcase, a Swift library which allows users to parse and ren
 
 - To look at a .pen file, read it directly (it's JSON) rather than using the Pencil MCP.
 - To edit a .pen file from a shell, run `woodcase help design` first (the long form is DocC `WoodcaseEditor.md`).
-- The format spec is `./local/Pen-Format.md` and the schema `./local/Pen-Schema-2.26.md`, Pen's published schema as the `pen` CLI 0.3.22 serves it (`read_skill({ path: "pen-schema.md" })`). Reading inside Pen.app's bundle is allowed for docs and metadata; never read its implementation (Ben, 2026-12-02). Woodcase still models 2.21 (`./local/Pen-Schema-2.21.md`). Older copies are listed in `project/README.md`. Read them only when you need to.
+- The format spec is `./local/Pen-Format.md` and the schema `./local/Pen-Schema-2.26.md`, Pen's published schema as the `pen` CLI 0.3.22 serves it (`read_skill({ path: "pen-schema.md" })`). Reading inside Pen.app's bundle is allowed for docs and metadata; never read its implementation (Ben, 2026-12-02). Woodcase models and writes 2.26. Older copies are listed in `project/README.md`. Read them only when you need to.
 
 <!-- agents:begin core@2a7a02 -->
 ## Working rules

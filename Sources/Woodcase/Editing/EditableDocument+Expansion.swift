@@ -81,7 +81,7 @@ public extension EditableDocument {
     func expandedDocument() -> (PenDocument, ExpansionContext) {
         let doc = materialize()
         var context = ExpansionContext()
-        for child in doc.children {
+        for child in doc.firstPageChildren {
             collectProvenance(in: child, into: &context)
         }
         return (expanded(for: .export), context)

@@ -94,6 +94,12 @@ public struct MergeConflict: Friendly {
         /// local value (``Subject/property(nodeID:path:)`` — the `ref`, the overrides or
         /// `reusable`). Every other change of theirs is taken.
         case wouldCloseComponentLoop
+
+        /// The external side's pages past the first, or its first page's own keys, differ
+        /// from the local ones, and no operation changes a page: the merge applied nothing,
+        /// rather than lose them. ``DocumentSession`` takes the file's pages before it
+        /// merges, so only a direct call of ``DocumentMerge`` meets this.
+        case pagesNotMerged
     }
 
     /// What the conflict is about.

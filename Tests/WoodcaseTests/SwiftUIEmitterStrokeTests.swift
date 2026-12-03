@@ -136,7 +136,7 @@ struct SwiftUIEmitterStrokeTests {
     func strokeImageBundled() throws {
         let json = ##"{"version": "2.19", "children": [{"type": "frame", "id": "root", "name": "Board", "stroke": {"type": "image", "url": "./images/uv.png"}, "children": []}]}"##
         let document = try PenParser.parse(Data(json.utf8))
-        let node = try #require(document.children.first)
+        let node = try #require(document.firstPageChildren.first)
         #expect(SwiftUIEmitter.imageAssetURLs(in: node) == ["./images/uv.png"])
     }
 

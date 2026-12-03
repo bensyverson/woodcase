@@ -17,14 +17,14 @@ import Woodcase
 struct Notes: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "notes",
-        abstract: "Read: the post-its in a .pen file — author, tint, size and first line.",
+        abstract: "Read: the post-its in a .pen file — author, color, size and first line.",
         discussion: """
         A read verb: it takes a shared lock and writes nothing.
 
         A post-it is a plain `note`: one that is not a comment message (those are \
         `woodcase comments`). A note has no state \
         and no kind; what tells notes apart is who wrote them, their paper and their \
-        words. Each row is the author, the tint (`-` is Post-it yellow), the size the \
+        words. Each row is the author, the color (`-` is Pen's yellow, #FEE484), the size the \
         note lays out at — it grows to fit its text — the first line of its markdown, \
         and the id, always last. The header carries the document's revision; --json \
         carries each note's own rev and its whole content.

@@ -34,6 +34,10 @@ enum CommandTransaction {
     ) async throws -> PenFileTransaction.Outcome<Value> {
         try await PenFileTransaction.read(at: url, diagnostics: diagnostics, fonts: fonts, isolation: isolation) { document in
             ComponentLoopNote.say(document.readContext)
+            // A caller with a collector prints the parser's own notice of this.
+            if diagnostics == nil, let notice = document.skippedPagesNotice {
+                StandardErrorLine.write("notice: \(notice)")
+            }
             return try body(document)
         }
     }

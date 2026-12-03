@@ -136,8 +136,14 @@ struct DocumentMergeTests {
         let urls = try #require(Bundle.module.urls(forResourcesWithExtension: "pen", subdirectory: "Fixtures"))
         #expect(urls.count > 100)
         for url in urls {
-            guard let target = try? EditableDocument(from: PenParser.parse(contentsOf: url)) else { continue }
-            let empty = try F.document("")
+            guard let parsed = try? PenParser.parse(contentsOf: url) else { continue }
+            // A diff is between documents of the same page: a merge refuses pages that
+            // differ, and a document of several is read-only.
+            guard parsed.pages.count == 1 else { continue }
+            let target = EditableDocument(from: parsed)
+            var blank = try F.document("").materialize()
+            blank.pages = [PenPage(id: parsed.pages[0].id, name: parsed.pages[0].name, extras: parsed.pages[0].extras)]
+            let empty = EditableDocument(from: blank)
             let operations = DocumentMerge.diff(from: empty, to: target)
             do {
                 let rebuilt = try Self.applying(operations, to: empty)

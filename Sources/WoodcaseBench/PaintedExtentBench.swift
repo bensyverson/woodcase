@@ -40,7 +40,7 @@ enum PaintedExtentBench {
             PenParser.parse(Data(contentsOf: PerfFixtureFile.woodcaseApp.url))
         ))
         let rects = PenLayoutEngine.layout(document)
-        let entries = PenNode.flatten(document.children).compactMap { node in rects[node.id].map { (node, $0) } }
+        let entries = PenNode.flatten(document.firstPageChildren).compactMap { node in rects[node.id].map { (node, $0) } }
         print("PROBE painted-extent walk woodcase-app nodes \(entries.count)")
         BenchClock.measure("painted-extent walk woodcase-app per node", runs: 5) {
             for (node, rect) in entries {
@@ -52,7 +52,7 @@ enum PaintedExtentBench {
     private static func runBoard() throws {
         let document = try PerfBoardFixture.document()
         let rects = PenLayoutEngine.layout(document)
-        let entries = PenNode.flatten(document.children).compactMap { node in rects[node.id].map { (node, $0) } }
+        let entries = PenNode.flatten(document.firstPageChildren).compactMap { node in rects[node.id].map { (node, $0) } }
 
         // A font generation that moves on every read keeps no ink: the path before the cache.
         let tick = Mutex(0)

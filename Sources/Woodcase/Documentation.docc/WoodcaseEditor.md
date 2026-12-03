@@ -316,7 +316,7 @@ drops). You still write them where you would guess:
 and `kind.endArrowhead`, and `common.locked` — and the keys code generation
 reads, which have a namespace of their own: `codegen.role`, `codegen.props` (one parameter
 is `codegen.props.label`), `codegen.states`, `codegen.action` and `codegen.scroll`. A note's
-keys have `note.*` aliases (`note.state=resolved`, `note.tint`); for those alone the raw
+keys have `note.*` aliases (`note.state=resolved`, `note.stage`); for those alone the raw
 `common.metadata.woodcase.state` is accepted too, since the note convention is published for
 tools without Woodcase (<doc:PenPostItConvention>). `tree --props` reads them at
 those paths, `get` lists the ones a node sets in a `woodcase-owned` block above the JSON,

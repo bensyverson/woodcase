@@ -110,7 +110,7 @@ private extension PenLayoutEngine {
         memo: inout Memo
     ) -> [String: PenRect] {
         guard let (node, parent) = findNodeWithParent(
-            id: rootID, in: document.children, parent: nil
+            id: rootID, in: document.firstPageChildren, parent: nil
         ) else {
             return [:]
         }

@@ -21,7 +21,7 @@ struct ReplacementKeyWriteTests {
           {"id": "Use", "name": "Use", "type": "ref", "ref": "\(component)", "descendants": \(descendants)}
         ]}
         """
-        document.children += try PenParser.parse(Data(json.utf8)).children
+        document.firstPageChildren += try PenParser.parse(Data(json.utf8)).firstPageChildren
         return EditableDocument(from: document)
     }
 

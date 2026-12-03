@@ -17,7 +17,7 @@ struct LenientLoadingTests {
         let free = try #require(document.node(id: "Fre01"))
 
         #expect(try NodePropertyCodec.value(at: "common.opacity", of: free) == 7)
-        #expect(document.materialize().children.first?.kind.inlineChildrenIfPresent?.first?.common.opacity?.literalValue
+        #expect(document.materialize().firstPageChildren.first?.kind.inlineChildrenIfPresent?.first?.common.opacity?.literalValue
             == 7)
     }
 

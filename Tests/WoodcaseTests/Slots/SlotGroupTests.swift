@@ -176,7 +176,7 @@ struct SlotGroupTests {
           {"type": "connection", "id": "KR", "source": {"path": "Filled/Row1", "anchor": "right"},
            "target": {"path": "Loose", "anchor": "left"}}
         ]}
-        """.utf8)).children
+        """.utf8)).firstPageChildren
         for node in connector {
             try doc.apply(.insertNode(EditOperation.InsertNode(node: node)))
         }

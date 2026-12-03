@@ -145,8 +145,9 @@ enum SchemaHelp {
 
         \(rows.joined(separator: "\n"))
 
-        Write one key at its note.* path: woodcase set <file> <note> note.tint=#A5D6A7. The raw \
-        common.metadata.woodcase.tint is the same key, and a tool without Woodcase writes it there.
+        Write one key at its note.* path: woodcase set <file> <note> note.author=ana. The raw \
+        common.metadata.woodcase.author is the same key, and a tool without Woodcase writes it there. \
+        A note's paper color is not metadata: it is the format's own kind.color, a hex color or a $variable.
         A note written before the namespace keeps bare keys beside metadata.type "\(PenPostIt.typeValue)"; \
         they are still read, and `woodcase migrate` moves them in.
         """

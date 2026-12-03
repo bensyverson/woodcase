@@ -114,6 +114,13 @@ public extension EditableDocument {
         if !extras.isEmpty {
             hasher.combine(Self.revisionEncoder.encodeCanonical(extras))
         }
+        // The pages Pen would make for a file with none add nothing to the hash.
+        if firstPageShell != PenPage(id: firstPageShell.id) || firstPageShell.id != PenPage.defaultID {
+            hasher.combine(Self.revisionEncoder.encodeCanonical(firstPageShell))
+        }
+        for page in otherPages {
+            hasher.combine(Self.revisionEncoder.encodeCanonical(page))
+        }
         return hasher.hexString
     }
 

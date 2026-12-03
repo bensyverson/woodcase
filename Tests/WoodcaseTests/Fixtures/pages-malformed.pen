@@ -1,0 +1,20 @@
+{
+  "version": "2.26",
+  "children": [
+    {"type": "rectangle", "id": "Lse01", "width": 10, "height": 10},
+    {"type": "page", "id": "Pg001", "name": "One", "metadata": {"type": "note", "k": 1}, "children": [
+      {"type": "frame", "id": "Cmp01", "reusable": true, "width": 20, "height": 20},
+      {"type": "rectangle", "id": "Dup01", "width": 10, "height": 10},
+      {"type": "rectangle", "id": "Dup01", "width": 12, "height": 12},
+      {"type": "page", "id": "Nst01", "name": "Nested", "children": [
+        {"type": "rectangle", "id": "Ins01", "width": 10, "height": 10}
+      ]},
+      {"type": "ref", "id": "Use01", "ref": "Cmp01"}
+    ]},
+    {"type": "page", "id": "Pg002", "name": "Two", "children": [
+      {"type": "frame", "id": "Cmp01", "reusable": true, "width": 40, "height": 40},
+      {"type": "rectangle", "id": "Pg001", "width": 10, "height": 10}
+    ]},
+    {"type": "rectangle", "id": "Lse02", "width": 10, "height": 10}
+  ]
+}

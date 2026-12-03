@@ -60,7 +60,7 @@ enum MeshThemes {
             )]
         )
         let resolved = PenVariableResolver.resolve(document, theme: theme)
-        guard case let .rectangle(data) = resolved.children.first?.kind,
+        guard case let .rectangle(data) = resolved.firstPageChildren.first?.kind,
               case let .meshGradient(resolvedFill)? = data.fills?.all.first
         else { return fill }
         return resolvedFill

@@ -16,7 +16,7 @@ metadata:
 ```json
 { "type": "note", "name": "Device check", "content": "Does the scanner …",
   "metadata": { "woodcase": { "type": "postit", "author": "claude",
-                              "tint": "#A5D6A7", "fontSize": 15 } } }
+                              "stage": "Capture", "fontSize": 15 } } }
 ```
 
 ```json
@@ -172,6 +172,23 @@ before the rule wrote (`descendants.Box.blendMode`, or a ref's root override `bl
 read into that metadata on load. A file or an `add` that writes a natural field top-level on
 a node is read into the node's own metadata the same way.
 
+**A dash is the exception where the file writes it natively.** Format 2.26 has
+`strokeDash` of its own, which Pen keeps and draws on a `ref` and in its overrides. Raw
+`strokeDash` there is never moved into metadata: it is read, drawn, written back and, in a
+raw ``EditOperation``, written and unset as that native key, while the path
+`kind.strokeDash` in a raw operation means the metadata one. A planned `override` takes
+either name and writes where the holder (the `ref`'s root, or one `descendants` entry)
+keeps its dash: natively if it already writes the native key, dropping any metadata dash
+beside it, and in metadata otherwise. Unsetting removes both. A null on a native root
+removes the key; on a native descendant it is written `[]`, solid. Where one holder has
+both, the native one is drawn, as Pen draws it. Across layers the outer one wins wherever
+it is kept: an override held in metadata takes the place of a native dash the component, or
+an inner instance, writes, and a detach then writes it natively. Pen, which strips override
+metadata, goes on drawing the inner one until then.
+
+A node of its own that writes both `strokeDash` and `metadata.woodcase.strokeDash` keeps
+only the native value when Woodcase writes it: that is the one drawn.
+
 **Pen drops these overrides**, and Ben accepts it: a `metadata` object in a `descendants`
 override, and the metadata of a `ref` node, are both gone after Pen's load and save (pen CLI
 0.3.11, 2026-10-20, leaf 9Sw8C0), as was the raw key before. Transfers run from Pen to
@@ -185,7 +202,7 @@ All Woodcase code reads and writes its keys through
 
 ```swift
 var metadata = node.common.metadata ?? PenMetadata(type: nil)
-metadata[woodcase: .tint]                       // either spelling, the namespace winning
+metadata[woodcase: .stage]                      // either spelling, the namespace winning
 metadata[woodcase: .author] = .string("claude") // stored under woodcase; old spelling removed
 metadata[woodcase: .leaf] = nil                  // both spellings removed
 ```
@@ -217,7 +234,9 @@ stage's "no backward compatibility", because Ben has internal files that use the
 - **The code-gen keys** with an underscore, at the top of `metadata`: `_props`, `_role`,
   `_states`, `_action`, `_scroll`. Read wherever they appear.
 - **The post-it keys**, bare, beside `metadata.type: "postit"` (the old marker, read as
-  `woodcase.type: postit`, and rewritten to `type: "woodcase"` when it moves in): `state`, `author`, `leaf`, `stage`, `tint`, `copiedFrom`.
+  `woodcase.type: postit`, and rewritten to `type: "woodcase"` when it moves in): `state`, `author`, `leaf`, `stage`, `copiedFrom`.
+  A bare `tint` there, like `woodcase.tint`, is not a key any more: reading a file moves it
+  into the note's `color` (<doc:PenPostItConvention>, *Color*).
   Read only on metadata that is a post-it's — `type: "postit"`, or a `woodcase.type` —
   because anywhere else a bare `author` is someone else's key.
 
@@ -259,10 +278,10 @@ as one ordinary, logged and undoable edit
 Both merges resolve metadata per **entry** rather than as one value: each top-level key
 of the object, except `woodcase`, which splits one level deeper — each key under it is
 its own entry (``NodePropertyCodec/metadataEntries(of:)``). So two people changing one
-note's tint and its author both keep their edit.
+note's stage and its author both keep their edit.
 
 - **The CRDT** replicates a metadata change as one LWW write per changed entry, at the
-  entry's path (`common.metadata.type`, `common.metadata.woodcase.tint`), never the whole
+  entry's path (`common.metadata.type`, `common.metadata.woodcase.stage`), never the whole
   object, so a whole-object write never races an entry write. A removed entry writes
   `null`; an object or namespace a write empties is removed.
 - **The three-way merge** takes an entry only theirs changed, keeps ours where both
@@ -277,7 +296,7 @@ percent-escaped in an entry path (`%2E`, `%25`).
 
 A ``DocumentSession`` edit takes the same paths as `woodcase set`: an
 ``EditOperation/setProperties(_:)`` of `kind.spans` (or `null`, to remove it) — or of a
-deep key such as `common.metadata.woodcase.tint` — is folded onto the node's metadata by ``NodePropertyCodec/folding(_:onto:)``
+deep key such as `common.metadata.woodcase.stage` — is folded onto the node's metadata by ``NodePropertyCodec/folding(_:onto:)``
 when it is normalized (``EditOperation/normalized(in:)``), the one fold the batch planner
 also runs, so it follows every rule above. A metadata write is then entry by entry
 throughout:

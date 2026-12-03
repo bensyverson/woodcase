@@ -11,8 +11,8 @@ import Woodcase
 public extension DeepDocuments {
     /// The deepest frame tree a file can hold: Foundation refuses JSON nested past 512
     /// arrays and objects, and each level of a node tree is an object and its `children`
-    /// array, under the document's own two.
-    static let deepestParsableDepth = 255
+    /// array, under the document's own two and the page's two.
+    static let deepestParsableDepth = 254
 
     /// A chain of frames `D0` … `D<depth - 1>`, each the only child of the one before,
     /// the last a rectangle named `leaf`.
@@ -58,7 +58,7 @@ public extension DeepDocuments {
     /// - Returns: The root.
     /// - Throws: Whatever parsing the fixture throws.
     static func mockupShaped(wraps: Int = deepestParsableDepth - 10) throws -> PenNode {
-        guard let board = try settingsMockup().children.first else { throw CocoaError(.fileReadCorruptFile) }
+        guard let board = try settingsMockup().firstPageChildren.first else { throw CocoaError(.fileReadCorruptFile) }
         var tree = board
         for wrap in 0 ..< wraps {
             var wrapped = prefixingIDs(of: board, with: "w\(wrap)-")

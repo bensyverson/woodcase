@@ -137,6 +137,6 @@ struct PenStrokeBandHitTestTests {
     /// Parses `json` and returns its one child node.
     private static func node(_ json: String) throws -> PenNode {
         let document = try PenParser.parse(Data(json.utf8))
-        return try #require(document.children.first)
+        return try #require(document.firstPageChildren.first)
     }
 }

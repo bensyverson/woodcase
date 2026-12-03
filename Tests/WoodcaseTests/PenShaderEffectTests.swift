@@ -15,13 +15,13 @@ struct PenShaderEffectTests {
 
     private func document(effect: String) -> Data {
         Data(#"""
-        {"version":"2.21","children":[{"id":"R1","type":"rectangle","width":40,"height":40,"fill":"#3366FF",
-          "effect":\#(effect)}]}
+        {"version":"2.26","children":[{"type":"page","id":"page","name":"Page 1","children":[
+          {"id":"R1","type":"rectangle","width":40,"height":40,"fill":"#3366FF","effect":\#(effect)}]}]}
         """#.utf8)
     }
 
     private func effects(of document: PenDocument) throws -> [PenEffect] {
-        guard case let .rectangle(data) = try #require(document.children.first).kind else {
+        guard case let .rectangle(data) = try #require(document.firstPageChildren.first).kind else {
             Issue.record("not a rectangle")
             return []
         }
@@ -153,7 +153,7 @@ struct PenShaderEffectTests {
             ]
         )
         let resolved = PenVariableResolver.resolve(document)
-        guard case let .rectangle(data) = resolved.children[0].kind, case let .shader(effect) = data.effects?.all.first else {
+        guard case let .rectangle(data) = resolved.firstPageChildren[0].kind, case let .shader(effect) = data.effects?.all.first else {
             Issue.record("expected a shader effect")
             return
         }

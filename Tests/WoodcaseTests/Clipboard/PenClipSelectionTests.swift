@@ -20,8 +20,8 @@ struct PenClipSelectionTests {
 
         let clip = try PenClip.extract(nodeIDs: ["BtnI/Lbl"], from: document)
 
-        #expect(clip.document.children.count == 1)
-        let root = try #require(clip.document.children.first)
+        #expect(clip.document.firstPageChildren.count == 1)
+        let root = try #require(clip.document.firstPageChildren.first)
         #expect(clip.contentIDs == [root.id])
         #expect(root.id != "Lbl")
         #expect(PenID.isValid(root.id))
@@ -38,8 +38,8 @@ struct PenClipSelectionTests {
 
         let clip = try PenClip.extract(nodeIDs: ["BtnI/IcoRef/Icon"], from: document)
 
-        #expect(clip.document.children.count == 1)
-        let root = try #require(clip.document.children.first)
+        #expect(clip.document.firstPageChildren.count == 1)
+        let root = try #require(clip.document.firstPageChildren.first)
         guard case .frame = root.kind else {
             Issue.record("the nested instance did not come out as its component's frame")
             return
@@ -66,7 +66,7 @@ struct PenClipSelectionTests {
         let clip = try PenClip.extract(nodeIDs: ["Free", "Card"], from: document)
 
         #expect(Array(clip.contentIDs.prefix(2)) == ["Card", "Free"])
-        #expect(Array(clip.document.children.map(\.id).prefix(2)) == ["Card", "Free"])
+        #expect(Array(clip.document.firstPageChildren.map(\.id).prefix(2)) == ["Card", "Free"])
     }
 
     @Test("A node under another copied node is copied once, inside it")

@@ -24,6 +24,7 @@ public extension NodePropertyCodec {
     ///   when that key is malformed spans.
     static func checkAuthoredPostIt(_ metadata: AnyCodable, on node: PenNode) throws {
         guard case let .dictionary(object) = metadata else { return }
+        try refuseRetiredTint(object, on: node.kind, comparedTo: node.common.metadata, nodeID: node.id)
         try check(object, comparedTo: node.common.metadata, nodeID: node.id)
     }
 
@@ -38,6 +39,9 @@ public extension NodePropertyCodec {
     ///   for the first refused key, depth first.
     static func checkAuthoredPostIts(in subtree: PenNode, current: (String) -> PenNode?) throws {
         if let metadata = subtree.common.metadata {
+            try refuseRetiredTint(
+                metadata.object, on: subtree.kind, comparedTo: current(subtree.id)?.common.metadata, nodeID: subtree.id
+            )
             try check(metadata.object, comparedTo: current(subtree.id)?.common.metadata, nodeID: subtree.id)
         }
         for child in ComponentAnalyzer.childNodes(of: subtree) {
@@ -61,6 +65,20 @@ public extension NodePropertyCodec {
     static func checkAuthoredOverrideMetadata(_ metadata: AnyCodable, on definition: PenNode?, nodeID: String) throws {
         guard case let .dictionary(object) = metadata else { return }
         try check(object, comparedTo: definition?.common.metadata, nodeID: nodeID)
+    }
+
+    /// Refuses a write of `metadata.woodcase.tint` on a note, which reading moves into
+    /// the note's `color`, or ignores beside one.
+    private static func refuseRetiredTint(
+        _ object: [String: AnyCodable], on kind: PenNode.Kind, comparedTo current: PenMetadata?, nodeID: String
+    ) throws {
+        guard case .note = kind, case let .dictionary(keys)? = object[PenMetadata.woodcaseNamespace],
+              let tint = keys["tint"], tint != .null
+        else { return }
+        if case let .dictionary(held)? = current?.extensions[PenMetadata.woodcaseNamespace], held["tint"] == tint {
+            return
+        }
+        throw EditingError.noteTintRetired(nodeID: nodeID)
     }
 
     /// Throws the convention's first refusal of one metadata object.

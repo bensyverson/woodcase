@@ -21,7 +21,7 @@ struct PenClipImportTests {
         let clip = try PenClip.extract(nodeIDs: ["Ins02"], from: document())
 
         #expect(clip.contentIDs == ["Ins02"])
-        #expect(Set(clip.document.children.map(\.id)) == ["Ins02", "K:Card1", "K:Chip1"])
+        #expect(Set(clip.document.firstPageChildren.map(\.id)) == ["Ins02", "K:Card1", "K:Chip1"])
         #expect(clip.document.variables?.keys.sorted() == ["K:accent"])
         PenClipFixture.expectSelfContained(clip)
     }
@@ -31,7 +31,7 @@ struct PenClipImportTests {
         let clip = try PenClip.extract(nodeIDs: ["Ins02"], from: document())
 
         let expanded = EditableDocument(from: clip.document).expanded(for: .canvas)
-        let index = PenClipFixture.index(expanded.children)
+        let index = PenClipFixture.index(expanded.firstPageChildren)
         guard case let .text(label)? = index["Ins02/K:Cc001/K:Txt01"]?.kind else {
             Issue.record("the nested library label did not expand")
             return
@@ -43,6 +43,6 @@ struct PenClipImportTests {
     func localComponentUsingLibrary() throws {
         let clip = try PenClip.extract(nodeIDs: ["Ins03"], from: document())
 
-        #expect(clip.document.children.map(\.id) == ["Ins03", "Wrap1", "K:Chip1"])
+        #expect(clip.document.firstPageChildren.map(\.id) == ["Ins03", "Wrap1", "K:Chip1"])
     }
 }

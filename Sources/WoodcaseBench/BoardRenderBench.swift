@@ -46,7 +46,7 @@ enum BoardRenderBench {
         )
 
         var source = try await PenBoardSource.read(at: url)
-        let boardCount = source.document.children.count {
+        let boardCount = source.document.firstPageChildren.count {
             if case .frame = $0.kind {
                 true
             } else {

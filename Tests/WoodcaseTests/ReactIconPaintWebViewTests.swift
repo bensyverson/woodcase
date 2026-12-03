@@ -100,11 +100,11 @@
             TestFontRegistration.registerTestFonts()
             let url = Self.fixturesDir.appendingPathComponent("\(Self.fixture).pen")
             var document = try PenParser.parse(Data(contentsOf: url))
-            for index in document.children.indices {
-                document.children[index].common.reusable = true
+            for index in document.firstPageChildren.indices {
+                document.firstPageChildren[index].common.reusable = true
             }
             let components = ComponentAnalyzer.analyze(document)
-            let artboard = try #require(document.children.first { $0.common.name == board.name })
+            let artboard = try #require(document.firstPageChildren.first { $0.common.name == board.name })
             let component = try #require(components.first { $0.id == artboard.id })
             var files = ReactEmitter.emit(document: document, components: components, theme: ThemeAnalyzer.analyze(document)).files
             if blackIcon {

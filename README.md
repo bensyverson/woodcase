@@ -4,7 +4,7 @@ A Swift library for rendering design documents in the `.pen` format.
 
 New here? The [intro deck](examples/intro-deck/intro-deck.pdf) says what Woodcase is in ten slides — and was itself built by an agent through the CLI ([how](examples/intro-deck/README.md)).
 
-Woodcase reads .pen files from version 2.8 through 2.21 — the format Pen 1.2.16 writes — and writes 2.21. A file of a newer version opens read-only: Woodcase reads and draws what it models, with a notice, and refuses to write it. Anything older than 2.21 is migrated on load — dropped or renamed properties are reported through an optional `PenDiagnosticCollector`, never silently discarded. See [PenEngine Pipeline](Sources/Woodcase/Documentation.docc/PenEngine.md) for the version gate and migration rules.
+Woodcase reads .pen files from version 2.8 through 2.26 — the format the `pen` CLI 0.3.22 writes — and writes 2.26. A file with more than one page opens read-only too, and only its first page is listed, drawn and generated. A file of a newer version opens read-only: Woodcase reads and draws what it models, with a notice, and refuses to write it. Anything older than 2.26 is migrated on load — dropped or renamed properties are reported through an optional `PenDiagnosticCollector`, never silently discarded. See [PenEngine Pipeline](Sources/Woodcase/Documentation.docc/PenEngine.md) for the version gate and migration rules.
 
 Woodcase provides a complete pipeline for working with the .pen design format:
 

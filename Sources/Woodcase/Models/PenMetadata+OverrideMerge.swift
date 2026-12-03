@@ -66,6 +66,23 @@ public extension PenMetadata {
         return PenMetadata(object: object)
     }
 
+    /// The dash an override's metadata sets, `null` for one that clears it, or `nil`
+    /// when it names none.
+    internal static func overriddenDash(in override: AnyCodable) -> AnyCodable? {
+        guard case let .dictionary(entries) = override,
+              case let .dictionary(keys)? = entries[woodcaseNamespace]
+        else { return nil }
+        return keys[WoodcaseKey.strokeDash.rawValue]
+    }
+
+    /// A `ref` node's metadata as its instance root takes it: without a dash the `ref`
+    /// also writes natively, which is the one drawn.
+    internal static func shadowedByNativeDash(_ metadata: PenMetadata?, of ref: PenNode.RefData) -> PenMetadata? {
+        guard ref.rootOverrides?[NodePropertyCodec.nativeDashField] != nil, var metadata else { return metadata }
+        metadata[woodcase: .strokeDash] = nil
+        return metadata
+    }
+
     /// Keys laid over keys: a `null` removes one.
     private static func overlayingKeys(
         _ keys: [String: AnyCodable], onto current: [String: AnyCodable]

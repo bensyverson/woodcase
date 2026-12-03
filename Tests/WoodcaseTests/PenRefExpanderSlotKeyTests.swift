@@ -40,7 +40,7 @@ struct PenRefExpanderSlotKeyTests {
             }
             return nil
         }
-        return find(document.children)
+        return find(document.firstPageChildren)
     }
 
     private static func fill(_ id: String, in document: PenDocument) -> String? {

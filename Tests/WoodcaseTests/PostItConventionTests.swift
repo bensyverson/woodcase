@@ -21,10 +21,10 @@ struct PostItConventionTests {
           { "id": "Nte01", "name": "Sticky", "type": "\(type)", "content": "hi"\(metadataLine) }
         ] }
         """
-        return try #require(PenParser.parse(json).children.first)
+        return try #require(PenParser.parse(json).firstPageChildren.first)
     }
 
-    @Test("Type, state, author and tint read as typed values from the namespace")
+    @Test("Type, state and author read as typed values from the namespace")
     func readsTypedValues() throws {
         let node = try node(metadata: """
         { "woodcase": { "type": "comment", "state": "resolved", "author": "ana", "leaf": "pODcm0",
@@ -39,7 +39,6 @@ struct PostItConventionTests {
         #expect(postIt.author == "ana")
         #expect(postIt.leaf == "pODcm0")
         #expect(postIt.stage == "Capture")
-        #expect(postIt.tint == .valid(PenHexColor(red: 0xA5, green: 0xD6, blue: 0xA7)))
         #expect(postIt.copiedFrom == "claude")
         #expect(postIt.anchor == .dictionary(["node": .string("abc"), "x": .int(4), "y": .int(8)]))
         #expect(postIt.replyTo == "Nte00")
@@ -57,7 +56,6 @@ struct PostItConventionTests {
         #expect(postIt.type == .valid(.postit))
         #expect(postIt.state == .valid(.resolved))
         #expect(postIt.author == "ana")
-        #expect(postIt.tint?.value == PenHexColor(red: 0xA5, green: 0xD6, blue: 0xA7))
     }
 
     @Test("Absent keys read as nil")
@@ -66,7 +64,6 @@ struct PostItConventionTests {
 
         #expect(postIt.state == nil)
         #expect(postIt.author == nil)
-        #expect(postIt.tint == nil)
         #expect(postIt.copiedFrom == nil)
         #expect(postIt.anchor == nil)
     }
@@ -81,16 +78,7 @@ struct PostItConventionTests {
 
         #expect(postIt.type == .unrecognized("postti"))
         #expect(postIt.state == .unrecognized("Closed"))
-        #expect(postIt.tint == .unrecognized("yellow"))
         #expect(postIt.state?.value == nil)
-    }
-
-    @Test("A tint in a hex form other than #RRGGBB reads as unrecognized")
-    func tintMustBeSixDigits() throws {
-        for tint in ["#FF0", "#FFF59D80", "FFF59D"] {
-            let postIt = try #require(PenPostIt.Metadata(node(metadata: #"{ "woodcase": { "tint": "\#(tint)" } }"#)))
-            #expect(postIt.tint == .unrecognized(tint), "\(tint) read as \(String(describing: postIt.tint))")
-        }
     }
 
     @Test("Every note is a post-it, with or without metadata")
@@ -107,7 +95,7 @@ struct PostItConventionTests {
         #expect(try PenPostIt.Metadata(node("frame", metadata: nil)) == nil)
         #expect(try PenPostIt.Metadata(node("frame", metadata: #"{ "type": "component", "state": "open" }"#)) == nil)
         #expect(try PenPostIt.Metadata(node("frame", metadata: #"{ "type": "postit" }"#)) != nil)
-        #expect(try PenPostIt.Metadata(node("frame", metadata: ##"{ "woodcase": { "tint": "#FFFFFF" } }"##)) != nil)
+        #expect(try PenPostIt.Metadata(node("frame", metadata: #"{ "woodcase": { "stage": "Capture" } }"#)) != nil)
     }
 
     @Test("A legacy kind is not part of the convention")
@@ -121,12 +109,14 @@ struct PostItConventionTests {
     /// Changed 2026-12-02 (leaf l7AagF): `requestedBy` leaves the note keys with the Run
     /// queue. Changed 2026-10-11 (leaf qPPYTG): `createdAt` joins them, the time a comment message was written. Changed 2026-10-21
     /// (leaf YPi92I): `scale` joins them, the size of a note's look.
+    /// Changed 2026-12-02 (leaf 4MAMfP): `tint` leaves them; a note's color is the format's
+    /// own `color`.
     @Test("The convention's keys and spellings are public and typed")
     func keysAndSpellings() {
         #expect(PenPostIt.NoteType.allCases.map(\.rawValue) == ["postit", "comment"])
         #expect(PenPostIt.State.allCases.map(\.rawValue) == ["open", "resolved"])
         #expect(PenPostIt.keys.map(\.rawValue) == [
-            "type", "state", "author", "leaf", "stage", "tint", "copiedFrom", "anchor", "replyTo",
+            "type", "state", "author", "leaf", "stage", "copiedFrom", "anchor", "replyTo",
             "createdAt", "fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight",
             "textAlign", "textAlignVertical", "scale",
         ])

@@ -93,6 +93,8 @@ struct LintFormatterTests {
             "override-key-unread",
             "override-target-not-found",
             "override-value-rejected",
+            "page-key-stripped",
+            "pages-skipped",
             "paint-blend-lowest",
             "pen-deletes-connection",
             "pen-drops-override",
@@ -108,6 +110,7 @@ struct LintFormatterTests {
             "unknown-icon",
             "unknown-icon-library",
             "unresolved-variable",
+            "variant-ref-unresolved",
         ])
         for check in LintCheck.allCases {
             #expect(!check.summary.isEmpty)

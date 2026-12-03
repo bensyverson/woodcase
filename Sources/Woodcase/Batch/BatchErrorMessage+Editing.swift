@@ -37,6 +37,31 @@ extension BatchErrorMessage {
                 in: dialect
             )
 
+        case let .variantSetUnsupported(refID, setID):
+            return sentence(
+                "\(name(refID, in: document)) draws the variants set \(setID), and Woodcase does not resolve "
+                    + "variants yet, so it takes no override and cannot be detached",
+                batch: "leave its overrides as they are, or edit the instance in Pen",
+                command: "leave its overrides as they are, or edit the instance in Pen",
+                in: dialect
+            )
+
+        case let .reusableNotKept(nodeID, type):
+            return sentence(
+                "Pen drops `reusable` from a \(type), so \(nodeID) cannot be made a component",
+                batch: "put it in a frame and make the frame reusable",
+                command: "put it in a frame and make the frame reusable",
+                in: dialect
+            )
+
+        case let .noteTintRetired(nodeID):
+            return sentence(
+                "a note's color is the format's own `kind.color`, not `metadata.woodcase.tint` (\(nodeID))",
+                batch: "set `kind.color` to the color",
+                command: "run `woodcase set \(file) \(nodeID) kind.color=#A5D6A7`",
+                in: dialect
+            )
+
         case let .invalidNodeID(id):
             return sentence(
                 "\(id) cannot be a node id: an id is a non-empty string with no `/` in it, because `/` "

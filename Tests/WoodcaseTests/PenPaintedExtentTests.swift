@@ -215,7 +215,7 @@ struct PenPaintedExtentTests {
     private static func extent(_ json: String, _ id: String) throws -> PenRect {
         let document = try PenParser.parse(Data(json.utf8))
         let rects = PenLayoutEngine.layout(document)
-        let node = try #require(PenLayoutEngine.node(id: id, in: document.children))
+        let node = try #require(PenLayoutEngine.node(id: id, in: document.firstPageChildren))
         let rect = try #require(rects[id])
         return PenLayoutEngine.paintedExtent(of: node, rect: rect, layoutRects: rects)
     }

@@ -34,7 +34,7 @@ extension PenConnectionRenderer {
         overrides: [String: NodeOverrides],
         imageProvider: PenRenderer.ImageProvider
     ) {
-        let connections = document.children.filter { node in
+        let connections = document.firstPageChildren.filter { node in
             guard node.id != rootID, case .connection = node.kind else { return false }
             return PenRenderer.isEnabled(node, overrides: overrides[node.id])
         }

@@ -353,6 +353,9 @@ public enum PropertyDiff {
         if old.descendants != new.descendants {
             changed.insert("kind.descendants")
         }
+        if old.variant != new.variant {
+            changed.insert("kind.variant")
+        }
         if old.rootOverrides != new.rootOverrides {
             changed.insert("kind.rootOverrides")
         }
@@ -410,6 +413,9 @@ public enum PropertyDiff {
         }
         if old.content != new.content {
             changed.insert("kind.content")
+        }
+        if old.color != new.color {
+            changed.insert("kind.color")
         }
         diffTextStyle(old: old, new: new, into: &changed)
         return changed
@@ -594,9 +600,9 @@ public enum PropertyDiff {
                  "kind.strokeLinecap", "kind.strokeLinejoin", "kind.strokeAlignment",
                  "kind.effects"])
         case .ref:
-            Set(["kind.ref", "kind.descendants", "kind.rootOverrides"])
+            Set(["kind.ref", "kind.descendants", "kind.variant", "kind.rootOverrides"])
         case .note:
-            Set(["kind.width", "kind.height", "kind.content"]).union(textStyleKeys)
+            Set(["kind.width", "kind.height", "kind.content", "kind.color"]).union(textStyleKeys)
         case .icon:
             Set(["kind.icon", "kind.library", "kind.weight",
                  "kind.width", "kind.height", "kind.fills", "kind.effects"])

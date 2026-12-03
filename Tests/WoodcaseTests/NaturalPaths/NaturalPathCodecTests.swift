@@ -128,7 +128,9 @@ struct NaturalPathCodecTests {
         #expect(node.strokeDash?.lengths == [3, 1])
         #expect(node.isLocked)
         #expect(node.common.metadata?[woodcase: .role] == .string("card"))
-        #expect(node.extras.isEmpty)
+        // The dash is remembered as the node's own key, which format 2.26 draws, so it is
+        // written back there.
+        #expect(node.extras.keys == ["strokeDash"])
     }
 
     @Test("A natural path write is a metadata change, so the diff and CRDT see one entry")

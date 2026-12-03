@@ -96,10 +96,14 @@ extension EditableDocument {
 
     /// The reusable components inside a doomed subtree, the delete's own target first.
     ///
+    /// One a later page also holds is not doomed: only a merge of a file that moved it
+    /// there sees the same id twice, and its instances go on resolving it.
+    ///
     /// The target leads because it is the node the caller named: when a delete strands
     /// instances of several components, that is the one to complain about first.
     private func doomedComponents(in doomed: Set<String>, target: String) -> [String] {
-        var result = doomed.filter { componentRegistry[$0] != nil }.sorted()
+        let elsewhere = carriedComponents
+        var result = doomed.filter { componentRegistry[$0] != nil && elsewhere[$0] == nil }.sorted()
         guard let index = result.firstIndex(of: target) else { return result }
         result.remove(at: index)
         return [target] + result

@@ -42,16 +42,4 @@ public extension PenPostIt {
         /// The thread is dealt with and kept for the record.
         case resolved
     }
-
-    /// How ``PenMetadata/WoodcaseKey/tint`` is spelled: a `#` and six hex digits.
-    static let tintForm = "#RRGGBB"
-
-    /// Parses a tint as the convention spells it.
-    ///
-    /// - Parameter text: The value of `metadata.woodcase.tint`.
-    /// - Returns: The color, or `nil` unless `text` is `#` and exactly six hex digits.
-    static func tint(_ text: String) -> PenHexColor? {
-        guard text.count == 7, text.hasPrefix("#") else { return nil }
-        return PenHexColor(text)
-    }
 }

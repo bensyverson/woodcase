@@ -61,7 +61,7 @@ struct PenVariableResolverInheritanceTests {
 
         let resolved = PenVariableResolver.resolve(doc)
 
-        if case let .frame(data) = resolved.children[0].kind,
+        if case let .frame(data) = resolved.firstPageChildren[0].kind,
            case let .single(fill) = data.fills,
            case let .shorthand(color) = fill
         {
@@ -107,7 +107,7 @@ struct PenVariableResolverInheritanceTests {
         let resolved = PenVariableResolver.resolve(doc)
 
         // Navigate to the child text node
-        if case let .frame(frameData) = resolved.children[0].kind,
+        if case let .frame(frameData) = resolved.firstPageChildren[0].kind,
            let children = frameData.children,
            case let .text(textData) = children[0].kind,
            case let .single(fill) = textData.fills,
@@ -166,7 +166,7 @@ struct PenVariableResolverInheritanceTests {
         let resolved = PenVariableResolver.resolve(doc)
 
         // Parent frame: density=compact → spacing=8
-        if case let .frame(parentData) = resolved.children[0].kind {
+        if case let .frame(parentData) = resolved.firstPageChildren[0].kind {
             #expect(parentData.gap == PenValue<Double>.literal(8.0))
 
             // Child frame: mode=light (overrides parent's dark), density=compact (inherited)
@@ -226,7 +226,7 @@ struct PenVariableResolverInheritanceTests {
 
         let resolved = PenVariableResolver.resolve(doc)
 
-        if case let .frame(frameData) = resolved.children[0].kind,
+        if case let .frame(frameData) = resolved.firstPageChildren[0].kind,
            let children = frameData.children
         {
             #expect(children[0].common.x == .literal(8.0))
@@ -280,7 +280,7 @@ struct PenVariableResolverInheritanceTests {
         let resolved = PenVariableResolver.resolve(doc)
 
         // root: dark → "black"
-        if case let .frame(rootData) = resolved.children[0].kind,
+        if case let .frame(rootData) = resolved.firstPageChildren[0].kind,
            case let .single(rootFill) = rootData.fills,
            case let .shorthand(rootColor) = rootFill
         {
@@ -290,7 +290,7 @@ struct PenVariableResolverInheritanceTests {
         }
 
         // child: light → "white"
-        if case let .frame(rootData) = resolved.children[0].kind,
+        if case let .frame(rootData) = resolved.firstPageChildren[0].kind,
            let rootChildren = rootData.children,
            case let .frame(childData) = rootChildren[0].kind,
            case let .single(childFill) = childData.fills,
@@ -302,7 +302,7 @@ struct PenVariableResolverInheritanceTests {
         }
 
         // grandchild: dark again → "black"
-        if case let .frame(rootData) = resolved.children[0].kind,
+        if case let .frame(rootData) = resolved.firstPageChildren[0].kind,
            let rootChildren = rootData.children,
            case let .frame(childData) = rootChildren[0].kind,
            let childChildren = childData.children,
@@ -343,7 +343,7 @@ struct PenVariableResolverInheritanceTests {
         // Pinning theme to dark at root level via old API
         let resolved = PenVariableResolver.resolve(doc, theme: ["mode": "dark"])
 
-        if case let .frame(data) = resolved.children[0].kind,
+        if case let .frame(data) = resolved.firstPageChildren[0].kind,
            case let .single(fill) = data.fills,
            case let .shorthand(color) = fill
         {
@@ -371,7 +371,7 @@ struct PenVariableResolverInheritanceTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        #expect(resolved.children[0].common.x == .literal(16.0))
+        #expect(resolved.firstPageChildren[0].common.x == .literal(16.0))
     }
 
     // MARK: - Group Nodes Also Inherit
@@ -407,7 +407,7 @@ struct PenVariableResolverInheritanceTests {
 
         let resolved = PenVariableResolver.resolve(doc)
 
-        if case let .group(groupData) = resolved.children[0].kind,
+        if case let .group(groupData) = resolved.firstPageChildren[0].kind,
            let children = groupData.children,
            case let .text(textData) = children[0].kind,
            case let .single(fill) = textData.fills,

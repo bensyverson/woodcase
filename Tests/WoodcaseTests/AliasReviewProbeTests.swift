@@ -137,7 +137,7 @@ struct AliasReviewProbeTests {
         try doc.apply(.deleteNode(.init(nodeID: "Oth", instances: .detach)))
 
         let expanded = PenRefExpander.expand(doc.materialize())
-        let use = try #require(expanded.children.first { $0.id.hasPrefix("Use") })
+        let use = try #require(expanded.firstPageChildren.first { $0.id.hasPrefix("Use") })
         let text = try String(decoding: JSONEncoder().encode(use), as: UTF8.self)
         #expect(text.contains("\"height\":20"), "\(text)")
         #expect(text.contains("\"width\":6"), "\(text)")

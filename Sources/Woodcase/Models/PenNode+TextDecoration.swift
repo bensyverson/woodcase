@@ -76,17 +76,17 @@ public extension PenDocument {
     /// - Returns: The document, protected; `self` where no text changed.
     func protectingTextDecoration() -> PenDocument {
         // Most documents have nothing to protect; find out without rebuilding the tree.
-        var pending = children
+        var pending = allPageChildren
         var anyToProtect = false
         while let node = pending.popLast(), !anyToProtect {
             anyToProtect = node.mayNeedTextDecorationProtection
             pending += node.kind.inlineChildren
         }
         guard anyToProtect else { return self }
-        var document = self
-        document.children = PenTreeRewrite.rewrite(children, context: ()) { node, _ in
-            .descend(node.protectingTextDecoration(), ())
+        return mappingPageChildren { children in
+            PenTreeRewrite.rewrite(children, context: ()) { node, _ in
+                .descend(node.protectingTextDecoration(), ())
+            }
         }
-        return document
     }
 }

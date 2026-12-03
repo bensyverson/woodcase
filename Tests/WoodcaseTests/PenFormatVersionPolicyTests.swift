@@ -75,7 +75,7 @@ struct PenFormatVersionPolicyTests {
 
     @Test("A document reports the relation of the version it declares")
     func documentReportsItsRelation() throws {
-        #expect(try PenParser.parse(Self.document(version: "2.22")).formatRelation == .newerMinor)
+        #expect(try PenParser.parse(Self.document(version: "2.27")).formatRelation == .newerMinor)
         #expect(try PenParser.parse(Self.document(version: "3.0")).formatRelation == .differentMajor)
         #expect(PenDocument(children: []).formatRelation == .current)
     }
@@ -133,7 +133,7 @@ struct PenFormatVersionPolicyTests {
             }
             #expect(!ran)
             #expect(thrown?.url == url)
-            #expect(thrown?.declared == PenFormatVersion(major: 3, minor: 0))
+            #expect(thrown?.reason == .formatVersion(PenFormatVersion(major: 3, minor: 0)))
             #expect(try Data(contentsOf: url) == before)
         }
     }
@@ -153,7 +153,7 @@ struct PenFormatVersionPolicyTests {
     @Test("The refusal names the file, both versions, and that reading still works")
     func refusalDescription() {
         let url = URL(fileURLWithPath: "/tmp/design.pen")
-        let refusal = PenFormatWriteRefusal(url: url, declared: PenFormatVersion(major: 3, minor: 0))
+        let refusal = PenFormatWriteRefusal(url: url, reason: .formatVersion(PenFormatVersion(major: 3, minor: 0)))
         #expect(refusal.description.contains("/tmp/design.pen"))
         #expect(refusal.description.contains("3.0"))
         #expect(refusal.description.contains(PenDocument.currentFormatVersion))

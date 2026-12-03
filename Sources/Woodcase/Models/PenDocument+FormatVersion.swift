@@ -20,18 +20,36 @@ public extension PenDocument {
         formatVersion?.relation()
     }
 
-    /// Refuses a write to a document whose format this build may only read.
+    /// Why this build may only read the document, or `nil` when it may write it.
+    ///
+    /// An editor asks this to open a document view-only.
+    ///
+    /// - Parameter url: The file a write would replace, for the refusal; `nil` for bytes
+    ///   with no file behind them.
+    func writeRefusal(at url: URL? = nil) -> PenFormatWriteRefusal? {
+        if let declared = formatVersion, declared.relation().isReadOnly {
+            return PenFormatWriteRefusal(url: url, reason: .formatVersion(declared))
+        }
+        if pages.count > 1 {
+            return PenFormatWriteRefusal(url: url, reason: .multiplePages(count: pages.count))
+        }
+        return nil
+    }
+
+    /// Refuses a write to a document this build may only read: a format it does not
+    /// cover, or more than one page.
     ///
     /// Every writer calls this before it writes: ``PenFileTransaction`` before running
     /// a write body and again on what it is about to write, ``PenFileMigrator`` before
     /// rewriting bytes, ``PenParser/encodeForFile(_:)`` for anyone who writes the bytes
-    /// themselves. An editor asks it, or ``formatRelation``, to open a document view-only.
+    /// themselves.
     ///
     /// - Parameter url: The file the write would replace, for the error; `nil` for
     ///   bytes with no file behind them.
-    /// - Throws: ``PenFormatWriteRefusal`` when ``formatRelation`` is read-only.
+    /// - Throws: ``PenFormatWriteRefusal`` for the reason ``writeRefusal(at:)`` gives.
     func requireWritableFormat(at url: URL?) throws {
-        guard let declared = formatVersion, declared.relation().isReadOnly else { return }
-        throw PenFormatWriteRefusal(url: url, declared: declared)
+        if let refusal = writeRefusal(at: url) {
+            throw refusal
+        }
     }
 }

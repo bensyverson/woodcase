@@ -17,7 +17,7 @@ struct PageAnalyzerTests {
     private func makeFrame(
         id: String = "frame1",
         name: String? = nil,
-        reusable: Bool? = nil,
+        reusable: PenReusable? = nil,
         children: [PenNode]? = nil
     ) -> PenNode {
         PenNode(

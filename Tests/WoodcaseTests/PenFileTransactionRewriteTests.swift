@@ -49,12 +49,12 @@ struct PenFileTransactionRewriteTests {
 
             #expect(outcome.commit == .wrote)
             #expect(outcome.value.declaredVersion == "2.17")
-            #expect(outcome.value.writtenVersion == "2.21")
+            #expect(outcome.value.writtenVersion == "2.26")
             let written = try Data(contentsOf: url)
             #expect(written == outcome.value.data)
             // The spread leaves the shadow for metadata.woodcase.shadowSpread (leaf zRp9CO),
             // where it was deleted with a second diagnostic before.
-            let node = try #require(PenParser.parse(written).children.first)
+            let node = try #require(PenParser.parse(written).firstPageChildren.first)
             guard case let .rectangle(data) = node.kind, case let .shadow(shadow)? = data.effects?.all.first else {
                 Issue.record("no shadow: \(node)")
                 return
@@ -93,7 +93,7 @@ struct PenFileTransactionRewriteTests {
     func migrateSkipsCurrentWithoutForce() async throws {
         try await withDirectory { directory, log in
             let url = directory.appendingPathComponent("compact.pen")
-            try Data(#"{"version":"2.21","children":[]}"#.utf8).write(to: url)
+            try Data(#"{"version":"2.26","children":[{"type":"page","id":"page","name":"Page 1","children":[]}]}"#.utf8).write(to: url)
 
             let skipped = try await PenFileTransaction.migrate(at: url, identity: "bob", log: log)
             #expect(skipped.commit == .unchanged)

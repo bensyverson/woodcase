@@ -191,6 +191,18 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// the top of the report.
     case componentLoop = "component-loop"
 
+    /// A page holding keys beyond `id`, `name` and `children`, `metadata` among them,
+    /// which Pen strips when it saves the file.
+    case pageKeyStripped = "page-key-stripped"
+
+    /// A document of more than one page, of which only the first is listed, linted,
+    /// rendered and generated.
+    case pagesSkipped = "pages-skipped"
+
+    /// A `ref` naming a variants set, which this build does not resolve, so it draws
+    /// nothing here.
+    case variantRefUnresolved = "variant-ref-unresolved"
+
     /// The severity findings of this check carry.
     ///
     /// ``pipeline`` findings override it with the diagnostic's own severity; every
@@ -223,7 +235,8 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// is well formed and Pen draws it as written; only Woodcase's render and code differ.
     /// So is ``paintBlendLowest``: the file is well formed, and only Pen draws it otherwise.
     /// ``penDeletesConnection`` is a warning because a save through Pen loses the whole node.
-    /// ``perSideStrokeOnShape`` is a warning because the node draws, Pen and Woodcase alike,
+    /// ``pagesSkipped`` is a warning so a lint of a several-page file never reads as a clean
+    /// bill of health for pages it did not look at. ``perSideStrokeOnShape`` is a warning because the node draws, Pen and Woodcase alike,
     /// only not with the widths the file writes. ``spansStale`` is a warning on the same
     /// reading: the text draws, but plain, not as its styling says. ``noteUnsized`` is a notice: nothing is
     /// wrong with the note, which draws at the post-it default; ``metadataOldStyle`` is one
@@ -239,7 +252,8 @@ public enum LintCheck: String, Friendly, CaseIterable {
              .artboardOverlap, .duplicateName, .textOverflow, .codegenUnmappedOverride, .collapsedText,
              .collapsedAbsoluteFrame, .meshGradientDistorted, .textStyleStripped, .importNotFollowed,
              .shaderNotDrawn, .perSideStrokeOnShape, .spansStale, .strokeDashIgnored, .connectionStyleIgnored,
-             .shadowSpreadStale, .paintBlendLowest, .penDeletesConnection:
+             .shadowSpreadStale, .paintBlendLowest, .penDeletesConnection, .pageKeyStripped, .variantRefUnresolved,
+             .pagesSkipped:
             .warning
         case .brokenRef, .importNotFound, .importUnreadable, .unresolvedVariable, .unknownIcon, .unknownIconLibrary,
              .overrideValueRejected, .overrideTargetNotFound, .overrideKeyUnread,
@@ -325,6 +339,12 @@ public enum LintCheck: String, Friendly, CaseIterable {
             "A blended paint lowest in its node's stack, which blends with nothing here but with what lies behind the node in Pen."
         case .penDeletesConnection:
             "A connection node, which Pen deletes when it saves the file."
+        case .pageKeyStripped:
+            "A page holding keys beyond id, name and children, which Pen strips when it saves the file."
+        case .pagesSkipped:
+            "A document of several pages, of which Woodcase lints, lists and renders only the first."
+        case .variantRefUnresolved:
+            "A ref to a variants set, which Woodcase does not resolve yet, so it draws nothing here."
         case .penDropsOverride:
             "An instance overriding a Woodcase-owned key (a dash, a lock, a blend), which Pen drops when it saves the file."
         case .componentLoop:

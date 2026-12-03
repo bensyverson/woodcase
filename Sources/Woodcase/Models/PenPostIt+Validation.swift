@@ -102,13 +102,8 @@ public extension PenPostIt {
         case let (.oneOf(spellings), .string(text)):
             guard !spellings.contains(text) else { return nil }
             return Violation(key: key, value: value, accepted: spellings, suggestion: closest(to: text, in: spellings))
-        case let (.hexColor, .string(text)):
-            guard tint(text) == nil else { return nil }
-            return Violation(key: key, value: value, accepted: key.spellings, suggestion: nil)
         case let (.oneOf(spellings), _):
             return Violation(key: key, value: value, accepted: spellings, suggestion: nil)
-        case (.hexColor, _):
-            return Violation(key: key, value: value, accepted: key.spellings, suggestion: nil)
         case let (.utcTimestamp, .string(text)):
             guard PenComment.date(createdAt: text) == nil else { return nil }
             return Violation(key: key, value: value, accepted: key.spellings, suggestion: nil)

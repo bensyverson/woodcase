@@ -56,15 +56,11 @@ public enum PenRefExpander {
         for purpose: Purpose = .export,
         imported: [String: PenNode] = [:]
     ) -> PenDocument {
-        let registry = buildRegistry(from: document.children).merging(imported) { own, _ in own }
-
-        var result = document
-        result.children = expandNodes(
-            document.children, registry: registry, visited: [],
-            cache: ResolverCache(loops: ComponentLoopIndex(registry: registry)),
-            strippingDefinitions: purpose == .export
-        )
-        return result
+        let registry = buildRegistry(from: document.allPageChildren).merging(imported) { own, _ in own }
+        let cache = ResolverCache(loops: ComponentLoopIndex(registry: registry))
+        return document.mappingPageChildren {
+            expandNodes($0, registry: registry, visited: [], cache: cache, strippingDefinitions: purpose == .export)
+        }
     }
 
     /// Expands every ref in a single node's subtree, including the node itself.

@@ -25,7 +25,7 @@
     /// in a debug build — and was their deepest point; it no longer does
     /// (``PenNode/SubtreeOwner``, issue `a1p6vh`), but the budgets were left as they were.
     /// JSON nesting bounds the depth: Foundation refuses input nested past 512 arrays and
-    /// objects, so no file parses to a frame tree deeper than 255.
+    /// objects, so no 2.26 file parses to a frame tree deeper than 254.
     ///
     /// Inputs are built and outputs freed on threads of their own, so only the stage
     /// under test is measured and the test thread never holds a deep tree.

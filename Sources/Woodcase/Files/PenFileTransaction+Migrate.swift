@@ -17,7 +17,7 @@ public extension PenFileTransaction {
     ///
     /// ```swift
     /// let outcome = try await PenFileTransaction.migrate(at: url, identity: "ana")
-    /// print(outcome.value.writtenVersion, outcome.didWrite)   // "2.21" true
+    /// print(outcome.value.writtenVersion, outcome.didWrite)   // "2.26" true
     /// ```
     ///
     /// A rewrite appends one ``ActivityEvent/Kind/migrate`` event. Its revision is the

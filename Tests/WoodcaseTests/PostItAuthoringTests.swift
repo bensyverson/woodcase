@@ -111,18 +111,13 @@ struct PostItAuthoringTests {
         #expect(suggestion == nil)
     }
 
-    @Test("A malformed tint is refused", arguments: ["yellow", "#FF0", "#FFF59D80", "FFF59D"])
-    func malformedTintIsRefused(tint: String) throws {
-        let error = try #require(try refusal(
+    @Test("A write of the retired tint is refused, whatever its value", arguments: ["#FFF59D", "yellow", "#FF0"])
+    func retiredTintIsRefused(tint: String) throws {
+        let error = try refusal(
             setting: ["common.metadata.woodcase.tint": .string(tint)], on: "Board/Question", in: makeDocument()
-        ))
+        )
 
-        guard case let .postItMetadataRejected(_, key, _, accepted, _) = error else {
-            Issue.record("refused as \(error)")
-            return
-        }
-        #expect(key == "common.metadata.woodcase.tint")
-        #expect(accepted == ["#RRGGBB"])
+        #expect(error == .noteTintRetired(nodeID: "Nte01"))
     }
 
     @Test("An author that is not a string is refused")
@@ -169,14 +164,14 @@ struct PostItAuthoringTests {
 
     // MARK: - What passes
 
-    @Test("Valid spellings, a #RRGGBB tint, a text style and a cleared key are written")
+    @Test("Valid spellings, a note color, a text style and a cleared key are written")
     func validValuesAreWritten() throws {
         let document = try makeDocument()
         let error = try refusal(
             setting: [
                 "common.metadata.woodcase.type": .string("comment"),
                 "common.metadata.woodcase.state": .string("resolved"),
-                "common.metadata.woodcase.tint": .string("#a5d6a7"),
+                "kind.color": .string("#a5d6a7"),
                 "common.metadata.woodcase.author": .string("ana"),
                 "common.metadata.woodcase.copiedFrom": .string("claude"),
                 "common.metadata.woodcase.fontSize": .int(20),
@@ -190,8 +185,12 @@ struct PostItAuthoringTests {
         let postIt = try #require(document.node(id: "Nte01").flatMap(PenPostIt.Metadata.init))
         #expect(postIt.type == .valid(.comment))
         #expect(postIt.state == .valid(.resolved))
-        #expect(postIt.tint?.value == PenHexColor(red: 0xA5, green: 0xD6, blue: 0xA7))
         #expect(postIt.copiedFrom == "claude")
+        guard case let .note(note) = document.node(id: "Nte01")?.kind else {
+            Issue.record("not a note")
+            return
+        }
+        #expect(note.color == .literal("#a5d6a7"))
         #expect(document.node(id: "Nte01")?.common.metadata?[woodcase: .fontSize] == .int(20))
     }
 
@@ -225,13 +224,13 @@ struct PostItAuthoringTests {
     func namespacedWriteRemovesOldSpelling() throws {
         let document = try makeDocument()
         #expect(try refusal(
-            setting: ["common.metadata.woodcase.tint": .string("#FFFFFF")], on: "Board/Legacy", in: document
+            setting: ["common.metadata.woodcase.state": .string("resolved")], on: "Board/Legacy", in: document
         ) == nil)
 
         let raw = try rawMetadata("Nte02", in: document)
-        #expect(raw["tint"] == nil)
-        #expect(raw["woodcase"] == .dictionary(["tint": .string("#FFFFFF")]))
-        #expect(raw["state"] == .string("Closed"))
+        #expect(raw["state"] == nil)
+        #expect(raw["woodcase"] == .dictionary(["state": .string("resolved")]))
+        #expect(raw["tint"] == .string("yellow"))
         #expect(raw["type"] == .string("postit"))
     }
 
@@ -295,7 +294,7 @@ struct PostItAuthoringTests {
             "type": "frame", "name": "Lane", "layout": "none", "width": 300, "height": 300,
             "children": [[
                 "type": "note", "name": "Added", "content": "new",
-                "metadata": ["woodcase": ["tint": "#FFF"]],
+                "metadata": ["woodcase": ["state": "opne"]],
             ]],
         ])
 
@@ -303,6 +302,24 @@ struct PostItAuthoringTests {
             try BatchApplier.applyOne(.add(BatchOperation.AddOp(node: node, parent: NodeAddress("Board"))), to: document)
         } throws: { error in
             (error as? EditingError)?.code == "postItMetadataRejected"
+        }
+    }
+
+    @Test("add refuses a nested note writing the retired tint")
+    func addRefusesNestedTint() throws {
+        let document = try makeDocument()
+        let node = try PenSubtreeDecoder.node(from: [
+            "type": "frame", "name": "Lane", "layout": "none", "width": 300, "height": 300,
+            "children": [[
+                "type": "note", "name": "Added", "content": "new",
+                "metadata": ["woodcase": ["tint": "#FFFFFF"]],
+            ]],
+        ])
+
+        #expect {
+            try BatchApplier.applyOne(.add(BatchOperation.AddOp(node: node, parent: NodeAddress("Board"))), to: document)
+        } throws: { error in
+            (error as? EditingError)?.code == "noteTintRetired"
         }
     }
 
@@ -359,7 +376,7 @@ struct PostItAuthoringTests {
     func foreignTypeIsKept() throws {
         let document = try makeDocument()
         #expect(try refusal(
-            setting: ["common.metadata.woodcase.tint": .string("#FFFFFF")], on: "Board/Plain", in: document
+            setting: ["common.metadata.woodcase.stage": .string("Capture")], on: "Board/Plain", in: document
         ) == nil)
 
         #expect(try rawMetadata("Nte03", in: document)["type"] == .string("scratch"))
@@ -398,7 +415,8 @@ struct PostItAuthoringTests {
         let document = try makeDocument()
         let node = try PenSubtreeDecoder.node(from: [
             "type": "note", "name": "Added", "content": "new",
-            "metadata": ["woodcase": ["type": "postit", "state": "open", "tint": "#FFF59D"]],
+            "color": "#FFF59D",
+            "metadata": ["woodcase": ["type": "postit", "state": "open"]],
         ])
 
         let result = try BatchApplier.applyOne(

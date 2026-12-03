@@ -13,7 +13,7 @@ public enum ThemeAnalyzer {
         let axes = buildAxes(from: document)
         let variables = buildVariables(from: document)
         var contextNodes: [String] = []
-        collectContextNodes(from: document.children, into: &contextNodes)
+        collectContextNodes(from: document.firstPageChildren, into: &contextNodes)
         return ThemeManifest(axes: axes, variables: variables, contextNodes: contextNodes)
     }
 

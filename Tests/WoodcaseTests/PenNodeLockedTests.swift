@@ -14,7 +14,7 @@ struct PenNodeLockedTests {
     private func node(woodcase: String?) throws -> PenNode {
         let metadata = woodcase.map { #", "metadata": {"type": "woodcase", "woodcase": {\#($0)}}"# } ?? ""
         let json = #"{"version": "2.19", "children": [{"type": "rectangle", "id": "r", "width": 10, "height": 10\#(metadata)}]}"#
-        return try #require(PenParser.parse(Data(json.utf8)).children.first)
+        return try #require(PenParser.parse(Data(json.utf8)).firstPageChildren.first)
     }
 
     @Test("locked: true locks the node")

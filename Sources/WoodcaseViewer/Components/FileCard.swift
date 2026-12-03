@@ -62,6 +62,7 @@ public struct FileCard: HTML {
             }
             span(.class("v-row v-file-foot")) {
                 span(.class("v-file-count")) { artboardsText }
+                SkippedPagesNote(summary.skippedPages)
                 span(.class("v-file-change")) { change }
             }
         }

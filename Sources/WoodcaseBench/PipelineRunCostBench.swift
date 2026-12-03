@@ -62,7 +62,7 @@ enum PipelineRunCostBench {
         document.clearDirtyNodes()
         var last = await document.materializeSnapshot()
         var state = PenLayoutState(document: last)
-        print("PROBE nodes \(state.index.count) boards \(last.children.count)")
+        print("PROBE nodes \(state.index.count) boards \(last.firstPageChildren.count)")
 
         let clock = ContinuousClock()
         var snapshotTimes: [Duration] = []
@@ -94,7 +94,7 @@ enum PipelineRunCostBench {
             })
             var changed = 0
             compareTimes.append(clock.measure {
-                changed = zip(snapshot.children, last.children).count(where: { $0 != $1 })
+                changed = zip(snapshot.firstPageChildren, last.firstPageChildren).count(where: { $0 != $1 })
             })
             guard changed == 1 else {
                 throw Bench.UsageError(description: "step \(step) changed \(changed) boards, not one")
@@ -109,7 +109,7 @@ enum PipelineRunCostBench {
             var fresh = lastFresh
             rebuildTimes.append(clock.measure { fresh = document.materialize() })
             deepCompareTimes.append(clock.measure {
-                changed = zip(fresh.children, lastFresh.children).count(where: { $0 != $1 })
+                changed = zip(fresh.firstPageChildren, lastFresh.firstPageChildren).count(where: { $0 != $1 })
             })
             fullIndexTimes.append(clock.measure { _ = PenLayoutIndex(snapshot) })
             lastFresh = fresh

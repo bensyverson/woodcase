@@ -8,14 +8,13 @@ import Foundation
 public extension PenNode {
     // MARK: Note
 
-    /// A note: a sticky note on the canvas, with a size and the TextStyle keys.
+    /// A note: a sticky note on the canvas, with a size, a paper color and text.
     ///
-    /// Pen declares `Note extends Entity, Size, TextStyle` and gives it no fill, so a
-    /// note carries ``width``, ``height`` and the eleven ``PenTextStyleProperties`` keys and
-    /// nothing paintable. A note whose width or height is absent or not above zero —
-    /// Pen saves an unsized note as `width: 0, height: 0` — lays out at
-    /// ``PenPostIt/defaultSize`` on that axis. Its tint and author live in its metadata;
-    /// see <doc:PenPostItConvention>.
+    /// Pen declares `Note extends Entity, Size` with a `color` and gives it no fill. The
+    /// ``PenTextStyleProperties`` keys are read from files older than format 2.22, which
+    /// had them. A note whose width or height is absent or not above zero — Pen saves an
+    /// unsized note as `width: 0, height: 0` — lays out at ``PenPostIt/defaultSize`` on
+    /// that axis. Its author lives in its metadata; see <doc:PenPostItConvention>.
     struct NoteData: Friendly, PenTextStyleProperties {
         /// Creates a note payload.
         ///
@@ -23,6 +22,7 @@ public extension PenNode {
         ///   - width: The note's width; absent or ≤ 0 lays out at ``PenPostIt/defaultSize``.
         ///   - height: The note's height; absent or ≤ 0 lays out at ``PenPostIt/defaultSize``.
         ///   - content: The note's text.
+        ///   - color: The paper color; absent is `#FEE484`.
         ///   - fontFamily: The font family.
         ///   - fontSize: The font size in points.
         ///   - fontWeight: The font weight.
@@ -38,6 +38,7 @@ public extension PenNode {
             width: PenSizing? = nil,
             height: PenSizing? = nil,
             content: PenValue<String>? = nil,
+            color: PenValue<String>? = nil,
             fontFamily: PenValue<String>? = nil,
             fontSize: PenValue<Double>? = nil,
             fontWeight: PenValue<String>? = nil,
@@ -53,6 +54,7 @@ public extension PenNode {
             self.width = width
             self.height = height
             self.content = content
+            self.color = color
             self.fontFamily = fontFamily
             self.fontSize = fontSize
             self.fontWeight = fontWeight
@@ -72,6 +74,9 @@ public extension PenNode {
         public var height: PenSizing?
         /// The note's text.
         public var content: PenValue<String>?
+        /// The paper color, a hex color or a `$variable`; absent is `#FEE484`
+        /// (``PenPostIt/paperColor(of:)``).
+        public var color: PenValue<String>?
         /// The font family name, or a `$variable` naming one.
         public var fontFamily: PenValue<String>?
         /// The font size in points.

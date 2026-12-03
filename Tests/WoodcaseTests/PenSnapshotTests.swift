@@ -26,14 +26,14 @@ struct PenSnapshotTests {
 
         let artboard: PenNode
         if let artboardName {
-            guard let found = resolved.children.first(where: {
+            guard let found = resolved.firstPageChildren.first(where: {
                 $0.common.name == artboardName
             }) else {
                 throw SnapshotError.noArtboard
             }
             artboard = found
         } else {
-            guard let first = resolved.children.first,
+            guard let first = resolved.firstPageChildren.first,
                   case .frame = first.kind
             else {
                 throw SnapshotError.noArtboard

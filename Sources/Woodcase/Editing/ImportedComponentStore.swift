@@ -40,17 +40,20 @@ struct ImportedComponentStore: Friendly {
     /// to the document's own. See ``PenImportedDefinitions/registry``.
     let expansionRegistry: [String: PenNode]
 
-    /// Flattens a set of definitions.
+    /// Flattens a set of definitions, and the components of the document's pages the
+    /// store does not hold, which are outside it in the same way.
     ///
     /// - Parameters:
     ///   - imports: The `imports` table the definitions came from.
     ///   - definitions: The prefixed definitions.
-    init(imports: [String: String]?, definitions: PenImportedDefinitions) {
+    ///   - carried: The components on the document's other pages, by id.
+    init(imports: [String: String]?, definitions: PenImportedDefinitions, carried: [String: PenNode] = [:]) {
         self.imports = imports
         self.definitions = definitions
-        expansionRegistry = definitions.registry
-        for key in definitions.components.keys.sorted() {
-            if let component = definitions.components[key] {
+        let outside = carried.merging(definitions.components) { own, _ in own }
+        expansionRegistry = carried.merging(definitions.registry) { own, _ in own }
+        for key in outside.keys.sorted() {
+            if let component = outside[key] {
                 flatten(component, parentID: nil)
             }
         }

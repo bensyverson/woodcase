@@ -21,7 +21,7 @@ struct ClipCommandTests {
 
         #expect(run.status == 0)
         let clip = try PenParser.parse(run.stdout)
-        #expect(clip.children.map(\.id) == ["BtnI", "Icon", "Btn"])
+        #expect(clip.firstPageChildren.map(\.id) == ["BtnI", "Icon", "Btn"])
         #expect(clip.variables?.keys.sorted() == ["accent", "brand"])
         #expect(try Data(contentsOf: fixture.file) == before)
     }
@@ -34,14 +34,14 @@ struct ClipCommandTests {
 
         #expect(run.status == 0)
         let clip = try PenParser.parse(run.stdout)
-        #expect(clip.children.count == 2)
-        guard case let .text(label)? = clip.children.first?.kind else {
+        #expect(clip.firstPageChildren.count == 2)
+        guard case let .text(label)? = clip.firstPageChildren.first?.kind else {
             Issue.record("the instance's label did not come out first, as text")
             return
         }
         #expect(label.content == .literal("Buy"))
-        #expect(clip.children.last?.id == "Free")
-        #expect(clip.children.last?.common.x == .literal(105))
+        #expect(clip.firstPageChildren.last?.id == "Free")
+        #expect(clip.firstPageChildren.last?.common.x == .literal(105))
     }
 
     @Test("--json prints the clip with the ids of the roots that were copied")
@@ -53,7 +53,7 @@ struct ClipCommandTests {
         #expect(run.status == 0)
         let clip = try JSONDecoder().decode(PenClip.self, from: Data(run.stdout.utf8))
         #expect(clip.contentIDs == ["BtnI"])
-        #expect(clip.document.children.map(\.id) == ["BtnI", "Icon", "Btn"])
+        #expect(clip.document.firstPageChildren.map(\.id) == ["BtnI", "Icon", "Btn"])
     }
 
     @Test("--json carries where each copied node came from")

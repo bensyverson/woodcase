@@ -12,7 +12,10 @@ extension EditableDocument {
     /// - Throws: ``EditingError/nodeNotFound(id:)`` or
     ///   ``EditingError/wouldCloseComponentLoop(path:)``.
     func validateUpdateCommon(_ op: EditOperation.UpdateCommon) throws {
-        try requireNode(op.nodeID)
+        var node = try requireNode(op.nodeID)
+        let current = node
+        node.common = op.common
+        try refuseReusablePenDrops(node, replacing: current)
         try refuseComponentLoops(closedBy: .updateCommon(op))
     }
 
@@ -39,6 +42,7 @@ extension EditableDocument {
     ///   ``EditingError/wouldCloseComponentLoop(path:)``.
     func validateUpdateKind(_ op: EditOperation.UpdateKind) throws {
         try requireNode(op.nodeID)
+        try refuseOverridingVariantSet(op.nodeID, with: op.kind)
         if !op.kind.canHaveChildren {
             guard (children[op.nodeID] ?? []).isEmpty, op.emptyChildren != .declared else {
                 throw EditingError.cannotHaveChildren(parentID: op.nodeID)
@@ -102,6 +106,8 @@ extension EditableDocument {
         _ op: EditOperation.SetProperties, onto base: PenNode? = nil
     ) throws -> (old: PenNode, new: PenNode) {
         let patch = try patchedNode(for: op, onto: base)
+        try refuseOverridingVariantSet(op.nodeID, with: patch.new.kind)
+        try refuseReusablePenDrops(patch.new, replacing: patch.old)
         try refuseComponentLoops(closedBy: .setProperties(op))
         return patch
     }

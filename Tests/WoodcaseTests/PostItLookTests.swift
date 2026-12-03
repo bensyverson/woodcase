@@ -11,10 +11,10 @@ import Testing
 /// brightness.
 /// Penumbra's notes design, decision 12, and spec §10.
 struct PostItLookTests {
-    @Test("Post-it yellow is the default tint, and the six presets of spec §10 follow it")
+    @Test("Pen's yellow is the default note color, and the six presets of spec §10 follow it")
     func tintPresets() {
         #expect(PenPostIt.Tint.allCases.map(\.rawValue) == ["yellow", "pink", "orange", "green", "blue", "purple", "gray"])
-        #expect(PenPostIt.Tint.yellow.color.hex == "#FFF59D")
+        #expect(PenPostIt.Tint.yellow.color.hex == "#FEE484")
         #expect(PenPostIt.Tint.default == .yellow)
         #expect(Set(PenPostIt.Tint.allCases.map(\.color)).count == PenPostIt.Tint.allCases.count)
         for tint in PenPostIt.Tint.allCases {

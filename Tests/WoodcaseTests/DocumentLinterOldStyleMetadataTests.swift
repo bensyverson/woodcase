@@ -30,7 +30,7 @@ struct DocumentLinterOldStyleMetadataTests {
         #expect(button.message.contains("_role"))
         #expect(button.message.contains("woodcase migrate"))
         let note = try #require(findings.last)
-        for key in ["type", "state", "author", "tint"] {
+        for key in ["type", "state", "author"] {
             #expect(note.message.contains(key), "the notice omits \(key): \(note.message)")
         }
         #expect(!note.message.contains("kind"))
@@ -58,7 +58,11 @@ struct DocumentLinterOldStyleMetadataTests {
         #expect(note.type == "woodcase")
         #expect(note.extensions["kind"] == .string("question"))
         #expect(note[woodcase: .type] == .string("postit"))
-        #expect(note[woodcase: .tint] == .string("#A5D6A7"))
+        guard case let .note(data) = document.node(id: "Nte01")?.kind else {
+            Issue.record("not a note")
+            return
+        }
+        #expect(data.color == .literal("#A5D6A7"), "the old-style tint became the note's color on read")
         let button = try #require(document.node(id: "Btn01")?.common.metadata)
         #expect(button.type == "component")
         #expect(button.extensions["_role"] == nil)

@@ -27,8 +27,8 @@ struct MaterializeSnapshotReuseTests {
     /// A top-level node without children keeps its kind inline, in the box the store
     /// holds, so it is shared by any rebuild; only containers tell.
     private static func shared(_ before: PenDocument, _ after: PenDocument) -> Set<String> {
-        let old = Dictionary(before.children.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return Set(after.children.compactMap { node in
+        let old = Dictionary(before.firstPageChildren.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return Set(after.firstPageChildren.compactMap { node in
             guard case .container = node.storage else { return nil }
             return old[node.id].flatMap { sharesStorage($0, node) ? node.id : nil }
         })
@@ -36,7 +36,7 @@ struct MaterializeSnapshotReuseTests {
 
     /// The top-level containers of a snapshot, by id.
     private static func containers(_ document: PenDocument) -> Set<String> {
-        Set(document.children.compactMap { node in
+        Set(document.firstPageChildren.compactMap { node in
             guard case .container = node.storage else { return nil }
             return node.id
         })

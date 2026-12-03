@@ -92,7 +92,8 @@ container goes.
 
 **Components.** A component theirs deleted while the merge still has an instance of it
 (ours added or kept one) is kept with its whole definition, and any container theirs
-deleted around it, reported as ``MergeConflict/Kind/componentKeptForLocalInstance``.
+deleted around it, reported as ``MergeConflict/Kind/componentKeptForLocalInstance``. A component theirs
+moved to a later page is not kept: its instances resolve it there.
 
 **Detaching.** A detach replaces a `ref` with a copy whose nodes have new ids, so a detach
 in theirs reads as a delete of the instance plus an insert of the copy.
@@ -147,6 +148,10 @@ result, checked whole, holds none. See <doc:ComponentLoops>.
   token is equal on both sides. Two different subtrees that hash alike would read as
   unchanged and be skipped. The chance is about one in 2⁶⁴ per comparison, and the merge
   accepts that risk rather than re-comparing pruned subtrees.
+
+## Pages
+
+No operation changes a page. ``DocumentMerge/merge(base:ours:theirs:)`` therefore applies nothing, and reports one ``MergeConflict/Kind/pagesNotMerged``, when `ours` and `theirs` differ in a page past the first, or in the first page's own keys where either has several. ``DocumentSession`` takes the file's pages before it merges, and gives them back if the merge fails to apply.
 
 ## The operations
 

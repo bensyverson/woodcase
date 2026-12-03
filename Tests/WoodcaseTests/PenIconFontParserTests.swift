@@ -25,7 +25,7 @@ struct PenIconFontParserTests {
 
     private func iconChildren() throws -> [PenNode] {
         let doc = try loadFixture("parser-icon-font.pen")
-        guard case let .frame(frameData) = doc.children[0].kind,
+        guard case let .frame(frameData) = doc.firstPageChildren[0].kind,
               let children = frameData.children
         else {
             Issue.record("Expected frame with children")
@@ -126,7 +126,7 @@ struct PenIconFontParserTests {
         let encoded = try PenParser.encodeToString(doc)
         let decoded = try PenParser.parse(encoded)
 
-        guard case let .frame(frameData) = decoded.children[0].kind,
+        guard case let .frame(frameData) = decoded.firstPageChildren[0].kind,
               let children = frameData.children
         else {
             Issue.record("Expected frame with children after round-trip")

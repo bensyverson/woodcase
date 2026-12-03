@@ -92,7 +92,7 @@ struct NewerMinorWriteRefusalTests {
         let thrown = await #expect(throws: PenFormatWriteRefusal.self, sourceLocation: sourceLocation) {
             _ = try await body()
         }
-        #expect(thrown?.declared == PenFormatVersion(version), sourceLocation: sourceLocation)
+        #expect(thrown?.reason == PenFormatVersion(version).map { .formatVersion($0) }, sourceLocation: sourceLocation)
         return thrown
     }
 
@@ -101,7 +101,7 @@ struct NewerMinorWriteRefusalTests {
     @Test("The refusal names both versions and says the file is a newer minor, read-only", arguments: versions)
     func refusalNamesBothVersions(version: String) throws {
         let url = URL(fileURLWithPath: "/tmp/design.pen")
-        let description = try PenFormatWriteRefusal(url: url, declared: #require(PenFormatVersion(version))).description
+        let description = try PenFormatWriteRefusal(url: url, reason: .formatVersion(#require(PenFormatVersion(version)))).description
         #expect(description.contains("/tmp/design.pen"))
         #expect(description.contains(version))
         #expect(description.contains(PenDocument.currentFormatVersion))

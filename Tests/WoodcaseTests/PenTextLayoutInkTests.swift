@@ -28,7 +28,7 @@ struct PenTextLayoutInkTests {
         let document = try PenParser.parse(Data(contentsOf: url))
         let resolved = PenVariableResolver.resolve(PenRefExpander.expand(document))
         let rects = PenLayoutEngine.layout(resolved)
-        var stack = resolved.children
+        var stack = resolved.firstPageChildren
         var compared = 0
         while let node = stack.popLast() {
             switch node.kind {

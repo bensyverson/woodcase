@@ -103,7 +103,7 @@
             let url = fixturesDir.appendingPathComponent("\(board.fixture).pen")
             let document = try PenVariableResolver.resolve(PenRefExpander.expand(PenParser.parse(Data(contentsOf: url))))
             let rects = PenLayoutEngine.layout(document)
-            let roots = document.children.map(\.id)
+            let roots = document.firstPageChildren.map(\.id)
             let images = PenRenderer.imageProvider(relativeTo: fixturesDir)
             let canvas = try #require(PenLayoutEngine.canvasRects(in: document, layoutRects: rects).union(of: roots))
             let bounds = PenRect(

@@ -38,14 +38,17 @@ public struct FileEmptyPage: HTML {
     ///   - presence: Who has been writing.
     ///   - state: The current view state.
     ///   - clock: The moment the page is rendered for.
+    ///   - skippedPages: What to say about the file's pages past the first, or `nil`.
     public init(
         file: ViewerFile,
         variables: [ViewerVariable],
         axes: [String: [String]],
         presence: [ViewerPresence.Identity],
         state: ViewState,
-        clock: ViewerClock
+        clock: ViewerClock,
+        skippedPages: String? = nil
     ) {
+        self.skippedPages = skippedPages
         self.file = file
         self.variables = variables
         self.axes = axes
@@ -53,6 +56,9 @@ public struct FileEmptyPage: HTML {
         self.state = state
         self.clock = clock
     }
+
+    /// What to say about the file's pages past the first, or `nil`.
+    public let skippedPages: String?
 
     /// The file being watched.
     public let file: ViewerFile
@@ -95,7 +101,8 @@ public struct FileEmptyPage: HTML {
                 action: ViewerLink.file(file.id),
                 // No artboard to follow anyone to and none to present, which is the
                 // same fact the bar reads off `files`.
-                subject: .files
+                subject: .files,
+                skippedPages: skippedPages
             )
             main(.class("v-main")) {
                 section(.class("v-empty"), .data("empty-file", value: file.id)) {

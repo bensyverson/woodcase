@@ -175,8 +175,8 @@ struct PenNodeEqualityTests {
     @Test("Two materializations of one editable document are equal and hash alike")
     func materializedTwice() {
         let document = EditableDocument(from: PenDocument(children: [Self.tree()]))
-        let first = document.materialize().children
-        let second = document.materialize().children
+        let first = document.materialize().firstPageChildren
+        let second = document.materialize().firstPageChildren
 
         #expect(first == second)
         #expect(first.hashValue == second.hashValue)

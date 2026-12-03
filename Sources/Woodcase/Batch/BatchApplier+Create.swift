@@ -24,7 +24,7 @@ extension BatchApplier {
             throw swallowed
         }
         let parentID = try op.parent.map { try containerID($0, in: document, tags: tags) }
-        let plan = try SubtreeIDPlan.keeping(op.node, avoiding: document.allNodeIDs)
+        let plan = try SubtreeIDPlan.keeping(op.node, avoiding: document.allNodeIDs.union(document.pageNodeIDs))
         let authored = NodePropertyCodec.storingWoodcaseKeysInNamespace(in: plan.applied(to: op.node)) { _ in nil }
         try NodePropertyCodec.checkAuthoredPostIts(in: authored) { _ in nil }
         var node = authored
@@ -70,7 +70,7 @@ extension BatchApplier {
 
         let authored = PenNode(id: targetID, common: op.node.common, kind: op.node.kind, extras: op.node.extras)
         let freed = Set(document.descendantIDs(of: targetID))
-        let plan = try SubtreeIDPlan.keeping(authored, avoiding: document.allNodeIDs.subtracting(freed))
+        let plan = try SubtreeIDPlan.keeping(authored, avoiding: document.allNodeIDs.union(document.pageNodeIDs).subtracting(freed))
         let replacement = NodePropertyCodec.storingWoodcaseKeysInNamespace(in: plan.applied(to: authored)) {
             document.node(id: $0)
         }
@@ -141,7 +141,7 @@ extension BatchApplier {
         let end: (String) -> String
         if source.common.reusable == true {
             node = PenNode(
-                id: PenID.generate(avoiding: document.allNodeIDs),
+                id: PenID.generate(avoiding: document.allNodeIDs.union(document.pageNodeIDs)),
                 common: PenNodeCommon(name: source.common.name),
                 kind: .ref(PenNode.RefData(ref: sourceID))
             )

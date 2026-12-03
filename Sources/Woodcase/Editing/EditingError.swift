@@ -16,6 +16,16 @@ public enum EditingError: Error, Equatable, Sendable {
     /// A node with this ID already exists in the document, or twice in one subtree.
     case duplicateNodeID(id: String)
 
+    /// A write through a `ref` naming a variants set, which Woodcase does not resolve yet:
+    /// an override, a slot write or a detach.
+    case variantSetUnsupported(refID: String, setID: String)
+
+    /// A write making a note or a browser reusable, which Pen drops on save.
+    case reusableNotKept(nodeID: String, type: String)
+
+    /// A write of the retired `metadata.woodcase.tint`; a note's color is `kind.color`.
+    case noteTintRetired(nodeID: String)
+
     /// A supplied node id is not one the .pen format allows.
     ///
     /// See ``PenID/isValid(_:)`` for the rule: a non-empty string with no `/` in it.

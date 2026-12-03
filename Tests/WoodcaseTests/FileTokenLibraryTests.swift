@@ -88,7 +88,7 @@ struct FileTokenLibraryTests {
             }
 
             #expect(try Self.tokenOnDisk(url) == token)
-            #expect(try PenParser.parse(contentsOf: url).children.first?.common.name == "Renamed")
+            #expect(try PenParser.parse(contentsOf: url).firstPageChildren.first?.common.name == "Renamed")
         }
     }
 
@@ -108,7 +108,7 @@ struct FileTokenLibraryTests {
 
             #expect(outcome == .wrote)
             #expect(try Self.tokenOnDisk(url) == token)
-            #expect(try PenParser.parse(contentsOf: url).children.first?.common.name == "Saved")
+            #expect(try PenParser.parse(contentsOf: url).firstPageChildren.first?.common.name == "Saved")
         }
     }
 

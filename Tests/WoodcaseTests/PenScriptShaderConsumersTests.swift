@@ -36,7 +36,7 @@ struct PenScriptShaderConsumersTests {
             ]
         )
         let resolved = PenVariableResolver.resolve(document)
-        guard case let .script(data) = resolved.children[0].kind else {
+        guard case let .script(data) = resolved.firstPageChildren[0].kind else {
             Issue.record("Expected .script")
             return
         }
@@ -56,7 +56,7 @@ struct PenScriptShaderConsumersTests {
             ]
         )
         let resolved = PenVariableResolver.resolve(document)
-        guard case let .script(data) = resolved.children[0].kind else {
+        guard case let .script(data) = resolved.firstPageChildren[0].kind else {
             Issue.record("Expected .script")
             return
         }
@@ -78,7 +78,7 @@ struct PenScriptShaderConsumersTests {
             ]
         )
         let resolved = PenVariableResolver.resolve(document)
-        guard case let .rectangle(data) = resolved.children[0].kind,
+        guard case let .rectangle(data) = resolved.firstPageChildren[0].kind,
               case let .shader(fill) = data.fills?.all.first
         else {
             Issue.record("Expected a rectangle with a shader fill")

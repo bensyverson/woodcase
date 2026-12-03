@@ -25,13 +25,13 @@ struct EditorBoardTests {
     @Test("The board has exactly the requested number of nodes", arguments: [200, 2000])
     func hasExactNodeCount(nodeCount: Int) {
         let document = SyntheticPenDocument.makeEditorBoard(nodeCount: nodeCount)
-        #expect(Self.count(document.children) == nodeCount)
+        #expect(Self.count(document.firstPageChildren) == nodeCount)
     }
 
     @Test("The board carries the shapes the layout budgets need")
     func hasEveryShape() {
         let document = SyntheticPenDocument.makeEditorBoard(nodeCount: 2000)
-        let all = Self.flatten(document.children)
+        let all = Self.flatten(document.firstPageChildren)
         #expect(all.contains { $0.common.reusable == true })
         #expect(all.contains {
             if case .ref = $0.kind {
@@ -57,7 +57,7 @@ struct EditorBoardTests {
     func rootsDoNotOverlap() throws {
         let document = SyntheticPenDocument.makeEditorBoard(nodeCount: 200)
         let rects = PenLayoutEngine.layout(document)
-        let roots = try document.children.map { try #require(rects[$0.id]) }
+        let roots = try document.firstPageChildren.map { try #require(rects[$0.id]) }
         try #require(roots.count == 2)
         let (first, second) = (roots[0], roots[1])
         let overlaps = first.x < second.x + second.width && second.x < first.x + first.width
@@ -78,7 +78,7 @@ struct EditorBoardTests {
         try PenParser.encodeForFile(SyntheticPenDocument.makeEditorBoard(nodeCount: 2000)).write(to: url)
 
         let loaded = try PenParser.parse(contentsOf: url)
-        #expect(Self.count(loaded.children) == 2000)
+        #expect(Self.count(loaded.firstPageChildren) == 2000)
     }
 
     // MARK: - Counting

@@ -1,0 +1,9 @@
+{"version":"2.26","children":[
+ {"type":"page","id":"pgOne","name":"Main","children":[
+  {"type":"ref","id":"inst1","name":"Inst","ref":"set01","variant":{"size":"large"},"x":0,"y":100},
+  {"type":"ref","id":"inst2","name":"InstDefault","ref":"set01","x":200,"y":100},
+  {"type":"rectangle","id":"dashd","x":400,"y":0,"width":80,"height":80,"stroke":"#000000","strokeWidth":2,"strokeDash":[8,4]}]},
+ {"type":"page","id":"pgTwo","name":"Components","children":[
+  {"type":"variants","id":"set01","name":"Chip","gap":10,"reusable":{"size":["small","large"]},"children":[
+   {"type":"frame","id":"vSmal","name":"Small","reusable":{"size":"small"},"width":40,"height":20},
+   {"type":"frame","id":"vLarg","name":"Large","reusable":{"size":"large"},"width":120,"height":40}]}]}]}

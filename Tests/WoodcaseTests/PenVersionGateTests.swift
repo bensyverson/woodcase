@@ -23,6 +23,11 @@ struct PenVersionGateTests {
 
     private let rectangle = #"[{"id":"r","type":"rectangle","width":50,"height":50}]"#
 
+    /// The rectangle on a page, as a 2.26 or newer file writes it.
+    private var pagedRectangle: String {
+        #"[{"type":"page","id":"page","name":"Page 1","children":\#(rectangle)}]"#
+    }
+
     // MARK: - Legacy (2.8 … 2.10)
 
     @Test("Legacy versions are migrated and report the model's version", arguments: ["2.8", "2.9", "2.10"])
@@ -30,7 +35,7 @@ struct PenVersionGateTests {
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: version, children: rectangle), diagnostics: diagnostics)
         #expect(doc.version == PenDocument.currentFormatVersion)
-        #expect(doc.children.count == 1)
+        #expect(doc.firstPageChildren.count == 1)
         #expect(!diagnostics.hasIssues)
     }
 
@@ -65,7 +70,7 @@ struct PenVersionGateTests {
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: version, children: rectangle), diagnostics: diagnostics)
         #expect(doc.version == PenDocument.currentFormatVersion)
-        #expect(doc.children.count == 1)
+        #expect(doc.firstPageChildren.count == 1)
         #expect(diagnostics.diagnostics.count == 1)
         let diagnostic = try #require(diagnostics.diagnostics.first)
         #expect(diagnostic.severity == .warning)
@@ -76,7 +81,7 @@ struct PenVersionGateTests {
     // MARK: - Observed (2.17, 2.19, 2.20) and current (2.21)
 
     @Test("2.17, 2.19 and 2.20, which Pen wrote before 1.2.16, decode without diagnostics and report the model's version",
-          arguments: ["2.17", "2.19", "2.20"])
+          arguments: ["2.17", "2.19", "2.20", "2.21", "2.25"])
     func observedOlderVersionIsSilent(version: String) throws {
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: version, children: rectangle), diagnostics: diagnostics)
@@ -84,22 +89,25 @@ struct PenVersionGateTests {
         #expect(!diagnostics.hasIssues)
     }
 
-    @Test("Version 2.21 decodes without diagnostics")
+    @Test("The model's version decodes without diagnostics")
     func currentVersionIsSilent() throws {
         let diagnostics = PenDiagnosticCollector()
-        let doc = try PenParser.parse(document(version: "2.21", children: rectangle), diagnostics: diagnostics)
-        #expect(doc.version == "2.21")
+        let doc = try PenParser.parse(
+            document(version: PenDocument.currentFormatVersion, children: pagedRectangle),
+            diagnostics: diagnostics
+        )
+        #expect(doc.version == PenDocument.currentFormatVersion)
         #expect(!diagnostics.hasIssues)
     }
 
     // MARK: - Newer minor
 
-    @Test("A newer 2.x minor decodes with one notice saying it is read-only, and keeps its declared version", arguments: ["2.22", "2.23", "2.99"])
+    @Test("A newer 2.x minor decodes with one notice saying it is read-only, and keeps its declared version", arguments: ["2.27", "2.28", "2.99"])
     func newerMinorIsANotice(version: String) throws {
         let diagnostics = PenDiagnosticCollector()
-        let doc = try PenParser.parse(document(version: version, children: rectangle), diagnostics: diagnostics)
+        let doc = try PenParser.parse(document(version: version, children: pagedRectangle), diagnostics: diagnostics)
         #expect(doc.version == version)
-        #expect(doc.children.count == 1)
+        #expect(doc.firstPageChildren.count == 1)
         #expect(diagnostics.diagnostics.count == 1)
         let diagnostic = try #require(diagnostics.diagnostics.first)
         #expect(diagnostic.severity == .notice)
@@ -111,9 +119,9 @@ struct PenVersionGateTests {
 
     @Test("A newer minor re-encodes with its declared version, never the model's")
     func newerMinorRoundTripsItsVersion() throws {
-        let doc = try PenParser.parse(document(version: "2.22", children: rectangle))
+        let doc = try PenParser.parse(document(version: "2.27", children: rectangle))
         let reparsed = try PenParser.parse(PenParser.encode(doc))
-        #expect(reparsed.version == "2.22")
+        #expect(reparsed.version == "2.27")
     }
 
     // MARK: - Different major
@@ -123,7 +131,7 @@ struct PenVersionGateTests {
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: version, children: rectangle), diagnostics: diagnostics)
         #expect(doc.version == version)
-        #expect(doc.children.count == 1)
+        #expect(doc.firstPageChildren.count == 1)
         #expect(diagnostics.diagnostics.count == 1)
         let diagnostic = try #require(diagnostics.diagnostics.first)
         #expect(diagnostic.severity == .warning)
@@ -231,7 +239,7 @@ struct PenVersionGateTests {
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: nil, children: rectangle), diagnostics: diagnostics)
         #expect(doc.version == PenDocument.currentFormatVersion)
-        #expect(doc.children.count == 1)
+        #expect(doc.firstPageChildren.count == 1)
         #expect(diagnostics.diagnostics.count == 1)
         let diagnostic = try #require(diagnostics.diagnostics.first)
         #expect(diagnostic.severity == .warning)

@@ -266,7 +266,7 @@ struct SlotMove {
     ///   - id: The node's expanded id.
     ///   - layout: The layout, whose document is the expanded one.
     static func flipParity(ofExpanded id: String, in layout: PenLayoutState) -> (x: Bool, y: Bool) {
-        var pending = layout.document.children.reversed().map { (node: $0, parity: (x: false, y: false)) }
+        var pending = layout.document.firstPageChildren.reversed().map { (node: $0, parity: (x: false, y: false)) }
         while let (node, parent) = pending.popLast() {
             var parity = parent
             if node.common.flipX?.literalValue == true {

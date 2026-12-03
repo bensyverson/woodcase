@@ -16,7 +16,9 @@ public extension CRDTStateTransfer {
     ///   ``RemoteInputError/transferDisagrees(nodeID:)``.
     func validate() throws(RemoteInputError) {
         try snapshot.validate()
-        var pending = document.children
+        // The first page only: the replica state covers nothing else, and a node a file
+        // moved to a later page is rightly a tombstone to it.
+        var pending = document.firstPageChildren
         while let node = pending.popLast() {
             if snapshot.tombstones.contains(node.id) {
                 throw .transferDisagrees(nodeID: node.id)

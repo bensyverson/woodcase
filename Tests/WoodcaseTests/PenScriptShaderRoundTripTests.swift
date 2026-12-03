@@ -39,10 +39,13 @@ struct PenScriptShaderRoundTripTests {
         var encoded = try #require(try JSONSerialization.jsonObject(with: encodedData) as? [String: Any])
         original.removeValue(forKey: "fileToken")
         encoded.removeValue(forKey: "fileToken")
-        // A 2.17 file is read into the 2.19 model and written back as 2.19; nothing
-        // else in this one changes (it has no inner shadow and no spread).
+        // A 2.17 file is read into the current model, which puts its nodes on one page;
+        // nothing else in this one changes (it has no inner shadow and no spread).
         #expect(encoded.removeValue(forKey: "version") as? String == PenDocument.currentFormatVersion)
         original.removeValue(forKey: "version")
+        let pages = try #require(encoded["children"] as? [[String: Any]])
+        #expect(pages.count == 1)
+        encoded["children"] = pages.first?["children"]
 
         #expect(
             jsonValuesEqual(original, encoded),

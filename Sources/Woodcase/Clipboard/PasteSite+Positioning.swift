@@ -194,7 +194,7 @@ extension PasteSite {
 
     /// A node of an expanded document, found by id.
     private static func drawnNode(_ id: String, in expanded: PenDocument) -> PenNode? {
-        var pending = expanded.children
+        var pending = expanded.firstPageChildren
         while let node = pending.popLast() {
             if node.id == id {
                 return node

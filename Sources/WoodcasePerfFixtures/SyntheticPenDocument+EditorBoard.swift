@@ -258,7 +258,7 @@ private struct EditorBoardBuilder {
         radius: Double? = nil,
         children: [PenNode],
         width: PenSizing = .fillContainer(fallback: nil),
-        reusable: Bool? = nil
+        reusable: PenReusable? = nil
     ) -> PenNode {
         PenNode(
             id: id,

@@ -44,7 +44,7 @@ struct PenTextSpansFileTests {
     /// Every node of a settled document, by id.
     private static func nodes(of document: PenDocument) -> [String: PenNode] {
         var found: [String: PenNode] = [:]
-        var stack = document.children
+        var stack = document.firstPageChildren
         while let node = stack.popLast() {
             found[node.id] = node
             if case let .frame(data) = node.kind {

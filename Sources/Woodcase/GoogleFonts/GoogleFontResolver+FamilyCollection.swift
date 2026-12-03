@@ -31,7 +31,7 @@ public extension GoogleFontResolver {
         // A work list, not recursion, so a deep tree cannot overflow a Swift task's stack
         // in a debug build (`project/2026-09-26-debug-stack-depth.md`).
         var faces: Set<PenFontFace> = []
-        var pending = document.children
+        var pending = document.firstPageChildren
         while let node = pending.popLast() {
             switch node.kind {
             case let .text(data):

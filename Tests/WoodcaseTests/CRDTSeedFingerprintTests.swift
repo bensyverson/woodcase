@@ -97,19 +97,19 @@ struct CRDTSeedFingerprintTests {
     @Test("the canonical encoding sorts keys and writes numbers in their shortest form")
     func canonicalEncodingIsPinned() {
         let rect = PenNode(id: "r1", common: PenNodeCommon(), kind: .rectangle(PenNode.RectangleData(width: .fixed(0.1))))
-        let document = PenDocument(version: "2.21", imports: ["b": "b/b.pen", "a": "a.pen"], children: [rect])
+        let document = PenDocument(version: "2.26", imports: ["b": "b/b.pen", "a": "a.pen"], children: [rect])
         let encoded = String(decoding: SeedFingerprint.canonicalEncoding(of: document), as: UTF8.self)
-        #expect(encoded == #"{"children":[{"id":"r1","type":"rectangle","width":0.1}],"imports":{"a":"a.pen","b":"b/b.pen"},"version":"2.21"}"#)
+        #expect(encoded == #"{"children":[{"children":[{"id":"r1","type":"rectangle","width":0.1}],"id":"page","name":"Page 1","type":"page"}],"imports":{"a":"a.pen","b":"b/b.pen"},"version":"2.26"}"#)
     }
 
     @Test("the fingerprint is SHA-256 over a versioned prefix and the canonical encoding")
     func fingerprintIsPinned() {
-        let document = PenDocument(version: "2.21", children: [])
+        let document = PenDocument(version: "2.26", children: [])
         let expected = Data(SHA256.hash(data: Data("woodcase.crdt-seed.v1\n".utf8) + SeedFingerprint.canonicalEncoding(of: document)))
         #expect(SeedFingerprint(of: document).bytes == expected)
-        // `printf 'woodcase.crdt-seed.v1\n{"children":[],"version":"2.21"}' | shasum -a 256`
+        // `printf 'woodcase.crdt-seed.v1\n{"children":[{"id":"page","name":"Page 1","type":"page"}],"version":"2.26"}' | shasum -a 256`
         #expect(SeedFingerprint(of: document).bytes.map { String(format: "%02x", $0) }.joined()
-            == "c3b6fbd385a60d0c5d16f1feeb83a0eee96d49b79efae13e80126ed73d8eed9c")
+            == "1a977c5a05a16256563332da5e135fb2f392e05d54d260d5b9f847797382a759")
     }
 
     // MARK: - Snapshots and state transfer

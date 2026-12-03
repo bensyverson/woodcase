@@ -17,12 +17,12 @@ public enum ComponentAnalyzer {
         // Pass 1: Collect reusable components + their sibling scope
         var results: [ComponentDefinition] = []
         var siblingScope: [String: [PenNode]] = [:]
-        collectComponents(from: document.children, into: &results, siblingScope: &siblingScope)
+        collectComponents(from: document.firstPageChildren, into: &results, siblingScope: &siblingScope)
 
         // Build lookup structures for state discovery
-        let allNodes = flattenNodes(document.children)
+        let allNodes = flattenNodes(document.firstPageChildren)
         let nodeByID = Dictionary(allNodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let topLevelNonReusable = document.children.filter { $0.common.reusable != true }
+        let topLevelNonReusable = document.firstPageChildren.filter { $0.common.reusable != true }
         let reusableNames = Set(results.map(\.name))
 
         // Pass 2-4: Resolve roles, discover variants, fill smart defaults
@@ -71,7 +71,7 @@ public enum ComponentAnalyzer {
             // For tabBar, scan all siblings at the same hierarchy level;
             // for other roles, scan only non-reusable top-level nodes.
             let scanSiblings: [PenNode] = if isTabBar {
-                (siblingScope[results[i].id] ?? document.children)
+                (siblingScope[results[i].id] ?? document.firstPageChildren)
                     .filter { $0.id != results[i].id }
             } else {
                 topLevelNonReusable

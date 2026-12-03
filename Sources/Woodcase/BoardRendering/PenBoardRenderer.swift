@@ -41,7 +41,7 @@ public enum PenBoardRenderer {
         diagnostics: PenDiagnosticCollector? = nil,
         isolation _: isolated (any Actor)? = #isolation
     ) async -> PenBoardScene {
-        let eligible = source.document.children.filter { node in
+        let eligible = source.document.firstPageChildren.filter { node in
             guard case .frame = node.kind else { return false }
             guard let theme = options.theme else { return true }
             return ThemeCombination.frameMatches(theme: node.common.theme, combination: theme)
@@ -97,7 +97,7 @@ public enum PenBoardRenderer {
     private static func cut(_ document: PenDocument, to boards: [PenNode]) -> PenDocument {
         let kept = Set(boards.map(\.id))
         var cut = document
-        cut.children = document.children.filter { node in
+        cut.firstPageChildren = document.firstPageChildren.filter { node in
             if case .connection = node.kind {
                 return true
             }

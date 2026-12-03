@@ -23,8 +23,8 @@ public extension PenNoteBoard {
         /// Who wrote it, from `woodcase.author` in either spelling.
         public var author: String?
 
-        /// Its paper color as written, from `woodcase.tint`; `nil` is Post-it yellow.
-        public var tint: String?
+        /// Its paper color as written, from `color`; `nil` is Pen's default yellow.
+        public var color: String?
 
         /// The size it lays out at — set, defaulted, and grown to fit its text.
         public var size: PenSize?
@@ -42,7 +42,7 @@ public extension PenNoteBoard {
         ///   - rev: The note's revision.
         ///   - name: The note's name.
         ///   - author: Who wrote it.
-        ///   - tint: Its paper color as written.
+        ///   - color: Its paper color as written.
         ///   - size: The size it lays out at.
         ///   - content: Its markdown.
         ///   - firstLine: The first line of its words.
@@ -51,7 +51,7 @@ public extension PenNoteBoard {
             rev: String,
             name: String?,
             author: String?,
-            tint: String?,
+            color: String?,
             size: PenSize?,
             content: String,
             firstLine: String
@@ -60,7 +60,7 @@ public extension PenNoteBoard {
             self.rev = rev
             self.name = name
             self.author = author
-            self.tint = tint
+            self.color = color
             self.size = size
             self.content = content
             self.firstLine = firstLine

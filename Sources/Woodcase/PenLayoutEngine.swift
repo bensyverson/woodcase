@@ -68,7 +68,7 @@ public nonisolated enum PenLayoutEngine {
     ) -> [String: PenRect] {
         var rects: [String: PenRect] = [:]
         var memo = Memo()
-        for node in document.children {
+        for node in document.firstPageChildren {
             let x = node.common.x?.literalValue ?? 0
             let y = node.common.y?.literalValue ?? 0
             let size = layoutNode(

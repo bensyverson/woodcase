@@ -109,7 +109,7 @@ struct FigmaImportTextTests {
             "fillPaints": .array([Fixtures.solid(0, 0, 0)]),
         ])
         let result = try FigmaImporter().clip(from: Fixtures.message([text]))
-        let node = try #require(result.clip.document.children.first)
+        let node = try #require(result.clip.document.firstPageChildren.first)
         guard case let .text(data) = node.kind else {
             Issue.record("\(node.kind)")
             return

@@ -42,7 +42,7 @@ public extension PenMetadata.WoodcaseKey {
         case .spans: "kind.spans"
         case .routing, .startArrowhead, .endArrowhead: "kind.\(rawValue)"
         case .props, .role, .states, .action, .scroll: "\(NodePropertyCodec.codegenPrefix)\(rawValue)"
-        case .type, .state, .author, .leaf, .stage, .tint, .copiedFrom, .anchor, .replyTo, .createdAt,
+        case .type, .state, .author, .leaf, .stage, .copiedFrom, .anchor, .replyTo, .createdAt,
              .fontFamily, .fontSize, .fontWeight, .fontStyle, .letterSpacing, .lineHeight, .textAlign,
              .textAlignVertical, .scale:
             "\(NodePropertyCodec.notePrefix)\(rawValue)"
@@ -65,7 +65,7 @@ public extension PenMetadata.WoodcaseKey {
         case .locked, .props, .role, .states, .action, .scroll: Set(PenNode.NodeType.allCases)
         case .defaultTextStyle, .spans: [.text]
         case .routing, .startArrowhead, .endArrowhead: [.connection]
-        case .type, .state, .author, .leaf, .stage, .tint, .copiedFrom, .anchor, .replyTo, .createdAt,
+        case .type, .state, .author, .leaf, .stage, .copiedFrom, .anchor, .replyTo, .createdAt,
              .fontFamily, .fontSize, .fontWeight, .fontStyle, .letterSpacing, .lineHeight, .textAlign,
              .textAlignVertical, .scale:
             Self.noteTypes

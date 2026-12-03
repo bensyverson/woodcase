@@ -102,7 +102,7 @@
 
             let data = try measured.result.get()
             #expect(measured.bytes < Self.encodeBudget, "used \(measured.bytes) bytes of stack")
-            try holder.prepare { try PenParser.parse(data).children[0] }
+            try holder.prepare { try PenParser.parse(data).firstPageChildren[0] }
             #expect(StackHighWater.measure { holder.trees[0] == holder.trees[1] }.result)
             holder.release()
         }

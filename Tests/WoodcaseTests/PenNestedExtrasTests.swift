@@ -168,8 +168,8 @@ struct PenNestedExtrasTests {
     @Test("The theme and import maps are data, so every key already survives")
     func themeAndImportMaps() throws {
         let json = #"""
-        {"version":"2.19","themes":{"mode":["light","dark"],"futureAxis":["x"]},
-         "imports":{"kit":"kit.pen","future":"f.pen"},"children":[]}
+        {"version":"2.26","themes":{"mode":["light","dark"],"futureAxis":["x"]},
+         "imports":{"kit":"kit.pen","future":"f.pen"},"children":[{"type":"page","id":"page","name":"Page 1"}]}
         """#
         let trip = try Self.roundTrip(PenDocument.self, json)
         #expect(trip.written == trip.original)

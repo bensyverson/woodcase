@@ -53,7 +53,7 @@ struct NotePathAliasTests {
 
     @Test("Each note key's alias is note.<key>, on a note, and its raw write stays accepted")
     func table() {
-        #expect(Self.noteKeys.count == 19)
+        #expect(Self.noteKeys.count == 18)
         for key in Self.noteKeys {
             #expect(key.naturalPath == "note.\(key.rawValue)")
             #expect(key.naturalPathTypes == [.note])
@@ -97,10 +97,10 @@ struct NotePathAliasTests {
 
     @Test("A note.* alias is no property of a node that is not a note")
     func notOnOtherTypes() throws {
-        #expect(try PlannerFixture.refusal(.set(["note.tint": "#A5D6A7"]), at: "#Nte01", in: document()) == nil)
-        #expect(try PlannerFixture.refusal(.set(["note.tint": "#A5D6A7"]), at: "#Rct01", in: document()) != nil)
+        #expect(try PlannerFixture.refusal(.set(["note.author": "ana"]), at: "#Nte01", in: document()) == nil)
+        #expect(try PlannerFixture.refusal(.set(["note.author": "ana"]), at: "#Rct01", in: document()) != nil)
         #expect(throws: EditingError.self) {
-            try NodePropertyCodec.value(at: "note.tint", of: #require(document().node(id: "Rct01")))
+            try NodePropertyCodec.value(at: "note.author", of: #require(document().node(id: "Rct01")))
         }
     }
 
@@ -110,10 +110,10 @@ struct NotePathAliasTests {
     func readersPrintAlias() throws {
         let document = try document()
         let note = try #require(document.node(id: "Nte01"))
-        #expect(try NodePropertyCodec.value(at: "note.tint", of: note) == "#A5D6A7")
+        #expect(try NodePropertyCodec.value(at: "note.fontSize", of: note) == 18)
+        #expect(try NodePropertyCodec.value(at: "kind.color", of: note) == "#A5D6A7")
         #expect(NodePropertyCodec.paths(for: note).contains("note.fontSize"))
         let report = try NodeLookup.find("Board/Sticky", in: document, expanding: false).report
-        #expect(report.properties?["note.tint"] == "#A5D6A7")
         #expect(report.properties?["note.fontSize"] == 18)
         let rows = try TreeView.rows(of: document, root: "Board/Ask", properties: ["note.state"])
         #expect(rows.first?.properties?["note.state"] == "open")

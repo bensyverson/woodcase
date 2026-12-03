@@ -128,7 +128,7 @@ enum SlotScreenFixture {
             }
             return nil
         }
-        return find(document.expandedDocument().0.children).map { $0.kind.inlineChildren.map(\.id) }
+        return find(document.expandedDocument().0.firstPageChildren).map { $0.kind.inlineChildren.map(\.id) }
     }
 
     /// The refusal a throwing plan raises, or `nil` when it plans.

@@ -193,7 +193,7 @@ struct ChangesCommandTests {
         try Self.setWidth(140, in: fixture, as: "ben")
         _ = try Self.changes(fixture, "--as", "claude")
         var document = try PenParser.parse(Data(contentsOf: fixture.file))
-        document.children[0].common.name = "renamed outside"
+        document.firstPageChildren[0].common.name = "renamed outside"
         try PenParser.encodeForFile(document).write(to: fixture.file)
 
         let run = try Self.changes(fixture, "--as", "claude")

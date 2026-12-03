@@ -239,7 +239,7 @@ struct NewerMinorCommandTests {
         let fixture = try CommandFixture(fixture: "batch.pen")
         let clean = fixture.root.appendingPathComponent("clean.pen")
         try Data(#"""
-        {"version": "\#(Self.newer)", "children": [{"id": "Box01", "name": "Box", "type": "frame", "x": 0, "y": 0, "width": 10, "height": 10}]}
+        {"version": "\#(Self.newer)", "children": [{"type": "page", "id": "page", "name": "Page 1", "children": [{"id": "Box01", "name": "Box", "type": "frame", "x": 0, "y": 0, "width": 10, "height": 10}]}]}
         """#.utf8).write(to: clean)
 
         let run = try fixture.run("lint", clean.path)
@@ -253,7 +253,7 @@ struct NewerMinorCommandTests {
         let fixture = try CommandFixture(fixture: "batch.pen")
         let clean = fixture.root.appendingPathComponent("clean.pen")
         try Data(#"""
-        {"version": "\#(Self.newer)", "children": [{"id": "Box01", "name": "Box", "type": "frame", "x": 0, "y": 0, "width": 10, "height": 10}]}
+        {"version": "\#(Self.newer)", "children": [{"type": "page", "id": "page", "name": "Page 1", "children": [{"id": "Box01", "name": "Box", "type": "frame", "x": 0, "y": 0, "width": 10, "height": 10}]}]}
         """#.utf8).write(to: clean)
 
         let run = try fixture.run("lint", clean.path, "--severity", "notice")
@@ -280,7 +280,7 @@ struct NewerMinorCommandTests {
         let fixture = try CommandFixture(fixture: "batch.pen")
         let clean = fixture.root.appendingPathComponent("clean.pen")
         try Data(#"""
-        {"version": "\#(Self.newer)", "children": [{"id": "Box01", "name": "Box", "type": "frame", "x": 0, "y": 0, "width": 10, "height": 10, "fill": "#FF0000"}]}
+        {"version": "\#(Self.newer)", "children": [{"type": "page", "id": "page", "name": "Page 1", "children": [{"id": "Box01", "name": "Box", "type": "frame", "x": 0, "y": 0, "width": 10, "height": 10, "fill": "#FF0000"}]}]}
         """#.utf8).write(to: clean)
 
         let run = try fixture.run("render", clean.path, "--strict", "--output-dir", fixture.root.path)

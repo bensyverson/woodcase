@@ -36,12 +36,12 @@
             let mockup = try? EditableDocument(from: DeepDocuments.settingsMockup())
             let app = try? EditableDocument(from: PenParser.parse(contentsOf: PerfFixtureFile.woodcaseApp.url))
             return [
-                Subject(label: "settings mockup (6 roots, 8 deep)") { try DeepDocuments.settingsMockup().children },
-                Subject(label: "settings mockup, materialized") { mockup?.materialize().children ?? [] },
-                Subject(label: "woodcase-app, materialized") { app?.materialize().children ?? [] },
-                Subject(label: "woodcase-app") { try PenParser.parse(contentsOf: PerfFixtureFile.woodcaseApp.url).children },
+                Subject(label: "settings mockup (6 roots, 8 deep)") { try DeepDocuments.settingsMockup().firstPageChildren },
+                Subject(label: "settings mockup, materialized") { mockup?.materialize().firstPageChildren ?? [] },
+                Subject(label: "woodcase-app, materialized") { app?.materialize().firstPageChildren ?? [] },
+                Subject(label: "woodcase-app") { try PenParser.parse(contentsOf: PerfFixtureFile.woodcaseApp.url).firstPageChildren },
                 Subject(label: "synthetic 5000 nodes") {
-                    SyntheticPenDocument.make(nodeCount: SyntheticPenDocument.budgetNodeCount).children
+                    SyntheticPenDocument.make(nodeCount: SyntheticPenDocument.budgetNodeCount).firstPageChildren
                 },
                 Subject(label: "chain 255") { [DeepDocuments.chain(depth: DeepDocuments.deepestParsableDepth)] },
                 Subject(label: "mockup-shaped 253") { try [DeepDocuments.mockupShaped()] },

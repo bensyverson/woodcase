@@ -41,7 +41,7 @@ struct PenRefExpanderTests {
         // Reusable component should be removed, two ref instances expanded
         // Original: 3 children (1 reusable + 2 refs)
         // Expanded: 2 children (both expanded from component)
-        #expect(expanded.children.count == 2)
+        #expect(expanded.firstPageChildren.count == 2)
     }
 
     @Test("Expanded node has correct type from component")
@@ -50,7 +50,7 @@ struct PenRefExpanderTests {
         let expanded = PenRefExpander.expand(doc)
 
         // Both expanded nodes should be frames (the component is a frame)
-        for child in expanded.children {
+        for child in expanded.firstPageChildren {
             if case .frame = child.kind {
                 // Good
             } else {
@@ -65,12 +65,12 @@ struct PenRefExpanderTests {
         let expanded = PenRefExpander.expand(doc)
 
         // card-instance1 has x: 0, y: 0
-        let inst1 = expanded.children[0]
+        let inst1 = expanded.firstPageChildren[0]
         #expect(inst1.common.x == .literal(0))
         #expect(inst1.common.y == .literal(0))
 
         // card-instance2 has x: 320, y: 0
-        let inst2 = expanded.children[1]
+        let inst2 = expanded.firstPageChildren[1]
         #expect(inst2.common.x == .literal(320))
         #expect(inst2.common.y == .literal(0))
     }
@@ -80,8 +80,8 @@ struct PenRefExpanderTests {
         let doc = try loadFixture("parser-reusable-ref.pen")
         let expanded = PenRefExpander.expand(doc)
 
-        #expect(expanded.children[0].id == "card-instance1/card-component")
-        #expect(expanded.children[1].id == "card-instance2/card-component")
+        #expect(expanded.firstPageChildren[0].id == "card-instance1/card-component")
+        #expect(expanded.firstPageChildren[1].id == "card-instance2/card-component")
     }
 
     @Test("Expanded child IDs carry the prefix")
@@ -89,7 +89,7 @@ struct PenRefExpanderTests {
         let doc = try loadFixture("parser-reusable-ref.pen")
         let expanded = PenRefExpander.expand(doc)
 
-        if case let .frame(data) = expanded.children[0].kind,
+        if case let .frame(data) = expanded.firstPageChildren[0].kind,
            let children = data.children
         {
             #expect(children[0].id == "card-instance1/card-title")
@@ -107,7 +107,7 @@ struct PenRefExpanderTests {
         let expanded = PenRefExpander.expand(doc)
 
         // card-instance1 overrides card-title content to "Custom Title"
-        if case let .frame(data) = expanded.children[0].kind,
+        if case let .frame(data) = expanded.firstPageChildren[0].kind,
            let children = data.children,
            case let .text(titleData) = children[0].kind,
            let content = titleData.content
@@ -124,7 +124,7 @@ struct PenRefExpanderTests {
         let expanded = PenRefExpander.expand(doc)
 
         // card-instance1 overrides card-body: content + fontSize
-        if case let .frame(data) = expanded.children[0].kind,
+        if case let .frame(data) = expanded.firstPageChildren[0].kind,
            let children = data.children,
            case let .text(bodyData) = children[1].kind
         {
@@ -143,7 +143,7 @@ struct PenRefExpanderTests {
         let expanded = PenRefExpander.expand(doc)
 
         // card-instance2 overrides card-title: enabled = false
-        if case let .frame(data) = expanded.children[1].kind,
+        if case let .frame(data) = expanded.firstPageChildren[1].kind,
            let children = data.children
         {
             #expect(children[0].common.enabled == .literal(false))
@@ -160,8 +160,8 @@ struct PenRefExpanderTests {
         let expanded = PenRefExpander.expand(doc)
 
         // Two instances should have different ID prefixes
-        let ids1 = collectIDs(expanded.children[0])
-        let ids2 = collectIDs(expanded.children[1])
+        let ids1 = collectIDs(expanded.firstPageChildren[0])
+        let ids2 = collectIDs(expanded.firstPageChildren[1])
 
         // No overlap
         let overlap = ids1.intersection(ids2)
@@ -197,7 +197,7 @@ struct PenRefExpanderTests {
         let expanded = PenRefExpander.expand(doc)
 
         // No nodes should have reusable: true
-        for node in expanded.children {
+        for node in expanded.firstPageChildren {
             #expect(node.common.reusable != true, "Reusable node should be stripped: \(node.id)")
         }
     }
@@ -213,9 +213,9 @@ struct PenRefExpanderTests {
         // Expanded: just nav-button, fully expanded
 
         // Should have 1 child (nav-button expanded)
-        #expect(expanded.children.count == 1)
+        #expect(expanded.firstPageChildren.count == 1)
 
-        let navButton = expanded.children[0]
+        let navButton = expanded.firstPageChildren[0]
         // Should be a frame (button component)
         if case let .frame(data) = navButton.kind,
            let children = data.children
@@ -257,8 +257,8 @@ struct PenRefExpanderTests {
         let expanded = PenRefExpander.expand(doc)
         // The ref node should be removed or left as-is
         // Since we can't expand it and it's not reusable, it stays
-        #expect(expanded.children.count == 1)
-        if case .ref = expanded.children[0].kind {
+        #expect(expanded.firstPageChildren.count == 1)
+        if case .ref = expanded.firstPageChildren[0].kind {
             // Left as ref — acceptable
         } else {
             Issue.record("Expected ref to remain when target is missing")
@@ -300,7 +300,7 @@ struct PenRefExpanderTests {
         // Should not hang
         let expanded = PenRefExpander.expand(doc)
         // Should produce some output without crashing
-        #expect(expanded.children.count >= 1)
+        #expect(expanded.firstPageChildren.count >= 1)
     }
 
     @Test("Document with no refs returns unchanged minus reusable stripping")
@@ -311,9 +311,9 @@ struct PenRefExpanderTests {
         ])
 
         let expanded = PenRefExpander.expand(doc)
-        #expect(expanded.children.count == 2)
-        #expect(expanded.children[0].id == "rect1")
-        #expect(expanded.children[1].id == "rect2")
+        #expect(expanded.firstPageChildren.count == 2)
+        #expect(expanded.firstPageChildren[0].id == "rect1")
+        #expect(expanded.firstPageChildren[1].id == "rect2")
     }
 
     @Test("Ref node name is preserved on expanded node")
@@ -331,9 +331,9 @@ struct PenRefExpanderTests {
         let doc = PenDocument(version: "1", children: [component, ref])
 
         let expanded = PenRefExpander.expand(doc)
-        #expect(expanded.children.count == 1)
+        #expect(expanded.firstPageChildren.count == 1)
         // Ref node's name should take precedence
-        #expect(expanded.children[0].common.name == "Custom Name")
+        #expect(expanded.firstPageChildren[0].common.name == "Custom Name")
     }
 
     @Test("Override only affects matching descendant, not siblings")
@@ -343,7 +343,7 @@ struct PenRefExpanderTests {
 
         // card-instance2 overrides card-title (enabled: false)
         // card-body should NOT be affected
-        if case let .frame(data) = expanded.children[1].kind,
+        if case let .frame(data) = expanded.firstPageChildren[1].kind,
            let children = data.children,
            case let .text(bodyData) = children[1].kind,
            let content = bodyData.content
@@ -360,7 +360,7 @@ struct PenRefExpanderTests {
         let doc = try loadFixture("parser-reusable-ref.pen")
         let expanded = PenRefExpander.expand(doc)
 
-        if case let .frame(data) = expanded.children[0].kind {
+        if case let .frame(data) = expanded.firstPageChildren[0].kind {
             #expect(data.width == .fixed(300))
             #expect(data.height == .fixed(200))
         } else {
@@ -394,8 +394,8 @@ struct PenRefExpanderTests {
         let doc = PenDocument(version: "1", children: [component, ref])
         let expanded = PenRefExpander.expand(doc)
 
-        #expect(expanded.children.count == 1)
-        guard case let .frame(data) = expanded.children[0].kind else {
+        #expect(expanded.firstPageChildren.count == 1)
+        guard case let .frame(data) = expanded.firstPageChildren[0].kind else {
             Issue.record("Expected expanded frame")
             return
         }
@@ -439,8 +439,8 @@ struct PenRefExpanderTests {
         let doc = PenDocument(version: "1", children: [component, ref])
         let expanded = PenRefExpander.expand(doc)
 
-        #expect(expanded.children.count == 1)
-        guard case let .frame(data) = expanded.children[0].kind else {
+        #expect(expanded.firstPageChildren.count == 1)
+        guard case let .frame(data) = expanded.firstPageChildren[0].kind else {
             Issue.record("Expected expanded frame")
             return
         }

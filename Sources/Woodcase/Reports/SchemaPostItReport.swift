@@ -49,7 +49,7 @@ public struct SchemaPostItReport: Friendly {
             case .boolean: "true or false"
             case .shadowSpreads: "an array of objects"
             case .textDecoration: "an object"
-            case .string, .oneOf, .hexColor, .utcTimestamp: "any string"
+            case .string, .oneOf, .utcTimestamp: "any string"
             }
             summary = key.summary
         }

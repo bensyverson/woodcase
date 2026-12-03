@@ -69,7 +69,8 @@ extension PenNode {
             let moved = movingRootNaturalKeys(common, data)
             (common, kind) = (moved.common, .ref(moved.data))
         }
-        let extras = try Self.extras(of: nodeType, from: decoder)
+        var extras = try Self.extras(of: nodeType, from: decoder)
+        try recordNativeStrokeDash(in: &extras, of: nodeType, from: decoder)
         return (PenNode(id: id, common: common, kind: kind, extras: extras), payloadDecoder.children)
     }
 

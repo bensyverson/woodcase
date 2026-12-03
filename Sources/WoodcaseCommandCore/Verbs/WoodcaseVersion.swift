@@ -30,7 +30,7 @@ enum WoodcaseVersion {
     /// The line `--version` prints: the tool's version, then the .pen format it writes.
     ///
     /// ```text
-    /// 0.1.4 (.pen 2.21)
+    /// 0.1.4 (.pen 2.26)
     /// ```
     ///
     /// Whitespace-splittable, first field bare, so `woodcase --version | cut -d' ' -f1`

@@ -13,7 +13,7 @@ import Testing
 struct PenNodeBlendModeTests {
     private func node(_ json: String) throws -> PenNode {
         let document = try PenParser.parse(#"{"version": "2.19", "children": ["# + json + "]}")
-        return try #require(document.children.first)
+        return try #require(document.firstPageChildren.first)
     }
 
     /// The node's JSON object as the file writes it.
@@ -21,7 +21,9 @@ struct PenNodeBlendModeTests {
         let document = try PenParser.parse(PenParser.encode(PenDocument(version: "2.19", children: [node])))
         let data = try PenParser.encode(document)
         let object = try JSONDecoder().decode([String: AnyCodable].self, from: data)
-        guard case let .array(children)? = object["children"], case let .dictionary(first)? = children.first else {
+        guard case let .array(pages)? = object["children"], case let .dictionary(page)? = pages.first,
+              case let .array(children)? = page["children"], case let .dictionary(first)? = children.first
+        else {
             Issue.record("no node written")
             return [:]
         }

@@ -27,6 +27,7 @@ public struct PreparedDocument: Sendable {
     ///   - artboards: The top-level frames, in document order.
     ///   - revision: The source document's revision, before expansion.
     ///   - directory: The .pen file's directory, which relative image URLs resolve against.
+    ///   - skippedPages: What to say about pages past the first, or `nil` for one page.
     public init(
         document: PenDocument,
         generationSource: PenDocument,
@@ -34,8 +35,10 @@ public struct PreparedDocument: Sendable {
         rects: [String: PenRect],
         artboards: [Artboard],
         revision: String,
-        directory: URL
+        directory: URL,
+        skippedPages: String? = nil
     ) {
+        self.skippedPages = skippedPages
         self.document = document
         self.generationSource = generationSource
         self.expanded = expanded
@@ -139,7 +142,7 @@ public struct PreparedDocument: Sendable {
         guard !nodes.isEmpty else { return [] }
         let wanted = Set(nodes)
         return artboards.filter { artboard in
-            guard let root = document.children.first(where: { $0.id == artboard.id }) else {
+            guard let root = document.firstPageChildren.first(where: { $0.id == artboard.id }) else {
                 return false
             }
             return Self.subtree(root, contains: wanted)
@@ -166,4 +169,8 @@ public struct PreparedDocument: Sendable {
         guard id.contains("/") else { return false }
         return id.split(separator: "/").contains { wanted.contains(String($0)) }
     }
+
+    /// What to say about the pages past the first, which nothing here holds, or `nil`
+    /// for a document of one page.
+    public let skippedPages: String?
 }

@@ -100,6 +100,19 @@ public final class EditableDocument {
     /// ``materialize()`` writes them back. Nothing edits them. See ``PenExtras``.
     public var extras: PenExtras
 
+    /// The first page's id, name and unknown keys, its nodes taken out: they are the
+    /// store's own roots (``rootOrder``).
+    var firstPageShell: PenPage {
+        didSet { _importCache = nil }
+    }
+
+    /// Pages two and up, as the file holds them. The store neither edits nor lists them;
+    /// ``materialize()`` writes them back, so a document that has any is read-only
+    /// (``PenDocument/requireWritableFormat(at:)``).
+    public internal(set) var otherPages: [PenPage] {
+        didSet { _importCache = nil }
+    }
+
     /// Index of reusable component nodes, keyed by node ID.
     ///
     /// Automatically maintained as nodes are inserted, updated, or deleted.
@@ -187,8 +200,9 @@ public final class EditableDocument {
         fileToken = document.fileToken
         fonts = document.fonts
         extras = document.extras
+        (firstPageShell, otherPages) = Self.carriedPages(of: document)
 
-        flatten(document.children)
+        flatten(document.firstPageChildren)
 
         populateComponentRegistry()
     }
@@ -214,8 +228,9 @@ public final class EditableDocument {
         fileToken = document.fileToken
         fonts = document.fonts
         extras = document.extras
+        (firstPageShell, otherPages) = Self.carriedPages(of: document)
 
-        flatten(document.children)
+        flatten(document.firstPageChildren)
 
         populateComponentRegistry()
         crdtDocument = CRDTDocument(peerID: peerID, document: self)
@@ -232,7 +247,8 @@ public final class EditableDocument {
         Self.buildDocument(from: FlatStoreSnapshot(
             nodes: nodes, children: children, rootOrder: rootOrder,
             version: version, themes: themes, imports: imports, variables: variables,
-            fileToken: fileToken, fonts: fonts, extras: extras
+            fileToken: fileToken, fonts: fonts, extras: extras,
+            firstPageShell: firstPageShell, otherPages: otherPages
         ))
     }
 
@@ -304,10 +320,11 @@ public final class EditableDocument {
         let snapshot = FlatStoreSnapshot(
             nodes: nodes, children: children, rootOrder: [rootID],
             version: version, themes: themes, imports: imports, variables: variables,
-            fileToken: fileToken, fonts: fonts, extras: extras
+            fileToken: fileToken, fonts: fonts, extras: extras,
+            firstPageShell: firstPageShell, otherPages: otherPages
         )
         let doc = Self.buildDocument(from: snapshot)
-        guard let node = doc.children.first else {
+        guard let node = doc.firstPageChildren.first else {
             throw EditingError.nodeNotFound(id: rootID)
         }
         return node
@@ -367,6 +384,8 @@ public final class EditableDocument {
         let fileToken: String?
         let fonts: [PenFontDeclaration]?
         let extras: PenExtras
+        let firstPageShell: PenPage
+        let otherPages: [PenPage]
 
         /// The snapshot with each stored node `overlay` names swapped for its entry,
         /// stripped of inline children as the store keeps them, so the structure maps

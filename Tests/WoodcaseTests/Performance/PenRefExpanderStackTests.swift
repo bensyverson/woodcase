@@ -32,7 +32,7 @@
 
             let measured = StackHighWater.measure {
                 let expanded = document.keep(PenRefExpander.expand(document.parsed, for: .canvas))
-                let top = expanded.children.first { $0.id == "Top/C15" }
+                let top = expanded.firstPageChildren.first { $0.id == "Top/C15" }
                 return (
                     depth: top.map(DeepDocuments.depth(of:)),
                     name: top.flatMap { DeepDocuments.node(endingIn: "Inj15", in: $0) }?.common.name
@@ -50,7 +50,7 @@
             let document = try Holder(DeepDocuments.frameTree(depth: 200))
 
             let measured = StackHighWater.measure {
-                document.keep(PenRefExpander.expand(document.parsed)).children.first.map(DeepDocuments.depth(of:))
+                document.keep(PenRefExpander.expand(document.parsed)).firstPageChildren.first.map(DeepDocuments.depth(of:))
             }
 
             #expect(measured.bytes < Self.budget, "used \(measured.bytes) bytes of stack")

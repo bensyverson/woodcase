@@ -8,15 +8,15 @@ import Foundation
 /// Turns the `prompt` and `context` nodes of a pre-2.22 document into notes, the way
 /// Pen 0.3.22 does when it opens one.
 ///
-/// Format 2.22 removed both types. Each becomes a `note` tinted ``promptTint`` or
-/// ``contextTint``, written to `metadata.woodcase.tint` since the modeled format gives a
-/// note no color of its own. A prompt's `model` is dropped, as Pen drops it, and so are
+/// Format 2.22 removed both types. Each becomes a `note` whose `color` is ``promptTint``
+/// or ``contextTint``, replacing any `metadata.woodcase.tint` it held. A prompt's `model`
+/// is dropped, as Pen drops it, and so are
 /// `woodcase.state` and `woodcase.requestedBy`, which described a run queue that no longer
 /// exists. Everything else about the node is kept: its id, place, size, content, text
 /// style, entity keys and other metadata.
 ///
 /// A `ref`'s property patch for one of these nodes loses the same keys, and metadata it
-/// replaces keeps the tint; a replacement object or slot child of either type converts
+/// replaces loses its tint; a replacement object or slot child of either type converts
 /// like any other node. A patch names its node only by id, so one whose id a node of a
 /// kept type also carries is left as written.
 ///
@@ -56,6 +56,9 @@ public struct PenPromptContextMigrationRule: PenMigrationRule {
         static let descendants = "descendants"
         static let metadata = "metadata"
         static let model = "model"
+        static let color = "color"
+        /// The color Woodcase used to keep in metadata.
+        static let tint = "tint"
         /// The run queue's requester; the convention no longer has the key.
         static let requestedBy = "requestedBy"
         static let noteType = "note"
@@ -102,7 +105,8 @@ public struct PenPromptContextMigrationRule: PenMigrationRule {
     public func apply(toNode node: inout [String: AnyCodable], id: String?, diagnostics: PenDiagnosticCollector?) {
         guard let type = Self.removedType(of: node) else { return }
         node[Key.type] = .string(Key.noteType)
-        let lost = strip(&node, tint: type.tint)
+        let lost = strip(&node, replacingWith: type.tint)
+        node[Key.color] = .string(type.tint)
         let converted = "A \(type.rawValue) node became a note (format \(target) removed the type)"
         if lost.isEmpty {
             diagnostics?.notice(converted + ".", stage: .migration, nodeID: id)
@@ -113,10 +117,11 @@ public struct PenPromptContextMigrationRule: PenMigrationRule {
 
     // MARK: - Private
 
-    /// Drops what a note does not keep and sets the tint.
+    /// Drops what a note does not keep, the metadata tint among it: the note's color
+    /// says what `color` does.
     ///
     /// - Returns: What was dropped or replaced, each described with its value.
-    private func strip(_ node: inout [String: AnyCodable], tint: String) -> [String] {
+    private func strip(_ node: inout [String: AnyCodable], replacingWith color: String) -> [String] {
         var lost: [String] = []
         if let model = node.removeValue(forKey: Key.model) {
             lost.append("model \(Self.spell(model))")
@@ -143,11 +148,20 @@ public struct PenPromptContextMigrationRule: PenMigrationRule {
         if readsBareKeys, let requester = metadata.extensions.removeValue(forKey: Key.requestedBy) {
             lost.append("requestedBy \(Self.spell(requester))")
         }
-        if let previous = metadata[woodcase: .tint], previous != .string(tint) {
-            lost.append("tint \(Self.spell(previous)) (now \(tint))")
+        if case var .dictionary(keys)? = metadata.extensions[PenMetadata.woodcaseNamespace],
+           let previous = keys.removeValue(forKey: Key.tint)
+        {
+            if previous != .string(color) {
+                lost.append("tint \(Self.spell(previous)) (now \(color))")
+            }
+            metadata.extensions[PenMetadata.woodcaseNamespace] = keys.isEmpty ? nil : .dictionary(keys)
         }
-        metadata[woodcase: .tint] = .string(tint)
-        node[Key.metadata] = .dictionary(metadata.object)
+        if readsBareKeys, let previous = metadata.extensions.removeValue(forKey: Key.tint), previous != .string(color) {
+            lost.append("tint \(Self.spell(previous)) (now \(color))")
+        }
+        if node[Key.metadata] != nil {
+            node[Key.metadata] = .dictionary(metadata.object)
+        }
         return lost
     }
 
@@ -189,7 +203,7 @@ public struct PenPromptContextMigrationRule: PenMigrationRule {
     ) {
         var lost: [String] = []
         if patch[Key.metadata] != nil {
-            lost = strip(&patch, tint: type.tint)
+            lost = strip(&patch, replacingWith: type.tint)
         } else if let model = patch.removeValue(forKey: Key.model) {
             lost = ["model \(Self.spell(model))"]
         }

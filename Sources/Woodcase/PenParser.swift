@@ -16,9 +16,8 @@ import Foundation
 /// | --- | --- |
 /// | 2.8 – 2.10 | ``PenLegacyMigrator`` rewrites the JSON tree, then the current decoder runs |
 /// | below 2.8 | migrated as legacy, with a warning |
-/// | 2.11 – 2.19 | the rules ``PenLegacyMigrator/rules(upgrading:)`` picks rewrite the tree (2.19 shadows for a pre-2.19 file, then 2.20 image modes), then the current decoder; a warning for a version never observed in the wild |
-/// | 2.20 | current decoder; no rule, since 2.21 only adds the shader effect |
-/// | 2.21 | current decoder |
+/// | 2.11 – 2.25 | the rules ``PenLegacyMigrator/rules(upgrading:)`` picks rewrite the tree, then the current decoder; a warning for a version never observed in the wild |
+/// | 2.26 | current decoder |
 /// | newer 2.x | read-only: current decoder, with a notice; the declared version is kept |
 /// | any other major | read-only if it passes the structural probe, with a warning; otherwise ``PenParserError/differentMajor(url:version:reason:)`` |
 /// | unparsable | ``PenParserError/unsupportedVersion(url:version:)`` |
@@ -81,31 +80,34 @@ public enum PenParser {
 
             switch try route(declaredVersion: probe.version, diagnostics: diagnostics) {
             case let .decodeAsIs(relation):
-                var document = try decode(data).protectingTextDecoration()
+                var document = try decode(data, reportingLooseNodes: diagnostics).protectingTextDecoration()
                 // Upgrading an older minor is what the model's output is; downgrading a
                 // newer one is how a newer Pen's data gets migrated away behind our back.
                 if relation != .newerMinor {
                     document.version = PenDocument.currentFormatVersion
+                    document = upgraded(document, diagnostics: diagnostics)
                 }
-                return document
+                return noting(document, diagnostics: diagnostics)
             case let .migrate(version):
                 var document: PenDocument
+                // An older file has no pages, so only a current one is at fault for that.
+                let report = version == .current ? diagnostics : nil
                 let rules = PenLegacyMigrator.rules(upgrading: version)
                 if !rules.contains(where: { $0.mayApply(to: data) }) {
                     // Nothing in these bytes for any rule to rewrite: skip the tree round
                     // trip, which would cost a second full decode.
-                    document = try decode(data)
+                    document = try decode(data, reportingLooseNodes: report)
                 } else {
                     let migrated = try PenLegacyMigrator.migrate(tree(from: data), rules: rules, diagnostics: diagnostics)
-                    document = try decode(reencode(migrated))
+                    document = try decode(reencode(migrated), reportingLooseNodes: report)
                 }
                 document = document.protectingTextDecoration()
                 document.version = PenDocument.currentFormatVersion
-                return document
+                return noting(upgraded(document, diagnostics: diagnostics), diagnostics: diagnostics)
             case let .probeDifferentMajor(version):
                 let document = try StructuralProbe.decode(data, declaring: version)
                 warnReadOnly(version, diagnostics: diagnostics)
-                return document
+                return noting(document, diagnostics: diagnostics)
             }
         } catch let error as PenParserError {
             throw error.attaching(url)
@@ -152,9 +154,29 @@ public enum PenParser {
 
     // MARK: - Decoding
 
-    private static func decode(_ data: Data) throws -> PenDocument {
+    /// The passes a document this build may write goes through after decoding: the
+    /// repair of its pages and ids, and the move of a note's tint into its color.
+    private static func upgraded(_ document: PenDocument, diagnostics: PenDiagnosticCollector?) -> PenDocument {
+        document
+            .repairingStructure(diagnostics: diagnostics)
+            .adoptingNativeNoteColor(diagnostics: diagnostics)
+    }
+
+    /// Tells a reader what this build does not read of a document.
+    private static func noting(_ document: PenDocument, diagnostics: PenDiagnosticCollector?) -> PenDocument {
+        if let diagnostics {
+            document.noteSkippedContent(to: diagnostics)
+        }
+        return document
+    }
+
+    private static func decode(
+        _ data: Data, reportingLooseNodes report: PenDiagnosticCollector?
+    ) throws -> PenDocument {
+        let decoder = JSONDecoder()
+        decoder.userInfo[.penLooseNodeReport] = report
         do {
-            return try JSONDecoder().decode(PenDocument.self, from: data)
+            return try decoder.decode(PenDocument.self, from: data)
         } catch {
             throw PenParserError.decodingFailed(url: nil, underlying: error)
         }
@@ -214,7 +236,7 @@ public enum PenParser {
     ///   declares no version, and is encoded as it is.
     /// - Returns: UTF-8 encoded JSON data, ending in a newline.
     /// - Throws: ``PenFormatWriteRefusal``, naming no file, for a ``PenDocument`` of a
-    ///   newer minor or another major version; whatever `JSONEncoder` throws.
+    ///   newer minor or another major version; what ``encodeCanonical(_:)`` throws.
     public static func encodeForFile(_ value: some Encodable) throws -> Data {
         try (value as? PenDocument)?.requireWritableFormat(at: nil)
         return try encodeCanonical(value)
@@ -234,15 +256,20 @@ public enum PenParser {
     ///
     /// - Parameter value: The document, or the fragment of one, to encode.
     /// - Returns: UTF-8 encoded JSON data, ending in a newline.
-    /// - Throws: Whatever `JSONEncoder` throws.
+    /// - Throws: ``PenNestingRefusal`` for a tree nested too deeply to write; otherwise
+    ///   whatever `JSONEncoder` throws.
     public static func encodeCanonical(_ value: some Encodable) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
         // A whole document's text decoration is protected from Pen on the way out, as
         // `encode(_:)` protects it (``PenDocument/protectingTextDecoration()``).
         let protected: any Encodable = (value as? PenDocument)?.protectingTextDecoration() ?? value
-        let pretty = try String(decoding: encoder.encode(protected), as: UTF8.self)
-        return Data((tightenKeySeparators(in: pretty) + "\n").utf8)
+        do {
+            let pretty = try String(decoding: encoder.encode(protected), as: UTF8.self)
+            return Data((tightenKeySeparators(in: pretty) + "\n").utf8)
+        } catch let error as EncodingError where PenNestingRefusal.explains(error) {
+            throw PenNestingRefusal()
+        }
     }
 
     /// Rewrites Foundation's `"key" : value` pretty-printing as the conventional

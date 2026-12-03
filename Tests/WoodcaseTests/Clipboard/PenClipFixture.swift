@@ -49,7 +49,7 @@ enum PenClipFixture {
 
     /// Checks what every clip must be: no id twice, and a document that stands alone.
     static func expectSelfContained(_ clip: PenClip, sourceLocation: SourceLocation = #_sourceLocation) {
-        let ids = allIDs(in: clip.document.children)
+        let ids = allIDs(in: clip.document.firstPageChildren)
         #expect(Set(ids).count == ids.count, "an id appears twice", sourceLocation: sourceLocation)
         #expect(clip.document.imports == nil, sourceLocation: sourceLocation)
     }

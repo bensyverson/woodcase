@@ -12,15 +12,20 @@ public extension PenNode {
         public init(
             ref: String,
             descendants: [String: PenDescendantOverride]? = nil,
+            variant: [String: String]? = nil,
             rootOverrides: [String: AnyCodable]? = nil
         ) {
             self.ref = ref
             self.descendants = descendants
+            self.variant = variant
             self.rootOverrides = rootOverrides
         }
 
         public var ref: String
         public var descendants: [String: PenDescendantOverride]?
+        /// The axis values this instance asks of a variants set (format 2.25). Kept as
+        /// written; Woodcase does not resolve variants yet.
+        public var variant: [String: String]?
         /// Properties on the ref node that override the component root's
         /// kind-specific properties (width, height, fill, cornerRadius, etc.).
         public var rootOverrides: [String: AnyCodable]?
@@ -28,7 +33,7 @@ public extension PenNode {
         // MARK: - Codable
 
         private enum CodingKeys: String, CodingKey {
-            case ref, descendants
+            case ref, descendants, variant
         }
 
         /// Keys that belong to PenNode/PenNodeCommon or RefData itself —
@@ -40,7 +45,7 @@ public extension PenNode {
         /// component root's. A writer that would store one of these is refused rather
         /// than allowed to store an edit that reads back as something else.
         public static let reservedKeys: Set<String> = [
-            "id", "type", "ref", "descendants",
+            "id", "type", "ref", "descendants", "variant",
             "name", "x", "y", "rotation", "opacity", "enabled",
             "flipX", "flipY", "reusable", "theme", "context",
             "layoutPosition", "metadata",
@@ -52,6 +57,7 @@ public extension PenNode {
             descendants = try keyed.decodeIfPresent(
                 [String: PenDescendantOverride].self, forKey: .descendants
             )
+            variant = try keyed.decodeIfPresent([String: String].self, forKey: .variant)
 
             // Capture any non-reserved keys as root overrides
             let dynamic = try decoder.container(keyedBy: DynamicCodingKey.self)
@@ -66,6 +72,7 @@ public extension PenNode {
             var keyed = encoder.container(keyedBy: CodingKeys.self)
             try keyed.encode(ref, forKey: .ref)
             try keyed.encodeIfPresent(descendants, forKey: .descendants)
+            try keyed.encodeIfPresent(variant, forKey: .variant)
 
             // Encode root overrides as top-level keys
             if let overrides = rootOverrides {

@@ -47,8 +47,8 @@ struct RootRectsEquivalenceTests {
         var coverage = Coverage()
         for url in try Self.fixtureURLs() {
             guard var parsed = try? PenParser.parse(Data(contentsOf: url)) else { continue }
-            for index in parsed.children.indices {
-                parsed.children[index].common.rotation = .literal(30)
+            for index in parsed.firstPageChildren.indices {
+                parsed.firstPageChildren[index].common.rotation = .literal(30)
             }
             try Self.compare(parsed, at: url, coverage: &coverage)
         }

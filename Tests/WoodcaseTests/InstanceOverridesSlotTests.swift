@@ -50,7 +50,7 @@ struct InstanceOverridesSlotTests {
         """##
         let document = try PenParser.parse(Data(json.utf8))
         let component = try #require(ComponentAnalyzer.analyze(document).first)
-        let ref: PenNode.RefData? = if case let .ref(data) = document.children[1].kind {
+        let ref: PenNode.RefData? = if case let .ref(data) = document.firstPageChildren[1].kind {
             data
         } else {
             nil

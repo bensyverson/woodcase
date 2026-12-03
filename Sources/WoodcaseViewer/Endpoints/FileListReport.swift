@@ -34,6 +34,7 @@ public struct FileListReport: Friendly {
         ///   - artboards: Its top-level frames, with settled sizes.
         ///   - lastChange: The most recent activity-log event for it, if any.
         ///   - error: Why it could not be read, when it could not.
+        ///   - skippedPages: What to say about pages past the first, or `nil`.
         public init(
             id: String,
             path: String,
@@ -41,7 +42,8 @@ public struct FileListReport: Friendly {
             revision: String?,
             artboards: [Artboard],
             lastChange: LastChange?,
-            error: String?
+            error: String?,
+            skippedPages: String? = nil
         ) {
             self.id = id
             self.path = path
@@ -50,6 +52,7 @@ public struct FileListReport: Friendly {
             self.artboards = artboards
             self.lastChange = lastChange
             self.error = error
+            self.skippedPages = skippedPages
         }
 
         /// The file's id, as it appears in every URL.
@@ -66,6 +69,9 @@ public struct FileListReport: Friendly {
         public let lastChange: LastChange?
         /// Why the file could not be read, when it could not.
         public let error: String?
+        /// What to say about the pages past the first, which ``artboards`` leaves out, or
+        /// `nil` for a file of one page.
+        public let skippedPages: String?
 
         /// The artboard that stands for this file — the one a dashboard card renders as
         /// its thumbnail. `nil` when the file has no artboards, which includes every

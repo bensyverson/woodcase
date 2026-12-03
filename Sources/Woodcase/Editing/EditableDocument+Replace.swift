@@ -49,6 +49,7 @@ extension EditableDocument {
     ///   whole-kind swap on a definition that instances point at.
     func validateReplaceSubtree(_ op: EditOperation.ReplaceSubtree) throws {
         let existing = try requireNode(op.node.id)
+        try refuseReusablePenDrops(in: op.node)
         let freed = Set(descendantIDs(of: op.node.id))
         var seen = Set<String>()
         try validateReplacementIDs(op.node, freed: freed, seen: &seen)
@@ -105,7 +106,7 @@ extension EditableDocument {
         guard PenID.isValid(node.id) else {
             throw EditingError.invalidNodeID(id: node.id)
         }
-        guard nodes[node.id] == nil || freed.contains(node.id), seen.insert(node.id).inserted else {
+        guard nodes[node.id] == nil || freed.contains(node.id), !pageNodeIDs.contains(node.id), seen.insert(node.id).inserted else {
             throw EditingError.duplicateNodeID(id: node.id)
         }
         for child in node.kind.inlineChildren {

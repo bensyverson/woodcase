@@ -33,7 +33,6 @@ extension PenSchema {
         case let .oneOf(spellings): spellings.map(PenValueForm.spelling)
         case .number: [.number]
         case .boolean: [.boolean]
-        case .hexColor: [.text(.color)]
         case .string, .utcTimestamp: [.text(.plain)]
         case .any, .textSpans, .dashLengths, .textDecoration, .shadowSpreads:
             [.open(PenValueForm.OpenShape(phrase: "any JSON value", signature: "any"))]

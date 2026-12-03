@@ -37,6 +37,7 @@ public struct MapPage: HTML {
     ///     recency window.
     ///   - state: The current view state.
     ///   - clock: The moment the page is rendered for.
+    ///   - skippedPages: What to say about the file's pages past the first, or `nil`.
     public init(
         file: ViewerFile,
         artboards: [Artboard],
@@ -47,8 +48,10 @@ public struct MapPage: HTML {
         presence: [ViewerPresence.Identity],
         editors: [String: [String]] = [:],
         state: ViewState,
-        clock: ViewerClock
+        clock: ViewerClock,
+        skippedPages: String? = nil
     ) {
+        self.skippedPages = skippedPages
         self.file = file
         self.artboards = artboards
         self.revision = revision
@@ -60,6 +63,9 @@ public struct MapPage: HTML {
         self.state = state
         self.clock = clock
     }
+
+    /// What to say about the file's pages past the first, or `nil`.
+    public let skippedPages: String?
 
     /// The file being shown.
     public let file: ViewerFile
@@ -96,7 +102,8 @@ public struct MapPage: HTML {
                 axes: axes,
                 state: state,
                 action: path,
-                subject: .map
+                subject: .map,
+                skippedPages: skippedPages
             )
             main(.class("v-main"), .id("v-main")) {
                 aside(.class("v-side v-side-left"), .id("v-left")) {

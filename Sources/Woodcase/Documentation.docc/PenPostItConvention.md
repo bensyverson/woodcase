@@ -1,7 +1,7 @@
 # The Post-it Convention
 
-Sized notes, and the metadata keys that give a note a type, a state, an author, a tint
-and a text style.
+Sized notes, and the metadata keys that give a note a type, a state, an author and a
+text style, and the note's color.
 
 ## Overview
 
@@ -12,7 +12,19 @@ no fill, no stroke. It is drawn in the rev 2 look (<doc:PenPostItLook>).
 
 > Revised 2026-12-02 (leaf l7AagF): format 2.22 removed the `prompt` and `context` node
 > types, and the Run queue went with them (Ben's ruling). Reading an older file turns each
-> into a note tinted `#AEDEFF` or `#DBDEE1` (``PenPromptContextMigrationRule``).
+> into a note colored `#AEDEFF` or `#DBDEE1` (``PenPromptContextMigrationRule``).
+
+### Color
+
+The paper is the note's own `color` (`kind.color`, a hex or a color variable), as format
+2.26 has it; a note without one draws in Pen's `#FEE484`. Presets are ``PenPostIt/Tint``.
+
+Woodcase used to keep it in `metadata.woodcase.tint`. Reading a file of any version moves
+that into `color`, on a note, on a `ref`'s override of one, and on a note a `ref` writes
+into an override or a slot; a note that already has a
+color keeps both, and a tint that is no hex color stays where it is. Writing the old key
+is refused with ``EditingError/noteTintRetired(nodeID:)``. Pen keeps the metadata and adds
+no color when it migrates such a file, so the two differ there.
 
 ### Size
 
@@ -53,7 +65,6 @@ under the Woodcase namespace, `metadata.woodcase`, rather than in properties of 
 | `author` | any string | Who wrote it |
 | `leaf` | any string | The task it belongs to, such as a `job` id |
 | `stage` | any string | The part of the work, or the board lane, it sits in |
-| `tint` | `#RRGGBB` | The paper color; absent is Post-it yellow |
 | `copiedFrom` | any string | On a copy, the original author, until the copier first edits it |
 | `anchor` | any JSON | On a comment's first message, the node and point it is about (``PenCommentThread/Anchor``) |
 | `replyTo` | any string | On a comment reply, the id of the thread's first message |
@@ -67,7 +78,8 @@ under the Woodcase namespace, `metadata.woodcase`, rather than in properties of 
 
 ```json
 { "type": "note", "name": "Device check", "content": "Does the scanner …",
-  "metadata": { "woodcase": { "tint": "#A5D6A7", "author": "claude",
+  "color": "#C5E1A5",
+  "metadata": { "woodcase": { "author": "claude",
                               "leaf": "pODcm0", "stage": "Capture" } } }
 ```
 
@@ -99,7 +111,7 @@ supplied the value drawn, so an inspector can show that a legacy note's 18 pt co
 from `kind.fontSize` and offer to move it into the metadata.
 
 **Old spellings.** A note written before the namespace carries `metadata.type: "postit"` (rewritten to `"woodcase"` when its keys move in)
-and its keys bare beside it (`state`, `author`, `tint`, …). They are still read, the
+and its keys bare beside it (`state`, `author`, `leaf`, …). They are still read, the
 namespace winning where both are written; a write moves the key it writes in, and
 `woodcase migrate` moves them all (<doc:PenMetadataNamespace>). A legacy `kind` is left
 as written and read by nothing.
@@ -182,7 +194,7 @@ if let postIt = PenPostIt.Metadata(node) {
     if postIt.type == .valid(.comment), postIt.state == .valid(.open) {
         print("open thread from \(postIt.author ?? "someone")")
     }
-    let paper = postIt.tint?.value // a PenHexColor, or nil for Post-it yellow
+    let paper = PenPostIt.paperColor(of: node) // #FEE484 for a note with no color
 }
 ```
 
@@ -190,7 +202,7 @@ if let postIt = PenPostIt.Metadata(node) {
 
 **Each key has a `note.*` alias, and the raw key stays the published format** (leaf
 DPY8DH; `project/2026-10-20-natural-paths-for-woodcase-properties.md`). Woodcase's own
-tools write and print `note.state`, `note.tint`, `note.fontSize` — `woodcase set board.pen
+tools write and print `note.state`, `note.stage`, `note.fontSize` — `woodcase set board.pen
 Nte01 note.state=resolved` — on a note
 (``NodePropertyCodec/naturalNotePaths``). The convention is meant to be legible without
 Woodcase, for example to an agent editing the file through Pen's own tools, so the raw
@@ -205,7 +217,7 @@ folded into the whole object first, and stored under the namespace
 ``NodePropertyCodec/checkAuthoredPostIt(_:on:)`` and
 ``NodePropertyCodec/checkAuthoredPostIts(in:current:)``. Every key of
 ``PenMetadata/WoodcaseKey`` is held to its ``PenMetadata/WoodcaseKey/shape``: a misspelled
-type or state, a tint that is not `#RRGGBB`, a non-string author, or a font size that is
+type or state, a non-string author, or a font size that is
 not a number is refused with
 ``EditingError/postItMetadataRejected(nodeID:key:value:accepted:suggestion:)`` — code
 `postItMetadataRejected` — naming the spellings the key takes and, when one is close, the

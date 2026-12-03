@@ -31,18 +31,18 @@ import Foundation
 public enum PenNoteBoardFormatter {
     // MARK: - Text
 
-    /// The notes as an aligned listing: author, tint, settled size, first line, id.
+    /// The notes as an aligned listing: author, color, settled size, first line, id.
     ///
     /// - Parameters:
     ///   - notes: The notes to list.
     ///   - revision: The document's revision.
     /// - Returns: The header line and the listing, with no trailing newline.
     public static func text(notes: [PenNoteBoard.Note], revision: String) -> String {
-        var table = [["author", "tint", "size", "text", "id"]]
+        var table = [["author", "color", "size", "text", "id"]]
         for note in notes {
             let size = note.size.map { "\(TreeFormatter.number($0.width))×\(TreeFormatter.number($0.height))" }
             table.append([
-                cell(note.author), cell(note.tint), cell(size), TreeFormatter.oneLine(note.firstLine), note.id,
+                cell(note.author), cell(note.color), cell(size), TreeFormatter.oneLine(note.firstLine), note.id,
             ])
         }
         return header(revision, count: notes.count, noun: "note") + "\n" + AlignedTable.text(table)

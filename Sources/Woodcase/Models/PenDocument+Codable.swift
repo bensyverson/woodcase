@@ -30,7 +30,10 @@ public extension PenDocument {
         variables = try container.decodeIfPresent([String: PenVariable].self, forKey: .variables)
         fileToken = try container.decodeIfPresent(String.self, forKey: .fileToken)
         fonts = try container.decodeIfPresent([PenFontDeclaration].self, forKey: .fonts)
-        children = try container.decode([PenNode].self, forKey: .children)
+        pages = try Self.decodePages(
+            from: container.nestedUnkeyedContainer(forKey: .children),
+            reportingTo: decoder.userInfo[.penLooseNodeReport] as? PenDiagnosticCollector
+        )
         extras = try PenExtras.capture(from: decoder, claiming: Self.claimedKeys, describing: "the document root")
     }
 
@@ -47,6 +50,6 @@ public extension PenDocument {
         try container.encodeIfPresent(variables, forKey: .variables)
         try container.encodeIfPresent(fileToken, forKey: .fileToken)
         try container.encodeIfPresent(fonts, forKey: .fonts)
-        try container.encode(children, forKey: .children)
+        try container.encode(pages, forKey: .children)
     }
 }

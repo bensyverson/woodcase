@@ -46,7 +46,7 @@ extension EditableDocument {
     /// The ids no detach may mint: every id the document holds, and in a collaborative
     /// session every id the replica has deleted, which a peer still holds as a tombstone.
     var detachTakenIDs: Set<String> {
-        var taken = Set(nodes.keys)
+        var taken = Set(nodes.keys).union(pageNodeIDs)
         if let tombstones = crdtDocument?.tombstones {
             taken.formUnion(tombstones)
         }
@@ -80,6 +80,7 @@ extension EditableDocument {
         )
         for refID in refIDs {
             try requireRef(refID)
+            try refuseWritingThroughVariantSet(refID)
             var expanded = try Self.removingInstances(of: dropping, from: detachExpansion(of: refID, expanding: dropping))
             if var detacher = fills {
                 // An instance of a dropped component in a fill one of the expansion's own

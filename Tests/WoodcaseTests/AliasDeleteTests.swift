@@ -85,7 +85,7 @@ struct AliasDeleteTests {
     private func expandedIDs(_ children: String) throws -> Set<String> {
         let parsed = try PenParser.parse(Data("{\"version\": \"2.21\", \"children\": [\(children)]}".utf8))
         var ids: Set<String> = []
-        var pending = PenRefExpander.expand(parsed).children
+        var pending = PenRefExpander.expand(parsed).firstPageChildren
         while let node = pending.popLast() {
             ids.insert(node.id)
             pending.append(contentsOf: node.kind.inlineChildren)
