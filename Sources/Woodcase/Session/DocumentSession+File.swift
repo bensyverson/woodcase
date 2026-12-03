@@ -56,12 +56,7 @@ extension DocumentSession {
             empty.conflicts = result.conflicts
             change = empty
         } else {
-            do {
-                change = try applyMerge(result, by: writer)
-            } catch {
-                document.take(carried)
-                throw error
-            }
+            change = try applyMerge(result, by: writer, over: carried)
         }
 
         mergeBase = .built(theirs)
@@ -79,10 +74,13 @@ extension DocumentSession {
     /// - Parameters:
     ///   - result: The merge.
     ///   - writer: Who wrote the file.
+    ///   - pages: The pages the document carried before it took the file's.
     /// - Returns: The committed change.
-    /// - Throws: The ``EditingError`` of the operation that failed, after taking back
-    ///   the ones before it.
-    private func applyMerge(_ result: MergeResult, by writer: Author) throws -> CommittedChange {
+    /// - Throws: The ``EditingError`` of the operation that failed, after giving the
+    ///   document its pages back and taking back the operations before it.
+    private func applyMerge(
+        _ result: MergeResult, by writer: Author, over pages: EditableDocument.CarriedPages
+    ) throws -> CommittedChange {
         let crdtBefore = result.operations.count > 1 ? document.crdtDocument?.snapshot() : nil
         var pending = PendingChange(logsActivity: false)
         do {
@@ -94,6 +92,9 @@ extension DocumentSession {
                 }
             }
         } catch {
+            // The pages first: taking an operation back is checked against them, and under
+            // the file's a node it moved between pages could not return, or go.
+            document.take(pages)
             abandon(pending, restoring: crdtBefore)
             throw error
         }
