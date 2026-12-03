@@ -159,12 +159,15 @@ extension DocumentSession {
     ///   - sequence: The entry's sequence.
     ///   - scope: What the reversal's steps before this one add and remove.
     /// - Returns: What stops the step — other authors' writes, and the nodes gone or ids
-    ///   taken that nobody else is to credit for — or `nil` if it may run.
+    ///   taken that nobody else is to credit for, or a step a collaborative session
+    ///   cannot replicate (a page operation, or any step on several pages) — or `nil`
+    ///   if it may run.
     func objections(
         to step: GuardedInverse,
         since sequence: UInt64,
         scope: ReversalScope = ReversalScope()
     ) -> Objection? {
+        guard !isBeyondReplica(step) else { return Objection(unrestored: step.keys) }
         let missing = { (id: String) in scope.isMissing(id, in: self.document) }
         switch step.operation {
         case let .deleteNode(op):
@@ -212,6 +215,12 @@ extension DocumentSession {
             let gone = Set(step.keys.compactMap(\.nodeID)).sorted().filter(missing)
             return objections(missing: gone.map { .existence(node: $0) }, written: step.keys, since: sequence)
         }
+    }
+
+    /// Whether a step is one a collaborative session cannot apply, since its replica
+    /// holds one page and replicates no page operation: an edit made before sharing.
+    private func isBeyondReplica(_ step: GuardedInverse) -> Bool {
+        document.crdtDocument != nil && (document.pages.count > 1 || step.operation.subjectPageID != nil)
     }
 
     /// The existence key of a page a step needs and will not find.

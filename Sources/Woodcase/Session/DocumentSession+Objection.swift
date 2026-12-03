@@ -11,8 +11,9 @@ extension DocumentSession {
         /// Other authors' writes the steps would overwrite, left in place.
         var kept: [KeptChange] = []
 
-        /// The existence of nodes the steps need that are gone, or of ids they would
-        /// take that are in use, when no other author is to credit for it.
+        /// What stopped steps with no other author to credit: the existence of nodes and
+        /// pages they need that are gone or of ids they would take that are in use, and
+        /// the keys of steps a collaborative session cannot replicate.
         var unrestored: [ChangeKey] = []
 
         /// The objection with each report once, in first-seen order.

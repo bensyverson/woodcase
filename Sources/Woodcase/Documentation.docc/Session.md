@@ -358,6 +358,9 @@ author *after* the entry's first change can stop it.
 - A step stopped by a node that is gone, or an id that is taken, with no other author to
   credit — gone through an edit that never joined the undo history — is reported in
   ``CommittedChange/unrestored``. No undo is skipped silently.
+- A step a session that has since started sharing cannot replicate — a page operation,
+  or any step on a document of several pages — is reported in
+  ``CommittedChange/unrestored``.
 - A node put back by a move or a delete lands next to the sibling it sat after
   (``Placement``), not at an index someone else's insert has since shifted.
 

@@ -100,7 +100,7 @@ extension DocumentSession {
     private func replaceDocument(
         with written: PenDocument, adopting theirs: EditableDocument, by writer: Author
     ) -> CommittedChange {
-        let before = document.pages
+        let documentLevel = DocumentChangeKey.differences(from: document, to: theirs)
         let ids = Set(document.nodes.keys).union(theirs.nodes.keys)
         document.replaceContents(with: written)
         sequence += 1
@@ -110,7 +110,7 @@ extension DocumentSession {
         history = UndoHistory()
         ledger = ChangeLedger()
         var invalidation = ChangeInvalidation(nodes: ids, category: .structural, structural: true, full: true)
-        invalidation.documentLevel = DocumentChangeKey.pageDifferences(from: before, to: document.pages)
+        invalidation.documentLevel = documentLevel
         return CommittedChange(
             origin: .file,
             author: writer,

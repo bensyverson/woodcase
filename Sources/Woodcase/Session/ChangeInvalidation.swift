@@ -51,8 +51,9 @@ public struct ChangeInvalidation: Friendly {
     public var category: ChangeCategory?
 
     /// The document-level members the change touched: variables, imports, theme axes,
-    /// fonts, the root's other keys, and ``DocumentChangeKey/rootOrder`` when a
-    /// top-level node arrived, left or moved.
+    /// fonts, the root's other keys, and the page keys:
+    /// ``DocumentChangeKey/rootOrder(page:)`` when a top-level node arrived, left or
+    /// moved, ``DocumentChangeKey/pageList`` and ``DocumentChangeKey/page(_:)``.
     public var documentLevel: Set<DocumentChangeKey>
 
     /// Whether the tree's shape changed: a node inserted, deleted, moved, replaced or
