@@ -573,3 +573,4 @@
 {"v":1,"rep":"H8WKij","seq":573,"ts":1796339952681,"actor":"claude","type":"done","task":"drCMWo","data":{"note":"Landed.","cascade":false,"criteria_bulk_state":"passed","was_status":"available"}}
 {"v":1,"rep":"H8WKij","seq":574,"ts":1796341843259,"actor":"claude","type":"noted","task":"DYkuNG","data":{"text":"Session of 2026-12-03 (wave six), Sonnet agents. Roster:\n- rev-delete: independent review of 40ed95a (page verbs, component delete).\n- rev-crdt: independent review of e5d3df0 (replica placement, undo past a merge).\n- variants: 9e4wpO.\n- Next, after rev-crdt: lO7qij, then 9RfFOG, then 66Z8of."}}
 {"v":1,"rep":"H8WKij","seq":575,"ts":1796341843281,"actor":"claude","type":"claimed","task":"9e4wpO","data":{"duration":"4h","expires_at":1796356243}}
+{"v":1,"rep":"H8WKij","seq":576,"ts":1796341843419,"actor":"claude","type":"released","task":"9e4wpO","data":{"was_claimed_by":"claude","was_expires_at":1796356243}}
