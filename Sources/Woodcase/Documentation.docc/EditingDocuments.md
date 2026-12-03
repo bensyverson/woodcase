@@ -703,7 +703,8 @@ never enters children an override itself wrote. So a raw
 *addressed* to the node is rewritten instead: `EditableDocument.slotFillRewrite(of:)`
 turns it into one override of the slot's own key carrying the whole `children` list
 with that node changed — a node inside an injected `ref` is written into that ref's own
-`descendants`, inside the fill. ``BatchApplier`` plans every `override` through it, so
+`descendants`, inside the fill. An override's `metadata` is laid over the node's per entry,
+as on any descendant. ``BatchApplier`` plans every `override` through it, so
 the `override` verb, `apply` and the script host's `doc.override` agree, and the line
 reports a ``WriteDivergence/Kind/slotFillRewrite`` note naming the slot. What is
 recorded, replicated and undone is that override of the slot, never a key Pen drops.

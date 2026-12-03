@@ -70,6 +70,24 @@ struct NativeDashReviewProbeTests {
         #expect(try text(ours) == text(theirs))
     }
 
+    @Test(
+        "A local dash that wins over an external removal of the native key stays native",
+        .disabled("Issue BDJqIb")
+    )
+    func mergeKeepsNative() throws {
+        let ours = try document(data(Self.native))
+        try ours.apply(.setProperties(.init(nodeID: "Rct01", properties: ["kind.strokeDash": .array([.int(5), .int(5)])])))
+        let result = try DocumentMerge.merge(
+            base: document(data(Self.native)), ours: ours, theirs: document(data(Self.rect("")))
+        )
+        for operation in result.operations {
+            try ours.apply(operation)
+        }
+        let written = try text(ours)
+        #expect(written.contains(#""strokeDash":[5,5]"#))
+        #expect(!written.contains("woodcase"))
+    }
+
     @Test("Detaching an alias with a native dash keeps it native, and undo restores the alias")
     func aliasDetach() throws {
         let alias = #"{"type":"ref","id":"Ali01","name":"Alias","ref":"Cmp01","reusable":true,"strokeDash":[6,3]}"#
@@ -102,10 +120,7 @@ struct NativeDashReviewProbeTests {
         }
     }
 
-    @Test(
-        "Undoing a removal of a native dash after a save restores the native key",
-        .disabled("Issue AtG7OA")
-    )
+    @Test("Undoing a removal of a native dash after a save restores the native key")
     func undoAfterSave() throws {
         let first = try document(data(Self.native))
         let before = try text(first)
@@ -121,10 +136,7 @@ struct NativeDashReviewProbeTests {
         #expect(after == before, "\(after) is not \(before)")
     }
 
-    @Test(
-        "A replica joining after a native dash was removed converges with the donor",
-        .disabled("Issue AtG7OA")
-    )
+    @Test("A replica joining after a native dash was removed converges with the donor")
     func joinAfterRemoval() throws {
         let donor = try EditableDocument(from: PenParser.parse(data(Self.native)), peerID: PeerID(rawValue: "a"))
         _ = try donor.applyLocal(.setProperties(.init(nodeID: "Rct01", properties: ["common.metadata": .null])))
@@ -139,7 +151,7 @@ struct NativeDashReviewProbeTests {
         #expect(joined == given, "\(joined) is not \(given)")
     }
 
-    @Test("Scaling an instance scales its native root dash", .disabled("Issue alezhG"))
+    @Test("Scaling an instance scales its native root dash")
     func scaleNativeRoot() throws {
         let document = try document(data(Self.component, Self.nativeRef))
         let layout = PenLayoutState(document: document.materialize())
@@ -151,10 +163,7 @@ struct NativeDashReviewProbeTests {
         #expect(drawn == [12, 6])
     }
 
-    @Test(
-        "Overriding the dash of slot content that writes it natively takes effect",
-        .disabled("Issue K5IowV")
-    )
+    @Test("Overriding the dash of slot content that writes it natively takes effect")
     func slotContent() throws {
         let host = ##"""
         {"type":"frame","id":"Cmp03","name":"Host","reusable":true,"width":100,"height":100,

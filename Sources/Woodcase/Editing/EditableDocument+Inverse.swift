@@ -32,7 +32,7 @@ public extension EditableDocument {
         case let .replaceSubtree(op):
             try [prepareInverseReplaceSubtree(op)]
         case let .updateCommon(op):
-            try [prepareInverseUpdateCommon(op)]
+            try prepareInverseUpdateCommon(op)
         case let .updateKind(op):
             try [prepareInverseUpdateKind(op)]
         case let .setProperties(op):
@@ -147,15 +147,23 @@ extension EditableDocument {
 // MARK: - Property Inverses
 
 extension EditableDocument {
-    /// Inverse of updateCommon: restore old common properties.
-    private func prepareInverseUpdateCommon(_ op: EditOperation.UpdateCommon) throws -> EditOperation {
+    /// Inverse of updateCommon: restore old common properties, and the mark of a native
+    /// dash the write removes.
+    private func prepareInverseUpdateCommon(_ op: EditOperation.UpdateCommon) throws -> [EditOperation] {
         guard let node = nodes[op.nodeID] else {
             throw EditingError.nodeNotFound(id: op.nodeID)
         }
-        return .updateCommon(EditOperation.UpdateCommon(
+        let restore = EditOperation.updateCommon(EditOperation.UpdateCommon(
             nodeID: op.nodeID,
             common: node.common
         ))
+        var written = node
+        written.common = op.common
+        guard written.droppingRemovedStrokeDashMark(since: node).extras != node.extras else { return [restore] }
+        return [restore, .setProperties(EditOperation.SetProperties(
+            nodeID: op.nodeID,
+            properties: [PenNode.strokeDashMarkPath: node.extras[NodePropertyCodec.nativeDashField] ?? .null]
+        ))]
     }
 
     /// Inverse of updateKind: restore old kind data, and for a container holding no
@@ -184,7 +192,7 @@ extension EditableDocument {
             throw EditingError.nodeNotFound(id: op.nodeID)
         }
         var priorValues: [String: AnyCodable] = [:]
-        for path in op.properties.keys {
+        for path in op.namingRemovedStrokeDashMark(on: node).properties.keys {
             priorValues[path] = try NodePropertyCodec.value(at: path, of: node)
         }
         return .setProperties(EditOperation.SetProperties(

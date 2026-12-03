@@ -50,12 +50,13 @@ extension ScaleCapture.Entry {
         } else {
             reader.read("kind.fontSize", .length, default: reader.unsetNumber("kind.fontSize"))
             reader.read("kind.letterSpacing", .length)
-            reader.read(PenMetadata.WoodcaseKey.spans.path, .spans)
+            reader.read(PenMetadata.WoodcaseKey.spans.propertyPath, .spans)
         }
         let stroked = (try? NodePropertyCodec.value(at: "kind.stroke", of: node)).map { $0 != .null } ?? false
         reader.read("kind.strokeWidth", .sides, default: stroked ? reader.unsetNumber("kind.strokeWidth") : nil)
-        reader.read(PenMetadata.WoodcaseKey.strokeDash.path, .lengths)
-        reader.read(PenMetadata.WoodcaseKey.strokeDashOffset.path, .length)
+        // Natural paths: an instance stores each where it keeps it, and refuses a storage path.
+        reader.read(PenMetadata.WoodcaseKey.strokeDash.propertyPath, .lengths)
+        reader.read(PenMetadata.WoodcaseKey.strokeDashOffset.propertyPath, .length)
         reader.read("kind.cornerRadius", .lengths)
         reader.read("kind.gap", .length)
         reader.read("kind.padding", .lengths)

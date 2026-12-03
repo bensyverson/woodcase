@@ -54,6 +54,7 @@ extension EditableDocument {
     /// entry a `common.metadata` write changes.
     private func propertySteps(_ op: EditOperation.SetProperties) throws -> [GuardedInverse] {
         let node = try requireNode(op.nodeID)
+        let op = op.namingRemovedStrokeDashMark(on: node)
         return try op.properties.keys.sorted().flatMap { path -> [GuardedInverse] in
             if path == NodePropertyCodec.metadataPath, let value = op.properties[path] {
                 return try metadataEntrySteps(writing: value, on: node)

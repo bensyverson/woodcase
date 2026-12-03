@@ -189,7 +189,15 @@ metadata, goes on drawing the inner one until then.
 A node of its own that writes both `strokeDash` and `metadata.woodcase.strokeDash` keeps
 only the native value when Woodcase writes it: that is the one drawn. That it writes the
 native key is a mark among its extras, so a diff, a merge or a detach that changes the mark
-writes `extras.strokeDash` (``EditOperation/setProperties(_:)``).
+writes `extras.strokeDash` (``EditOperation/setProperties(_:)``). A write that removes the
+dash removes the mark, as the saved file holds neither: its inverse restores both, so an
+undo brings the native key back, and a dash written afterwards goes into metadata. A
+collaborator receives the mark's removal as a write of the node's extras.
+
+Content an instance wrote into its own slot keeps its values on the node itself, so a
+planned `override` of it writes the node: a Woodcase-owned key is laid over the node's
+other metadata, an unset or a `null` removes it, and a dash stays native where the node
+writes it so.
 
 **Pen drops these overrides**, and Ben accepts it: a `metadata` object in a `descendants`
 override, and the metadata of a `ref` node, are both gone after Pen's load and save (pen CLI

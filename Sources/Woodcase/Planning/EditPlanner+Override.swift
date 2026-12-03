@@ -71,7 +71,12 @@ extension EditPlanner {
             // descendant's in its entry, the instance root's on the ref node itself.
             let requested: [String: AnyCodable]
             let keys: [String]
-            if let entryKey = group.descendantKey {
+            if let entryKey = group.descendantKey, document.ownSlotContentKeys(ofInstance: refID).contains(entryKey) {
+                (requested, keys) = slotContentWrite(
+                    rawRequested, unset: rawUnset,
+                    on: document.patchedDefinitionNode(ofInstance: refID, descendantKey: entryKey)
+                )
+            } else if let entryKey = group.descendantKey {
                 let entry = overrideEntry(of: refID, at: entryKey, in: document)
                 let routed = NodePropertyCodec.routingDash(
                     rawRequested, unset: rawUnset,

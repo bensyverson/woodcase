@@ -223,6 +223,13 @@ extension CRDTDocument {
             propertyMaps[op.nodeID]?.record(property: property, at: crdtOp.id)
         }
 
+        var written = node
+        written.common = op.common
+        let extras = written.droppingRemovedStrokeDashMark(since: node).extras
+        if extras != node.extras {
+            ops += processLocalSetExtras(nodeID: op.nodeID, extras: extras)
+        }
+
         return ops
     }
 
@@ -272,8 +279,9 @@ extension CRDTDocument {
         var ops: [CRDTOperation] = []
         // A node's extras replicate as one register, never key by key: a per-key write
         // racing a whole-register write would leave peers disagreeing on which won.
-        // So `extras.<key>` paths become one write of the patched register.
-        if op.properties.keys.contains(where: NodePropertyCodec.isExtrasPath), patched.extras != node.extras {
+        // So `extras.<key>` paths, and a write that removes a native dash's mark, become one
+        // write of the patched register.
+        if patched.extras != node.extras {
             ops.append(contentsOf: processLocalSetExtras(nodeID: op.nodeID, extras: patched.extras))
         }
         // Metadata replicates per entry, and a natural path (`kind.blendMode`) is one of its

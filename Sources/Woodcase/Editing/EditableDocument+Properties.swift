@@ -23,9 +23,10 @@ extension EditableDocument {
     func applyUpdateCommon(_ op: EditOperation.UpdateCommon) throws {
         try validateUpdateCommon(op)
         var node = try requireNode(op.nodeID)
+        let old = node
         let oldCommon = node.common
         node.common = op.common
-        nodes[op.nodeID] = node
+        nodes[op.nodeID] = node.droppingRemovedStrokeDashMark(since: old)
         updateComponentRegistry(for: op.nodeID)
 
         // Invalidate layout cache based on what changed

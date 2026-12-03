@@ -45,6 +45,9 @@ struct SlotFillPatch: Friendly {
     /// The JSON key holding a ref's overrides.
     private static let descendantsKey = "descendants"
 
+    /// The JSON key holding a node's metadata.
+    private static let metadataKey = "metadata"
+
     /// The `type` value of an instance.
     private static let refType = "ref"
 
@@ -149,8 +152,9 @@ struct SlotFillPatch: Friendly {
     }
 
     /// The node with the change applied as ``PenNodePatcher`` applies an override: a
-    /// `type` key replaces it whole, keeping its id; any other key overwrites its own;
-    /// then the unset keys go.
+    /// `type` key replaces it whole, keeping its id; `metadata` is laid over the node's per
+    /// entry (``PenMetadata/overlaying(_:onto:)``), a `null` removing one; any other key
+    /// overwrites its own; then the unset keys go.
     private func patched(_ node: [String: AnyCodable]) -> [String: AnyCodable] {
         var result = node
         if properties[PenDescendantOverride.typeKey] != nil {
@@ -158,10 +162,24 @@ struct SlotFillPatch: Friendly {
             result[Self.idKey] = node[Self.idKey]
         } else {
             result.merge(properties) { _, new in new }
+            if let override = properties[Self.metadataKey] {
+                result[Self.metadataKey] = Self.metadata(override, over: node[Self.metadataKey])
+            }
         }
         for key in unset {
             result.removeValue(forKey: key)
         }
         return result
+    }
+
+    /// A node's metadata JSON with an override's laid over it, or `nil` when nothing is left.
+    private static func metadata(_ override: AnyCodable, over base: AnyCodable?) -> AnyCodable? {
+        let current: PenMetadata? = if case let .dictionary(object)? = base {
+            PenMetadata(object: object)
+        } else {
+            nil
+        }
+        guard case let .dictionary(object) = PenMetadata.overlaying(override, onto: current) else { return nil }
+        return PenMetadata(object: object).typedForWriting().map { .dictionary($0.object) }
     }
 }

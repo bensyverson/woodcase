@@ -13,7 +13,9 @@ import Foundation
 /// there. ``PenNode/extras`` remembers that the file did: it is the one per-node store
 /// that every copy, patch and replica of a node already carries. The extra is a mark, the
 /// same whatever the dash: a value kept there would go stale at the next edit, and a
-/// merge would read that as a change of its own.
+/// merge would read that as a change of its own. A write that removes the dash removes the
+/// mark with it, so the node in memory is the one its file reads back as; the write's
+/// inverse restores both.
 extension PenNode {
     /// Whether the node writes `strokeDash` itself: on the node object, or, for a `ref`,
     /// among its root overrides.
@@ -49,6 +51,26 @@ extension PenNode {
         let container = try decoder.container(keyedBy: DynamicCodingKey.self)
         guard container.contains(codingKey) else { return }
         extras.values[field] = .bool(true)
+    }
+
+    /// The property path of the mark, `extras.strokeDash`.
+    static var strokeDashMarkPath: String {
+        NodePropertyCodec.extrasPrefix + NodePropertyCodec.nativeDashField
+    }
+
+    /// This node as a write that made it from `old` leaves it: without the mark, when the
+    /// write took away the dash it marks.
+    ///
+    /// - Parameter old: The node before the write.
+    func droppingRemovedStrokeDashMark(since old: PenNode) -> PenNode {
+        let key = PenMetadata.WoodcaseKey.strokeDash
+        let field = NodePropertyCodec.nativeDashField
+        guard old.extras[field] != nil, old.common.metadata?[woodcase: key] != nil,
+              common.metadata?[woodcase: key] == nil
+        else { return self }
+        var dropped = self
+        dropped.extras.values[field] = nil
+        return dropped
     }
 
     /// The shared properties and extras to encode: for a node whose file wrote the
