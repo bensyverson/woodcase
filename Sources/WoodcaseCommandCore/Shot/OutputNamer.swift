@@ -71,24 +71,30 @@ enum OutputNamer {
             let name = board.name.map { stripThemeSuffixes($0, values: activeThemeValues) } ?? board.id
             return "\(baseName)-\(sanitize(board.page))-\(sanitize(name.isEmpty ? board.id : name))"
         }
-        let claims = Dictionary(stems.map { ($0.lowercased(), 1) }, uniquingKeysWith: +)
+        let claims = Dictionary(stems.map { (caseFolded($0), 1) }, uniquingKeysWith: +)
         // The names one board alone claims are given out first, so no other board's
         // suffixed name can take one.
-        var taken = Set(stems.map { $0.lowercased() }.filter { claims[$0] == 1 })
+        var taken = Set(stems.map(caseFolded).filter { claims[$0] == 1 })
         return zip(boards, stems).map { board, stem in
             var chosen = stem
-            if claims[stem.lowercased()] != 1 {
+            if claims[caseFolded(stem)] != 1 {
                 let identified = "\(stem)-\(sanitize(board.id))"
                 chosen = identified
                 var number = 1
-                while taken.contains(chosen.lowercased()) {
+                while taken.contains(caseFolded(chosen)) {
                     number += 1
                     chosen = "\(identified)-\(number)"
                 }
-                taken.insert(chosen.lowercased())
+                taken.insert(caseFolded(chosen))
             }
             return scale > 1 ? "\(chosen)@\(scale)x.png" : "\(chosen).png"
         }
+    }
+
+    /// A name as a case-insensitive volume compares it: full case folding, which takes
+    /// `straße` and `STRASSE` for one name where lowercasing does not.
+    private static func caseFolded(_ name: String) -> String {
+        name.folding(options: .caseInsensitive, locale: nil)
     }
 
     /// Removes parenthesized substrings that match any of the given theme values.

@@ -87,6 +87,23 @@ struct RenderPagesCommandTests {
         #expect(names == ["d-P-A-x1-2.png", "d-P-A-x2-2.png", "d-P-A-x1.png", "d-P-A-x2.png", "d-q-r-x5.png"])
     }
 
+    /// Names the default macOS volume takes for one file, though lowercasing them does
+    /// not make them equal.
+    @Test("Names that differ only by case folding are told apart", arguments: [
+        ("straße", "STRASSE"), ("οδος", "ΟΔΟΣ"), ("ﬁle", "FILE"),
+    ])
+    func caseFoldedNamesNeverShareAFile(first: String, second: String) {
+        let names = OutputNamer.pagedFilenames(
+            baseName: "d",
+            boards: [
+                OutputNamer.PagedBoard(page: "P", name: first, id: "x1"),
+                OutputNamer.PagedBoard(page: "P", name: second, id: "x2"),
+            ],
+            scale: 1
+        )
+        #expect(names == ["d-P-\(first)-x1.png", "d-P-\(second)-x2.png"])
+    }
+
     @Test("Shot draws a board of a later page by its id")
     func shotLaterPage() throws {
         let (fixture, file) = try Self.fixture()
