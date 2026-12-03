@@ -143,10 +143,9 @@ struct PasteSite: Friendly {
                 let page = document.pageID(containing: id) ?? document.firstPageID
                 let roots = document.rootIDs(onPage: page)
                 let index = (roots.firstIndex(of: id) ?? roots.count - 1) + 1
-                self.init(
-                    parentID: nil, index: index, arrangement: .beside(id: id, gap: RootOverlap.margin),
-                    page: page == document.firstPageID ? nil : page
-                )
+                // Named even when it is the first, so a page asked for cannot take the
+                // copies away from their sibling.
+                self.init(parentID: nil, index: index, arrangement: .beside(id: id, gap: RootOverlap.margin), page: page)
                 return
             }
             let index = ((document.children[parentID] ?? []).firstIndex(of: id) ?? 0) + 1

@@ -58,6 +58,15 @@ struct PastePageTests {
         #expect(document.pageID(containing: centered) == "pgTwo")
     }
 
+    @Test("Pasting after a root of the first page stays on it, whatever page is shown")
+    func afterFirstPageRoot() throws {
+        let clip = try PenClip.extract(nodeIDs: ["end01"], from: document)
+        let plan = try clip.plan(into: document, at: .after(siblingID: "brd01"), onPage: "pgTwo")
+        let id = try #require(apply(plan).first)
+        #expect(document.pageID(containing: id) == "pgOne")
+        #expect(document.rootIDs(onPage: "pgOne").firstIndex(of: id) == 1)
+    }
+
     @Test("A page that is not there is refused")
     func unknownPage() throws {
         let clip = try PenClip.extract(nodeIDs: ["brd01"], from: document)
