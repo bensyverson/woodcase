@@ -17,13 +17,7 @@ public extension EditableDocument {
     /// - Returns: The instances, a fill's by expanded address; empty for a page the
     ///   document does not hold.
     func strandedInstances(deletingPage pageID: String) -> [String] {
-        let doomed = Set(rootIDs(onPage: pageID).flatMap(descendantIDs(of:)))
-        let components = doomed.filter { componentRegistry[$0] != nil }.sorted()
-        var seen: Set<String> = []
-        return components.flatMap { componentID in
-            instanceIDs(ofComponent: componentID).filter { !doomed.contains($0) }
-                + instanceIDsInFills(of: [componentID], outside: doomed)
-        }.filter { seen.insert($0).inserted }
+        strandedInstances(removing: Set(rootIDs(onPage: pageID).flatMap(descendantIDs(of:))))
     }
 
     /// Deletes a page and every node on it, detaching the instances it would strand when

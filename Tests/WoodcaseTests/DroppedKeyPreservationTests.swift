@@ -41,7 +41,7 @@ struct DroppedKeyPreservationTests {
 
     private func remove(_ id: String, detach: Bool, in doc: EditableDocument) throws {
         _ = try BatchApplier.applyOne(
-            .rm(BatchOperation.RemoveOp(target: #require(NodeAddress(id)), detach: detach)), to: doc
+            .rm(BatchOperation.RemoveOp(target: #require(NodeAddress(id)), components: detach ? .detach : .refuse)), to: doc
         )
     }
 
@@ -140,7 +140,7 @@ struct DroppedKeyPreservationTests {
         """)
 
         let result = try BatchApplier.applyOne(
-            .rm(BatchOperation.RemoveOp(target: #require(NodeAddress("Kay")), detach: true)), to: doc
+            .rm(BatchOperation.RemoveOp(target: #require(NodeAddress("Kay")), components: .detach)), to: doc
         )
 
         let detached = try #require(result.divergences.first { $0.kind == .detachedInstances })

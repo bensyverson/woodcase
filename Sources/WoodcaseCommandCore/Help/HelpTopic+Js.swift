@@ -160,19 +160,29 @@ extension HelpTopic {
           set(axis: string, options: string[]): WriteReport;
           rm(axis: string): WriteReport;
         };
+        pages: {
+          list(): Page[];
+          add(name: string, options?: PlaceOptions): WriteReport;
+          rename(page: string, name: string, options?: RevOptions): WriteReport;
+          mv(page: string, at: number, options?: RevOptions): WriteReport;
+          rm(page: string, options?: RmOptions): WriteReport;
+        };
         imports: {
           set(alias: string, path: string): WriteReport;
           rm(alias: string, options?: ForceOptions): WriteReport;
         };
       };
 
-      interface TreeOptions { depth?: number; expand?: boolean; props?: string[]; theme?: Theme }
+      interface TreeOptions {
+        depth?: number; expand?: boolean; props?: string[]; theme?: Theme; page?: string;
+      }
       interface GetOptions { expand?: boolean }
-      interface LintOptions { exclude?: string[]; severity?: string; theme?: Theme }
+      interface LintOptions { exclude?: string[]; severity?: string; theme?: Theme; page?: string }
       interface RevOptions { rev?: string }
       interface PlaceOptions { at?: number; rev?: string }
       interface CpOptions { at?: number; props?: Props; each?: Props[]; rev?: string }
-      interface RmOptions { detach?: boolean; rev?: string }
+      interface RmOptions { detach?: boolean; moveComponents?: boolean; rev?: string }
+      interface Page { id: string; name?: string; boards: number; revision?: string }
       interface OverrideOptions { unset?: string[]; rev?: string }
       interface ForceOptions { force?: boolean }
 

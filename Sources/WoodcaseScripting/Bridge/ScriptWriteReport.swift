@@ -23,6 +23,7 @@
     /// | `add`, `replace` | the subtree it made | the created root's |
     /// | `cp` | the copy, and every copy `each` made | the copy's |
     /// | `vars`, `themes`, `imports` | the name written | none — the subject is not a node |
+    /// | `pages.add`, `pages.rename`, `pages.mv`, `pages.rm` | the page | the page's, none once deleted |
     ///
     /// Two of them need a fact from *before* the write — an id the delete is about to
     /// invalidate, an instance the address only names by walking through it — so the
@@ -63,7 +64,14 @@
             case let .rm(op):
                 let id = try document.resolve(op.target).targetID
                 return Subject(id: id, path: document.namePath(of: id))
-            case .add, .replace, .cp, .variable, .themeAxis, .importOp:
+            case let .pageRename(op):
+                return try Subject(id: document.resolvePage(op.page.description), path: nil)
+            case let .pageMv(op):
+                return try Subject(id: document.resolvePage(op.page.description), path: nil)
+            case let .pageRm(op):
+                let id = try document.resolvePage(op.page.description)
+                return Subject(id: id, path: document.page(id: id)?.name)
+            case .add, .replace, .cp, .variable, .themeAxis, .importOp, .pageAdd:
                 return Subject.none
             }
         }
@@ -83,16 +91,16 @@
             in document: EditableDocument
         ) -> WriteReport {
             switch operation {
-            case .set, .mv, .override:
+            case .set, .mv, .override, .pageRename, .pageMv:
                 acted(on: subject, result, in: document)
-            case .rm:
+            case .rm, .pageRm:
                 WriteReport(
                     path: subject.path,
                     id: subject.id,
                     documentRevision: document.documentRevision,
                     divergences: result.divergences
                 )
-            case .add, .replace:
+            case .add, .replace, .pageAdd:
                 created(result, leadingWith: result.created.first?.id, in: document)
             case .cp:
                 created(result, leadingWith: result.id, in: document)

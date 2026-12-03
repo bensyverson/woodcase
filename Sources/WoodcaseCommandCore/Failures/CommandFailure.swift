@@ -290,7 +290,7 @@ struct CommandFailure: Error, Friendly, CustomStringConvertible {
              .overrideOutsideInstance,
              .overrideWithoutProperties, .parentInsideInstance, .guardOnTag,
              .guardWithoutTarget, .copyPathNotInSource, .parameterPathNotFound,
-             .emptyCopyRows, .copyTagWithRows, .nodeLocked:
+             .emptyCopyRows, .copyTagWithRows, .nodeLocked, .blankPageName, .componentStaysPut:
             .usage
         }
     }

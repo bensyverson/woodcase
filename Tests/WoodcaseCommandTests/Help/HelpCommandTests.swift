@@ -94,7 +94,9 @@ struct HelpCommandTests {
     /// Raised to 159 for LOCKS (Ben's ruling of 2026-10-28, leaf `jN9tjN`): a locked node
     /// refuses an agent's writes with no flag past it, and an agent that has not read the
     /// rule cannot tell a lock from a broken file, nor find the unlock it must write first.
-    private static let designTopicLineBudget = 159
+    /// Raised to 160 for pages: a path that names none means the first, and a reader who
+    /// does not know it can lead a path with a page cannot address a later page's node.
+    private static let designTopicLineBudget = 160
 
     @Test("`woodcase help design` needs no file, and stays inside its budget")
     func designTopicFitsAScreen() throws {

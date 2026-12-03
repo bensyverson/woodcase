@@ -90,6 +90,50 @@
             }
           };
 
+          const pages = {
+            list: function (options) {
+              checkOptions('pages.list', options);
+              return JSON.parse(native.pages('{}'));
+            },
+            add: function (name, options) {
+              const line = checkOptions('pages.add', options);
+              return write({
+                op: 'pageAdd',
+                name: checkPageName('pages.add', name),
+                at: line.at,
+                rev: line.rev
+              });
+            },
+            rename: function (page, name, options) {
+              const line = checkOptions('pages.rename', options);
+              return write({
+                op: 'pageRename',
+                page: checkPage('pages.rename', page),
+                name: checkPageName('pages.rename', name),
+                rev: line.rev
+              });
+            },
+            mv: function (page, at, options) {
+              const line = checkOptions('pages.mv', options);
+              return write({
+                op: 'pageMv',
+                page: checkPage('pages.mv', page),
+                at: checkPosition('pages.mv', at),
+                rev: line.rev
+              });
+            },
+            rm: function (page, options) {
+              const line = checkOptions('pages.rm', options);
+              return write({
+                op: 'pageRm',
+                page: checkPage('pages.rm', page),
+                detach: line.detach,
+                moveComponents: line.moveComponents,
+                rev: line.rev
+              });
+            }
+          };
+
           // A nested object of doc teaches at its own level: `doc.vars.reset` earns the
           // same sentence `doc.reset` does, naming the members vars actually has.
           function nested(name, implementation) {
@@ -208,6 +252,7 @@
                 op: 'rm',
                 target: checkAddress('rm', address),
                 detach: line.detach,
+                moveComponents: line.moveComponents,
                 rev: line.rev
               });
             },
@@ -223,6 +268,7 @@
             },
             vars: nested('vars', vars),
             themes: nested('themes', themes),
+            pages: nested('pages', pages),
             imports: nested('imports', imports)
           };
 

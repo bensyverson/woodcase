@@ -274,7 +274,7 @@ that is itself being deleted is not taken again. An id inside a component instan
 refused (``EditRefusal/Code/insideInstance``), and one naming nothing
 (``EditRefusal/Code/addressNotFound``).
 
-`woodcase rm --detach` detaches a component's instances before it deletes the component,
+`woodcase rm --detach` detaches the instances a delete would strand before it deletes,
 and a detach rewrites the connector ends into an instance to the detached copy (see
 <doc:EditingDocuments>), so the connectors into those instances (`Chip/Label`) stay; only an
 end still naming a removed node takes its connector.
@@ -285,6 +285,34 @@ note: `removing Card also removed 2 connectors that ended on it or inside it: Fl
 
 Ungroup is not a delete of its children: they keep their ids and their connectors. The
 wrapper it removes does take its own connectors, as a delete would.
+
+#### Components used elsewhere
+
+Deleting a node or a page that holds a component instances elsewhere draw would strand
+them, so the delete refuses unless told what to do: ``ComponentDisposition``, the three
+choices of a delete dialog (Cancel, Detach Instances, Move Components; Ben's ruling of
+2026-12-02). An editor asks ``EditableDocument/strandedInstances(deleting:)`` or
+``EditableDocument/strandedInstances(deletingPage:)`` to know whether to ask, then plans
+with ``EditPlanner/planDelete(nodeIDs:components:in:layout:)`` or
+``EditPlanner/planDeletePage(_:components:in:layout:)``. Under ``ComponentDisposition/move``
+each component still used outside what goes is moved to the top level of the first page
+left, with any component it then uses from there, placed by its drawn size clear of the
+boards on that page. The plan is one edit, so one undo takes it all back. A page delete is
+refused for the only page and for one holding a locked node, and a detaching delete for a
+locked instance it would rewrite.
+
+### Pages
+
+``EditPlanner/planAddPage(name:at:in:)``, ``EditPlanner/planRenamePage(_:name:in:)``,
+``EditPlanner/planMovePage(_:to:in:)`` and ``EditPlanner/planDeletePage(_:components:in:layout:)``
+are the page verbs; a blank name is refused here, where a page is authored, and a repeated
+one is allowed. ``EditPlanner/planMove(nodeIDs:toPage:at:in:layout:)`` moves nodes to the
+top level of a page: a board keeps its place unless it would cover one there, nodes lifted
+from inside others are placed apart by their drawn sizes, and a connector both of whose
+ends arrive goes too. The lock rule is a move's, so a board holding a locked node moves.
+A move to the canvas that names no page (``EditPlanner/planMove(nodeIDs:into:at:keepingDrawnPlace:snapping:in:layout:)``
+with no parent) keeps each node on its own page, and an index counts the boards of each page
+separately.
 
 ### Connectors a copy carries
 
@@ -516,7 +544,17 @@ let drawn = await document.materializeSnapshot(overlaying: preview)
 - ``EditPlanner/planUngroup(groupID:in:layout:)``
 - ``EditPlanner/planUngroup(groupIDs:in:layout:)``
 - ``EditPlanner/planDelete(nodeIDs:in:)``
+- ``EditPlanner/planDelete(nodeIDs:components:in:layout:)``
 - ``DeletionPlan``
+- ``ComponentDisposition``
+- ``EditPlanner/planDeletePage(_:components:in:layout:)``
+- ``EditPlanner/planAddPage(name:at:in:)``
+- ``EditPlanner/planRenamePage(_:name:in:)``
+- ``EditPlanner/planMovePage(_:to:in:)``
+- ``EditPlanner/planMove(nodeIDs:toPage:at:in:layout:)``
+- ``PageAdditionPlan``
+- ``PageMovePlan``
+- ``PageListing``
 - ``EditPlanner/connectorIDs(attachedTo:in:)``
 - ``EditPlanner/connectorIDs(enclosedBy:in:)``
 - ``EditPlanner/planScale(nodeIDs:by:anchor:in:layout:)``

@@ -104,7 +104,11 @@ struct BatchPoison {
             let source = try? document.resolve(op.source, tags: knownTags)
             name = source.flatMap { document.node(id: $0.targetID)?.common.name }
             parent = op.parent
-        case .set, .replace, .mv, .rm, .override, .variable, .themeAxis, .importOp:
+        case let .pageAdd(op):
+            name = op.name
+            parent = nil
+        case .set, .replace, .mv, .rm, .override, .variable, .themeAxis, .importOp,
+             .pageRename, .pageMv, .pageRm:
             // A replace creates nodes, but only beneath an address it already names
             // as its target — which ``absorb(_:in:tags:)`` poisons, prefix and all.
             return []

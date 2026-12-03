@@ -172,6 +172,16 @@ a cycle — produces no `result` and a warning saying which it was, never a sile
 `result`, `documentRevision`, `commit`, `error` and `warnings`, plus `dryRun` and `lint`
 for a `--dry-run` rehearsal.
 
+## Pages
+
+A file holds one or more pages. A path that names none means the first, `Parts/Card` names
+a board on the page `Parts`, and a page is a parent too, so `doc.mv('Card', 'Parts')`
+moves a board there. `doc.tree` and `doc.lint` read every page unless `{ page }` names one.
+`doc.pages` lists, adds, renames, reorders and deletes them; a delete that would strand an
+instance of a component, `doc.pages.rm` or `doc.rm`, refuses unless `{ detach: true }` or
+`{ moveComponents: true }` says what to do. `find` has no member of its own: filter
+`doc.tree`.
+
 ## When a call refuses
 
 Every refusal is a `WoodcaseError`: the sentence the verb would have printed, a `code` to
@@ -250,19 +260,29 @@ declare const doc: {
     set(axis: string, options: string[]): WriteReport;
     rm(axis: string): WriteReport;
   };
+  pages: {
+    list(): Page[];
+    add(name: string, options?: PlaceOptions): WriteReport;
+    rename(page: string, name: string, options?: RevOptions): WriteReport;
+    mv(page: string, at: number, options?: RevOptions): WriteReport;
+    rm(page: string, options?: RmOptions): WriteReport;
+  };
   imports: {
     set(alias: string, path: string): WriteReport;
     rm(alias: string, options?: ForceOptions): WriteReport;
   };
 };
 
-interface TreeOptions { depth?: number; expand?: boolean; props?: string[]; theme?: Theme }
+interface TreeOptions {
+  depth?: number; expand?: boolean; props?: string[]; theme?: Theme; page?: string;
+}
 interface GetOptions { expand?: boolean }
-interface LintOptions { exclude?: string[]; severity?: string; theme?: Theme }
+interface LintOptions { exclude?: string[]; severity?: string; theme?: Theme; page?: string }
 interface RevOptions { rev?: string }
 interface PlaceOptions { at?: number; rev?: string }
 interface CpOptions { at?: number; props?: Props; each?: Props[]; rev?: string }
-interface RmOptions { detach?: boolean; rev?: string }
+interface RmOptions { detach?: boolean; moveComponents?: boolean; rev?: string }
+interface Page { id: string; name?: string; boards: number; revision?: string }
 interface OverrideOptions { unset?: string[]; rev?: string }
 interface ForceOptions { force?: boolean }
 

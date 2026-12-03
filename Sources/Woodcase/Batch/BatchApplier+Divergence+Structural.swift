@@ -106,7 +106,7 @@ extension BatchApplier {
     /// - Parameters:
     ///   - instanceIDs: The instances the delete detaches first: stored ids, and the
     ///     addresses of those slot fills write.
-    ///   - componentID: The component being removed.
+    ///   - componentID: The node or page being removed.
     ///   - document: The document, for the names.
     /// - Returns: The divergence, or `nil` when the delete stranded nothing.
     static func detachment(
@@ -115,16 +115,19 @@ extension BatchApplier {
         in document: EditableDocument
     ) -> WriteDivergence? {
         guard !instanceIDs.isEmpty else { return nil }
-        let name = document.node(id: componentID)?.common.name ?? componentID
+        let name = displayName(of: componentID, in: document)
         // An instance a slot fill writes is named by its address (`Card1/Btn2`), which
         // resolves where a stored id's plain lookup would not.
         let paths = instanceIDs.map { id in
             (try? document.resolve(id)).map { document.namePath(of: $0) } ?? document.namePath(of: id)
         }
         let count = instanceIDs.count
+        // A component's own instances are "of it"; a board's or a page's are of the
+        // components on it.
+        let of = document.node(id: componentID)?.common.reusable == true ? "of it" : "of what it held"
         let subject = count == 1
-            ? "1 instance of it into a standalone copy"
-            : "\(count) instances of it into standalone copies"
+            ? "1 instance \(of) into a standalone copy"
+            : "\(count) instances \(of) into standalone copies"
         return WriteDivergence(
             kind: .detachedInstances,
             target: name,
@@ -151,7 +154,7 @@ extension BatchApplier {
         in document: EditableDocument
     ) -> WriteDivergence? {
         guard !connectorIDs.isEmpty else { return nil }
-        let name = document.node(id: nodeID)?.common.name ?? nodeID
+        let name = displayName(of: nodeID, in: document)
         let paths = connectorIDs.map { document.namePath(of: $0) }
         let subject = connectorIDs.count == 1 ? "1 connector" : "\(connectorIDs.count) connectors"
         return WriteDivergence(

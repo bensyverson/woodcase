@@ -64,10 +64,10 @@ struct JsCommandTests {
         // Three copies, the template removed, then the two closing rows. Each write row
         // leads with the member that made it, padded so the paths line up.
         try #require(lines.count == 6)
-        #expect(lines[0].hasPrefix("cp           banking-home/transactions-section/row-Groceries  "))
-        #expect(lines[1].hasPrefix("cp           banking-home/transactions-section/row-Transit  "))
-        #expect(lines[2].hasPrefix("cp           banking-home/transactions-section/row-Coffee  "))
-        #expect(lines[3].hasPrefix("rm           banking-home/transactions-section/t1  "))
+        #expect(lines[0].hasPrefix("cp            banking-home/transactions-section/row-Groceries  "))
+        #expect(lines[1].hasPrefix("cp            banking-home/transactions-section/row-Transit  "))
+        #expect(lines[2].hasPrefix("cp            banking-home/transactions-section/row-Coffee  "))
+        #expect(lines[3].hasPrefix("rm            banking-home/transactions-section/t1  "))
         #expect(lines[4].hasPrefix("result  "))
 
         // The document really moved, the revision printed is the file's own, and the
@@ -113,10 +113,10 @@ struct JsCommandTests {
         #expect(run.status == 0)
         let lines = run.stdoutLines
         try #require(lines.count >= 2)
-        #expect(lines[0] == "set          Canvas/Title  Ttl01")
+        #expect(lines[0] == "set           Canvas/Title  Ttl01")
         // Indented past the member gutter, so the sentence sits under the path it is
         // about rather than under the member column.
-        #expect(lines[1].hasPrefix("             kind.content stored the number 42 as the text"))
+        #expect(lines[1].hasPrefix("              kind.content stored the number 42 as the text"))
     }
 
     @Test("Each write row leads with the doc member that made it")
@@ -139,10 +139,10 @@ struct JsCommandTests {
         #expect(run.status == 0)
         let lines = run.stdoutLines
         try #require(lines.count == 6)
-        #expect(lines[0].hasPrefix("cp           Board/Chip 2  "))
-        #expect(lines[1].hasPrefix("override     Board/Chip 2  "))
+        #expect(lines[0].hasPrefix("cp            Board/Chip 2  "))
+        #expect(lines[1].hasPrefix("override      Board/Chip 2  "))
         #expect(lines[2] == lines[1])
-        #expect(lines[3] == "vars.set     brand")
+        #expect(lines[3] == "vars.set      brand")
     }
 
     @Test("A read-only script prints only its result and the revision it read at")

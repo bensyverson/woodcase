@@ -247,34 +247,35 @@ public extension BatchOperation {
 
     /// `{"op":"rm","target":…,"detach":true,"rev":…}` — delete a node and its descendants.
     ///
-    /// Deleting a reusable component is refused while instances of it exist,
-    /// because they would silently become plain frames. `detach: true` detaches
-    /// every instance first, which is the consequence the caller is opting into.
-    /// `rev` guards `target`.
+    /// Deleting a component, or a node holding one, is refused while instances of it
+    /// survive elsewhere, because they would silently become plain frames. The line
+    /// says what to do about them: `"detach": true` turns each into an independent
+    /// copy; `"moveComponents": true` moves the components still used to the first page
+    /// before the delete. `rev` guards `target`.
     struct RemoveOp: Friendly {
         /// Creates a remove operation.
         ///
         /// - Parameters:
         ///   - target: The node to delete.
-        ///   - detach: Whether to detach every instance of `target` first.
+        ///   - components: What to do about components used elsewhere.
         ///   - rev: The revision of `target` the caller last observed.
         ///   - guards: Premises to assert at transaction entry. See ``BatchGuard``.
         public init(
             target: NodeAddress,
-            detach: Bool = false,
+            components: ComponentDisposition = .refuse,
             rev: String? = nil,
             guards: [BatchGuard] = []
         ) {
             self.target = target
-            self.detach = detach
+            self.components = components
             self.rev = rev
             self.guards = guards
         }
 
         /// The node to delete.
         public var target: NodeAddress
-        /// Whether to detach every instance of `target` before deleting it.
-        public var detach: Bool
+        /// What to do about components, the target or inside it, used elsewhere.
+        public var components: ComponentDisposition
         /// The revision of `target` the caller last observed.
         public var rev: String?
         /// Premises asserted at transaction entry, before any line of the batch runs.

@@ -33,8 +33,11 @@ extension EditPlanner {
     ///   - pageID: The page they go to.
     ///   - asBoards: Whether they become that page's top-level nodes.
     ///   - document: The document before the move.
+    ///   - measured: The drawn size of each moved node that is no board yet, so that
+    ///     several of them are placed apart; one missing counts as a point.
     static func pageCrossing(
-        of ids: [String], to pageID: String, asBoards: Bool, in document: EditableDocument
+        of ids: [String], to pageID: String, asBoards: Bool, in document: EditableDocument,
+        measured: [String: PenSize] = [:]
     ) -> PageCrossing {
         var crossing = PageCrossing()
         let moved = ids.reduce(into: Set<String>()) { $0.formUnion(document.descendantIDs(of: $1)) }
@@ -77,7 +80,16 @@ extension EditPlanner {
                 occupied.append(drawn)
                 continue
             }
-            guard !occupied.isEmpty else { continue }
+            let width = drawn?.width ?? measured[id]?.width ?? 0
+            let height = drawn?.height ?? measured[id]?.height ?? 0
+            // On an empty page the node stays where it says it is.
+            guard !occupied.isEmpty else {
+                occupied.append(PenRect(
+                    x: node.common.x?.literalValue ?? 0, y: node.common.y?.literalValue ?? 0,
+                    width: width, height: height
+                ))
+                continue
+            }
             let x = (occupied.map { $0.x + $0.width }.max() ?? 0) + RootOverlap.margin
             let y = occupied.map(\.y).min() ?? 0
             node.common.x = .literal(x)
@@ -86,7 +98,7 @@ extension EditPlanner {
             crossing.operations.append(.setProperties(EditOperation.SetProperties(
                 nodeID: id, properties: ["common.x": number(x), "common.y": number(y)]
             )))
-            occupied.append(PenRect(x: x, y: y, width: drawn?.width ?? 0, height: drawn?.height ?? 0))
+            occupied.append(PenRect(x: x, y: y, width: width, height: height))
         }
         return crossing
     }

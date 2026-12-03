@@ -28,7 +28,8 @@ extension DocumentLinter {
             if header.name?.allSatisfy(\.isWhitespace) != false {
                 found.append(LintFinding(
                     check: .pageNameBlank, nodeID: nil, path: nil,
-                    message: "The page \(header.id) has no name, so Pen names it Page N when it saves the file."
+                    message: "The page \(header.id) has no name, so Pen names it Page N when it saves the file. "
+                        + "Name it with `woodcase pages rename <file> \(header.id) <name>`."
                 ))
             }
         }

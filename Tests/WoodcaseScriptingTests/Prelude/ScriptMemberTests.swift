@@ -36,6 +36,12 @@ struct ScriptMemberTests {
         case "vars": nil
         case "themes": nil
         case "imports": nil
+        case "pages": nil
+        case "pages.list": "doc.pages.list({ \(options) })"
+        case "pages.add": "doc.pages.add('X', { \(options) })"
+        case "pages.rename": "doc.pages.rename('page', 'X', { \(options) })"
+        case "pages.mv": "doc.pages.mv('page', 0, { \(options) })"
+        case "pages.rm": "doc.pages.rm('page', { \(options) })"
         case "vars.set": "doc.vars.set('brand', { type: 'string', value: 'x' }, { \(options) })"
         case "vars.rm": "doc.vars.rm('brand', { \(options) })"
         case "themes.set": "doc.themes.set('mode', ['light'], { \(options) })"
@@ -53,6 +59,7 @@ struct ScriptMemberTests {
             "set", "add", "replace", "cp", "mv", "rm", "override",
             "vars", "vars.set", "vars.rm",
             "themes", "themes.set", "themes.rm",
+            "pages", "pages.list", "pages.add", "pages.rename", "pages.mv", "pages.rm",
             "imports", "imports.set", "imports.rm",
         ])
     }
@@ -61,7 +68,7 @@ struct ScriptMemberTests {
     func theTopLevelIsWhatDocExposes() {
         #expect(ScriptHost.topLevelMembers().map(\.name) == [
             "rev", "tree", "get", "lint", "schema",
-            "set", "add", "replace", "cp", "mv", "rm", "override", "vars", "themes", "imports",
+            "set", "add", "replace", "cp", "mv", "rm", "override", "vars", "themes", "pages", "imports",
         ])
     }
 

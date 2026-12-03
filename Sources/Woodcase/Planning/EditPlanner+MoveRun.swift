@@ -36,12 +36,16 @@ extension EditPlanner {
         in document: EditableDocument,
         layout: PenLayoutState
     ) throws(EditRefusal) -> [EditOperation] {
-        var landing = try runLanding(at: index, in: parentID, moving: ids, address: ids.first ?? "", of: document)
+        var landings = try runLandings(
+            at: index, in: parentID, pageIDs: ids.compactMap(document.pageID(containing:)), moving: ids,
+            address: ids.first ?? "", of: document
+        )
         var operations: [EditOperation] = []
         for id in ids {
+            let page = parentID == nil ? document.pageID(containing: id) : nil
             operations += try planRunStep(
-                id, into: parentID, at: landing.land(id), keepingDrawnPlace: offset, snapping: snapping,
-                in: document, layout: layout
+                id, into: parentID, at: landings.land(id, onPage: page), keepingDrawnPlace: offset,
+                snapping: snapping, in: document, layout: layout
             )
         }
         // Asked of the whole run: a connector may join two of the nodes moving.
@@ -77,22 +81,22 @@ extension EditPlanner {
         )
     }
 
-    /// The landing of a run in a stored parent, or the refusal of an index past the
-    /// children left once the run is out.
+    /// The landing of a run in a stored parent or on the canvas, or the refusal of an
+    /// index past the children left once the run is out.
     ///
     /// - Parameters:
     ///   - index: Where the run's first node goes, counted without the moving nodes.
     ///   - parentID: The new parent's stored id, or `nil` for the canvas.
+    ///   - pageIDs: On the canvas, the pages the run lands on.
     ///   - ids: The stored nodes moving; any not among the parent's children are ignored.
     ///   - address: What a refusal names.
     ///   - document: The document, as it stands.
-    static func runLanding(
-        at index: Int?, in parentID: String?, moving ids: [String], address: String, of document: EditableDocument
-    ) throws(EditRefusal) -> RunLanding {
-        let children = parentID.map(document.childIDs(of:))
-            ?? document.rootList(onPage: ids.first.flatMap(document.pageID(containing:)))
+    static func runLandings(
+        at index: Int?, in parentID: String?, pageIDs: [String], moving ids: [String], address: String,
+        of document: EditableDocument
+    ) throws(EditRefusal) -> RunLandings {
         do {
-            return try RunLanding(index: index, among: children, moving: Set(ids))
+            return try RunLandings(index: index, in: parentID, pageIDs: pageIDs, moving: ids, of: document)
         } catch {
             throw EditRefusal(error, address: address, in: document)
         }

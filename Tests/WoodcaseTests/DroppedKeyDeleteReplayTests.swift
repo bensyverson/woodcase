@@ -31,7 +31,7 @@ struct DroppedKeyDeleteReplayTests {
 
     private func removal(in document: EditableDocument) throws -> [EditOperation] {
         try BatchApplier.plan(
-            .rm(BatchOperation.RemoveOp(target: #require(NodeAddress("Kay")), detach: true)),
+            .rm(BatchOperation.RemoveOp(target: #require(NodeAddress("Kay")), components: .detach)),
             in: document, tags: [:]
         ).operations
     }

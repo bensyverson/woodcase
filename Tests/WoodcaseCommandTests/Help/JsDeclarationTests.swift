@@ -129,13 +129,13 @@ struct JsDeclarationTests {
         /// Every namespace `doc` declares as an object of its own.
         let namespaces: Set<String>
 
-        /// Every `interface … { key?: …; … }` line in the topic, as its option keys.
+        /// Every `interface … { key?: …; … }` in the topic, on one line or several, as
+        /// its option keys.
         private static func optionInterfaces(in lines: [String]) -> [String: [String]] {
             var interfaces: [String: [String]] = [:]
-            for line in lines {
-                guard let match = line.firstMatch(
-                    of: /^\s*interface (?<name>\w+Options) \{(?<body>[^}]*)\}/
-                ) else { continue }
+            for match in lines.joined(separator: "\n").matches(
+                of: /\n[ \t]*interface (?<name>\w+Options) \{(?<body>[^}]*)\}/
+            ) {
                 interfaces[String(match.output.name)] = String(match.output.body)
                     .matches(of: /(?<key>\w+)\?:/)
                     .map { String($0.output.key) }

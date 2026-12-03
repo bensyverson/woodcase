@@ -25,6 +25,11 @@
             try ScriptJSON.encode(runner.document.documentRevision)
         }
 
+        /// `doc.pages.list()` — the pages `woodcase pages --json` lists.
+        static func pages(_ runner: ScriptRunner) throws -> String {
+            try ScriptJSON.encode(PageListing(of: runner.document).pages)
+        }
+
         /// `doc.tree(address, options)` — the rows `woodcase tree --json` prints.
         static func tree(_ request: String, _ runner: ScriptRunner) throws -> String {
             let call = try ScriptJSON.decode(TreeRequest.self, from: request)
@@ -35,6 +40,7 @@
                     of: runner.document,
                     settled: settled,
                     root: call.address,
+                    page: call.options.page.map { try runner.document.resolvePage($0) },
                     depth: call.options.depth,
                     expandInstances: call.options.expand ?? false,
                     properties: call.options.props ?? []
@@ -78,6 +84,7 @@
                     settled: settled,
                     theme: theme,
                     root: call.address,
+                    page: call.options.page.map { try runner.document.resolvePage($0) },
                     diagnostics: runner.diagnostics
                 )
                 return try ScriptJSON.encode(findings.filter {
@@ -155,6 +162,7 @@
                 let expand: Bool?
                 let props: [String]?
                 let theme: [String: String]?
+                let page: String?
             }
         }
 
@@ -177,6 +185,7 @@
                 let exclude: [String]?
                 let severity: String?
                 let theme: [String: String]?
+                let page: String?
             }
         }
 

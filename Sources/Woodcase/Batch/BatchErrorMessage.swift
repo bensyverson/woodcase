@@ -234,6 +234,23 @@ public enum BatchErrorMessage {
                 in: dialect
             )
 
+        case .blankPageName:
+            return sentence(
+                "a page needs a name: Pen renames a blank one `Page N` when it saves the file",
+                batch: "give it a `\"name\"`",
+                command: "pass a name",
+                in: dialect
+            )
+
+        case let .componentStaysPut(path):
+            return sentence(
+                "\(path) is itself the component still used elsewhere, and it is already a board of the "
+                    + "first page, so moving components cannot delete it",
+                batch: "set `\"detach\": true` to turn its instances into copies and delete it",
+                command: "pass `--detach` to turn its instances into copies and delete it",
+                in: dialect
+            )
+
         case let .parentInsideInstance(address, instancePath):
             return sentence(
                 """

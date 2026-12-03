@@ -19,7 +19,7 @@ struct AliasDeleteTests {
     }
 
     private func detachingRemoval(of id: String) throws -> BatchOperation {
-        try .rm(BatchOperation.RemoveOp(target: #require(NodeAddress(id)), detach: true))
+        try .rm(BatchOperation.RemoveOp(target: #require(NodeAddress(id)), components: .detach))
     }
 
     private func descendants(of refID: String, in document: EditableDocument) throws -> String {

@@ -202,6 +202,8 @@ struct EditingErrorRemedyTests {
         .guardNodeMissing(node: "Canvas/Gone"),
         .guardOnTag(tag: "hero"),
         .guardWithoutTarget(verb: "var"),
+        .blankPageName,
+        .componentStaysPut(path: "Library/Button"),
     ]
 
     /// What the message for this refusal has to name.
@@ -280,6 +282,8 @@ struct EditingErrorRemedyTests {
         case let .guardNodeMissing(node): node
         case let .guardOnTag(tag): "@\(tag)"
         case let .guardWithoutTarget(verb): verb
+        case .blankPageName: "name"
+        case let .componentStaysPut(path): path
         }
     }
 

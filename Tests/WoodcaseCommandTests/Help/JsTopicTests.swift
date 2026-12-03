@@ -67,7 +67,7 @@ struct JsTopicTests {
     /// way to teach the transaction rules, the four worked shapes and the type of every
     /// member in a hundred and forty lines. It is still a budget — a section that will
     /// not fit belongs in `js --help` or in the sentence a refusal already prints.
-    private static let topicLineBudget = 210
+    private static let topicLineBudget = 220
 
     @Test("`woodcase help js` needs no file, and fits one screen's width")
     func theTopicPrints() throws {

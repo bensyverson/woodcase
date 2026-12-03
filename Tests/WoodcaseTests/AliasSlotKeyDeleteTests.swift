@@ -41,7 +41,7 @@ struct AliasSlotKeyDeleteTests {
     }
 
     private func removal(of id: String) throws -> BatchOperation {
-        try .rm(BatchOperation.RemoveOp(target: #require(NodeAddress(id)), detach: true))
+        try .rm(BatchOperation.RemoveOp(target: #require(NodeAddress(id)), components: .detach))
     }
 
     @Test("A detaching delete detaches and reports an instance written under an alias's own node", arguments: uses)
@@ -56,14 +56,15 @@ struct AliasSlotKeyDeleteTests {
         #expect(detached?.note.contains("Kin") == true, "\(result.divergences)")
     }
 
-    @Test("A detaching delete of a holder refuses for an instance written under an alias's own node", arguments: uses)
-    func holderRefuses(use: String) throws {
+    @Test("A detaching delete of a holder detaches an instance written under an alias's own node", arguments: uses)
+    func holderDetaches(use: String) throws {
         let doc = try document(use)
-        let before = doc.nodes["Use"]
 
-        #expect(throws: (any Error).self) { try BatchApplier.applyOne(removal(of: "Shelf"), to: doc) }
+        let result = try BatchApplier.applyOne(removal(of: "Shelf"), to: doc)
 
-        #expect(doc.nodes["Held"] != nil)
-        #expect(doc.nodes["Use"] == before)
+        #expect(doc.nodes["Shelf"] == nil)
+        #expect(doc.instanceIDsInFills(ofComponent: "Held").isEmpty)
+        let detached = result.divergences.first { $0.kind == .detachedInstances }
+        #expect(detached?.note.contains("Kin") == true, "\(result.divergences)")
     }
 }

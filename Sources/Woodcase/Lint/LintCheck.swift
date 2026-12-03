@@ -169,6 +169,10 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// in the published .pen schema.
     case penDeletesConnection = "pen-deletes-connection"
 
+    /// A `connection` whose ends are not both on its own page, so it joins nothing and
+    /// draws nothing.
+    case connectionAcrossPages = "connection-across-pages"
+
     /// A node whose `metadata.woodcase.shadowSpread` holds an entry made for a shadow the
     /// node no longer has at that place, so the shadow casts without its spread
     /// (``PenNode/hasStaleShadowSpread``).
@@ -242,7 +246,8 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// too, since old spellings are still read, and so is ``noteState``, since a note's state
     /// only draws nothing, and ``penDropsOverride``, since the instance draws as written and
     /// only a save through Pen loses its overrides. ``componentLoop`` is an
-    /// error: an edit refuses to make one, and the nesting it closes draws nothing.
+    /// error: an edit refuses to make one, and the nesting it closes draws nothing. So is
+    /// ``connectionAcrossPages``: the connector draws nothing.
     public var severity: PenDiagnostic.Severity {
         switch self {
         case .noteUnsized, .metadataOldStyle, .noteState, .penDropsOverride:
@@ -256,7 +261,7 @@ public enum LintCheck: String, Friendly, CaseIterable {
             .warning
         case .brokenRef, .importNotFound, .importUnreadable, .unresolvedVariable, .unknownIcon, .unknownIconLibrary,
              .overrideValueRejected, .overrideTargetNotFound, .overrideKeyUnread,
-             .codegenPropPath, .codegenRole, .meshGradientDropped, .componentLoop:
+             .codegenPropPath, .codegenRole, .meshGradientDropped, .componentLoop, .connectionAcrossPages:
             .error
         }
     }
@@ -338,6 +343,8 @@ public enum LintCheck: String, Friendly, CaseIterable {
             "A blended paint lowest in its node's stack, which blends with nothing here but with what lies behind the node in Pen."
         case .penDeletesConnection:
             "A connection node, which Pen deletes when it saves the file."
+        case .connectionAcrossPages:
+            "A connection whose ends are not both on its page, so it draws nothing."
         case .pageKeyStripped:
             "A page holding keys beyond id, name and children, which Pen strips when it saves the file."
         case .pageNameBlank:

@@ -24,10 +24,11 @@ package struct WoodcaseCommand: AsyncParsableCommand {
         makes one, `woodcase bundle design.pen` converts one.
 
           read    tree  find  get  shot  lint  activity  changes  vars  imports  schema
-                  icons  notes  comments  clip
+                  icons  notes  comments  clip  pages
                   never write; --json on every one, and a document read carries a revision
           write   new  add  set  replace  cp  paste  mv  group  ungroup  scale  rm  override
                   apply  js  undo  bundle  unbundle  embed  comment  reply  resolve
+                  pages add|rename|mv|rm
                   attributed with --as, appended to the activity log, guarded by --rev
           render  render  themes  generate  migrate
           view    serve  preview
@@ -56,7 +57,7 @@ package struct WoodcaseCommand: AsyncParsableCommand {
             AddCommand.self, SetCommand.self, ReplaceCommand.self, CopyCommand.self, PasteCommand.self,
             MoveCommand.self, GroupCommand.self, UngroupCommand.self, ScaleCommand.self, RemoveCommand.self,
             CommentCommand.self, ReplyCommand.self, ResolveCommand.self,
-            OverrideCommand.self, Apply.self, Js.self, Vars.self, Imports.self,
+            OverrideCommand.self, Apply.self, Js.self, Vars.self, Imports.self, Pages.self,
             Render.self, Themes.self, Generate.self, Migrate.self, Activity.self, ChangesCommand.self, Icons.self,
             Serve.self, Preview.self, Help.self,
         ]

@@ -36,6 +36,10 @@ import Foundation
 /// - ``VariableOp``
 /// - ``ThemeAxisOp``
 /// - ``ImportOp``
+/// - ``PageAddOp``
+/// - ``PageRenameOp``
+/// - ``PageMoveOp``
+/// - ``PageRemoveOp``
 ///
 /// ### Reading an operation
 /// - ``addresses``
@@ -66,6 +70,14 @@ public enum BatchOperation: Friendly {
     case themeAxis(ThemeAxisOp)
     /// Add a library import, or change the path an alias points at.
     case importOp(ImportOp)
+    /// Add an empty page.
+    case pageAdd(PageAddOp)
+    /// Rename a page.
+    case pageRename(PageRenameOp)
+    /// Move a page among the pages.
+    case pageMv(PageMoveOp)
+    /// Delete a page and every board on it.
+    case pageRm(PageRemoveOp)
 }
 
 // MARK: - Verb
@@ -99,6 +111,14 @@ public extension BatchOperation {
         /// Spelled `importOp` in Swift because `import` is a keyword; the wire word,
         /// and the CLI verb, are both `import`.
         case importOp = "import"
+        /// ``BatchOperation/pageAdd(_:)``.
+        case pageAdd
+        /// ``BatchOperation/pageRename(_:)``.
+        case pageRename
+        /// ``BatchOperation/pageMv(_:)``.
+        case pageMv
+        /// ``BatchOperation/pageRm(_:)``.
+        case pageRm
     }
 
     /// The verb this operation is written with.
@@ -114,6 +134,10 @@ public extension BatchOperation {
         case .variable: .variable
         case .themeAxis: .themeAxis
         case .importOp: .importOp
+        case .pageAdd: .pageAdd
+        case .pageRename: .pageRename
+        case .pageMv: .pageMv
+        case .pageRm: .pageRm
         }
     }
 }
@@ -135,7 +159,10 @@ public extension BatchOperation {
         case let .mv(op): [op.target] + [op.parent].compactMap(\.self)
         case let .rm(op): [op.target]
         case let .override(op): [op.target]
-        case .variable, .themeAxis, .importOp: []
+        case .variable, .themeAxis, .importOp, .pageAdd: []
+        case let .pageRename(op): [op.page]
+        case let .pageMv(op): [op.page]
+        case let .pageRm(op): [op.page]
         }
     }
 
@@ -150,7 +177,10 @@ public extension BatchOperation {
         case let .mv(op): op.target
         case let .rm(op): op.target
         case let .override(op): op.target
-        case .add, .cp, .variable, .themeAxis, .importOp: nil
+        case let .pageRename(op): op.page
+        case let .pageMv(op): op.page
+        case let .pageRm(op): op.page
+        case .add, .cp, .variable, .themeAxis, .importOp, .pageAdd: nil
         }
     }
 
@@ -162,7 +192,9 @@ public extension BatchOperation {
         switch self {
         case let .add(op): op.tag
         case let .cp(op): op.tag
-        case .set, .replace, .mv, .rm, .override, .variable, .themeAxis, .importOp: nil
+        case let .pageAdd(op): op.tag
+        case .set, .replace, .mv, .rm, .override, .variable, .themeAxis, .importOp,
+             .pageRename, .pageMv, .pageRm: nil
         }
     }
 
@@ -178,6 +210,10 @@ public extension BatchOperation {
         case let .mv(op): op.rev
         case let .rm(op): op.rev
         case let .override(op): op.rev
+        case let .pageAdd(op): op.rev
+        case let .pageRename(op): op.rev
+        case let .pageMv(op): op.rev
+        case let .pageRm(op): op.rev
         case .variable, .themeAxis, .importOp: nil
         }
     }
@@ -198,6 +234,10 @@ public extension BatchOperation {
         case let .variable(op): op.guards
         case let .themeAxis(op): op.guards
         case let .importOp(op): op.guards
+        case let .pageAdd(op): op.guards
+        case let .pageRename(op): op.guards
+        case let .pageMv(op): op.guards
+        case let .pageRm(op): op.guards
         }
     }
 
@@ -215,6 +255,10 @@ public extension BatchOperation {
         case let .override(op): .node(op.target)
         case let .add(op): op.parent.map(GuardTarget.node) ?? .document
         case let .cp(op): op.parent.map(GuardTarget.node) ?? .document
+        case .pageAdd: .document
+        case let .pageRename(op): .node(op.page)
+        case let .pageMv(op): .node(op.page)
+        case let .pageRm(op): .node(op.page)
         case .variable, .themeAxis, .importOp: .nothing
         }
     }

@@ -112,6 +112,13 @@ public enum BatchError: Error, Equatable, Sendable {
     /// would have nowhere to be stored.
     case parentInsideInstance(address: String, instancePath: String)
 
+    /// A page was authored with no name, or a blank one, which Pen renames on save.
+    case blankPageName
+
+    /// A delete asked to move components out of its way, but its own target is such a
+    /// component and already a board of the first page, so there is nowhere to move it.
+    case componentStaysPut(path: String)
+
     /// A write would change a locked node or a node inside one, add into one, or remove
     /// one (``LockedWrite``).
     ///

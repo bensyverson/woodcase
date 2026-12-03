@@ -14,10 +14,6 @@ import Testing
 struct BatchApplierDetachRollbackTests {
     /// A component holding a nested component, an instance of the outer one, and an
     /// instance of the inner one outside both.
-    ///
-    /// `rm Outer --detach` detaches only Outer's instances, so the delete that follows
-    /// still strands the inner component's instance and is refused — after the detach
-    /// has already run.
     private func document() throws -> EditableDocument {
         try EditableDocument(from: PenParser.parse(#"""
         {"version": "2.17", "children": [
@@ -34,16 +30,39 @@ struct BatchApplierDetachRollbackTests {
         """#))
     }
 
-    private let removeOuter = #"{"op":"rm","target":"Outer","detach":true}"#
-
-    @Test("A line that fails after its detach leaves the document exactly as it was")
+    @Test("An edit that fails after a detach leaves the document exactly as it was")
     func failedLineRollsBackTheDetach() throws {
         let editable = try document()
         let before = editable.materialize()
+        // The delete that follows the detach does not detach, so the inner component's
+        // instance refuses it, after the detach has already run.
+        let line = BatchPlan(operations: [
+            .detachRef(EditOperation.DetachRef(refNodeID: "OutI")),
+            .deleteNode(EditOperation.DeleteNode(nodeID: "Outer")),
+        ])
+        let session = BatchApplier.writingSession(editing: editable, recorder: nil)
+        let checkpoint = session.checkpoint()
+        var undo: [[EditOperation]] = []
+        var outcome = BatchApplier.LineOutcome()
 
-        let report = try BatchApplier.apply(BatchOperation.decodeJSONL(removeOuter), to: editable)
+        #expect(throws: (any Error).self) {
+            try BatchApplier.apply(line, to: session, undo: &undo, into: &outcome)
+        }
+        try session.rollback(to: checkpoint)
 
-        #expect(report.lines.map(\.status) == [.failed])
         #expect(editable.materialize() == before)
+    }
+
+    @Test("A detaching delete detaches the instances of what the target holds too")
+    func detachesNested() throws {
+        let editable = try document()
+
+        let report = try BatchApplier.apply(
+            BatchOperation.decodeJSONL(#"{"op":"rm","target":"Outer","detach":true}"#), to: editable
+        )
+
+        #expect(report.lines.map(\.status) == [.applied])
+        #expect(editable.node(id: "Outer") == nil)
+        #expect(editable.instanceIDs(ofComponent: "Inner").isEmpty)
     }
 }

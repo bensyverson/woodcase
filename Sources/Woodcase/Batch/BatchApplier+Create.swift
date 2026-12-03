@@ -353,13 +353,13 @@ extension BatchApplier {
     /// copy was made with.
     ///
     /// - Parameters:
-    ///   - rootID: The id of the created subtree's root.
+    ///   - rootID: The id of the created subtree's root, or of a new page.
     ///   - document: The document as it stands now.
     /// - Returns: The name → id tree beneath that root, outermost first.
     public static func createdTree(rootID: String, in document: EditableDocument) -> CreatedNode {
         CreatedNode(
             id: rootID,
-            name: document.node(id: rootID)?.common.name,
+            name: document.node(id: rootID)?.common.name ?? document.page(id: rootID)?.name,
             children: document.childIDs(of: rootID).map { createdTree(rootID: $0, in: document) }
         )
     }

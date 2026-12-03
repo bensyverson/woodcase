@@ -127,10 +127,11 @@ enum HelpTopic: String, CaseIterable, ExpressibleByArgument {
       ALu8G                   an id
       Dashboard/Header/Title  a path of names, from any ancestor — not only from a root
       Orders/Value            a path stepping into a component instance
+      Parts/Card              a node on the page Parts; a path naming no page means the first
       #ALu8G                  an id, forced, when a name could be read as one
       @hero                   inside one `apply` batch: what an earlier line created
       @hero/Title             a tag, then a path down from it — the same steps as above
-      document                where a parent is expected: the document root
+      document                where a parent is expected: the document root (`pages` for more)
       A path matching nothing is an error listing near misses; a path matching several
       is an error listing every candidate by its full path, and one more segment on the
       front of yours picks one out. Neither is ever a silent no-op.

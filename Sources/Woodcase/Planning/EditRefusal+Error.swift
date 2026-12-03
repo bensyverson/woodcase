@@ -144,7 +144,7 @@ extension EditRefusal {
         case .malformedLine, .malformedRow, .copyPathNotInSource, .emptyCopyRows, .copyTagWithRows,
              .unnamedNode, .literalRootOverridesKey, .replacementIDMismatch, .structureInsideSlot,
              .parentInsideInstance, .documentRevisionConflict, .guardConflict, .guardNodeMissing,
-             .guardOnTag, .guardWithoutTarget:
+             .guardOnTag, .guardWithoutTarget, .blankPageName, .componentStaysPut:
             .documentRefused
         }
     }

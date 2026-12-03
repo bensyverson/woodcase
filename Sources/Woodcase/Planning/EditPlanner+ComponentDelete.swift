@@ -1,0 +1,238 @@
+//
+//  EditPlanner+ComponentDelete.swift
+//  Woodcase
+//
+
+import Foundation
+
+public extension EditPlanner {
+    /// Plans deleting nodes, with what to do about the components among them, or inside
+    /// them, that are used elsewhere: the three choices of a delete dialog.
+    ///
+    /// - ``ComponentDisposition/refuse`` is ``planDelete(nodeIDs:in:)``: applying it is
+    ///   refused when it would strand an instance.
+    /// - ``ComponentDisposition/detach`` turns every instance left outside into a
+    ///   standalone copy, those of a component the deleted nodes hold included.
+    /// - ``ComponentDisposition/move`` first moves each component still used outside to
+    ///   the top level of the first page, with any component it uses that the delete would
+    ///   remove, placed clear of the boards there. A node that is itself such a component
+    ///   is moved and so not deleted; one already at the top of the first page is refused.
+    ///
+    /// Ask ``EditableDocument/strandedInstances(deleting:)`` whether there is a question
+    /// to put at all. The whole plan is one edit, so one undo takes it back.
+    ///
+    /// - Parameters:
+    ///   - nodeIDs: The nodes to delete, as ``planDelete(nodeIDs:in:)`` takes them.
+    ///   - components: What to do about components used elsewhere.
+    ///   - document: The document, as it stands.
+    ///   - layout: The layout of `document` as it stands.
+    /// - Returns: The plan.
+    /// - Throws: ``EditRefusal`` naming why nothing should be written.
+    static func planDelete(
+        nodeIDs: [String], components: ComponentDisposition, in document: EditableDocument, layout: PenLayoutState
+    ) throws(EditRefusal) -> DeletionPlan {
+        try planDelete(nodeIDs: nodeIDs, components: components, in: document) { layout }
+    }
+
+    /// Plans deleting a page and every board on it, with what to do about the components
+    /// on it that are used on other pages.
+    ///
+    /// The connectors elsewhere that end on what the page holds go too. Under
+    /// ``ComponentDisposition/move`` the components used elsewhere go to the top level of
+    /// the first page left, placed clear of its boards.
+    ///
+    /// - Parameters:
+    ///   - pageID: The page.
+    ///   - components: What to do about components used elsewhere; ask
+    ///     ``EditableDocument/strandedInstances(deletingPage:)`` whether any are.
+    ///   - document: The document, as it stands.
+    ///   - layout: The layout of `document` as it stands.
+    /// - Returns: The plan, its ``DeletionPlan/nodeIDs`` empty.
+    /// - Throws: ``EditRefusal`` for the only page, a page the document does not hold,
+    ///   and a page holding a locked node.
+    static func planDeletePage(
+        _ pageID: String, components: ComponentDisposition, in document: EditableDocument, layout: PenLayoutState
+    ) throws(EditRefusal) -> DeletionPlan {
+        try planDeletePage(pageID, components: components, in: document) { layout }
+    }
+}
+
+extension EditPlanner {
+    /// ``planDelete(nodeIDs:components:in:layout:)``, laying the document out only when
+    /// there are components to move.
+    static func planDelete(
+        nodeIDs: [String], components: ComponentDisposition, in document: EditableDocument,
+        measuring layout: () -> PenLayoutState
+    ) throws(EditRefusal) -> DeletionPlan {
+        let plain = try planDelete(nodeIDs: nodeIDs, in: document)
+        // Slot content holds no stored component, so there is nothing to ask about.
+        guard components != .refuse, plain.nodeIDs.allSatisfy({ document.node(id: $0) != nil }) else { return plain }
+        return try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> DeletionPlan in
+            switch components {
+            case .refuse:
+                plain
+            case .detach:
+                try detaching(plain, in: document)
+            case .move:
+                try moving(plain, in: document, measuring: layout)
+            }
+        }
+    }
+
+    /// ``planDeletePage(_:components:in:layout:)``, laying the document out only when
+    /// there are components to move.
+    static func planDeletePage(
+        _ pageID: String, components: ComponentDisposition, in document: EditableDocument,
+        measuring layout: () -> PenLayoutState
+    ) throws(EditRefusal) -> DeletionPlan {
+        try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> DeletionPlan in
+            _ = try requiredPage(pageID, in: document)
+            guard let landing = document.pages.first(where: { $0.id != pageID })?.id else {
+                throw EditRefusal(EditingError.lastPage(id: pageID), address: pageID, in: document)
+            }
+            let roots = document.rootIDs(onPage: pageID)
+            let movers = components == .move ? document.componentsToKeep(removing: roots) : []
+            let rescue = rescuing(movers, to: landing, in: document, measuring: layout)
+            let gone = Set(roots.flatMap(document.descendantIDs(of:))).subtracting(rescue.moved)
+            var connectors = connectorIDs(attachedTo: gone, in: document).filter { !rescue.carried.contains($0) }
+            var detached: [String] = []
+            if components == .detach {
+                let effects = try detachEffects(removing: gone, taking: connectors, address: pageID, in: document)
+                detached = effects.instances
+                connectors.removeAll(where: effects.kept.contains)
+            }
+            let page = EditOperation.deletePage(EditOperation.DeletePage(
+                pageID: pageID, instances: components == .detach ? .detach : .refuse
+            ))
+            return DeletionPlan(
+                operations: rescue.operations + connectors.map(deletion(of:)) + [page],
+                nodeIDs: [], connectorIDs: connectors,
+                movedComponentIDs: movers, detachedInstanceIDs: detached,
+                placed: rescue.placed,
+                splitConnectorIDs: rescue.split.filter { !gone.contains($0) && !connectors.contains($0) }
+            )
+        }
+    }
+}
+
+private extension EditPlanner {
+    /// The components moved out of a delete's way.
+    struct Rescue {
+        /// The moves, any kept sizes, the connectors that follow and the new places.
+        var operations: [EditOperation] = []
+        /// Every node that moves, descendants included.
+        var moved: Set<String> = []
+        /// The connectors that follow the components to their page.
+        var carried: Set<String> = []
+        /// The moved components given a new place, as they will be.
+        var placed: [PenNode] = []
+        /// The connectors the moves leave joining two pages.
+        var split: [String] = []
+    }
+
+    /// Moves components to the top level of a page.
+    static func rescuing(
+        _ movers: [String], to pageID: String, in document: EditableDocument, measuring: () -> PenLayoutState
+    ) -> Rescue {
+        // One already a board of that page stays as it is.
+        let leaving = movers.filter { document.parentID(of: $0) != nil || document.pageID(containing: $0) != pageID }
+        var rescue = Rescue(moved: Set(movers.flatMap(document.descendantIDs(of:))))
+        guard !leaving.isEmpty else { return rescue }
+        let layout = measuring()
+        for id in leaving {
+            rescue.operations.append(.moveNode(EditOperation.MoveNode(nodeID: id, newParentID: nil, pageID: pageID)))
+            rescue.operations += keptSizes(movingNode: id, into: nil, in: document) { layout }
+        }
+        let crossing = pageCrossing(
+            of: leaving, to: pageID, asBoards: true, in: document,
+            measured: drawnSizes(of: leaving, in: document, layout: layout)
+        )
+        rescue.operations += crossing.operations
+        rescue.carried = Set(crossing.operations.compactMap { operation in
+            if case let .moveNode(move) = operation {
+                move.nodeID
+            } else {
+                nil
+            }
+        })
+        rescue.placed = crossing.placed.map(\.node)
+        rescue.split = crossing.splitConnectorIDs
+        return rescue
+    }
+
+    /// What detaching the instances a removal strands does: which they are, and which of
+    /// the connectors the removal would take are kept, their ends moving to the copies.
+    static func detachEffects(
+        removing removed: Set<String>, taking connectors: [String], address: String, in document: EditableDocument
+    ) throws(EditRefusal) -> (instances: [String], kept: Set<String>) {
+        let components = removed.filter { document.reusableComponent($0) != nil }.sorted()
+        let stored = components.flatMap { document.instanceIDs(ofComponent: $0) }.filter { !removed.contains($0) }
+        let inFills = document.appliedInstanceIDsInFills(of: Set(components), outside: removed)
+        let fills = document.fillDetaches(of: Set(components), outside: removed, avoiding: document.idsInUse)
+        do {
+            let kept = try document.connectorsKept(connectors, detaching: stored, fills: fills, removing: removed)
+            return (stored + inFills, kept)
+        } catch {
+            throw EditRefusal(error, address: address, in: document)
+        }
+    }
+
+    /// A delete under ``ComponentDisposition/detach``: the instances of each node asked
+    /// for detached first, one edit each, and the delete detaching whatever else it would
+    /// strand — those of the components the nodes hold.
+    static func detaching(_ plain: DeletionPlan, in document: EditableDocument) throws(EditRefusal) -> DeletionPlan {
+        let targets = plain.nodeIDs
+        let removed = Set(targets.flatMap(document.descendantIDs(of:)))
+        let own = targets.flatMap { document.instanceIDs(ofComponent: $0) }.filter { !removed.contains($0) }
+        // An instance a slot fill writes is no stored ref to detach: its fill is rewritten
+        // with the instance detached in place, before the stored detaches.
+        let fills = document.fillDetaches(of: Set(targets), outside: removed, avoiding: document.idsInUse)
+        let effects = try detachEffects(
+            removing: removed, taking: plain.connectorIDs, address: targets.first ?? "", in: document
+        )
+        // A fill detach is an override, which rewrites no connector itself: the ends into
+        // the instances it detaches are rewritten after it, before the stored detaches,
+        // which then read the rewritten ends.
+        let first: [EditOperation] = fills.map { .overrideDescendant($0.override) }
+            + document.connectorRewrites(for: fills)
+            + own.map { .detachRef(EditOperation.DetachRef(refNodeID: $0)) }
+        let connectors = plain.connectorIDs.filter { !effects.kept.contains($0) }
+        let deletes = targets.map { target in
+            EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: target, instances: .detach))
+        }
+        return DeletionPlan(
+            operations: first + connectors.map(deletion(of:)) + deletes,
+            nodeIDs: targets, connectorIDs: connectors, detachedInstanceIDs: effects.instances
+        )
+    }
+
+    /// A delete under ``ComponentDisposition/move``.
+    static func moving(
+        _ plain: DeletionPlan, in document: EditableDocument, measuring: () -> PenLayoutState
+    ) throws(EditRefusal) -> DeletionPlan {
+        let targets = plain.nodeIDs
+        let movers = document.componentsToKeep(removing: targets)
+        guard !movers.isEmpty else { return plain }
+        let landing = document.firstPageID
+        if let stuck = targets.first(where: { id in
+            movers.contains(id) && document.parentID(of: id) == nil && document.pageID(containing: id) == landing
+        }) {
+            throw EditRefusal(BatchError.componentStaysPut(path: document.namePath(of: stuck)), address: stuck, in: document)
+        }
+        let rescue = rescuing(movers, to: landing, in: document, measuring: measuring)
+        let gone = Set(targets.flatMap(document.descendantIDs(of:))).subtracting(rescue.moved)
+        let connectors = connectorIDs(attachedTo: gone, in: document).filter { !rescue.carried.contains($0) }
+        let deleted = targets.filter { !movers.contains($0) }
+        return DeletionPlan(
+            operations: rescue.operations + connectors.map(deletion(of:)) + deleted.map(deletion(of:)),
+            nodeIDs: deleted, connectorIDs: connectors, movedComponentIDs: movers,
+            placed: rescue.placed,
+            splitConnectorIDs: rescue.split.filter { !gone.contains($0) && !connectors.contains($0) }
+        )
+    }
+
+    /// The plain delete of one node.
+    static func deletion(of id: String) -> EditOperation {
+        .deleteNode(EditOperation.DeleteNode(nodeID: id))
+    }
+}

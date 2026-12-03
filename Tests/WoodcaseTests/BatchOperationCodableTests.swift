@@ -20,6 +20,10 @@ struct BatchOperationCodableTests {
     {"op":"var","name":"brand","value":{"type":"color","value":"#ff0000"}}
     {"op":"theme-axis","name":"mode","options":["light","dark"]}
     {"op":"import","alias":"V","path":"./library.pen"}
+    {"op":"pageAdd","name":"Parts","at":1,"tag":"parts"}
+    {"op":"pageRename","page":"Parts","name":"Library"}
+    {"op":"pageMv","page":"Library","at":0}
+    {"op":"pageRm","page":"Library","moveComponents":true}
     """
 
     // MARK: - Round trip
@@ -37,6 +41,7 @@ struct BatchOperationCodableTests {
         let ops = try BatchOperation.decodeJSONL(Self.everyKind)
         #expect(ops.map(\.verb) == [
             .set, .add, .replace, .cp, .mv, .rm, .override, .variable, .themeAxis, .importOp,
+            .pageAdd, .pageRename, .pageMv, .pageRm,
         ])
     }
 
@@ -56,7 +61,7 @@ struct BatchOperationCodableTests {
             Issue.record("expected an rm op")
             return
         }
-        #expect(remove.detach)
+        #expect(remove.components == .detach)
         #expect(remove.target == NodeAddress("Cards/Second"))
     }
 
@@ -73,7 +78,7 @@ struct BatchOperationCodableTests {
             return
         }
         #expect(add.parent == nil)
-        #expect(remove.detach == false)
+        #expect(remove.components == .refuse)
     }
 
     @Test("A node written without ids decodes with empty ids, which the insert reads as 'draw me one'")

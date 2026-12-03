@@ -98,6 +98,8 @@ return are listed here, so a script knows what it must branch on.
 | `undo` | write | Replay the inverse of the last recorded edits | 0 1 2 3 4 5 |
 | `vars set/rm` | write | Add, change or remove a variable or theme axis | 0 2 3 4 5 |
 | `imports set/rm` | write | Add, repoint or drop a library import | 0 2 3 4 5 |
+| `pages` | read | The pages, first page first, with their boards | 0 2 3 4 |
+| `pages add/rename/mv/rm` | write | Add, rename, reorder or delete a page | 0 2 3 4 5 |
 | `migrate` | write | Rewrite older files in the current format, and old-style metadata under `woodcase`, in place | 0 2 4 |
 | `shot` | render | One node to a PNG, scaled, with the scale printed; `--svg` writes an SVG of the same region | 0 2 3 4 |
 | `render` | render | The whole document to PNG or PDF | 0 1 2 4 |
@@ -1027,22 +1029,56 @@ woodcase scale design.pen Hero/Logo Hero/Title --by 0.5 --anchor center --as ana
 
 ### `rm`
 
-Delete a node and its descendants. Deleting a reusable component while instances of it
-exist is refused, listing them by path; `--detach` opts into the consequence, turning
-each instance into a real copy of what it showed before the component goes.
+Delete a node and its descendants, with the connectors that end on them. Deleting a
+reusable component, or a board holding one, while instances of it survive elsewhere is
+refused, listing them by path. Two flags answer it, and only one may be given:
+
+- `--detach` turns each of those instances into a real copy of what it showed, then deletes.
+- `--move-components` first moves each component still used elsewhere to the top level of
+  the first page, with any component it uses that the delete would remove, placed clear of
+  the boards there; then deletes the rest. A node that is itself such a component is moved
+  and not deleted, and one already a board of the first page is refused.
 
 ```bash
 woodcase rm design.pen Library/Button --detach --as ana
+woodcase rm design.pen Parts/Library --move-components --as ana
 ```
 
 **Options:**
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `--detach` | `false` | Detach every instance of this component before deleting it |
+| `--detach` | `false` | Turn every instance left elsewhere into a standalone copy |
+| `--move-components` | `false` | Move the components still used elsewhere to the first page first |
 | `--rev` | — | The revision you last observed for this node |
 | `--as` | `$WOODCASE_AS` | Who to attribute the edit to |
 | `--json` | `false` | The machine-readable write report |
+
+### `pages`
+
+The pages of a file: `pages <file>` lists them, first page first, each with its id and
+board count (`--json` adds each page's revision). A page is named by its name or id.
+
+```bash
+woodcase pages design.pen
+woodcase pages add design.pen Parts --as ana          # --at N places it
+woodcase pages rename design.pen Parts Library --as ana
+woodcase pages mv design.pen Library --at 0 --as ana  # reorder
+woodcase pages rm design.pen Library --move-components --as ana
+```
+
+- `add` makes an empty page with a new id; `--rev` guards the document. A name may repeat
+  another page's but is never blank, here or on `rename`.
+- `mv`'s `--at` is the page's final position. To move a **board** to a page, name the page
+  as the parent: `woodcase mv design.pen Card Library`. The board keeps its place unless it
+  would cover a board there, and its connectors follow when both ends do.
+- `rm` deletes the page and every board on it. As `rm` does for a node, it refuses while a
+  component on the page is used on another one, and takes `--detach` or `--move-components`
+  (to the first page left). The only page, and a page holding a locked node, stay.
+
+Every page write takes `--rev` (the page's, or the document's for `add`), `--guard`,
+`--dry-run`, `--as` and `--json`, is one `undo` step, and leaves every page it does not
+name byte for byte as it was.
 
 ### `override`
 

@@ -63,9 +63,21 @@
         /// `doc.imports.rm`.
         case importsRemove = "imports.rm"
 
+        /// `doc.pages.add`.
+        case pagesAdd = "pages.add"
+
+        /// `doc.pages.rename`.
+        case pagesRename = "pages.rename"
+
+        /// `doc.pages.mv`.
+        case pagesMove = "pages.mv"
+
+        /// `doc.pages.rm`.
+        case pagesRemove = "pages.rm"
+
         /// The member a batch verb is spelled as on `doc`.
         ///
-        /// Seven of the ten share a name with the verb; the three document-level ones are
+        /// The node verbs share their names; the document-level and page ones are
         /// nested, because `doc.var` would read as a keyword and `doc.themeAxis` names a
         /// wire spelling rather than a thing a caller has.
         ///
@@ -82,6 +94,10 @@
             case .variable: .varsSet
             case .themeAxis: .themesSet
             case .importOp: .importsSet
+            case .pageAdd: .pagesAdd
+            case .pageRename: .pagesRename
+            case .pageMv: .pagesMove
+            case .pageRm: .pagesRemove
             }
         }
 

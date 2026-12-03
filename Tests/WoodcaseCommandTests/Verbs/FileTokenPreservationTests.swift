@@ -76,6 +76,24 @@ struct FileTokenPreservationTests {
     /// Every write verb the registry lists, one row each (two for `migrate`, which has two
     /// ways to rewrite a file).
     static let cases: [Case] = [
+        Case(verb: "pages add", fixture: "batch.pen") { fixture in
+            _ = try succeed(fixture, "pages", "add", fixture.file.path, "Extras", "--as", "ana")
+            return fixture.file
+        },
+        Case(verb: "pages rename", fixture: "batch.pen") { fixture in
+            _ = try succeed(fixture, "pages", "rename", fixture.file.path, "Page 1", "Start", "--as", "ana")
+            return fixture.file
+        },
+        Case(verb: "pages mv", fixture: "batch.pen") { fixture in
+            _ = try succeed(fixture, "pages", "add", fixture.file.path, "Extras", "--as", "ana")
+            _ = try succeed(fixture, "pages", "mv", fixture.file.path, "Extras", "--at", "0", "--as", "ana")
+            return fixture.file
+        },
+        Case(verb: "pages rm", fixture: "batch.pen") { fixture in
+            _ = try succeed(fixture, "pages", "add", fixture.file.path, "Extras", "--as", "ana")
+            _ = try succeed(fixture, "pages", "rm", fixture.file.path, "Extras", "--as", "ana")
+            return fixture.file
+        },
         Case(verb: "new", fixture: "batch.pen", carriesToken: false) { fixture in
             let fresh = fixture.root.appendingPathComponent("fresh.pen")
             _ = try succeed(fixture, "new", fresh.path, "--as", "ana")

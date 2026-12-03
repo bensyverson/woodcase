@@ -43,6 +43,8 @@ public extension BatchError {
         case .overrideOutsideInstance: "overrideOutsideInstance"
         case .overrideWithoutProperties: "overrideWithoutProperties"
         case .parentInsideInstance: "parentInsideInstance"
+        case .blankPageName: "blankPageName"
+        case .componentStaysPut: "componentStaysPut"
         case .nodeLocked: "nodeLocked"
         case .documentRevisionConflict: "documentRevisionConflict"
         case .guardConflict: "guardConflict"

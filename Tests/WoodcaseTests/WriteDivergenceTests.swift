@@ -266,7 +266,7 @@ struct WriteDivergenceTests {
         let component = try #require(NodeAddress("Component"))
 
         let result = try BatchApplier.applyOne(
-            .rm(BatchOperation.RemoveOp(target: component, detach: true)),
+            .rm(BatchOperation.RemoveOp(target: component, components: .detach)),
             to: document
         )
 
@@ -284,7 +284,7 @@ struct WriteDivergenceTests {
         let first = try #require(NodeAddress("Canvas/Cards/First"))
 
         let result = try BatchApplier.applyOne(
-            .rm(BatchOperation.RemoveOp(target: first, detach: true)),
+            .rm(BatchOperation.RemoveOp(target: first, components: .detach)),
             to: document
         )
 

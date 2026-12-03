@@ -34,6 +34,10 @@ extension BatchApplier {
         case let .variable(op): planVariable(op, in: document)
         case let .themeAxis(op): planThemeAxis(op, in: document)
         case let .importOp(op): planImport(op, in: document)
+        case let .pageAdd(op): try planPageAdd(op, in: document)
+        case let .pageRename(op): try planPageRename(op, in: document, tags: tags)
+        case let .pageMv(op): try planPageMove(op, in: document, tags: tags)
+        case let .pageRm(op): try planPageRemove(op, in: document, tags: tags)
         }
     }
 
@@ -55,7 +59,8 @@ extension BatchApplier {
     /// An `mv` line: the move, and — where the new parent does not lay the node out — its
     /// fill sizes kept at the size they were drawn at, as
     /// ``EditPlanner/planMove(nodeID:into:at:keepingDrawnPlace:snapping:in:layout:)`` plans them. The document is laid
-    /// out only for a node with a fill size.
+    /// out only for a node with a fill size, or one lifted onto a page. A page as the
+    /// parent is ``EditPlanner/planMove(nodeIDs:toPage:at:in:layout:)``.
     private static func planMove(
         _ op: BatchOperation.MoveOp,
         in document: EditableDocument,
@@ -63,80 +68,55 @@ extension BatchApplier {
     ) throws -> BatchPlan {
         let id = try nodeID(op.target, in: document, tags: tags)
         let target = try container(op.parent, in: document, tags: tags)
-        let parentID = target.parentID
-        let kept = EditPlanner.keptSizes(movingNode: id, into: parentID, in: document) {
-            PenLayoutState(document: PenVariableResolver.resolve(document.expandedDocument().0))
+        if target.parentID == nil, let page = target.pageID {
+            let plan = try EditPlanner.planMove(nodeIDs: [id], toPage: page, at: op.at, in: document) {
+                layout(of: document)
+            }
+            return BatchPlan(
+                operations: plan.operations,
+                expecting: expecting(op.rev, on: id),
+                actedOnID: id,
+                divergences: pageCrossing(placed: plan.placed, split: plan.splitConnectorIDs, in: document)
+            )
         }
+        let parentID = target.parentID
+        let kept = EditPlanner.keptSizes(movingNode: id, into: parentID, in: document) { layout(of: document) }
         let current = document.pageID(containing: id)
-        let page = parentID.flatMap(document.pageID(containing:)) ?? target.pageID ?? current
+        let page = parentID.flatMap(document.pageID(containing:)) ?? current
         let crossing = page.flatMap { page in
-            page == current ? nil : EditPlanner.pageCrossing(of: [id], to: page, asBoards: parentID == nil, in: document)
+            page == current ? nil : EditPlanner.pageCrossing(of: [id], to: page, asBoards: false, in: document)
         }
         let move = EditOperation.moveNode(EditOperation.MoveNode(
-            nodeID: id, newParentID: parentID, index: op.at, pageID: target.pageID
+            nodeID: id, newParentID: parentID, index: op.at, pageID: nil
         ))
         return BatchPlan(
             operations: [move] + kept + (crossing?.operations ?? []),
             expecting: expecting(op.rev, on: id),
             actedOnID: id,
-            divergences: crossing.map { pageCrossing($0, in: document) } ?? []
+            divergences: crossing.map {
+                pageCrossing(placed: $0.placed.map(\.node), split: $0.splitConnectorIDs, in: document)
+            } ?? []
         )
     }
 
-    /// An `rm` line: the public planner's ``EditPlanner/planDelete(nodeIDs:in:)``, so the
-    /// connectors that end on the node go with it, after detaching the component's
-    /// instances when the line asks — those slot fills write included, in place — less
-    /// the connectors those detaches keep, whose ends into an instance they rewrite to
-    /// the detached copy.
+    /// An `rm` line: the public planner's
+    /// ``EditPlanner/planDelete(nodeIDs:components:in:layout:)``, so the connectors that
+    /// end on the node go with it, and what the line says about components used
+    /// elsewhere is carried out.
     private static func planRemove(
         _ op: BatchOperation.RemoveOp,
         in document: EditableDocument,
         tags: [String: String]
     ) throws -> BatchPlan {
         let id = try nodeID(op.target, in: document, tags: tags)
-        // Detaching first is what makes the delete safe; without it the document
-        // refuses a component that still has instances, and says so.
-        let detached = op.detach ? document.instanceIDs(ofComponent: id) : []
-        // An instance a slot fill writes is no stored ref to detach: its fill is
-        // rewritten with the instance detached in place, before the stored detaches.
-        let removed = Set(document.descendantIDs(of: id))
-        let fills = op.detach
-            ? document.fillDetaches(of: [id], outside: removed, avoiding: document.idsInUse)
-            : []
-        let filled = op.detach ? document.appliedInstanceIDsInFills(of: [id], outside: removed) : []
-        // A fill detach is an override, which rewrites no connector itself: the ends into
-        // the instances it detaches are rewritten after it, before the stored detaches,
-        // which then read the rewritten ends.
-        let detaches: [EditOperation] = fills.map { .overrideDescendant($0.override) }
-            + document.connectorRewrites(for: fills)
-            + detached.map { .detachRef(EditOperation.DetachRef(refNodeID: $0)) }
-        var deletion = try EditPlanner.planDelete(nodeIDs: [id], in: document)
-        if op.detach, document.detachingStrandsNothingElse(than: id, removing: removed) {
-            deletion.operations = deletion.operations.map { $0.detachingInstances(ofDelete: id) }
-        }
-        // The deletion is planned before the detaches run, so it takes a connector into
-        // an instance (`Chip/Label`) that the detach rewrites to the detached copy.
-        let kept = try document.connectorsKept(
-            deletion.connectorIDs, detaching: detached, fills: fills, removing: removed
-        )
-        if !kept.isEmpty {
-            deletion.connectorIDs.removeAll(where: kept.contains)
-            deletion.operations.removeAll { operation in
-                if case let .deleteNode(delete) = operation {
-                    kept.contains(delete.nodeID)
-                } else {
-                    false
-                }
-            }
+        let plan = try EditPlanner.planDelete(nodeIDs: [id], components: op.components, in: document) {
+            layout(of: document)
         }
         return BatchPlan(
-            operations: detaches + deletion.operations,
+            operations: plan.operations,
             expecting: expecting(op.rev, on: id),
             actedOnID: id,
-            divergences: [
-                detachment(of: detached + filled, removing: id, in: document),
-                connectorRemoval(of: deletion.connectorIDs, removing: id, in: document),
-            ].compactMap(\.self)
+            divergences: divergences(of: plan, removing: id, in: document)
         )
     }
 

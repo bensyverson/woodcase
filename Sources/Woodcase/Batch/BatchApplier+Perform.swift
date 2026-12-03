@@ -50,7 +50,9 @@ extension BatchApplier {
                 try EditPlanner.checkLocks(plan.operations, in: document)
                 try apply(plan, to: session, undo: &undo, into: &outcome)
                 outcome.created = plan.createdRootID.map { [createdTree(rootID: $0, in: document)] } ?? []
-                outcome.path = plan.actedOnID.map { document.namePath(of: $0) }
+                outcome.path = plan.actedOnID.map { id in
+                    document.page(id: id) != nil ? document.pageSegment(for: id) : document.namePath(of: id)
+                }
                 outcome.id = plan.actedOnID
                 outcome.node = plan.actedOnID.flatMap { document.node(id: $0) }
             }
@@ -110,5 +112,8 @@ extension BatchApplier {
         undo += change.applied.map { $0.inverse.map(\.operation) }
         outcome.operations += plan.operations
         outcome.divergences += plan.divergences
+        if let split = connectorsSplit(by: plan.operations, in: session.document) {
+            outcome.divergences.append(split)
+        }
     }
 }

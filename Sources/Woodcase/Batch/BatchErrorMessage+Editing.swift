@@ -357,8 +357,10 @@ extension BatchErrorMessage {
                 \(instanceIDs.count == 1 ? "instance as a plain node" : "instances as plain nodes"): \
                 \(list(instanceIDs.map { NodeAddressCandidate(id: $0, path: document.namePath(of: $0)) }))
                 """,
-                batch: "set `\"detach\": true` to detach them first",
-                command: "pass `--detach` to detach them first",
+                batch: "set `\"detach\": true` to detach them first, or `\"moveComponents\": true` to move "
+                    + "the components they use to the first page",
+                command: "pass `--detach` to detach them first, or `--move-components` to move the components "
+                    + "they use to the first page",
                 in: dialect
             )
 

@@ -112,6 +112,9 @@ private extension EditPlanner {
             insert.parentID.flatMap { written($0, in: document) }
         case let .deleteNode(delete):
             written(delete.nodeID, in: document) ?? removed(delete.nodeID, in: document)
+                ?? (delete.instances == .detach ? detached(removing: [delete.nodeID], in: document) : nil)
+        case let .deletePage(delete):
+            lockedPageDelete(delete, in: document)
         case let .replaceSubtree(replace):
             written(replace.node.id, in: document) ?? removed(replace.node.id, in: document)
         case let .moveNode(move):
@@ -140,10 +143,6 @@ private extension EditPlanner {
              .addThemeAxis, .updateThemeAxis, .removeThemeAxis, .setDocumentProperties,
              .insertPage, .movePage, .updatePage:
             nil
-        case let .deletePage(delete):
-            // A page has no lock; one holding a locked node is refused, as a subtree is.
-            document.rootIDs(onPage: delete.pageID).lazy
-                .compactMap { written($0, in: document) ?? removed($0, in: document) }.first
         }
     }
 
@@ -181,5 +180,33 @@ private extension EditPlanner {
             lockedNodeID: lockedID, lockedPath: document.namePath(of: lockedID),
             relation: .holdsLocked
         )
+    }
+
+    /// The write the lock refuses in a page delete: a page has no lock of its own, but
+    /// it cannot take a locked node with it, nor rewrite a locked instance elsewhere.
+    static func lockedPageDelete(_ delete: EditOperation.DeletePage, in document: EditableDocument) -> LockedWrite? {
+        let roots = document.rootIDs(onPage: delete.pageID)
+        for id in roots {
+            if let write = written(id, in: document) ?? removed(id, in: document) {
+                return write
+            }
+        }
+        return delete.instances == .detach ? detached(removing: roots, in: document) : nil
+    }
+
+    /// The write the lock refuses among the detaches a detaching delete makes: of each
+    /// stored instance it would strand, and of each instance whose slot fill writes one.
+    static func detached(removing roots: [String], in document: EditableDocument) -> LockedWrite? {
+        let removed = Set(roots.flatMap(document.descendantIDs(of:)))
+        let components = removed.filter { document.reusableComponent($0) != nil }.sorted()
+        let rewritten = components.flatMap { document.instanceIDs(ofComponent: $0) }.filter { !removed.contains($0) }
+            + document.appliedInstanceIDsInFills(of: Set(components), outside: removed)
+        for address in rewritten {
+            let ref = String(address.prefix { $0 != NodeAddress.separator })
+            if let write = written(ref, in: document) {
+                return write
+            }
+        }
+        return nil
     }
 }

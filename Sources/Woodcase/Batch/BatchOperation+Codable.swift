@@ -9,7 +9,7 @@ public extension BatchOperation {
     /// The field names of the batch grammar, shared by every verb that uses them.
     private enum CodingKeys: String, CodingKey {
         case op, target, parent, source, node, props, each, at, tag, detach, rev, name, value, options
-        case unset, alias, path
+        case unset, alias, path, page, moveComponents
         case guards = "guard"
     }
 
@@ -34,6 +34,36 @@ public extension BatchOperation {
             )
         }
         return address
+    }
+
+    /// What a delete line does about components used elsewhere: `"detach"` and
+    /// `"moveComponents"`, at most one of them true.
+    private static func components(
+        in container: KeyedDecodingContainer<CodingKeys>
+    ) throws -> ComponentDisposition {
+        let detach = try container.decodeIfPresent(Bool.self, forKey: .detach) ?? false
+        let move = try container.decodeIfPresent(Bool.self, forKey: .moveComponents) ?? false
+        guard !(detach && move) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .moveComponents, in: container,
+                debugDescription: "\"detach\" and \"moveComponents\" are two answers to one question; give one"
+            )
+        }
+        if detach {
+            return .detach
+        }
+        return move ? .move : .refuse
+    }
+
+    /// Writes what a delete line does about components, and nothing for refusing.
+    private static func encode(
+        _ components: ComponentDisposition, into container: inout KeyedEncodingContainer<CodingKeys>
+    ) throws {
+        switch components {
+        case .refuse: break
+        case .detach: try container.encode(true, forKey: .detach)
+        case .move: try container.encode(true, forKey: .moveComponents)
+        }
     }
 
     /// The `"guard"` field, written as one pin or as an array of them.
@@ -131,7 +161,7 @@ public extension BatchOperation {
         case .rm:
             self = try .rm(RemoveOp(
                 target: container.decode(NodeAddress.self, forKey: .target),
-                detach: container.decodeIfPresent(Bool.self, forKey: .detach) ?? false,
+                components: Self.components(in: container),
                 rev: container.decodeIfPresent(String.self, forKey: .rev),
                 guards: guards
             ))
@@ -161,6 +191,35 @@ public extension BatchOperation {
             self = try .importOp(ImportOp(
                 alias: container.decode(String.self, forKey: .alias),
                 path: container.decode(String.self, forKey: .path),
+                guards: guards
+            ))
+        case .pageAdd:
+            self = try .pageAdd(PageAddOp(
+                name: container.decode(String.self, forKey: .name),
+                at: container.decodeIfPresent(Int.self, forKey: .at),
+                tag: container.decodeIfPresent(String.self, forKey: .tag),
+                rev: container.decodeIfPresent(String.self, forKey: .rev),
+                guards: guards
+            ))
+        case .pageRename:
+            self = try .pageRename(PageRenameOp(
+                page: container.decode(NodeAddress.self, forKey: .page),
+                name: container.decode(String.self, forKey: .name),
+                rev: container.decodeIfPresent(String.self, forKey: .rev),
+                guards: guards
+            ))
+        case .pageMv:
+            self = try .pageMv(PageMoveOp(
+                page: container.decode(NodeAddress.self, forKey: .page),
+                at: container.decode(Int.self, forKey: .at),
+                rev: container.decodeIfPresent(String.self, forKey: .rev),
+                guards: guards
+            ))
+        case .pageRm:
+            self = try .pageRm(PageRemoveOp(
+                page: container.decode(NodeAddress.self, forKey: .page),
+                components: Self.components(in: container),
+                rev: container.decodeIfPresent(String.self, forKey: .rev),
                 guards: guards
             ))
         }
@@ -207,9 +266,7 @@ public extension BatchOperation {
             try container.encodeIfPresent(op.rev, forKey: .rev)
         case let .rm(op):
             try container.encode(op.target, forKey: .target)
-            if op.detach {
-                try container.encode(true, forKey: .detach)
-            }
+            try Self.encode(op.components, into: &container)
             try container.encodeIfPresent(op.rev, forKey: .rev)
         case let .override(op):
             try container.encode(op.target, forKey: .target)
@@ -229,6 +286,23 @@ public extension BatchOperation {
         case let .importOp(op):
             try container.encode(op.alias, forKey: .alias)
             try container.encode(op.path, forKey: .path)
+        case let .pageAdd(op):
+            try container.encode(op.name, forKey: .name)
+            try container.encodeIfPresent(op.at, forKey: .at)
+            try container.encodeIfPresent(op.tag, forKey: .tag)
+            try container.encodeIfPresent(op.rev, forKey: .rev)
+        case let .pageRename(op):
+            try container.encode(op.page, forKey: .page)
+            try container.encode(op.name, forKey: .name)
+            try container.encodeIfPresent(op.rev, forKey: .rev)
+        case let .pageMv(op):
+            try container.encode(op.page, forKey: .page)
+            try container.encode(op.at, forKey: .at)
+            try container.encodeIfPresent(op.rev, forKey: .rev)
+        case let .pageRm(op):
+            try container.encode(op.page, forKey: .page)
+            try Self.encode(op.components, into: &container)
+            try container.encodeIfPresent(op.rev, forKey: .rev)
         }
     }
 }

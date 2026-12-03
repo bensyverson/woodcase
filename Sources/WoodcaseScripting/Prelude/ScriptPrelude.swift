@@ -194,7 +194,8 @@
                 depth: 'wholeNumber',
                 expand: 'boolean',
                 props: 'propertyPaths',
-                theme: 'theme'
+                theme: 'theme',
+                page: 'string'
               },
               retired: {
                 absolute:
@@ -215,7 +216,7 @@
             lint: {
               kind: 'call',
               address: 'optional',
-              options: { exclude: 'strings', severity: 'string', theme: 'theme' },
+              options: { exclude: 'strings', severity: 'string', theme: 'theme', page: 'string' },
               retired: {
                 summary: '`--summary` counts the findings the CLI prints; count them '
                   + 'yourself with `doc.lint().length`',
@@ -249,7 +250,11 @@
               }
             },
             mv: { kind: 'call', address: 'required', options: { at: 'wholeNumber', rev: 'string' } },
-            rm: { kind: 'call', address: 'required', options: { detach: 'boolean', rev: 'string' } },
+            rm: {
+              kind: 'call',
+              address: 'required',
+              options: { detach: 'boolean', moveComponents: 'boolean', rev: 'string' }
+            },
             override: {
               kind: 'call',
               address: 'required',
@@ -269,6 +274,20 @@
               members: {
                 set: { kind: 'call', options: {} },
                 rm: { kind: 'call', options: {} }
+              }
+            },
+            pages: {
+              kind: 'namespace',
+              noun: "the document's pages",
+              members: {
+                list: { kind: 'call', options: {} },
+                add: { kind: 'call', options: { at: 'wholeNumber', rev: 'string' } },
+                rename: { kind: 'call', options: { rev: 'string' } },
+                mv: { kind: 'call', options: { rev: 'string' } },
+                rm: {
+                  kind: 'call',
+                  options: { detach: 'boolean', moveComponents: 'boolean', rev: 'string' }
+                }
               }
             },
             imports: {
@@ -549,6 +568,39 @@
                 'doc.' + member + " takes the import's alias first — the prefix every "
                   + "identifier the library defines takes, like 'V'. Got "
                   + describe(value) + '.',
+                'badArgument'
+              );
+            }
+            return value;
+          }
+
+          function checkPage(member, value) {
+            if (typeof value !== 'string' || value === '') {
+              fail(
+                'doc.' + member + ' takes a page first, by name or id. Got ' + describe(value)
+                  + '.',
+                'badArgument'
+              );
+            }
+            return value;
+          }
+
+          function checkPageName(member, value) {
+            if (typeof value !== 'string') {
+              fail(
+                'doc.' + member + " takes the page's name as a string. Got " + describe(value)
+                  + '.',
+                'badArgument'
+              );
+            }
+            return value;
+          }
+
+          function checkPosition(member, value) {
+            if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+              fail(
+                'doc.' + member + " takes the page's final position second, counting from 0. "
+                  + 'Got ' + render(value) + '.',
                 'badArgument'
               );
             }

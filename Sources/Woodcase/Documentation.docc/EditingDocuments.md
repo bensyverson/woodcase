@@ -32,7 +32,8 @@ The tree structure is maintained by three maps:
 ``EditOperation/movePage(_:)`` and ``EditOperation/updatePage(_:)`` change the pages; the
 last page cannot be deleted. A delete weighs stranded instances over the whole page at
 once (``EditableDocument/strandedInstances(deletingPage:)``), under the same policy as a
-node delete. ``EditOperation/InsertNode`` and ``EditOperation/MoveNode`` take a `pageID`
+node delete. The authored page verbs, and what to do about a component used elsewhere, are
+the planner's (<doc:EditPlanning>, *Pages*). ``EditOperation/InsertNode`` and ``EditOperation/MoveNode`` take a `pageID`
 for a top-level node: `nil` on an insert means the first page, on a move the node's own.
 ``EditableDocument/revision(of:)`` answers a page id too. A collaborative document
 refuses page operations, and every edit while it has several pages. An app's save and the editing verbs write every page; the bundle writers do not yet (<doc:PenEngine>, *Pages*).

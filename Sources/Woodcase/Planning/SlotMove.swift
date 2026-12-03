@@ -99,14 +99,15 @@ struct SlotMove {
             session.taken.subtract(SlotJSON.allIDs(in: [taken]))
             takenOut[step] = taken
         }
-        var storedLanding = try storedRunLanding(origins, at: index)
+        var storedLandings = try storedRunLandings(origins, at: index)
         for (step, origin) in origins.enumerated() {
             let at = index.map { $0 + step }
             switch (origin, destination) {
             case let (.document(id), .document(parent)):
+                let page = parent == nil ? document.pageID(containing: id) : nil
                 stored += try EditPlanner.planRunStep(
-                    id, into: parent, at: storedLanding?.land(id), keepingDrawnPlace: offset, snapping: snapping,
-                    in: document, layout: layout
+                    id, into: parent, at: storedLandings?.land(id, onPage: page), keepingDrawnPlace: offset,
+                    snapping: snapping, in: document, layout: layout
                 )
                 landings.append(.stored(id))
 
@@ -132,9 +133,9 @@ struct SlotMove {
                 case let .document(parent):
                     let kept = SlotJSON.keepingIDs(moved, base: "", taken: &session.taken, renames: &renames)
                     guard let node = SlotJSON.node(from: kept) else { throw Self.unreadable(key) }
-                    let index = storedLanding?.land(node.id)
                     // On the canvas, content stays on its instance's page.
                     let page = parent == nil ? document.pageID(containing: refID) : nil
+                    let index = storedLandings?.land(node.id, onPage: page)
                     stored.append(.insertNode(EditOperation.InsertNode(node: node, parentID: parent, index: index, pageID: page)))
                     landings.append(.stored(node.id))
                 }
@@ -168,14 +169,22 @@ struct SlotMove {
     ///   - origins: The nodes, top-most only.
     ///   - index: Where the first goes, counted without the moving nodes.
     /// - Throws: ``EditRefusal`` for an index past the children left once the run is out.
-    private func storedRunLanding(_ origins: [SlotOrigin], at index: Int?) throws(EditRefusal) -> RunLanding? {
+    private func storedRunLandings(_ origins: [SlotOrigin], at index: Int?) throws(EditRefusal) -> RunLandings? {
         guard case let .document(parent) = destination else { return nil }
         let ids = origins.compactMap { origin -> String? in
             guard case let .document(id) = origin else { return nil }
             return id
         }
-        return try EditPlanner.runLanding(
-            at: index, in: parent, moving: ids, address: origins.first.map(describe) ?? "", of: document
+        // A stored node lands on its own page, slot content on its instance's.
+        let pages = origins.compactMap { origin -> String? in
+            switch origin {
+            case let .document(id): document.pageID(containing: id)
+            case let .content(refID, _): document.pageID(containing: refID)
+            }
+        }
+        return try EditPlanner.runLandings(
+            at: index, in: parent, pageIDs: pages, moving: ids, address: origins.first.map(describe) ?? "",
+            of: document
         )
     }
 

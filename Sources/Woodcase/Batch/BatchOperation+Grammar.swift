@@ -22,11 +22,15 @@ public extension BatchOperation {
       {"op":"replace","target":ADDR,"node":SUBTREE,"rev":REV}
       {"op":"cp","source":ADDR,"parent":ADDR,"at":N,"tag":NAME,"props":{…},"each":[{…}],"rev":REV}
       {"op":"mv","target":ADDR,"parent":ADDR,"at":N,"rev":REV}
-      {"op":"rm","target":ADDR,"detach":BOOL,"rev":REV}
+      {"op":"rm","target":ADDR,"detach":BOOL,"moveComponents":BOOL,"rev":REV}
       {"op":"override","target":ADDR,"props":{NAME:VALUE,…},"unset":[NAME,…],"rev":REV}
       {"op":"var","name":NAME,"value":VARIABLE}
       {"op":"theme-axis","name":NAME,"options":[STRING,…]}
       {"op":"import","alias":ALIAS,"path":PATH}
+      {"op":"pageAdd","name":NAME,"at":N,"tag":NAME,"rev":REV}
+      {"op":"pageRename","page":PAGE,"name":NAME,"rev":REV}
+      {"op":"pageMv","page":PAGE,"at":N,"rev":REV}
+      {"op":"pageRm","page":PAGE,"detach":BOOL,"moveComponents":BOOL,"rev":REV}
 
     Every line takes "rev" and "guard"; only set shows both above, to keep the
     shapes readable.
@@ -58,7 +62,12 @@ public extension BatchOperation {
                 same word the command line takes
       at        position among the parent's children; omit to append
       tag       labels the node this line creates, so later lines can say @tag
-      detach    rm only: detach every instance before deleting a component
+      detach    rm and pageRm: turn each instance left elsewhere, of a component
+                being deleted or inside what is, into a standalone copy
+      moveComponents
+                rm and pageRm: first move each component still used elsewhere to
+                the top level of the first page left. Give it or "detach", not
+                both; with neither, such a delete is refused
       unset     override only: keys to REMOVE, so the component's own value shows
                 again. Not the same as writing null, which stores a null and
                 clears the property while the override stays. A line may carry
@@ -101,6 +110,16 @@ public extension BatchOperation {
             A target that names the INSTANCE ITSELF, with no path after it, writes
             the component ROOT's properties as that instance shows them; "set" on
             the same address still writes the ref node's own.
+
+    Pages
+      PAGE is a page's name or id, or the @tag of an earlier pageAdd. A parent
+      may name a page too: "mv" with "parent":PAGE moves a board there, and "add"
+      and "cp" put one there. A line that names no page means the first one.
+      pageAdd   adds an empty page, last or "at" N. "rev" guards the document.
+      pageMv    "at" is the page's final position among the pages.
+      pageRm    deletes the page and every board on it. The only page stays.
+      A page name may repeat another's, but is never blank. "rev" on the other
+      page lines guards the page.
 
     Creating nodes
       add    the subtree is .pen JSON. Ids are optional: one you write is kept,

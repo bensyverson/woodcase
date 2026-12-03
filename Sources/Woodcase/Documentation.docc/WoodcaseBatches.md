@@ -41,11 +41,15 @@ print it rather than restating it. In outline:
 | `replace` | `{"op":"replace","target":ADDR,"node":SUBTREE,"rev":REV}` |
 | `cp` | `{"op":"cp","source":ADDR,"parent":ADDR,"at":N,"tag":NAME,"props":{…},"each":[{…}],"rev":REV}` |
 | `mv` | `{"op":"mv","target":ADDR,"parent":ADDR,"at":N,"rev":REV}` |
-| `rm` | `{"op":"rm","target":ADDR,"detach":BOOL,"rev":REV}` |
+| `rm` | `{"op":"rm","target":ADDR,"detach":BOOL,"moveComponents":BOOL,"rev":REV}` |
 | `override` | `{"op":"override","target":ADDR,"props":{NAME:VALUE},"rev":REV}` |
 | `var` | `{"op":"var","name":NAME,"value":VARIABLE}` |
 | `theme-axis` | `{"op":"theme-axis","name":NAME,"options":[STRING]}` |
 | `import` | `{"op":"import","alias":ALIAS,"path":PATH}` |
+| `pageAdd` | `{"op":"pageAdd","name":NAME,"at":N,"tag":NAME,"rev":REV}` |
+| `pageRename` | `{"op":"pageRename","page":PAGE,"name":NAME,"rev":REV}` |
+| `pageMv` | `{"op":"pageMv","page":PAGE,"at":N,"rev":REV}` |
+| `pageRm` | `{"op":"pageRm","page":PAGE,"detach":BOOL,"moveComponents":BOOL,"rev":REV}` |
 
 Every line takes `rev` and `guard`; only `set` shows both, to keep the shapes
 readable.
@@ -55,6 +59,12 @@ removes it. An optional payload would turn a dropped field into a silent delete,
 dropped variable or import breaks what refers to it without failing anything. Removal
 is `woodcase vars rm` and `woodcase imports rm`, which refuse while something still
 references the name — see ``NameInUse`` — and take `--force`.
+
+`PAGE` is a page's name or id, or the `@tag` of an earlier `pageAdd`; a `parent` may
+name a page too, so `{"op":"mv","target":"Card","parent":"Parts"}` moves a board there.
+`rm` and `pageRm` refuse to strand an instance of a component being deleted unless the
+line says `"detach": true` or `"moveComponents": true` (one of them: the choice is a
+``ComponentDisposition``).
 
 ### One `var` line, every theme option
 
@@ -356,6 +366,7 @@ unrelated: that is the CRDT ``PeerID`` stamped on the report.
 ### Writing a batch
 
 - ``BatchOperation``
+- ``ComponentDisposition``
 - ``PenSubtreeDecoder``
 - ``SubtreeIDPlan``
 

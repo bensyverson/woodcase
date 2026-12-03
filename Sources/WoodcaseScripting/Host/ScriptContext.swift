@@ -67,10 +67,11 @@
                 ("get", bridge(runner) { runner, json in try ScriptBridge.get(json, runner) }),
                 ("lint", bridge(runner) { runner, json in try ScriptBridge.lint(json, runner) }),
                 ("schema", bridge(runner) { runner, json in try ScriptBridge.schema(json, runner) }),
+                ("pages", bridge(runner) { runner, _ in try ScriptBridge.pages(runner) }),
                 ("log", bridge(runner) { runner, json in try ScriptBridge.log(json, runner) }),
-                // Two natives for eleven write members, because the members divide in
-                // two: nine are batch operations, and the two removals are the writes
-                // the batch grammar deliberately has no verb for.
+                // Two natives for every write member, because the members divide in two:
+                // most are batch operations, and the removals of a variable, a theme
+                // axis and an import are the writes the batch grammar has no verb for.
                 ("write", bridge(runner) { runner, json in try ScriptWrite.apply(json, runner) }),
                 ("remove", bridge(runner) { runner, json in try ScriptWrite.remove(json, runner) }),
             ]

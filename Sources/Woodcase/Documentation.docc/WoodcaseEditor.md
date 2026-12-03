@@ -294,7 +294,8 @@ cover every page, `tree` heads each page's rows with a `page` line, and `--page`
 - **A name found only on a later page fails**, and the error gives the `Page/Name` path
   that works. A first segment that is both a page (its name or its id) and a first-page
   node's name is ambiguous; each is then printed and written by id (`#pgTwo/Dot`,
-  `#prt01/Dot`). A file's first page is often `page`, so a node of that name is one.
+  `#prt01/Dot`). A file's first page is often `page`, so a node of that name is one. Where
+  the rest of the path reaches the same one node read either way, that node is the answer.
 
 A document of one page lists and prints exactly as it always has: a node named like its
 page, or like the page's id, is still what that name means.
@@ -307,8 +308,13 @@ unless it would cover a board there, takes the connectors whose two ends are the
 that page, and notes any it leaves joining two pages. A comment lands on the page of the node it is
 about (a canvas comment on the first page), and a reply on its thread's. `paste` lands on
 the first page unless `--into` names another page or a node on one, or `--after` a node
-there; a connector goes with its ends and never joins two pages. The verbs that add,
-rename, reorder or delete pages are not built yet.
+there; a connector goes with its ends and never joins two pages. A write that leaves one
+joining two pages says so, and lint names it (`connection-across-pages`).
+
+`woodcase pages` lists, adds, renames, reorders and deletes pages, and `mv <board> <page>`
+moves a board. Deleting a page or a board whose components are used elsewhere is refused
+unless `--detach` (turn those instances into copies) or `--move-components` (move the
+components to the first page) says what to do.
 
 ## Property paths
 

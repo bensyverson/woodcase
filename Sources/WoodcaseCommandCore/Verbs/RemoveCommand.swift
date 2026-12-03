@@ -14,10 +14,13 @@ struct RemoveCommand: AsyncParsableCommand {
         abstract: "Write: delete a node and its descendants.",
         discussion: """
         An act verb, and the one whose consequence can exceed its target. Deleting a \
-        reusable component while instances of it exist is refused, listing the \
-        instances by path — they would silently become plain frames. --detach is how \
-        that consequence is opted into: every instance is detached into a real copy \
-        of what it showed, and only then is the component deleted.
+        reusable component, or a board holding one, while instances of it survive \
+        elsewhere is refused, listing the instances by path — they would silently \
+        become plain frames. Two flags answer it: --detach turns every such instance \
+        into a real copy of what it showed, then deletes; --move-components first \
+        moves the components still used to the top level of the first page (with any \
+        they use), then deletes the rest. A board that is itself such a component is \
+        moved there instead of deleted.
 
         The connectors that end on the node, or on anything inside it, go with it in \
         the same edit, so none is left pointing at nothing; one undo brings both back.
@@ -38,11 +41,7 @@ struct RemoveCommand: AsyncParsableCommand {
     @Argument(help: "The node to delete.")
     var node: String
 
-    @Flag(
-        name: .long,
-        help: "Detach every instance of this component before deleting it."
-    )
-    var detach: Bool = false
+    @OptionGroup var components: ComponentChoiceOptions
 
     @OptionGroup var revision: RevisionOption
     @OptionGroup var premise: GuardOption
@@ -53,7 +52,7 @@ struct RemoveCommand: AsyncParsableCommand {
     func run() async throws {
         let url = try file.existingFile()
         let target = try AddressArgument.node(node)
-        let detaching = detach
+        let choice = components.choice
         let expected = revision.rev
         let pins = try premise.guards()
         let effect = preview.effect
@@ -70,7 +69,7 @@ struct RemoveCommand: AsyncParsableCommand {
                     let path = document.namePath(of: id)
                     let result = try BatchApplier.applyOne(
                         .rm(BatchOperation.RemoveOp(
-                            target: target, detach: detaching, rev: expected, guards: pins
+                            target: target, components: choice, rev: expected, guards: pins
                         )),
                         to: document,
                         recorder: recorder,
