@@ -5,12 +5,12 @@
 
 /// Which of a document's boards a render draws.
 ///
-/// A board is a top-level frame — a reusable definition placed in visible flow is one
+/// A board is a top-level frame of any page — a reusable definition placed in visible flow is one
 /// too, as `shot`, `tree` and the viewer show it. Under a theme combination only the
 /// boards ``ThemeCombination/frameMatches(theme:combination:)`` allows are eligible;
 /// every selection chooses among those (``PenBoardRenderOptions/theme``).
 public enum PenBoardSelection: Friendly {
-    /// Every eligible board, in document order.
+    /// Every eligible board, page by page and in document order within one.
     case all
 
     /// The eligible boards with these ids, in the order given; an id that names no
@@ -18,7 +18,8 @@ public enum PenBoardSelection: Friendly {
     case ids([String])
 
     /// The first board in reading order — top row first, then left to right — which is
-    /// what a person sees as first (Ben, 2026-10-29; the Finder thumbnail).
+    /// what a person sees as first (Ben, 2026-10-29; the Finder thumbnail), on the first
+    /// page that has an eligible board, as a file opens on its first page.
     ///
     /// Each board's top-left is its anchor, its own `x` and `y`. The **topmost** board
     /// has the smallest `y` (ties: the smaller `x`, then document order). The **first

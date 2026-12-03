@@ -6,24 +6,27 @@
 import Foundation
 
 public extension PenLayoutEngine {
-    /// Every node in the document, in canvas coordinates.
+    /// Every node of one page, in canvas coordinates.
     ///
-    /// ``absoluteRects(under:in:layoutRects:)`` for each top-level node, merged: the one
-    /// frame a top-level `connection` finds its endpoints in (see
+    /// ``absoluteRects(under:in:layoutRects:)`` for each of the page's top-level nodes,
+    /// merged: the one frame a top-level `connection` finds its endpoints in (see
     /// ``PenNode/ConnectionData/route(in:routing:)``). Both renderers draw connections from it.
     ///
     /// - Parameters:
     ///   - document: The expanded, resolved document the layout ran on.
     ///   - layoutRects: The settled rects, parent-relative as the engine writes them.
-    /// - Returns: Every node with a settled rect, keyed by id, measured from the canvas
-    ///   origin.
+    ///   - pageID: The page, whose canvas the answer is in; `nil` for the first. Pages
+    ///     share coordinates, so no one map holds two.
+    /// - Returns: Every node of the page with a settled rect, keyed by id, measured from
+    ///   the canvas origin; empty for a page the document does not hold.
     static func canvasRects(
         in document: PenDocument,
-        layoutRects: [String: PenRect]
+        layoutRects: [String: PenRect],
+        pageID: String? = nil
     ) -> [String: PenRect] {
         var rects: [String: PenRect] = [:]
-        for node in document.firstPageChildren {
-            rects.merge(absoluteRects(under: node.id, in: document, layoutRects: layoutRects)) { first, _ in first }
+        for node in document.canvasChildren(onPage: pageID) {
+            rects.merge(absoluteRects(of: node, layoutRects: layoutRects)) { first, _ in first }
         }
         return rects
     }
@@ -79,9 +82,14 @@ public extension PenLayoutEngine {
         in document: PenDocument,
         layoutRects: [String: PenRect]
     ) -> [String: PenRect] {
-        guard let root = node(id: rootID, in: document.firstPageChildren),
-              let rootRect = layoutRects[rootID]
-        else { return [:] }
+        guard let root = node(id: rootID, in: document.allPageChildren) else { return [:] }
+        return absoluteRects(of: root, layoutRects: layoutRects)
+    }
+
+    /// ``absoluteRects(under:in:layoutRects:)`` for a node already found.
+    private static func absoluteRects(of root: PenNode, layoutRects: [String: PenRect]) -> [String: PenRect] {
+        let rootID = root.id
+        guard let rootRect = layoutRects[rootID] else { return [:] }
 
         // Both walks run from work lists, not recursion, so a deep tree cannot overflow
         // a Swift task's stack in a debug build (`project/2026-09-26-debug-stack-depth.md`).

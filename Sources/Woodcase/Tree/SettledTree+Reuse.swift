@@ -53,7 +53,7 @@ extension SettledTree {
         reusing previous: SettledTree?
     ) {
         let basis = Basis(of: document, theme: theme)
-        let present = document.firstPageRootIDs.filter { document.nodes[$0] != nil }
+        let present = document.allRootIDs.filter { document.nodes[$0] != nil }
         var revisions: [String: String] = [:]
         for id in present {
             revisions[id] = document.revision(of: id)

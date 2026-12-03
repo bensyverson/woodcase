@@ -73,7 +73,8 @@ package struct SettledTree {
     /// ``PenLayoutEngine/absoluteRects(under:in:layoutRects:)`` that `shot --outline`
     /// and the viewer's overlay use — never a second hand-rolled sum. Every root node
     /// is a walk of its own, and a root's own rect is already in canvas coordinates,
-    /// so the union is the whole document in one frame.
+    /// so the union holds every page, each node in its own page's canvas: pages share
+    /// coordinates, so compare two only when their nodes are on one page.
     package let absoluteRects: [String: PenRect]
 
     /// Every node after expansion and variable resolution, with children stripped,
@@ -110,7 +111,7 @@ package struct SettledTree {
         rects = layoutRects
         absoluteRects = Self.composed(layoutRects, of: resolved)
 
-        nodes = Self.indexed(resolved.firstPageChildren)
+        nodes = Self.indexed(resolved.allPageChildren)
         ledger = nil
     }
 
@@ -138,13 +139,13 @@ package struct SettledTree {
     /// - Parameters:
     ///   - layoutRects: The engine's parent-relative rects.
     ///   - document: The expanded, resolved document they were computed for.
-    /// - Returns: The same nodes, keyed the same way, measured from the canvas origin.
+    /// - Returns: The same nodes, keyed the same way, measured from their page's origin.
     private static func composed(
         _ layoutRects: [String: PenRect],
         of document: PenDocument
     ) -> [String: PenRect] {
         var absolute: [String: PenRect] = [:]
-        for root in document.firstPageChildren {
+        for root in document.allPageChildren {
             absolute.merge(
                 PenLayoutEngine.absoluteRects(
                     under: root.id, in: document, layoutRects: layoutRects

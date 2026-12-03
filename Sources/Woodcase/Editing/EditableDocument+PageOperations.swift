@@ -200,7 +200,8 @@ extension EditableDocument {
     }
 
     /// Runs a page operation, asking for a full layout pass when it leaves another page
-    /// first: the layout is of the first page, and no node of the new one is marked.
+    /// first. The layout holds every page, but a host that draws the first page — one
+    /// with no page switcher — has no node marked to tell it the page changed under it.
     private func layingOutAFirstPageChange<T>(_ body: () throws -> T) rethrows -> T {
         let before = firstPageID
         defer {

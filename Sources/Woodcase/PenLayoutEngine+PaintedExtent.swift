@@ -95,7 +95,7 @@ public extension PenLayoutEngine {
     ///   every node with a rect whose ancestors all have one.
     static func paintedExtents(in document: PenDocument, layoutRects: [String: PenRect]) -> [String: PenRect] {
         var extents: [String: PenRect] = [:]
-        for root in document.firstPageChildren {
+        for root in document.allPageChildren {
             guard let rect = layoutRects[root.id] else { continue }
             extents.merge(paintedExtents(of: root, rect: rect, layoutRects: layoutRects)) { $1 }
         }
@@ -120,7 +120,7 @@ public extension PenLayoutEngine {
         in document: PenDocument,
         layoutRects: [String: PenRect]
     ) -> PenRect? {
-        guard let node = node(id: nodeID, in: document.firstPageChildren),
+        guard let node = node(id: nodeID, in: document.allPageChildren),
               let placement = canvasPlacement(of: nodeID, in: document, layoutRects: layoutRects)
         else { return nil }
         return mapped(localPaintedExtent(of: node, box: placement.box, layoutRects: layoutRects), by: placement)
@@ -134,13 +134,15 @@ public extension PenLayoutEngine {
     ///   - nodeIDs: The nodes, in the expanded document's spelling.
     ///   - document: The expanded, resolved document the layout ran on.
     ///   - layoutRects: The settled rects, parent-relative as the engine writes them.
-    /// - Returns: The union, or `nil` when no id names a node with a settled rect.
+    /// - Returns: The union, or `nil` when no id names a node with a settled rect, or the
+    ///   nodes are on more than one page, where there is no canvas to hold them all.
     static func canvasPaintedExtent(
         of nodeIDs: [String],
         in document: PenDocument,
         layoutRects: [String: PenRect]
     ) -> PenRect? {
-        nodeIDs.reduce(nil) { extent, id in
+        guard !document.spansPages(nodeIDs) else { return nil }
+        return nodeIDs.reduce(nil) { extent, id in
             union(extent, canvasPaintedExtent(of: id, in: document, layoutRects: layoutRects))
         }
     }

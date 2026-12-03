@@ -10,7 +10,7 @@ public extension PDFExporter.Page {
     /// A page holding one node of a document, at the node's own size, drawn at the
     /// page's origin.
     ///
-    /// ``PenRenderer/render(_:layoutRects:into:rootNodeID:overrides:imageProvider:)``
+    /// ``PenRenderer/render(_:layoutRects:into:rootNodeID:pageID:overrides:imageProvider:postIt:)``
     /// draws in canvas coordinates and leaves positioning to its caller, so a page that
     /// passes it a frame sitting anywhere but (0, 0) draws off the page and comes out
     /// blank. Every PDF of a frame goes through here so that translation lives in one

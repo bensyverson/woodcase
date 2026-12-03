@@ -8,7 +8,7 @@ import Foundation
 /// The ``LintCheck/artboardOverlap`` check.
 ///
 /// Every other check asks about one node against its parent. This one asks about the
-/// *canvas*: a document's roots are artboards, and two artboards on top of each other
+/// *canvas*, one page at a time: a page's roots are artboards, and two artboards on top of each other
 /// hide one another in every view that shows the whole file — the bird's-eye canvas,
 /// an export of the document, a reader scrolling it. Nothing in the format says which
 /// is on top, so there is no reading of the overlap that is correct.
@@ -41,8 +41,15 @@ extension DocumentLinter {
         }
         guard roots.count > 1 else { return [:] }
 
+        // A row inside an instance is on the page of the `ref` its id starts with.
+        let pages = Dictionary(grouping: roots) { root in
+            document.pageID(containing: String(root.id.prefix { $0 != "/" }))
+        }
+        let found = document.pages.flatMap { RootOverlap.overlaps(among: pages[$0.id] ?? []) }
+            + RootOverlap.overlaps(among: pages[nil] ?? [])
+
         var byRow: [String: [LintFinding]] = [:]
-        for overlap in RootOverlap.overlaps(among: roots) {
+        for overlap in found {
             byRow[overlap.later.id, default: []].append(LintFinding(
                 check: .artboardOverlap,
                 nodeID: overlap.later.id,

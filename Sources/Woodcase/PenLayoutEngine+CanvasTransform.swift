@@ -18,7 +18,7 @@ public extension PenLayoutEngine {
     /// counter-clockwise degrees about that center — `PenRenderer`'s own composition, and
     /// the one ``absoluteRects(under:in:layoutRects:)`` takes the bounds of. So the map
     /// sends the node's box to the turned quad it is drawn as, whose bounds are its
-    /// ``canvasRects(in:layoutRects:)`` rect.
+    /// ``canvasRects(in:layoutRects:pageID:)`` rect.
     ///
     /// A node's `x`/`y` is measured in its **parent**'s own coordinates, so the map that
     /// carries a canvas point or delta into the space a node is positioned in is the

@@ -1,4 +1,5 @@
 import Foundation
+import Woodcase
 
 /// Computes output filenames and paths for rendered files.
 enum OutputNamer {
@@ -37,6 +38,57 @@ enum OutputNamer {
         }
         name += ".png"
         return name
+    }
+
+    /// A board of a document of several pages, to be named.
+    struct PagedBoard: Friendly {
+        /// Its page's name, or the page's id when it has none.
+        let page: String
+        /// Its name, or `nil`.
+        let name: String?
+        /// Its id.
+        let id: String
+    }
+
+    /// The PNG filenames of the boards written into one directory from a document of
+    /// several pages: `base-page-board@2x.png`, a board without a name under its id.
+    ///
+    /// Page and board names may repeat, so a name more than one board claims takes each
+    /// claimant's id (`base-page-board-id@2x.png`), and one still taken is numbered
+    /// (`-2`, `-3`). Names are compared without case, as the default macOS volume
+    /// compares them.
+    ///
+    /// - Parameters:
+    ///   - baseName: The .pen filename without extension.
+    ///   - boards: The boards, in the order they are written.
+    ///   - scale: Render scale factor.
+    ///   - activeThemeValues: The theme options to strip from board names.
+    /// - Returns: One filename per board, in order, no two alike.
+    static func pagedFilenames(
+        baseName: String, boards: [PagedBoard], scale: Int, activeThemeValues: [String] = []
+    ) -> [String] {
+        let stems = boards.map { board in
+            let name = board.name.map { stripThemeSuffixes($0, values: activeThemeValues) } ?? board.id
+            return "\(baseName)-\(sanitize(board.page))-\(sanitize(name.isEmpty ? board.id : name))"
+        }
+        let claims = Dictionary(stems.map { ($0.lowercased(), 1) }, uniquingKeysWith: +)
+        // The names one board alone claims are given out first, so no other board's
+        // suffixed name can take one.
+        var taken = Set(stems.map { $0.lowercased() }.filter { claims[$0] == 1 })
+        return zip(boards, stems).map { board, stem in
+            var chosen = stem
+            if claims[stem.lowercased()] != 1 {
+                let identified = "\(stem)-\(sanitize(board.id))"
+                chosen = identified
+                var number = 1
+                while taken.contains(chosen.lowercased()) {
+                    number += 1
+                    chosen = "\(identified)-\(number)"
+                }
+                taken.insert(chosen.lowercased())
+            }
+            return scale > 1 ? "\(chosen)@\(scale)x.png" : "\(chosen).png"
+        }
     }
 
     /// Removes parenthesized substrings that match any of the given theme values.

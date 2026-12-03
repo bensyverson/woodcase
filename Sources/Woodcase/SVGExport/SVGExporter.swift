@@ -52,7 +52,8 @@ public enum SVGExporter {
     ///     roots paint, `PenLayoutEngine.canvasPaintedExtent(of:in:layoutRects:)` of them all.
     ///   - imageProvider: Loads the images image fills name; their pixels are embedded.
     ///   - postIt: The words and identity colors notes are drawn with.
-    /// - Returns: The SVG document's UTF-8 bytes, or `nil` when no root is in the document.
+    /// - Returns: The SVG document's UTF-8 bytes, or `nil` when no root is in the document
+    ///   or the roots are on more than one page.
     public static func data(
         _ document: PenDocument,
         layoutRects: [String: PenRect],
@@ -78,7 +79,8 @@ public enum SVGExporter {
     ///   - bounds: The canvas region the SVG frames; `nil` for everything the roots paint.
     ///   - imageProvider: Loads the images image fills name.
     ///   - postIt: The words and identity colors notes are drawn with.
-    /// - Returns: The SVG document, or `nil` when no root is in the document.
+    /// - Returns: The SVG document, or `nil` when no root is in the document or the roots
+    ///   are on more than one page.
     public static func string(
         _ document: PenDocument,
         layoutRects: [String: PenRect],
@@ -93,7 +95,8 @@ public enum SVGExporter {
             ?? PenLayoutEngine.canvasPaintedExtent(of: roots.map(\.node.id), in: document, layoutRects: layoutRects)
             ?? PenRect(x: 0, y: 0, width: 0, height: 0)
         let writer = SVGWriter(
-            document: document, layoutRects: layoutRects, bounds: frame, imageProvider: imageProvider, postIt: postIt
+            document: document, pageID: roots[0].pageID, layoutRects: layoutRects, bounds: frame,
+            imageProvider: imageProvider, postIt: postIt
         )
         return writer.document(roots.compactMap { writer.root($0) })
     }
@@ -117,11 +120,14 @@ public enum SVGExporter {
         imageProvider: @escaping PenRenderer.ImageProvider = { _ in nil },
         postIt: PenPostIt.DrawingOptions = PenPostIt.DrawingOptions()
     ) -> Data? {
-        guard let node = PenLayoutEngine.node(id: rootNodeID, in: document.firstPageChildren) else { return nil }
+        guard let pageID = document.pageID(containing: rootNodeID),
+              let node = PenLayoutEngine.node(id: rootNodeID, in: document.canvasChildren(onPage: pageID))
+        else { return nil }
         let writer = SVGWriter(
-            document: document, layoutRects: layoutRects, bounds: region, imageProvider: imageProvider, postIt: postIt
+            document: document, pageID: pageID, layoutRects: layoutRects, bounds: region,
+            imageProvider: imageProvider, postIt: postIt
         )
-        let root = PenCanvasRoot(node: node, parentTransform: .identity, clips: [])
+        let root = PenCanvasRoot(node: node, pageID: pageID, parentTransform: .identity, clips: [])
         return Data(writer.document([writer.root(root)].compactMap(\.self)).utf8)
     }
 }

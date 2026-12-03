@@ -30,7 +30,7 @@ package extension RootOverlap {
     /// - Returns: The pairs, and the cache that measured them.
     static func baseline(in document: EditableDocument, textSizes: TextSizeCache = TextSizeCache()) -> Baseline {
         Baseline(
-            pairs: Set(overlaps(among: roots(in: document, textMeasurer: textSizes.measurer)).map(\.pair)),
+            pairs: Set(overlaps(in: document, textMeasurer: textSizes.measurer).map(\.pair)),
             textSizes: textSizes
         )
     }
@@ -42,6 +42,6 @@ package extension RootOverlap {
     ///   - document: The document, after the write.
     /// - Returns: The overlaps the baseline did not have.
     static func introduced(since baseline: Baseline, in document: EditableDocument) -> [RootOverlap] {
-        overlaps(among: roots(in: document, textMeasurer: baseline.textSizes.measurer)).filter { !baseline.pairs.contains($0.pair) }
+        overlaps(in: document, textMeasurer: baseline.textSizes.measurer).filter { !baseline.pairs.contains($0.pair) }
     }
 }

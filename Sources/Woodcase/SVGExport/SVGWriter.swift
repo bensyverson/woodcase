@@ -18,6 +18,8 @@ import Foundation
 final class SVGWriter {
     /// The expanded, resolved document.
     let document: PenDocument
+    /// The page the roots are on.
+    let pageID: String
     /// The settled rects, parent-relative.
     let layoutRects: [String: PenRect]
     /// The region the SVG frames, in the roots' frame: its `viewBox`.
@@ -38,18 +40,21 @@ final class SVGWriter {
     ///
     /// - Parameters:
     ///   - document: The expanded, resolved document.
+    ///   - pageID: The page the roots are on.
     ///   - layoutRects: The settled rects.
     ///   - bounds: The region the SVG frames.
     ///   - imageProvider: Loads image fills' images.
     ///   - postIt: How notes are drawn.
     init(
         document: PenDocument,
+        pageID: String,
         layoutRects: [String: PenRect],
         bounds: PenRect,
         imageProvider: @escaping PenRenderer.ImageProvider,
         postIt: PenPostIt.DrawingOptions
     ) {
         self.document = document
+        self.pageID = pageID
         self.layoutRects = layoutRects
         self.bounds = bounds
         self.imageProvider = imageProvider

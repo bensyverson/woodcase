@@ -20,7 +20,9 @@ import Foundation
 /// let thumbnail = try scene.png(scale: 1).first?.data
 /// ```
 ///
-/// Only the chosen boards are settled: a document cut to them (and its top-level
+/// The boards are every page's, page by page.
+///
+/// Only the chosen boards are settled: a document cut to them (and its pages' top-level
 /// connections) is resolved and laid out, since one top-level frame's layout never
 /// depends on another's. ``PenBoardSelection/all`` settles the whole document, exactly as
 /// `woodcase render` always has.
@@ -41,11 +43,14 @@ public enum PenBoardRenderer {
         diagnostics: PenDiagnosticCollector? = nil,
         isolation _: isolated (any Actor)? = #isolation
     ) async -> PenBoardScene {
-        let eligible = source.document.firstPageChildren.filter { node in
-            guard case .frame = node.kind else { return false }
-            guard let theme = options.theme else { return true }
-            return ThemeCombination.frameMatches(theme: node.common.theme, combination: theme)
+        let boardsByPage = source.document.pages.map { page in
+            page.children.filter { node in
+                guard case .frame = node.kind else { return false }
+                guard let theme = options.theme else { return true }
+                return ThemeCombination.frameMatches(theme: node.common.theme, combination: theme)
+            }
         }
+        let eligible = boardsByPage.flatMap(\.self)
 
         let chosen: [PenNode]
         let settled: Settled
@@ -59,13 +64,15 @@ public enum PenBoardRenderer {
             chosen = ids.compactMap { id in seen.insert(id).inserted ? byID[id] : nil }
             settled = await settle(cut(source.document, to: chosen), from: source, options: options, diagnostics: diagnostics)
         case .first:
-            guard let topmost = PenBoardSelection.topmost(of: eligible) else {
+            // Reading order is an order on one canvas: the first page with a board.
+            let canvas = boardsByPage.first { !$0.isEmpty } ?? []
+            guard let topmost = PenBoardSelection.topmost(of: canvas) else {
                 chosen = []
                 settled = Settled(document: cut(source.document, to: []), rects: [:])
                 break
             }
             let top = await settle(cut(source.document, to: [topmost]), from: source, options: options, diagnostics: diagnostics)
-            let first = PenBoardSelection.firstInReadingOrder(of: eligible) { board in
+            let first = PenBoardSelection.firstInReadingOrder(of: canvas) { board in
                 top.rects[board.id]?.height ?? 0
             } ?? topmost
             chosen = [first]
@@ -93,17 +100,18 @@ public enum PenBoardRenderer {
         let rects: [String: PenRect]
     }
 
-    /// The document cut to `boards` and its top-level connections, in document order.
+    /// The document with each page cut to its boards among `boards` and its top-level
+    /// connections, in document order.
     private static func cut(_ document: PenDocument, to boards: [PenNode]) -> PenDocument {
         let kept = Set(boards.map(\.id))
-        var cut = document
-        cut.firstPageChildren = document.firstPageChildren.filter { node in
-            if case .connection = node.kind {
-                return true
+        return document.mappingPageChildren { children in
+            children.filter { node in
+                if case .connection = node.kind {
+                    return true
+                }
+                return kept.contains(node.id)
             }
-            return kept.contains(node.id)
         }
-        return cut
     }
 
     /// Resolves the document's variables, prepares its fonts and images, and lays it out.

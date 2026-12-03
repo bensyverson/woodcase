@@ -39,7 +39,7 @@ public extension PenLayoutEngine {
     /// every level) — what ``PenRenderer`` draws each point of it with.
     ///
     /// The corners (``PenPlacement/corners``) are the turned quad the node is drawn as, a
-    /// hit test's polygon; the bounds are its ``canvasRects(in:layoutRects:)`` rect.
+    /// hit test's polygon; the bounds are its ``canvasRects(in:layoutRects:pageID:)`` rect.
     ///
     /// - Parameters:
     ///   - nodeID: The node, in the expanded document's spelling — see
@@ -55,7 +55,7 @@ public extension PenLayoutEngine {
     ) -> PenPlacement? {
         // A work list, not recursion, so a deep tree cannot overflow a Swift task's stack
         // in a debug build (`project/2026-09-26-debug-stack-depth.md`).
-        var pending = document.firstPageChildren.reversed().map { (node: $0, parent: PlaneTransform.identity) }
+        var pending = document.allPageChildren.reversed().map { (node: $0, parent: PlaneTransform.identity) }
         while let (node, parent) = pending.popLast() {
             guard let rect = layoutRects[node.id] else {
                 if node.id == nodeID {

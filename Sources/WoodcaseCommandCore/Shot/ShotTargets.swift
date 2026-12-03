@@ -299,22 +299,29 @@ enum ShotTargets {
     /// - Parameter document: The document to list from.
     /// - Returns: The message, ending with what to run next.
     private static func noNodeMessage(for document: EditableDocument) -> String {
-        let entries = document.rootIDs(onPage: document.firstPageID).compactMap { id -> String? in
-            guard let node = document.nodes[id] else { return nil }
-            switch node.kind {
-            case .frame, .ref: break
-            default: return nil
+        let paged = document.pages.count > 1
+        let sections = document.pages.compactMap { page -> String? in
+            let entries = page.rootIDs.compactMap { id -> String? in
+                guard let node = document.nodes[id] else { return nil }
+                switch node.kind {
+                case .frame, .ref: break
+                default: return nil
+                }
+                let label = node.common.name ?? NodeAddress.marker(forID: id)
+                let marker = node.common.reusable == true ? "  (component definition)" : ""
+                return "  \(label)  \(id)\(marker)"
             }
-            let label = node.common.name ?? NodeAddress.marker(forID: id)
-            let marker = node.common.reusable == true ? "  (component definition)" : ""
-            return "  \(label)  \(id)\(marker)"
+            guard !entries.isEmpty else { return nil }
+            let heading = paged ? ["Page \(page.name ?? "(unnamed)") (\(page.id))"] : []
+            return (heading + entries).joined(separator: "\n")
         }
-        let list = entries.isEmpty
+        let list = sections.isEmpty
             ? "  (this document has nothing renderable at the top level)"
-            : entries.joined(separator: "\n")
+            : sections.joined(separator: "\n")
+        let how = paged ? "by name or id (by id on a page after the first)" : "by name or id"
         return """
         No node given — rendering the whole document risks a giant, misleading image. \
-        Pick one of these, by name or id:
+        Pick one of these, \(how):
         \(list)
         """
     }

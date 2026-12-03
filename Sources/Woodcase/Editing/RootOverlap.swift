@@ -17,7 +17,7 @@ import Foundation
 ///
 /// The pairing is the same walk on both sides. ``overlaps(among:)`` is the whole test,
 /// and its two callers differ only in where they get their rects: a write measures the
-/// roots alone with ``roots(in:textMeasurer:)``, and `DocumentLinter` reads the settled
+/// roots alone with ``roots(in:pageID:textMeasurer:)``, and `DocumentLinter` reads the settled
 /// rects of the tree read it is already doing. The two agree exactly — see
 /// ``EditableDocument/rootRects(textMeasurer:)``.
 ///
@@ -102,14 +102,14 @@ public struct RootOverlap: Friendly {
     /// Creates an overlap.
     ///
     /// - Parameters:
-    ///   - earlier: The root that comes first in ``EditableDocument/pages``.
+    ///   - earlier: The root that comes first on the page both are on.
     ///   - later: The root that comes after it — the one a remedy moves.
     public init(earlier: Root, later: Root) {
         self.earlier = earlier
         self.later = later
     }
 
-    /// The root that comes first in the document's root order.
+    /// The root that comes first among its page's top-level nodes.
     public let earlier: Root
 
     /// The root that comes after it, and the one a remedy moves.
@@ -152,7 +152,7 @@ public struct RootOverlap: Friendly {
     /// give or take a few parts in 10¹³, and that is not an overlap. Sharing an edge
     /// exactly is not one either.
     ///
-    /// - Parameter roots: The roots, in ``EditableDocument/pages``.
+    /// - Parameter roots: The roots of one page, in order.
     /// - Returns: One overlap per intersecting pair, ordered by the *later* root so the
     ///   findings read in document order, and by the earlier root within that.
     public static func overlaps(among roots: [Root]) -> [RootOverlap] {
@@ -165,16 +165,25 @@ public struct RootOverlap: Friendly {
         return found
     }
 
-    /// Every pair of the document's roots that intersect, in document order.
+    /// Every pair of the document's roots that intersect, page by page and in document
+    /// order within one. Roots of different pages share coordinates and never overlap.
     ///
     /// - Parameter document: The document to measure. Its layout is computed, so the
     ///   answer is where the roots settle rather than what they declare.
     /// - Returns: One overlap per intersecting pair.
     public static func overlaps(in document: EditableDocument) -> [RootOverlap] {
-        overlaps(among: roots(in: document))
+        overlaps(in: document, textMeasurer: PenLayoutEngine.defaultTextMeasurer)
     }
 
-    /// The document's roots, named and settled, **component definitions and instances
+    /// ``overlaps(in:)``, measuring text through a given measurer.
+    static func overlaps(in document: EditableDocument, textMeasurer: TextMeasurer) -> [RootOverlap] {
+        let rects = document.rootRects(textMeasurer: textMeasurer)
+        return document.pages.flatMap { page in
+            overlaps(among: roots(page.rootIDs, of: document, rects: rects))
+        }
+    }
+
+    /// One page's roots, named and settled, **component definitions and instances
     /// included**.
     ///
     /// A reusable definition is a root like any other: it sits on the canvas, a design
@@ -188,15 +197,24 @@ public struct RootOverlap: Friendly {
     ///
     /// - Parameters:
     ///   - document: The document to measure.
+    ///   - pageID: The page, or `nil` for the first.
     ///   - textMeasurer: A function that measures text bounding boxes.
-    /// - Returns: One ``Root`` per node in ``EditableDocument/pages`` that settles,
-    ///   in that order. A connection settles at 0×0, so it never overlaps anything.
+    /// - Returns: One ``Root`` per top-level node of the page that settles, in order. A connection settles at 0×0, so it never overlaps anything.
     public static func roots(
         in document: EditableDocument,
+        pageID: String? = nil,
         textMeasurer: TextMeasurer = PenLayoutEngine.defaultTextMeasurer
     ) -> [Root] {
-        let rects = document.rootRects(textMeasurer: textMeasurer)
-        return document.firstPageRootIDs.compactMap { id in
+        let pageID = pageID ?? document.firstPageID
+        let rects = document.rootRects(onPage: pageID, textMeasurer: textMeasurer)
+        return roots(document.rootIDs(onPage: pageID), of: document, rects: rects)
+    }
+
+    /// The named and settled roots among some top-level nodes.
+    private static func roots(
+        _ ids: [String], of document: EditableDocument, rects: [String: PenRect]
+    ) -> [Root] {
+        ids.compactMap { id in
             guard let rect = rects[id] else { return nil }
             return Root(id: id, name: document.nodes[id]?.common.name, rect: rect)
         }

@@ -26,7 +26,7 @@ extension SVGWriter {
     /// so it is pictured over everything the export frames. Pen keeps connections at the
     /// top level, where the parent's coordinates are the canvas.
     func rasterConnection(_ node: PenNode) -> SVGElement? {
-        let canvasRects = PenConnectionRenderer.canvasRects(for: document, layoutRects: layoutRects)
+        let canvasRects = PenConnectionRenderer.canvasRects(for: document, layoutRects: layoutRects, pageID: pageID)
         return raster(bounds.cgRect) { context in
             PenRenderer.renderNodesIteratively(
                 [node], layoutRects: layoutRects, canvasRects: canvasRects,

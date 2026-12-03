@@ -107,12 +107,12 @@ them. It draws each node through its placement (``PenPlacement``: the box and th
 into its parent, which `PenRenderer.enter` applies to the context), never through its
 layout rect directly. And it frames a render on one of two rects: the layout rect
 (``PenRect``), which the sizing entry point
-``PenRenderer/render(_:layoutRects:size:scale:colorSpace:rootNodeID:overrides:imageProvider:)``
+``PenRenderer/render(_:layoutRects:size:scale:colorSpace:rootNodeID:pageID:overrides:imageProvider:postIt:)``
 draws a subtree at, so an outer stroke, a shadow or an overhanging child is cut off at
 its edge; or the painted extent (``PenLayoutEngine/paintedExtent(of:rect:layoutRects:)``),
 which is what Pen frames an export on. To render the painted extent, position a context
 at that rect's origin and size and draw through the context entry point,
-``PenRenderer/render(_:layoutRects:into:rootNodeID:overrides:imageProvider:)``, as
+``PenRenderer/render(_:layoutRects:into:rootNodeID:pageID:overrides:imageProvider:postIt:)``, as
 `woodcase shot --extent painted` does; to match Pen's export pixel for pixel, grow it to
 whole pixels at the scale first (``PenRect/grownToWholePixels(at:)``). A viewport culler
 or a dirty-rect pass wants the painted extent in canvas coordinates,
@@ -162,7 +162,7 @@ A `note` is drawn from its expansion, ``PenPostIt/expansion(of:width:height:styl
 
 ### Connections
 
-A `connection` (``PenNode/ConnectionData``) is drawn along its route from its source's anchor to its target's — the center of a node's box, or the middle of one of its edges — painted by the connection's own stroke as a `line` is: every paint a stroke takes, its width, cap and join, and the connection's opacity, always centered on the route (a connector has no inside for an alignment to cut against). With no stroke paint it draws nothing, as a line does. Its `x`, `y`, rotation and flips play no part; a connector is where its endpoints are. The endpoints are found in canvas coordinates, composed once per render by ``PenLayoutEngine/connectionEndpointRects(in:layoutRects:)`` — ``PenLayoutEngine/canvasRects(in:layoutRects:)`` with each expanded instance's root also keyed by its instance path — so an endpoint nested in a frame, inside a component instance by its `instance/child` path, or naming an instance itself by its `ref`'s id (`Chip`, rooted at `Chip/<component root id>` once expanded) or, for one in a slot fill, by its `instance/key` path (`Filled/Row1`), is found where it is drawn. A renderer that routes connections reads that table, not the plain canvas rects. A connection whose endpoint names no node draws nothing.
+A `connection` (``PenNode/ConnectionData``) is drawn along its route from its source's anchor to its target's — the center of a node's box, or the middle of one of its edges — painted by the connection's own stroke as a `line` is: every paint a stroke takes, its width, cap and join, and the connection's opacity, always centered on the route (a connector has no inside for an alignment to cut against). With no stroke paint it draws nothing, as a line does. Its `x`, `y`, rotation and flips play no part; a connector is where its endpoints are. The endpoints are found in canvas coordinates, composed once per render by ``PenLayoutEngine/connectionEndpointRects(in:layoutRects:pageID:)`` — ``PenLayoutEngine/canvasRects(in:layoutRects:pageID:)`` with each expanded instance's root also keyed by its instance path — so an endpoint nested in a frame, inside a component instance by its `instance/child` path, or naming an instance itself by its `ref`'s id (`Chip`, rooted at `Chip/<component root id>` once expanded) or, for one in a slot fill, by its `instance/key` path (`Filled/Row1`), is found where it is drawn. A renderer that routes connections reads that table, not the plain canvas rects. A connection whose endpoint names no node draws nothing.
 
 **Routing.** `kind.routing` (``PenNode/ConnectionData/Routing``) is `straight` — one segment, anchor to anchor, the default and what every file without the key draws — or `elbow`: an orthogonal route (``PenNode/ConnectionData/route(in:routing:)``) that leaves the source's side along its outward normal and enters the target's against its normal, every run horizontal or vertical. Facing sides meet in one step at the middle of the gap, or one straight run when they line up; sides facing the same way go out past the farther box and back; perpendicular sides take one corner when they can. A target behind its source is reached round the gap between the two boxes, or a 16-pt margin round the nearer side of both. It routes round the two endpoint boxes only, never round other nodes, and the same boxes always give the same points. A center anchor leaves toward the other end along the longer axis between them.
 
@@ -170,7 +170,7 @@ A `connection` (``PenNode/ConnectionData``) is drawn along its route from its so
 
 **One geometry for every renderer.** ``PenNode/ConnectionData/Drawing`` (from ``PenNode/connectionDrawing(in:)``) is everything a connection paints — the route, the cut line, each arrowhead's ``PenNode/ConnectionData/Arrowhead/Shape``, the stroke's width, cap and join, and the box its paint is laid over (``PenNode/ConnectionData/Drawing/paintDomain``, the route's bounds). The CG renderer draws from it, and RapidPro is to draw the same points rather than re-derive them. It also gives an editor the connection's hit test on its stroke band (``PenNode/ConnectionData/Drawing/contains(_:tolerance:)``, and ``PenLayoutEngine/connectionBandContains(_:of:canvasRects:tolerance:)`` with the stroke gate) and its painted extent (``PenLayoutEngine/connectionPaintedExtent(of:canvasRects:)``), which ``PenLayoutEngine/paintedExtent(of:rect:layoutRects:)`` cannot measure from a connection's layout rect.
 
-**In a render of one subtree.** A connection is a top-level node of its own, so a render of one frame would never reach it. ``PenRenderer/render(_:layoutRects:size:scale:colorSpace:rootNodeID:overrides:imageProvider:postIt:)`` and ``PenRenderer/render(_:layoutRects:into:rootNodeID:overrides:imageProvider:postIt:)`` with a root draw, over the subtree, every top-level connection whose two anchors fall inside the picture — `render`'s pages, `woodcase shot`'s node and a PDF page all show the connectors between their cards. One that leaves the picture is not drawn.
+**In a render of one subtree.** A connection is a top-level node of its own, so a render of one frame would never reach it. ``PenRenderer/render(_:layoutRects:size:scale:colorSpace:rootNodeID:pageID:overrides:imageProvider:postIt:)`` and ``PenRenderer/render(_:layoutRects:into:rootNodeID:pageID:overrides:imageProvider:postIt:)`` with a root draw, over the subtree, every top-level connection whose two anchors fall inside the picture — `render`'s pages, `woodcase shot`'s node and a PDF page all show the connectors between their cards. One that leaves the picture is not drawn.
 
 There is no Pen rendering to match. Pen 1.2.14's validator accepts a connection, but neither Pen's desktop app nor its headless engine loads one: both drop the node when they open the file. `PenConnectionRenderTests` and `ConnectionStyleRenderTests` pin Woodcase's drawing with pixel probes; `Tests/WoodcaseTests/Fixtures/connectors-routes.pen` exercises every routing and arrowhead for a renderer to match. The React emitter writes nothing for a connection: Pen allows one only between artboards at the top level, where no component or page markup reaches.
 
@@ -313,6 +313,8 @@ as an SVG; see <doc:PenSVGExport>.
 
 ## A document's boards, in one call
 
+A board is a top-level frame of any page: ``PenBoardSelection/all`` draws them page by page, ``PenBoardSelection/first`` the first page's first, and each board draws with its own page's connections. A picture is always of one page — see <doc:PenEngine>, *Pages share coordinates*.
+
 ``PenBoardRenderer`` is the whole offscreen pipeline from a document to pictures of its boards — the one `woodcase render`, an app's export and print, and a Quick Look extension share, so none of them reassembles it. ``PenBoardSource`` is the document: read from a `.pen` file or a `.umbra` bundle (``PenBoardSource/read(at:diagnostics:fonts:isolation:)``), or an open ``EditableDocument``'s current state, unsaved edits included (``PenBoardSource/init(_:documentURL:)``). ``PenBoardRenderer/prepare(_:boards:options:diagnostics:isolation:)`` resolves its variables under a theme, prepares its fonts and images, lays it out and returns a ``PenBoardScene``, which draws the chosen boards as PNG, one multi-page PDF, or an SVG per board:
 
 ```swift
@@ -374,7 +376,7 @@ let preview = try await PenBoardRenderer.prepare(source, boards: .all, options: 
 - ``PenNode/connectionStyle``
 - ``PenNode/connectionRoute(in:)``
 - ``PenNode/connectionDrawing(in:)``
-- ``PenLayoutEngine/connectionEndpointRects(in:layoutRects:)``
+- ``PenLayoutEngine/connectionEndpointRects(in:layoutRects:pageID:)``
 - ``PenLayoutEngine/connectionBandContains(_:of:canvasRects:tolerance:)``
 - ``PenLayoutEngine/connectionPaintedExtent(of:canvasRects:)``
 - ``PenConnectionIndex``

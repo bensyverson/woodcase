@@ -26,14 +26,15 @@ public extension PenRenderer {
     ///   - document: The expanded, resolved document.
     ///   - layoutRects: The settled rects, parent-relative as the engine writes them.
     ///   - rootNodeIDs: The roots, in the expanded document's spelling; ids the document
-    ///     lacks are skipped.
+    ///     lacks are skipped. They must be on one page, whichever it is: roots spanning
+    ///     pages draw nothing.
     ///   - bounds: The canvas region the image covers, in points.
     ///   - scale: Pixels per point. Defaults to 1; a clipboard PNG is usually 2.
     ///   - colorSpace: The image's color space. Defaults to sRGB.
     ///   - imageProvider: Loads the images image fills name.
     ///   - postIt: The words and identity colors notes are drawn with.
     /// - Returns: The image, `bounds` × `scale` pixels rounded up to whole pixels, or `nil`
-    ///   when that is empty or the bitmap cannot be made.
+    ///   when that is empty, the bitmap cannot be made or the roots span pages.
     static func render(
         _ document: PenDocument,
         layoutRects: [String: PenRect],
@@ -47,6 +48,7 @@ public extension PenRenderer {
         let pixelWidth = Int((CGFloat(bounds.width) * scale).rounded(.up))
         let pixelHeight = Int((CGFloat(bounds.height) * scale).rounded(.up))
         guard pixelWidth > 0, pixelHeight > 0,
+              !document.spansPages(rootNodeIDs),
               let context = CGContext(
                   data: nil,
                   width: pixelWidth,
@@ -101,7 +103,9 @@ public extension PenRenderer {
                 false
             }
         }
-        let canvasRects = connections ? PenConnectionRenderer.canvasRects(for: document, layoutRects: layoutRects) : [:]
+        let canvasRects = connections
+            ? PenConnectionRenderer.canvasRects(for: document, layoutRects: layoutRects, pageID: roots[0].pageID)
+            : [:]
         for root in roots {
             context.saveGState()
             for clip in root.clips {

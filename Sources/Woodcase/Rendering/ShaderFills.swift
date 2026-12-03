@@ -92,7 +92,7 @@ public enum ShaderFills {
     ///   - id: The node the shot draws.
     /// - Returns: The warning, or `nil` when the node has no shader under it or is not there.
     public static func diagnostic(in document: PenDocument, node id: String) -> PenDiagnostic? {
-        PenLayoutEngine.node(id: id, in: document.firstPageChildren).flatMap { diagnostic(under: [$0]) }
+        PenLayoutEngine.node(id: id, in: document.allPageChildren).flatMap { diagnostic(under: [$0]) }
     }
 
     /// Every node under `roots`, in document order, that has an enabled shader.

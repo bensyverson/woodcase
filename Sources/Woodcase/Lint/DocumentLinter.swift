@@ -206,7 +206,7 @@ public enum DocumentLinter {
             self.document = document
             self.settled = settled
             unexpanded = SettledTree.indexed(
-                PenVariableResolver.resolve(document.materializeWithImports(), theme: theme).firstPageChildren
+                PenVariableResolver.resolve(document.materializeWithImports(), theme: theme).allPageChildren
             )
             components = document.materializedComponents()
         }

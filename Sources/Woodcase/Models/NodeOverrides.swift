@@ -2,7 +2,7 @@
 ///
 /// The consuming app interpolates keyframes at a given time `t`, builds a
 /// `[String: NodeOverrides]` dictionary keyed by node ID, and passes it to
-/// ``PenRenderer/render(_:layoutRects:size:scale:colorSpace:rootNodeID:overrides:imageProvider:)``.
+/// ``PenRenderer/render(_:layoutRects:size:scale:colorSpace:rootNodeID:pageID:overrides:imageProvider:postIt:)``.
 /// Woodcase doesn't know about keyframes or time — it just renders what it's told.
 ///
 /// Only non-nil properties are applied; nil properties fall through to the

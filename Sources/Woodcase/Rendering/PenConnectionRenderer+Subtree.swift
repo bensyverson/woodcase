@@ -6,8 +6,8 @@
 import CoreGraphics
 
 extension PenConnectionRenderer {
-    /// Draws, over a subtree just rendered into `context`, every top-level connection whose
-    /// two anchors both fall inside the area the context shows.
+    /// Draws, over a subtree just rendered into `context`, every top-level connection of
+    /// its page whose two anchors both fall inside the area the context shows.
     ///
     /// A connection is a top-level node of its own, so a render of one frame — `render`'s
     /// pages, `shot`'s node — would otherwise never reach the connectors drawn between that
@@ -34,20 +34,24 @@ extension PenConnectionRenderer {
         overrides: [String: NodeOverrides],
         imageProvider: PenRenderer.ImageProvider
     ) {
-        let connections = document.firstPageChildren.filter { node in
+        func isDrawn(_ node: PenNode) -> Bool {
             guard node.id != rootID, case .connection = node.kind else { return false }
             return PenRenderer.isEnabled(node, overrides: overrides[node.id])
         }
-        guard !connections.isEmpty,
+        guard document.allPageChildren.contains(where: isDrawn),
               let root = PenCanvasRoot.resolve([rootID], in: document, layoutRects: layoutRects).first,
               let toParent = root.parentTransform.inverted()
         else { return }
+        let connections = document.canvasChildren(onPage: root.pageID).filter(isDrawn)
+        guard !connections.isEmpty else { return }
         let shown = context.boundingBoxOfClipPath
         guard !shown.isNull, !shown.isInfinite else { return }
         let area = root.parentTransform.bounds(of: PenRect(
             x: Double(shown.minX), y: Double(shown.minY), width: Double(shown.width), height: Double(shown.height)
         ))
-        let canvasRects = PenLayoutEngine.connectionEndpointRects(in: document, layoutRects: layoutRects)
+        let canvasRects = PenLayoutEngine.connectionEndpointRects(
+            in: document, layoutRects: layoutRects, pageID: root.pageID
+        )
 
         context.saveGState()
         defer { context.restoreGState() }

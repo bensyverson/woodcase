@@ -37,17 +37,17 @@ public extension PenLayoutState {
             case .remove:
                 removed.formUnion(index.subtree(of: id))
                 guard let parent = entry.parent else {
-                    tree.firstPageChildren.removeAll { $0.id == id }
+                    tree = tree.mappingPageChildren { $0.filter { $0.id != id } }
                     continue
                 }
-                if Self.modify(&tree.firstPageChildren, along: path.dropLast()[...], { parent in
+                if Self.modify(&tree, along: path.dropLast()[...], { parent in
                     parent.modifyInlineChildren { $0.removeAll { $0.id == id } }
                 }) {
                     seeds.insert(parent)
                 }
             case let .move(_, toIndex: target):
                 guard let parent = entry.parent else { continue }
-                if Self.modify(&tree.firstPageChildren, along: path.dropLast()[...], { parent in
+                if Self.modify(&tree, along: path.dropLast()[...], { parent in
                     parent.modifyInlineChildren { children in
                         guard let from = children.firstIndex(where: { $0.id == id }) else { return }
                         let node = children.remove(at: from)
@@ -57,13 +57,13 @@ public extension PenLayoutState {
                     seeds.insert(parent)
                 }
             case let .size(_, width, height):
-                if Self.modify(&tree.firstPageChildren, along: path[...], { node in
+                if Self.modify(&tree, along: path[...], { node in
                     node.kind.setLayoutSizing(width: width.map(PenSizing.fixed), height: height.map(PenSizing.fixed))
                 }) {
                     seeds.insert(id)
                 }
             case let .sizing(_, width, height):
-                if Self.modify(&tree.firstPageChildren, along: path[...], { node in
+                if Self.modify(&tree, along: path[...], { node in
                     node.kind.setLayoutSizing(width: width, height: height)
                 }) {
                     seeds.insert(id)
@@ -92,6 +92,18 @@ public extension PenLayoutState {
         change.affectedRoots = roots
         change.stats = memo.stats
         return change
+    }
+
+    /// Runs `body` on the node at the end of a path of ids from a page's top level down.
+    ///
+    /// - Returns: Whether the path led to a node on some page.
+    private static func modify(
+        _ document: inout PenDocument, along path: ArraySlice<String>, _ body: (inout PenNode) -> Void
+    ) -> Bool {
+        guard let top = path.first,
+              let page = document.pages.firstIndex(where: { $0.children.contains { $0.id == top } })
+        else { return false }
+        return modify(&document.pages[page].children, along: path, body)
     }
 
     /// Runs `body` on the node at the end of a path of ids from the top level down.

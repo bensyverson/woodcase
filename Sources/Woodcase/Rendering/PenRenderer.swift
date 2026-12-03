@@ -33,6 +33,9 @@ public enum PenRenderer {
     ///   - colorSpace: The color space for the output. Defaults to sRGB.
     ///   - rootNodeID: If provided, render only this node and its children — and every
     ///     top-level connection whose two anchors fall inside the image, drawn over them.
+    ///   - pageID: The page to draw when no `rootNodeID` is given; `nil` for the first.
+    ///     A picture is of one page, and a node named by `rootNodeID` is drawn from
+    ///     whichever page holds it.
     ///   - overrides: Per-node property overrides for animation.
     ///   - imageProvider: Callback to load images for image fills.
     ///   - postIt: The words and identity colors notes are drawn with.
@@ -45,6 +48,7 @@ public enum PenRenderer {
         scale: CGFloat = 1,
         colorSpace: CGColorSpace? = nil,
         rootNodeID: String? = nil,
+        pageID: String? = nil,
         overrides: [String: NodeOverrides] = [:],
         imageProvider: ImageProvider = { _ in nil },
         postIt: PenPostIt.DrawingOptions = PenPostIt.DrawingOptions()
@@ -77,7 +81,7 @@ public enum PenRenderer {
 
         if let rootNodeID {
             // Subtree rendering: find the target node, translate to origin, render only that node
-            guard let targetNode = findNode(id: rootNodeID, in: document.firstPageChildren) else {
+            guard let targetNode = findNode(id: rootNodeID, in: document.allPageChildren) else {
                 return context.makeImage()
             }
             if let rootRect = layoutRects[rootNodeID] {
@@ -89,7 +93,10 @@ public enum PenRenderer {
                 overrides: overrides, imageProvider: imageProvider
             )
         } else {
-            render(document, layoutRects: layoutRects, into: context, overrides: overrides, imageProvider: imageProvider, postIt: postIt)
+            render(
+                document, layoutRects: layoutRects, into: context, pageID: pageID,
+                overrides: overrides, imageProvider: imageProvider, postIt: postIt
+            )
         }
 
         return context.makeImage()
@@ -104,6 +111,8 @@ public enum PenRenderer {
     /// coordinates, and every top-level connection whose two anchors fall inside the
     /// context's clip bounds is drawn over it.
     ///
+    /// Without one, one page is drawn: `pageID`, or the first.
+    ///
     /// - Parameter postIt: The words and identity colors notes are
     ///   drawn with.
     public static func render(
@@ -111,6 +120,7 @@ public enum PenRenderer {
         layoutRects: [String: PenRect],
         into context: CGContext,
         rootNodeID: String? = nil,
+        pageID: String? = nil,
         overrides: [String: NodeOverrides] = [:],
         imageProvider: ImageProvider = { _ in nil },
         postIt: PenPostIt.DrawingOptions = PenPostIt.DrawingOptions()
@@ -118,7 +128,7 @@ public enum PenRenderer {
         if let rootNodeID {
             // Subtree rendering: find target node, render only that node
             // No coordinate translation — caller manages positioning
-            guard let targetNode = findNode(id: rootNodeID, in: document.firstPageChildren) else { return }
+            guard let targetNode = findNode(id: rootNodeID, in: document.allPageChildren) else { return }
             renderNodesIteratively([targetNode], layoutRects: layoutRects, in: context, overrides: overrides, imageProvider: imageProvider, postIt: postIt)
             PenConnectionRenderer.renderConnections(
                 over: rootNodeID, in: document, layoutRects: layoutRects, into: context,
@@ -126,8 +136,8 @@ public enum PenRenderer {
             )
         } else {
             renderNodesIteratively(
-                document.firstPageChildren, layoutRects: layoutRects,
-                canvasRects: PenConnectionRenderer.canvasRects(for: document, layoutRects: layoutRects),
+                document.canvasChildren(onPage: pageID), layoutRects: layoutRects,
+                canvasRects: PenConnectionRenderer.canvasRects(for: document, layoutRects: layoutRects, pageID: pageID),
                 in: context, overrides: overrides, imageProvider: imageProvider, postIt: postIt
             )
         }

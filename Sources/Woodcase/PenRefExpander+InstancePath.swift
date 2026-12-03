@@ -17,7 +17,7 @@ public extension PenRefExpander {
     /// instance's tree or slot fill its `instance/key` path (`Filled/Row1`, rooted at
     /// `Filled/Row1/<component root id>`) — and no node of the expanded document has it
     /// as its id. A connector end is one such reference
-    /// (``PenLayoutEngine/connectionEndpointRects(in:layoutRects:)``).
+    /// (``PenLayoutEngine/connectionEndpointRects(in:layoutRects:pageID:)``).
     ///
     /// - Parameters:
     ///   - id: A node's id in the expanded document.

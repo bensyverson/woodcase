@@ -41,7 +41,7 @@ extension BatchApplier {
     /// positions them, and coordinates would only be ignored. Nor is a connection, which is
     /// drawn from where its ends are.
     ///
-    /// Positions come from ``RootOverlap/roots(in:textMeasurer:)`` rather than the declared
+    /// Positions come from ``RootOverlap/roots(in:pageID:textMeasurer:)`` rather than the declared
     /// `x`/`y`, so a root sized to its content is measured at the width it actually
     /// occupies — and a reusable component definition is measured at all, which the
     /// layout cache's expansion drops.

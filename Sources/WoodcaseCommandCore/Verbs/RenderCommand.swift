@@ -10,7 +10,8 @@ struct Render: AsyncParsableCommand {
         discussion: """
         A render verb: it reads the file, settles the layout and writes an image \
         beside it — one per theme combination when the document defines theme axes, \
-        named for the pins it rendered under. `woodcase shot` is the cheaper sibling, \
+        named for the pins it rendered under. Every page's boards are drawn; in a file of \
+        several pages each PNG names its page too. `woodcase shot` is the cheaper sibling, \
         scoped to one node. The libraries the file's own `imports` name are read \
         from beside it; a missing one is a warning, and fails --strict.
 
@@ -71,7 +72,7 @@ struct Render: AsyncParsableCommand {
         }.value
         let document = read.source.document
         // Once per document, not per theme combination: the same shaders go undrawn in each.
-        if let shaders = ShaderFills.diagnostic(under: document.firstPageChildren) {
+        if let shaders = ShaderFills.diagnostic(under: document.allPageChildren) {
             diagnostics.add(shaders)
         }
 
@@ -117,14 +118,14 @@ struct Render: AsyncParsableCommand {
 
             switch format {
             case .png:
-                for board in scene.boards {
+                let filenames = Self.pngFilenames(
+                    for: scene.boards, of: document, baseName: baseName, scale: scale,
+                    isMultiFrame: isMultiFrame, activeThemeValues: themeValues
+                )
+                for (board, filename) in zip(scene.boards, filenames) {
                     guard let image = scene.image(of: board, scale: CGFloat(scale)) else {
                         throw RenderError.renderFailed(board.name ?? board.id)
                     }
-                    let filename = OutputNamer.filename(
-                        baseName: baseName, frameName: board.name, format: .png, scale: scale,
-                        isMultiFrame: isMultiFrame, activeThemeValues: themeValues
-                    )
                     try ImageExporter.writePNG(image, to: comboDir.appendingPathComponent(filename))
                 }
             case .pdf:
@@ -152,6 +153,34 @@ struct Render: AsyncParsableCommand {
         print("Rendered \(totalFiles) file(s) to \(outputDirectory.path)")
         await ViewLogging.record(
             .render, of: inputURL, by: reader.identity, revision: read.revision, nodes: drawn, scope: .subtrees
+        )
+    }
+
+    // MARK: - Output Names
+
+    /// The PNG filename of each board of one theme combination: a document of one page
+    /// names a board by itself (``OutputNamer/filename(baseName:frameName:format:scale:isMultiFrame:activeThemeValues:)``),
+    /// one of several pages by its page too, so no two boards share a file
+    /// (``OutputNamer/pagedFilenames(baseName:boards:scale:activeThemeValues:)``).
+    private static func pngFilenames(
+        for boards: [PenBoardScene.Board], of document: PenDocument, baseName: String, scale: Int,
+        isMultiFrame: Bool, activeThemeValues: [String]
+    ) -> [String] {
+        guard document.pages.count > 1 else {
+            return boards.map { board in
+                OutputNamer.filename(
+                    baseName: baseName, frameName: board.name, format: .png, scale: scale,
+                    isMultiFrame: isMultiFrame, activeThemeValues: activeThemeValues
+                )
+            }
+        }
+        let named = boards.map { board in
+            let page = document.pages.first { $0.children.contains { $0.id == board.id } }
+            let name = page?.name?.trimmingCharacters(in: .whitespaces) ?? ""
+            return OutputNamer.PagedBoard(page: name.isEmpty ? page?.id ?? "" : name, name: board.name, id: board.id)
+        }
+        return OutputNamer.pagedFilenames(
+            baseName: baseName, boards: named, scale: scale, activeThemeValues: activeThemeValues
         )
     }
 

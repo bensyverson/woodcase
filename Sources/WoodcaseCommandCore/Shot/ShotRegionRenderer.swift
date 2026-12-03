@@ -9,7 +9,7 @@ import Woodcase
 
 /// Renders one node's subtree into an image covering a chosen *region* of it.
 ///
-/// ``Woodcase/PenRenderer/render(_:layoutRects:size:scale:colorSpace:rootNodeID:overrides:imageProvider:)``
+/// ``Woodcase/PenRenderer/render(_:layoutRects:size:scale:colorSpace:rootNodeID:pageID:overrides:imageProvider:postIt:)``
 /// always frames a subtree at its own rect: it makes a bitmap the node's size and
 /// translates by the node's origin. That is the whole node, every time, which is exactly
 /// what `--crop` must not do — a tile of a tall board has to be rendered at the tile's
@@ -17,7 +17,7 @@ import Woodcase
 /// `--scale 4` on a 20,000-point board asks for gigabytes.
 ///
 /// So this drives the renderer's *other* public entry point,
-/// ``Woodcase/PenRenderer/render(_:layoutRects:into:rootNodeID:overrides:imageProvider:)``,
+/// ``Woodcase/PenRenderer/render(_:layoutRects:into:rootNodeID:pageID:overrides:imageProvider:postIt:)``,
 /// which draws into a context the caller has positioned. The transform below is the
 /// same one the sizing entry point applies, with the region's origin substituted for the
 /// node's — which is why an uncropped run through here is byte-identical to what `shot`

@@ -25,9 +25,9 @@ extension PenDocument {
     var skippedPagesMessage: String? {
         guard pages.count > 1 else { return nil }
         let names = pages.map { "\"\($0.name ?? $0.id)\"" }
-        return "This document has \(pages.count) pages (\(names.joined(separator: ", "))). Woodcase lists, "
-            + "renders and generates only the first, \(names[0]), and opens the file read-only; "
-            + "components on every page still resolve."
+        return "This document has \(pages.count) pages (\(names.joined(separator: ", "))). `woodcase render` "
+            + "and `shot` draw every page; Woodcase lists, lints and generates only the first, "
+            + "\(names[0]), and opens the file read-only; components on every page still resolve."
     }
 
     /// What to say about a `ref` naming a variants set.

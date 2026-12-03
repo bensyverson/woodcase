@@ -54,6 +54,11 @@ public nonisolated enum PenLayoutEngine {
     /// Each node's rectangle uses coordinates local to its parent.
     /// Root nodes use their explicit x/y (defaulting to 0,0).
     ///
+    /// Every page is laid out, each root on its own, so the map holds every node of the
+    /// document. A top-level rect is in **its page's** coordinates, which every other
+    /// page shares: compare two only when ``PenDocument/pageID(containing:)`` answers
+    /// the same page for both.
+    ///
     /// - Parameters:
     ///   - document: A fully parsed, variable-resolved, ref-expanded document.
     ///   - textMeasurer: A function that measures text bounding boxes. Defaults to
@@ -68,7 +73,7 @@ public nonisolated enum PenLayoutEngine {
     ) -> [String: PenRect] {
         var rects: [String: PenRect] = [:]
         var memo = Memo()
-        for node in document.firstPageChildren {
+        for node in document.allPageChildren {
             let x = node.common.x?.literalValue ?? 0
             let y = node.common.y?.literalValue ?? 0
             let size = layoutNode(

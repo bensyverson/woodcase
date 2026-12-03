@@ -28,7 +28,7 @@ extension PenLayoutIndex {
     ///   afresh instead.
     mutating func reindex(_ document: PenDocument, roots changedRoots: Set<String>) -> Int? {
         guard !hasDuplicates else { return nil }
-        let newRoots = document.firstPageChildren.map(\.id)
+        let newRoots = document.allPageChildren.map(\.id)
         let newRootSet = Set(newRoots)
         guard newRootSet.count == newRoots.count else { return nil }
         let oldRootSet = Set(roots)
@@ -39,9 +39,9 @@ extension PenLayoutIndex {
         for root in roots where changedRoots.contains(root) || !newRootSet.contains(root) {
             guard updated.drop(subtreeOf: root) else { return nil }
         }
-        updated.roots = newRoots
+        updated.setPages(of: document)
         var indexed = 0
-        for (position, node) in document.firstPageChildren.enumerated() {
+        for (position, node) in document.pages.flatMap({ $0.children.enumerated() }) {
             if changedRoots.contains(node.id) || !oldRootSet.contains(node.id) {
                 guard let count = updated.add(node, at: position) else { return nil }
                 indexed += count

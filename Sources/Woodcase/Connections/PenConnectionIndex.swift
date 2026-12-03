@@ -19,6 +19,9 @@ import Foundation
 /// - every ancestor of each of those ids in the document;
 /// - the component each named instance is of.
 ///
+/// A connection joins nodes of its own page only, so one naming a node of another page
+/// is not listed under it. A component is followed to whatever page holds it.
+///
 /// It over-approximates on purpose: a connection listed that did not need redrawing costs
 /// a redraw; one missed leaves a stale connector. A connection is also listed for a change
 /// to itself, and for a change to a node whose id an endpoint names before the node exists.
@@ -39,32 +42,40 @@ public struct PenConnectionIndex: Friendly {
     /// The connections that name each node id as an endpoint path, whole.
     private let attached: [String: Set<String>]
 
-    /// Indexes every connection in `document`, at any depth.
+    /// Indexes every connection in `document`, at any depth, on every page.
     ///
     /// - Parameter document: The document.
     public init(_ document: PenDocument) {
         var parent: [String: String] = [:]
         var componentOf: [String: String] = [:]
-        var connections: [(id: String, data: PenNode.ConnectionData)] = []
-        var stack: [(node: PenNode, parent: String?)] = document.firstPageChildren.reversed().map { ($0, nil) }
-        while let (node, parentID) = stack.popLast() {
-            if let parentID {
-                parent[node.id] = parentID
-            }
-            switch node.kind {
-            case let .frame(data): stack += (data.children ?? []).reversed().map { ($0, node.id) }
-            case let .group(data): stack += (data.children ?? []).reversed().map { ($0, node.id) }
-            case let .ref(data): componentOf[node.id] = data.ref
-            case let .connection(data): connections.append((node.id, data))
-            default: break
+        var pageOf: [String: Int] = [:]
+        var connections: [(id: String, data: PenNode.ConnectionData, page: Int)] = []
+        for (page, content) in document.pages.enumerated() {
+            var stack: [(node: PenNode, parent: String?)] = content.children.reversed().map { ($0, nil) }
+            while let (node, parentID) = stack.popLast() {
+                pageOf[node.id] = page
+                if let parentID {
+                    parent[node.id] = parentID
+                }
+                switch node.kind {
+                case let .frame(data): stack += (data.children ?? []).reversed().map { ($0, node.id) }
+                case let .group(data): stack += (data.children ?? []).reversed().map { ($0, node.id) }
+                case let .ref(data): componentOf[node.id] = data.ref
+                case let .connection(data): connections.append((node.id, data, page))
+                default: break
+                }
             }
         }
 
         var affected: [String: Set<String>] = [:]
         var attached: [String: Set<String>] = [:]
-        for (id, data) in connections {
+        for (id, data, page) in connections {
             affected[id, default: []].insert(id)
             for endpoint in [data.source, data.target] {
+                // The path starts at a node of the document; one on another page is never
+                // found. One that does not exist yet may arrive on this page.
+                let head = endpoint.path.prefix { $0 != "/" }
+                guard pageOf[String(head)] ?? page == page else { continue }
                 attached[endpoint.path, default: []].insert(id)
                 for key in Self.keys(of: endpoint.path, parent: parent, componentOf: componentOf) {
                     affected[key, default: []].insert(id)

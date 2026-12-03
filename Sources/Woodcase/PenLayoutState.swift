@@ -192,7 +192,7 @@ public struct PenLayoutState: Sendable {
         textMeasurer: TextMeasurer,
         options: PenLayoutOptions
     ) {
-        for node in document.firstPageChildren where roots?.contains(node.id) ?? true {
+        for node in document.allPageChildren where roots?.contains(node.id) ?? true {
             let size = PenLayoutEngine.layoutNode(
                 node, availableWidth: nil, availableHeight: nil,
                 textMeasurer: textMeasurer, options: options, into: &rects, memo: &memo
@@ -212,7 +212,7 @@ public struct PenLayoutState: Sendable {
     /// Whether a document has the tree an index describes, judged at the dirty nodes.
     ///
     /// A node is added, removed or reordered only by an edit that dirties its parent, so a
-    /// tree whose top level and whose dirty nodes' child lists are as indexed is the
+    /// tree whose pages' top levels and whose dirty nodes' child lists are as indexed is the
     /// indexed tree, and the index can be kept — sparing a commit the cost of indexing
     /// every node.
     ///
@@ -223,11 +223,12 @@ public struct PenLayoutState: Sendable {
     /// - Returns: `false` when the shape differs, or there are too many dirty nodes to
     ///   check cheaply.
     static func keepsShape(_ document: PenDocument, of index: PenLayoutIndex, at dirty: Set<String>) -> Bool {
-        guard dirty.count <= shapeCheckLimit, document.firstPageChildren.map(\.id) == index.roots else { return false }
+        guard dirty.count <= shapeCheckLimit, index.holdsPages(of: document) else { return false }
+        let topLevel = document.allPageChildren
         for id in dirty {
             guard index[id] != nil else { return false }
             let path = index.ancestors(of: id).reversed() + [id]
-            guard let node = node(along: path[...], in: document.firstPageChildren), (PenLayoutEngine.nodeChildren(node) ?? []).map(\.id) == index.children(of: id) else { return false }
+            guard let node = node(along: path[...], in: topLevel), (PenLayoutEngine.nodeChildren(node) ?? []).map(\.id) == index.children(of: id) else { return false }
         }
         return true
     }
@@ -253,8 +254,9 @@ public struct PenLayoutState: Sendable {
         _ index: PenLayoutIndex, for document: PenDocument, invalidation: PenLayoutInvalidation, dirty: Set<String>
     ) -> (index: PenLayoutIndex, dirty: Set<String>, nodesIndexed: Int) {
         var reached = Set(dirty.compactMap { index[$0]?.root })
-        let added = Set(document.firstPageChildren.map(\.id)).subtracting(index.roots)
-        while reached.count * 2 <= document.firstPageChildren.count {
+        let topLevel = document.allPageChildren.map(\.id)
+        let added = Set(topLevel).subtracting(index.roots)
+        while reached.count * 2 <= topLevel.count {
             var updated = index
             guard let count = updated.reindex(document, roots: reached) else { break }
             let translated = updated.expandedIDs(for: invalidation)

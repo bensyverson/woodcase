@@ -143,7 +143,7 @@ $ woodcase tree broken.pen
 Cannot read /w/broken.pen: not a .pen document — children[0].id should be a string — check the file's JSON with `python3 -m json.tool /w/broken.pen`.
 ```
 
-A file with more than one page is read-only to the editing verbs too: the read verbs list, draw and generate only its first page, each saying so, and every verb that edits it, or converts, embeds or exports it, refuses it. `woodcase migrate` rewrites its format, but refuses to move old-style metadata keys in it.
+A file with more than one page is read-only to the editing verbs too: `render` and `shot` draw every page's boards, the other read verbs list, lint and generate only its first page, each saying so, and every verb that edits it, or converts, embeds or exports it, refuses it. `woodcase migrate` rewrites its format, but refuses to move old-style metadata keys in it.
 
 A document whose `version` is not a `major.minor` string says so instead. A file from a newer Pen of the same major — 2.27 while this build models 2.26 — is
 **read-only**: the read verbs work, each printing one `notice: [migration]` line on
@@ -1274,7 +1274,7 @@ than an error. `shot` renders both halves of a component. A top-level `ref` — 
 artboard in `woodcase-app.pen` — is named by its authored id or name, and the printed
 `node=` is the id expansion gives it, `<ref id>/<component root id>`. A reusable
 definition — every top-level frame in `banking.pen` — renders as itself, because `shot`
-keeps definitions in the expanded tree the way `tree --expand` does.
+keeps definitions in the expanded tree the way `tree --expand` does. In a file of several pages the list is by page, and a node on a later page is named by its id.
 
 ```bash
 woodcase shot design.pen Dashboard --out dash.png --max 800
@@ -1411,6 +1411,12 @@ woodcase render myfile.pen --vars '{"--primary":"#FF0000"}'
 The libraries a file's `imports` name are read from beside it, as Pen reads them; there
 is no flag for them. A missing one is a warning, and fails `--strict`. See
 <doc:PenImportNamespaces>.
+
+Every board of every page is drawn; a PDF holds them page by page. A PNG is named for the
+file and, when the file has several boards, the board: `myfile-Home@2x.png`. In a file of
+several pages every PNG names its page too, `myfile-Parts-Card@2x.png`; a page or board
+without a name goes by its id; and where boards would share a name, compared without case,
+each takes its id as well (`myfile-Parts-Card-bluB1@2x.png`), numbered if still taken.
 
 **Options:**
 

@@ -79,7 +79,7 @@
             stale.remove(key)
             settleCount += 1
             rootSettleCount += settled.ledger?.laidOut.count
-                ?? document.rootIDs(onPage: document.firstPageID).count { document.nodes[$0] != nil }
+                ?? document.allRootIDs.count { document.nodes[$0] != nil }
             return settled
         }
 

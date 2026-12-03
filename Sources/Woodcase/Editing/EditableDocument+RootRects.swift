@@ -32,13 +32,17 @@ extension EditableDocument {
     /// A root that is a component instance settles under its expanded id
     /// (`Inst1/Card1`), and is keyed here by its own — the id a caller addresses it by.
     ///
-    /// - Parameter textMeasurer: A function that measures text bounding boxes.
-    /// - Returns: Root id → its settled rect in canvas coordinates, for every top-level node
-    ///   of the first page the store holds.
+    /// - Parameters:
+    ///   - pageID: The page whose roots to measure, or `nil` for every page's.
+    ///   - textMeasurer: A function that measures text bounding boxes.
+    /// - Returns: Root id → its settled rect, for every top-level node asked for that the
+    ///   store holds, each in its own page's canvas coordinates: pages share them, so
+    ///   compare two rects only when their roots are on one page.
     package func rootRects(
+        onPage pageID: String? = nil,
         textMeasurer: TextMeasurer = PenLayoutEngine.defaultTextMeasurer
     ) -> [String: PenRect] {
-        let present = firstPageRootIDs.filter { nodes[$0] != nil }
+        let present = (pageID.map(rootIDs(onPage:)) ?? allRootIDs).filter { nodes[$0] != nil }
         var rects: [String: PenRect] = [:]
 
         var declared = document(withRoots: [])
@@ -67,8 +71,9 @@ extension EditableDocument {
     /// The document's metadata with the imports' variables and theme axes merged in —
     /// what resolution reads — and the given roots materialized with their subtrees.
     ///
-    /// - Parameter roots: The root ids to materialize, in order.
-    /// - Returns: The document, holding only those roots.
+    /// - Parameter roots: The root ids to materialize, in order, from any pages.
+    /// - Returns: The document, holding only those roots, on one scratch page: layout
+    ///   places each root by itself, so which page it came from changes nothing.
     func document(withRoots roots: [String]) -> PenDocument {
         var page = pages[0]
         page.rootIDs = roots

@@ -427,7 +427,7 @@ WOODCASE_SCRIPT_PERF=local/<document>.pen \
 > well under a millisecond per write — see `project/2026-09-27-quiet-machine-measurements.md`.
 
 > **Since 2026-09-27** the run's overlap check measures the roots alone
-> (``RootOverlap/roots(in:textMeasurer:)``) rather than settling the document, at its
+> (``RootOverlap/roots(in:pageID:textMeasurer:)``) rather than settling the document, at its
 > start and its end, so the writes-only row no longer pays two settles; a run that only
 > writes settles nothing (`SettledTreeCacheTests`). The table has not been re-taken.
 

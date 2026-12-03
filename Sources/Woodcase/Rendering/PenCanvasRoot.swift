@@ -25,6 +25,9 @@ struct PenCanvasRoot: Friendly {
     /// The root node.
     let node: PenNode
 
+    /// The page the root is on.
+    let pageID: String
+
     /// The map from the root's parent's coordinates — the space its layout rect is in — to
     /// the canvas; the identity for a top-level node.
     let parentTransform: PenLayoutEngine.PlaneTransform
@@ -41,7 +44,8 @@ struct PenCanvasRoot: Friendly {
     ///   - document: The expanded, resolved document.
     ///   - layoutRects: The settled rects, parent-relative as the engine writes them.
     /// - Returns: The roots; an id the document lacks, or whose ancestors the layout settled
-    ///   no rect for, is left out.
+    ///   no rect for, is left out. Empty when they are on more than one page: pages share
+    ///   coordinates, so no one canvas holds the selection.
     static func resolve(
         _ ids: [String],
         in document: PenDocument,
@@ -51,24 +55,29 @@ struct PenCanvasRoot: Friendly {
         guard !wanted.isEmpty else { return [] }
         // A work list, not recursion, so a deep tree cannot overflow a Swift task's stack
         // in a debug build (`project/2026-09-26-debug-stack-depth.md`).
-        var pending = document.firstPageChildren.reversed().map {
-            (node: $0, parent: PenLayoutEngine.PlaneTransform.identity, clips: [Clip]())
-        }
         var roots: [PenCanvasRoot] = []
-        while let (node, parent, clips) = pending.popLast() {
-            if wanted.contains(node.id) {
-                roots.append(PenCanvasRoot(node: node, parentTransform: parent, clips: clips))
-                continue
+        for page in document.pages {
+            var pending = page.children.reversed().map {
+                (node: $0, parent: PenLayoutEngine.PlaneTransform.identity, clips: [Clip]())
             }
-            guard let rect = layoutRects[node.id] else { continue }
-            let placed = PenLayoutEngine.placement(of: node, rect: rect, layoutRects: layoutRects).placed(in: parent)
-            var inner = clips
-            if case let .frame(data) = node.kind, data.clip?.literalValue == true {
-                inner.append(Clip(node: node, placement: placed))
+            while let (node, parent, clips) = pending.popLast() {
+                if wanted.contains(node.id) {
+                    if let other = roots.first, other.pageID != page.id {
+                        return []
+                    }
+                    roots.append(PenCanvasRoot(node: node, pageID: page.id, parentTransform: parent, clips: clips))
+                    continue
+                }
+                guard let rect = layoutRects[node.id] else { continue }
+                let placed = PenLayoutEngine.placement(of: node, rect: rect, layoutRects: layoutRects).placed(in: parent)
+                var inner = clips
+                if case let .frame(data) = node.kind, data.clip?.literalValue == true {
+                    inner.append(Clip(node: node, placement: placed))
+                }
+                pending.append(contentsOf: node.kind.inlineChildren.reversed().map {
+                    (node: $0, parent: placed.transform, clips: inner)
+                })
             }
-            pending.append(contentsOf: node.kind.inlineChildren.reversed().map {
-                (node: $0, parent: placed.transform, clips: inner)
-            })
         }
         return roots
     }
