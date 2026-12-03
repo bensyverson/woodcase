@@ -48,7 +48,8 @@ extension CRDTDocument {
     ) -> [CRDTOperation] {
         let parentID = document.parents[node.id]
         let listID = parentID ?? Self.rootListID
-        let index = childrenLists[listID]?.elements.firstIndex(of: node.id)
+        let siblings = parentID.map { document.children[$0] ?? [] } ?? document.rootIDs(onPage: document.firstPageID)
+        let index = siblings.firstIndex(of: node.id)
         var ops: [CRDTOperation] = []
 
         let deleteOp = makeOp(.deleteNode(CRDTOperation.DeleteNode(nodeID: node.id)))
@@ -73,11 +74,9 @@ extension CRDTDocument {
         if childrenLists[listID] == nil {
             childrenLists[listID] = RGAList<String>()
         }
-        let afterPos: PositionID? = if let index {
-            index > 0 ? childrenLists[listID]?.positionID(atIndex: index - 1) : nil
-        } else {
-            childrenLists[listID].flatMap { $0.count > 0 ? $0.positionID(atIndex: $0.count - 1) : nil }
-        }
+        let placed = placement(at: index, in: listID, placing: node.id, document: document)
+        ops += placed.operations
+        let afterPos = placed.after
         let insertTimestamp = nextPositionTimestamp()
         childrenLists[listID]?.insert(node.id, after: afterPos, timestamp: insertTimestamp)
         ops.append(makeOp(.listInsert(CRDTOperation.ListInsert(

@@ -91,7 +91,9 @@ public final class CRDTDocument {
     /// Creates a CRDT document from the current state of an ``EditableDocument``.
     ///
     /// Initializes all CRDT metadata (RGA lists, tree move state, property maps)
-    /// from the existing flat store. All initial entries use a zero timestamp.
+    /// from the existing flat store. List positions are stamped with ``PeerID/genesis``
+    /// and each child's index in its list; the Lamport clock starts at the latest of
+    /// them, so everything the replica makes is newer than what it was seeded with.
     ///
     /// The ``seedFingerprint`` is taken over the document as the flat store holds it
     /// (``EditableDocument/materialize()``), so every replica seeded from an equal
@@ -147,7 +149,12 @@ public final class CRDTDocument {
             childrenLists[parentID] = list
         }
 
-        // Ensure the clock starts past any initial timestamps
+        // A position made after seeding has to be newer than every seeded one: RGA
+        // places the newer of two siblings first, so an older one would land past the
+        // seeded sibling it was inserted before.
+        let seededTimes = childrenLists.values.flatMap(\.entries).map(\.positionID.timestamp.time)
+        operationLog.clock = LamportClock(time: seededTimes.max() ?? 0)
+
         // Initialize property maps (empty — first edit will record timestamps)
         for nodeID in document.nodes.keys {
             propertyMaps[nodeID] = LWWPropertyMap()

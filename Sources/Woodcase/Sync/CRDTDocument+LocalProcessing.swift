@@ -74,15 +74,12 @@ extension CRDTDocument {
                 childrenLists[listID] = RGAList<String>()
             }
 
-            let afterPos: PositionID?
-            if node.id == op.node.id, let index = op.index {
-                // Index 0 is the head of the list.
-                afterPos = index > 0 ? childrenLists[listID]?.positionID(atIndex: index - 1) : nil
-            } else {
-                // No index, or a child within the subtree: append after the last element
-                let count = childrenLists[listID]?.count ?? 0
-                afterPos = count > 0 ? childrenLists[listID]?.positionID(atIndex: count - 1) : nil
-            }
+            // A child within the subtree goes after the one before it.
+            let placed = placement(
+                at: node.id == op.node.id ? op.index : nil, in: listID, placing: node.id, document: document
+            )
+            ops += placed.operations
+            let afterPos = placed.after
 
             let insertTimestamp = nextPositionTimestamp()
             childrenLists[listID]?.insert(node.id, after: afterPos, timestamp: insertTimestamp)
@@ -151,48 +148,48 @@ extension CRDTDocument {
         // The treeMove op is still sent for convergence during log rebuilds.
         guard accepted else { return ops }
 
-        // Use tree CRDT parentMap as source of truth for the old parent
-        let expectedOldListID: String = (treeMove.parentMap[op.nodeID] ?? nil) ?? Self.rootListID
-        let oldEntry: (listID: String, positionID: PositionID)? = if let posID = findPositionID(for: op.nodeID, in: childrenLists[expectedOldListID] ?? RGAList<String>()) {
-            (expectedOldListID, posID)
-        } else {
-            // Tree CRDT disagrees with RGA — search all lists
-            findAllEntries(for: op.nodeID).first
-        }
-
-        // Determine new list and insertion position
         let newListID = op.newParentID ?? Self.rootListID
         if childrenLists[newListID] == nil {
             childrenLists[newListID] = RGAList<String>()
         }
-
-        let afterPos: PositionID?
-        if let index = op.index, index > 0 {
-            afterPos = childrenLists[newListID]?.positionID(atIndex: index - 1)
-        } else if op.index == nil {
-            let count = childrenLists[newListID]?.count ?? 0
-            afterPos = count > 0 ? childrenLists[newListID]?.positionID(atIndex: count - 1) : nil
-        } else {
-            afterPos = nil
-        }
-
+        let placed = placement(at: op.index, in: newListID, placing: op.nodeID, document: document)
+        ops += placed.operations
+        let afterPos = placed.after
         let insertTs = nextPositionTimestamp()
 
+        // Every entry the node holds goes, not just the one it is read from: concurrent
+        // moves leave several, and one left behind could place the node ahead of where
+        // this move puts it. The entry in its present list is the one that moves.
+        let oldListID = document.parents[op.nodeID] ?? Self.rootListID
+        var entries = findAllEntries(for: op.nodeID).sorted {
+            ($0.listID != oldListID ? 1 : 0, $0.listID, $0.positionID) < ($1.listID != oldListID ? 1 : 0, $1.listID, $1.positionID)
+        }
+
         // Apply locally: tombstone source, insert into target
-        if let (oldListID, posID) = oldEntry {
-            childrenLists[oldListID]?.delete(positionID: posID)
+        if !entries.isEmpty {
+            let source = entries.removeFirst()
+            childrenLists[source.listID]?.delete(positionID: source.positionID)
 
             // Emit a single atomic listMove op
             ops.append(makeOp(.listMove(CRDTOperation.ListMove(
-                sourceListID: oldListID,
+                sourceListID: source.listID,
                 targetListID: newListID,
-                positionID: posID,
+                positionID: source.positionID,
                 afterPositionID: afterPos,
                 newPositionTimestamp: insertTs
+            ))))
+        } else {
+            ops.append(makeOp(.listInsert(CRDTOperation.ListInsert(
+                listID: newListID, elementID: op.nodeID, afterPositionID: afterPos, positionTimestamp: insertTs
             ))))
         }
 
         childrenLists[newListID]?.insert(op.nodeID, after: afterPos, timestamp: insertTs)
+
+        for (listID, positionID) in entries {
+            childrenLists[listID]?.delete(positionID: positionID)
+            ops.append(makeOp(.listDelete(CRDTOperation.ListDelete(listID: listID, positionID: positionID))))
+        }
 
         return ops
     }

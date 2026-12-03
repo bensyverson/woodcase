@@ -16,7 +16,6 @@ struct UndoReviewOpenProbeTests {
 
     @Test(
         "An insert or a move on a freshly seeded replica reaches a peer in place",
-        .disabled("ktOTEg: a seeded replica's clock does not start past the seeded list positions"),
         arguments: ["insert", "move"]
     )
     func freshReplicaPlacement(edit: String) throws {
@@ -37,8 +36,7 @@ struct UndoReviewOpenProbeTests {
     }
 
     @Test(
-        "Undoing a whole-metadata write of a null dash leaves a ref that had no dash without one",
-        .disabled("wZgdUe: the session's inverse is taken from the written metadata, not the stored form")
+        "Undoing a whole-metadata write of a null dash leaves a ref that had no dash without one"
     )
     func nullDashOnAClearRef() throws {
         let source = try PenParser.parse(Data(##"""

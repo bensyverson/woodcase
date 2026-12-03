@@ -419,8 +419,19 @@ container written without a `children` key ends in an `updateKind` with
 container's kind as it stands, as a session's undo does, so it writes nothing of anybody
 else's: a width another writer set stays, and a child they added keeps the list.
 
-Without an inverse, or once the file has moved on
-from the row's state, the rows below are judged against the file as usual.
+An earlier `undo` that reached below a `merge` row has moved the file off the row's state.
+The next call gets back to it by replaying, on a scratch copy, the inverses of the undo
+rows and the reversed rows above the `merge` row; it counts the rows below that those
+undos had already reversed, and goes on from there. So one call at a time reaches what
+`-n` reaches in one.
+
+Without an inverse, or when neither the file nor that copy is in the row's state, the rows
+below are judged against the file as usual.
+
+A row the file itself explains goes back to a state the file held, so `undo` replays it as
+a session's undo does: no guard on what an author may write refuses it, and undoing the
+delete that broke a component loop puts the loop back. A row only the scratch copy
+explains lands on a state nobody held, and the guards stand.
 
 ## Undo is by transaction
 

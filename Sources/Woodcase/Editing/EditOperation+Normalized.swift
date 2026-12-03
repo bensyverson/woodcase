@@ -76,9 +76,8 @@ public extension EditOperation {
             return namingPage(in: document)
         case let .updateCommon(op):
             guard let node = lookup(op.nodeID) else { return self }
-            var target = node
-            target.common = op.common
-            let paths = PropertyDiff.diffCommon(old: node.common, new: op.common)
+            let target = node.storing(common: op.common)
+            let paths = PropertyDiff.diffCommon(old: node.common, new: target.common)
             return Self.patch(node: node, target: target, paths: paths) ?? self
         case let .updateKind(op):
             guard let node = lookup(op.nodeID) else { return self }

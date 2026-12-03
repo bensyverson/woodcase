@@ -44,7 +44,7 @@ public extension ChangeKey {
         case let .replaceSubtree(op):
             try replaceKeys(op, in: document)
         case let .updateCommon(op):
-            try commonKeys(nodeID: op.nodeID, old: document.requireNode(op.nodeID).common, new: op.common)
+            try storedCommonKeys(op, in: document)
         case let .updateKind(op):
             try kindWriteKeys(op, in: document)
         case let .setProperties(op):
@@ -109,6 +109,14 @@ public extension ChangeKey {
             .union(PropertyDiff.allKindKeys(new))
         return [.property(node: nodeID, path: wholeKindPath)]
             + paths.sorted().map { .property(node: nodeID, path: $0) }
+    }
+
+    /// The keys of a shared-property write, as the node stores what it writes.
+    private static func storedCommonKeys(
+        _ op: EditOperation.UpdateCommon, in document: EditableDocument
+    ) throws -> [ChangeKey] {
+        let node = try document.requireNode(op.nodeID)
+        return commonKeys(nodeID: node.id, old: node.common, new: node.storing(common: op.common).common)
     }
 
     /// A kind write's keys: the kind paths it changes, and the metadata entries it writes

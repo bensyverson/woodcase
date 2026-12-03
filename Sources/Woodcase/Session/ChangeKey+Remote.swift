@@ -16,7 +16,9 @@ extension ChangeKey {
     /// sends any more) is keyed per override key that differs; the extras register per `extras.<key>` that differs; and a
     /// change of node type like ``kindKeys(nodeID:old:new:)``. A tree or list move keys
     /// the moved node's place; a create its existence and place; a delete its existence
-    /// and place.
+    /// and place. A list insert keys its node's place, unless it only gives an entry to a
+    /// node that already reads under that parent without one: every insert that places a
+    /// node anywhere new travels with a create or a move that keys it.
     ///
     /// - Parameters:
     ///   - operation: The remote operation about to be applied.
@@ -28,7 +30,7 @@ extension ChangeKey {
         case let .setProperty(p):
             propertyKeys(p, in: document)
         case let .listInsert(p):
-            [.placement(node: p.elementID)]
+            givesAnEntry(p, in: document) ? [] : [.placement(node: p.elementID)]
         case let .listDelete(p):
             listElement(p.listID, p.positionID, in: document).map { [.placement(node: $0)] } ?? []
         case let .listMove(p):
@@ -105,6 +107,15 @@ extension ChangeKey {
         } else {
             nil
         }
+    }
+
+    /// Whether a list insert names a node already under that list's parent with no entry
+    /// in the list.
+    private static func givesAnEntry(_ p: CRDTOperation.ListInsert, in document: EditableDocument) -> Bool {
+        guard document.nodes[p.elementID] != nil,
+              (document.parents[p.elementID] ?? CRDTDocument.rootListID) == p.listID
+        else { return false }
+        return document.crdtDocument?.childrenLists[p.listID]?.elements.contains(p.elementID) != true
     }
 
     /// The element at a position of a replicated children list.

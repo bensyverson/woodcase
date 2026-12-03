@@ -76,15 +76,14 @@ struct FlatStoreJournalTests {
         let base = SessionTestDocuments.make().materialize()
         let session = DocumentSession(document: base, author: ana, collaborative: true)
         let peer = SessionTestPeer(claude, document: base)
-        // Concurrent moves that would close a cycle: the tree keeps ana's, so claude's
-        // leaves f2 a live entry at the head of f1's list, where the flat store has none —
-        // and an insert at index 1 of f1 lands, in the lists, before c1.
-        let crossing = try peer.edit(.moveNode(EditOperation.MoveNode(nodeID: "f2", newParentID: "f1", index: 0, pageID: nil)))
-        try session.submit(.local(LocalEdit(operations: [.moveNode(EditOperation.MoveNode(nodeID: "f1", newParentID: "f2", pageID: nil))])))
-        try session.submit(.remote(crossing, from: claude))
-        #expect(session.document.parents["f1"] == "f2")
+        // No local edit through the CRDT is known to leave the two disagreeing, so one is
+        // made behind its back: written to the flat store alone, with no list entry.
         let node = PenNode(id: "n1", common: PenNodeCommon(name: "New"), kind: .rectangle(PenNode.RectangleData()))
-        try session.submit(.local(LocalEdit(operations: [.insertNode(EditOperation.InsertNode(node: node, parentID: "f1", index: 1, pageID: nil))])))
+        let unlisted = EditOperation.insertNode(EditOperation.InsertNode(node: node, parentID: "f1", index: 0, pageID: nil))
+        var journal = FlatStoreJournal()
+        journal.noteFootprint(of: unlisted, in: session.document)
+        try session.document.apply(unlisted)
+        session.document.notePlacementAfterLocalEdit(journal)
         #expect(session.document._placementUnsettled)
 
         try session.submit(.remote(peer.edit(.setProperties(EditOperation.SetProperties(

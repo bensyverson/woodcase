@@ -140,12 +140,22 @@ public enum ActivityUndo {
         // Past a merge row: the document without the work it folded in, and the nodes
         // that work touched. See ``unfold(_:from:)``.
         var unfolding: Unfolding?
+        // The rows earlier calls reversed, and their undos, which a merge row below
+        // them has to be reached back through.
+        var passed = PassedRows()
 
         walk: while index >= 0 {
             let event = events[index]
             let continues = unit == .transaction && continuing != nil && event.batch == continuing
             guard continues || steps < limit else { break }
             index -= 1
+            // Reversed before the merge row could be unfolded: the unfolded document
+            // steps back over it too, and it is not offered again.
+            if passed.takeReversed(event) {
+                unfolding?.replay(event.inverse)
+                continuing = nil
+                continue
+            }
             let decision = UndoStep.decide(
                 event,
                 currentRevision: document.documentRevision,
@@ -160,11 +170,15 @@ public enum ActivityUndo {
                 // whole or not at all, through the same session as any other write.
                 // A row the document itself explains replays exactly; one only the
                 // unfolded document explains is fitted to the folded-in work.
-                var inverse = event.inverse
                 if let unfolding, !LogLineage.explains(event, at: document.documentRevision) {
-                    inverse = try event.inverse(on: document, unfolded: unfolding.document)
+                    // A state nobody has held, so an author's guards stand.
+                    try recorder.apply(event.inverse(on: document, unfolded: unfolding.document), as: .undo)
+                } else {
+                    // Back to a state the file held, as a session's undo goes.
+                    _ = try document.replayingSettledState {
+                        try recorder.apply(event.inverse, as: .undo)
+                    }
                 }
-                try recorder.apply(inverse, as: .undo)
                 unfolding?.replay(event.inverse)
                 undone.append(event)
                 if !continues {
@@ -173,9 +187,11 @@ public enum ActivityUndo {
                 // An external row is nobody's command, so nothing rides along with it.
                 continuing = event.op == .external ? nil : event.batch
             case .stepOverUndo:
+                passed.pass(event)
                 afterUndo = true
                 continuing = nil
             case .stepOverUndone:
+                passed.pass(event)
                 continuing = nil
             case .stepOverRewrite:
                 // Does not end a command's run of events either: a migrate is between
@@ -183,8 +199,15 @@ public enum ActivityUndo {
                 break
             case .stepOverMerge:
                 // Not a command either: the batch id decides as before.
-                unfolding = Self.unfold(event, from: unfolding?.document ?? document)
-                    .map { $0.adding(unfolding?.folded ?? []) }
+                var unfolded = Self.unfold(event, from: unfolding?.document ?? document)
+                // Earlier undos have moved the file off the revision the row recorded.
+                if unfolded == nil, unfolding == nil, let rewound = passed.rewinding(document) {
+                    unfolded = Self.unfold(event, from: rewound)
+                    if unfolded != nil {
+                        passed.reachBelow()
+                    }
+                }
+                unfolding = unfolded.map { $0.adding(unfolding?.folded ?? []) }
             case .reachedCreation:
                 break walk
             case .blockedByOther, .blockedByStale:

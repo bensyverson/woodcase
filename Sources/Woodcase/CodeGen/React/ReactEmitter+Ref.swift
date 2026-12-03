@@ -43,6 +43,41 @@ extension ReactEmitter {
             CodeGenName.typeName(node.common.name ?? data.ref)
         }
 
+        let use = instanceUse(of: node, data: data, component: component)
+        if use.drawsAnew, let component {
+            return emitInlinedRef(
+                node, data: data, component: component,
+                componentName: componentName, indent: indent, ctx: ctx
+            )
+        } else {
+            // Track this component reference so an import is generated
+            if component != nil {
+                ctx.componentRefs.insert(componentName)
+            }
+            let call = ComponentCall(name: componentName, component: component, slots: use.slots, fills: use.fills)
+            return emitComponentRef(data: data, call: call, enclosing: enclosing, indent: indent, ctx: ctx)
+        }
+    }
+
+    /// How an instance uses its component: the slots a call would pass it, and whether a
+    /// call can draw it at all.
+    private struct InstanceUse {
+        /// The component's slots, in order.
+        var slots: [ReactSlot]
+        /// The instance's content for the slots it fills, by slot frame id.
+        var fills: [String: [PenNode]]
+        /// Whether the instance writes what no call carries, so the component is inlined.
+        var drawsAnew: Bool
+    }
+
+    /// Weighs an instance against its component.
+    ///
+    /// Apart from ``emitRef(_:data:component:indent:ctx:isRoot:)`` so that what it holds
+    /// is off the stack while an inlined instance is drawn: a debug frame keeps a slot
+    /// for every temporary, and an emit runs on a task's stack.
+    private static func instanceUse(
+        of node: PenNode, data: PenNode.RefData, component: ComponentDefinition?
+    ) -> InstanceUse {
         // The slots the instance fills, by slot frame id, which the call passes as props.
         let slots = component.map(ReactSlot.slots(of:)) ?? []
         let fills: [String: [PenNode]] = if let component, !slots.isEmpty {
@@ -63,19 +98,7 @@ extension ReactEmitter {
         // A dash, blend or other drawing key on the instance's root, which no call carries.
         let drawsRootAnew = component.map { !InstanceOverrides.drawnRootKeys(of: node.common.metadata, on: $0.sourceNode).isEmpty } ?? false
 
-        if hasUnmappedOverrides || drawsRootAnew, let component {
-            return emitInlinedRef(
-                node, data: data, component: component,
-                componentName: componentName, indent: indent, ctx: ctx
-            )
-        } else {
-            // Track this component reference so an import is generated
-            if component != nil {
-                ctx.componentRefs.insert(componentName)
-            }
-            let call = ComponentCall(name: componentName, component: component, slots: slots, fills: fills)
-            return emitComponentRef(data: data, call: call, enclosing: enclosing, indent: indent, ctx: ctx)
-        }
+        return InstanceUse(slots: slots, fills: fills, drawsAnew: hasUnmappedOverrides || drawsRootAnew)
     }
 
     /// The call an instance makes: the component, and the content it passes its slots.

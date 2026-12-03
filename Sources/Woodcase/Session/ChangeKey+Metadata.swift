@@ -28,7 +28,7 @@ extension ChangeKey {
                   let value = op.properties[path],
                   let written = try? NodePropertyCodec.setting(value, at: path, on: node)
             else { return [.property(node: op.nodeID, path: path)] }
-            return metadataKeys(nodeID: op.nodeID, from: node.common.metadata, to: written.common.metadata)
+            return metadataKeys(nodeID: op.nodeID, from: node.common.metadata, to: written.inStoredForm().common.metadata)
         }
     }
 

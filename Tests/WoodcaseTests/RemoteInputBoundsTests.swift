@@ -18,6 +18,11 @@ struct RemoteInputBoundsTests {
         EditableDocument(from: FuzzFixture.document(), peerID: local)
     }
 
+    /// The local Lamport time a refusal reports: a replica's clock starts at its seed.
+    private func clock(_ editable: EditableDocument) -> UInt64 {
+        editable.crdtDocument?.operationLog.clock.time ?? 0
+    }
+
     private func rename(_ nodeID: String, to name: String, time: UInt64, dependencies: VectorClock = VectorClock()) -> CRDTOperation {
         CRDTOperation(
             id: Timestamp(time: time, peerID: remote),
@@ -30,15 +35,16 @@ struct RemoteInputBoundsTests {
     func maximumTimeIsRefused() throws {
         let editable = document()
         let before = RemoteInputState(editable)
+        let seeded = clock(editable)
         let operation = rename("r1", to: "Hijacked", time: .max)
 
         let crdt = try #require(editable.crdtDocument)
-        #expect(throws: RemoteInputError.timeOutOfRange(operation: operation.id, localTime: 0)) {
+        #expect(throws: RemoteInputError.timeOutOfRange(operation: operation.id, localTime: seeded)) {
             try crdt.validateRemote(operation)
         }
         let refused = editable.applyRemote(operation)
 
-        #expect(refused == .timeOutOfRange(operation: operation.id, localTime: 0))
+        #expect(refused == .timeOutOfRange(operation: operation.id, localTime: seeded))
         #expect(RemoteInputState(editable) == before)
         // The clock still works for the next local edit.
         _ = try editable.applyLocal(.updateCommon(.init(nodeID: "r1", common: PenNodeCommon(name: "Mine"))))
@@ -72,13 +78,14 @@ struct RemoteInputBoundsTests {
     func dependencyOnThisReplicaIsRefused() throws {
         let editable = document()
         let before = RemoteInputState(editable)
+        let seeded = clock(editable)
         var dependencies = VectorClock()
         dependencies.entries[local] = .max
         let operation = rename("r1", to: "Hijacked", time: 1, dependencies: dependencies)
 
         let refused = editable.applyRemote(operation)
 
-        #expect(refused == .dependencyOutOfRange(operation: operation.id, peer: local, time: .max, localTime: 0))
+        #expect(refused == .dependencyOutOfRange(operation: operation.id, peer: local, time: .max, localTime: seeded))
         #expect(RemoteInputState(editable) == before)
         _ = try editable.applyLocal(.updateCommon(.init(nodeID: "r1", common: PenNodeCommon(name: "Mine"))))
         #expect(editable.nodes["r1"]?.common.name == "Mine")
@@ -87,12 +94,13 @@ struct RemoteInputBoundsTests {
     @Test("A batch keeps the honest operations and reports the refused one")
     func batchReportsRefusals() {
         let editable = document()
+        let seeded = clock(editable)
         let bad = rename("r1", to: "Hijacked", time: .max)
         let good = rename("r2", to: "Renamed", time: 1)
 
         let refused = editable.applyRemote([bad, good])
 
-        #expect(refused == [.timeOutOfRange(operation: bad.id, localTime: 0)])
+        #expect(refused == [.timeOutOfRange(operation: bad.id, localTime: seeded)])
         #expect(editable.nodes["r1"]?.common.name == "Rect1")
         #expect(editable.nodes["r2"]?.common.name == "Renamed")
     }
@@ -100,12 +108,13 @@ struct RemoteInputBoundsTests {
     @Test("A session reports a refused remote operation on the committed change")
     func sessionReportsRefusals() throws {
         let session = DocumentSession(document: FuzzFixture.document(), author: .unattributed(peer: local), collaborative: true)
+        let seeded = clock(session.document)
         let bad = rename("r1", to: "Hijacked", time: .max)
         let good = rename("r2", to: "Renamed", time: 1)
 
         let change = try session.submit(.remote([bad, good], from: .unattributed(peer: remote)))
 
-        #expect(change.rejected == [.timeOutOfRange(operation: bad.id, localTime: 0)])
+        #expect(change.rejected == [.timeOutOfRange(operation: bad.id, localTime: seeded)])
         #expect(session.document.nodes["r1"]?.common.name == "Rect1")
         #expect(session.document.nodes["r2"]?.common.name == "Renamed")
     }

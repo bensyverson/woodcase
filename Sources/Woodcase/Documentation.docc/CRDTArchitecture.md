@@ -119,6 +119,21 @@ Moves within or between lists are handled atomically: a single
 and inserts it in the target list, carrying both the original ``PositionID``
 (for lookup) and a new position timestamp (for ordering at the destination).
 
+**A local edit places by sibling, not by list index.** A list's live entries are not the
+flat store's children: concurrent moves leave a node entries in several lists, or several
+in one, and a node that fell to the root when its parent was deleted has none in the root
+list and reads after every node that does. So a local insert, move or retype goes after
+the entry of the sibling the author sees before it, and gives an entry
+(``CRDTOperation/Payload/listInsert(_:)``) to any such sibling that has none — which is
+not a change to that sibling's place, and is not stamped as one on a
+``CommittedChange``. A local move tombstones every entry the node holds, in the one
+``CRDTOperation/Payload/listMove(_:)`` and a ``CRDTOperation/Payload/listDelete(_:)``
+for each other. The operations and the snapshot keep their formats.
+
+**The seed is in the clock.** A replica's Lamport clock starts at the latest genesis
+position it was seeded with, so every position it makes is newer than every seeded one;
+an older one would be read after the seeded sibling it was inserted before.
+
 ### Kleppmann Tree Move
 
 Structural reparenting — moving a node from one parent to another — uses the
@@ -454,7 +469,7 @@ duplicate.
 
 Replicas converge only from a common seed. A ``CRDTDocument`` built from a document gives
 that document's own nodes the genesis list positions (``PeerID/genesis``) and no
-timestamps, so every replica seeded from the same document agrees on them without a
+property timestamps, and starts its Lamport clock at the latest of those positions, so every replica seeded from the same document agrees on them without a
 word exchanged — and two replicas seeded from *different* documents share ids that mean
 different things. Their operations must not be mixed; a peer seeded from another file
 joins from a donor's state instead.

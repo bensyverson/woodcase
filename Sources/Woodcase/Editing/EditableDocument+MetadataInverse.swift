@@ -28,7 +28,8 @@ extension EditableDocument {
     /// - Throws: ``EditingError`` if `value` is not metadata.
     func metadataEntrySteps(writing value: AnyCodable, on node: PenNode) throws -> [GuardedInverse] {
         let path = NodePropertyCodec.metadataPath
-        let after = try NodePropertyCodec.setting(value, at: path, on: node)
+        // As stored, which is not always as written: a ref holds a `null` dash as `[]`.
+        let after = try NodePropertyCodec.setting(value, at: path, on: node).inStoredForm()
         let before = NodePropertyCodec.metadataEntries(of: node.common.metadata)
         var restoring = after
         return try NodePropertyCodec.metadataEntryWrites(from: node.common.metadata, to: after.common.metadata).map { entry in
