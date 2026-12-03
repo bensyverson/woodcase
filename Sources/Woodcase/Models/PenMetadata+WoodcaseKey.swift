@@ -105,8 +105,12 @@ public extension PenMetadata {
         // MARK: A stroke's dash
 
         /// The alternating dash and gap lengths a stroke is drawn with, in points
-        /// (``PenStrokeDash``). The format has had no dash since 2.17.
+        /// (``PenStrokeDash``). A file writes them in format 2.26's own `strokeDash`
+        /// (``PenDocument/spellingStrokeDashes()``); this is where Woodcase holds them.
         case strokeDash
+        /// A metadata dash a file wrote beside a different native `strokeDash`, which is
+        /// the one drawn. Kept so that a write loses nothing; nothing reads it.
+        case shadowedStrokeDash
         /// How far into its dash pattern a stroke starts, in points.
         case strokeDashOffset
         /// The longest a mitered join may reach, as a multiple of the stroke's width, before
@@ -213,7 +217,7 @@ public extension PenMetadata {
             case .fontFamily, .fontSize, .fontWeight, .fontStyle, .letterSpacing, .lineHeight, .textAlign,
                  .textAlignVertical, .scale: .noteTextStyle
             case .spans, .textDecoration: .text
-            case .strokeDash, .strokeDashOffset, .strokeMiterLimit: .stroke
+            case .strokeDash, .shadowedStrokeDash, .strokeDashOffset, .strokeMiterLimit: .stroke
             case .shadowSpread: .effect
             case .blendMode: .compositing
             case .locked, .defaultTextStyle: .editor
@@ -232,7 +236,8 @@ public extension PenMetadata {
             case .props, .role, .states, .action, .scroll: "_\(rawValue)"
             case .type, .state, .author, .leaf, .stage, .copiedFrom: rawValue
             case .anchor, .replyTo, .createdAt, .fontFamily, .fontSize, .fontWeight, .fontStyle, .letterSpacing,
-                 .lineHeight, .textAlign, .textAlignVertical, .scale, .spans, .textDecoration, .strokeDash, .strokeDashOffset,
+                 .lineHeight, .textAlign, .textAlignVertical, .scale, .spans, .textDecoration, .strokeDash, .shadowedStrokeDash,
+                 .strokeDashOffset,
                  .strokeMiterLimit, .shadowSpread, .blendMode, .locked, .defaultTextStyle, .routing, .startArrowhead,
                  .endArrowhead: nil
             }
@@ -241,7 +246,7 @@ public extension PenMetadata {
         /// What an authored value must be; a file is never held to it.
         public var shape: Shape {
             switch self {
-            case .props, .role, .states, .action, .scroll, .anchor: .any
+            case .props, .role, .states, .action, .scroll, .anchor, .shadowedStrokeDash: .any
             case .type: .oneOf(PenPostIt.NoteType.allCases.map(\.rawValue))
             case .state: .oneOf(PenPostIt.State.allCases.map(\.rawValue))
             case .textAlign: .oneOf(PenTextAlign.allCases.map(\.rawValue))
@@ -305,6 +310,7 @@ public extension PenMetadata {
             case .spans: "A text node's styled runs, and the content they were made for."
             case .textDecoration: "A text's underline and strikethrough, kept from Pen, and the content they were made for."
             case .strokeDash: "The stroke's alternating dash and gap lengths, in points; absent or empty is solid."
+            case .shadowedStrokeDash: "A metadata dash a file's native strokeDash hid, kept; nothing reads it."
             case .strokeDashOffset: "How far into its dash pattern the stroke starts, in points."
             case .locked: "Whether an editor keeps the node from being selected on the canvas; absent is unlocked."
             case .defaultTextStyle: "Whether a text is the document's default text style; the first marked text wins."

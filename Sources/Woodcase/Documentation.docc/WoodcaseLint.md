@@ -84,7 +84,7 @@ no document, so accepting any of those would be accepting an argument it ignores
 | `per-side-stroke-on-shape` | warning | An ellipse, polygon, path or line with a stroke paint and a per-side `strokeWidth` whose sides differ from its `top`, or that has no `top`: Pen draws the `top` width alone, all round |
 | `note-unsized` | notice | A `note` with no `width` or `height` of its own, or the `0` Pen saves an unsized note with, which lays out at the 200-pt post-it default on that axis |
 | `metadata-old-style` | notice | A node keeps Woodcase metadata under its spelling from before `metadata.woodcase` (`_props`, a post-it's bare `state`); still read, and `woodcase migrate` moves it in |
-| `pen-drops-override` | notice | An instance overrides a Woodcase-owned key — a dash, a miter limit, a blend, its own lock — which Woodcase keeps in metadata and Pen drops when it saves the file; it draws as written here, and nothing needs fixing |
+| `pen-drops-override` | notice | An instance overrides a Woodcase-owned key — a miter limit, a blend, its own lock — which Woodcase keeps in metadata and Pen drops when it saves the file; it draws as written here, and nothing needs fixing |
 | `note-state` | notice | A plain note — not a comment — carries a `state`, in either spelling. Only comments are open or resolved, so it draws nothing; remove it, or make the note a comment |
 | `spans-stale` | warning | A text whose `metadata.woodcase.spans` were made for other words than its content, so its runs over part of the text are ignored |
 | `stroke-dash-ignored` | warning | A `metadata.woodcase.strokeDash` every target draws solid: on a per-side `strokeWidth`, or one that is not an array of at most 16 non-negative lengths, not all zero |
@@ -507,15 +507,16 @@ notice metadata-old-style  Button (Btn01)  keeps Woodcase metadata under its old
 
 `pen-drops-override` is a notice, one finding per instance, naming each Woodcase-owned
 key it overrides by its natural path: the ones on its own `ref` node (an instance's lock,
-a dash on its root) bare, and a descendant's after the descendant's name. They are stored
+a miter limit on its root) bare, and a descendant's after the descendant's name. They are stored
 in metadata — a `descendants` override's own `metadata.woodcase`, and the `ref` node's —
 and Pen drops both when it saves the file (pen CLI 0.3.11, 2026-10-20;
-<doc:PenMetadataNamespace>, *Natural paths*). Ben accepts the loss, since transfers run
+<doc:PenMetadataNamespace>, *Natural paths*). A dash is not named: it is written in the
+format's own `strokeDash`, which Pen keeps. Ben accepts the loss, since transfers run
 from Pen to Penumbra, so the notice only says what a save through Pen would lose. A row
 inside another instance is skipped.
 
 ```text
-notice pen-drops-override  Board/Inst (Ins01)  overrides common.locked, Box kind.strokeDash, which Woodcase keeps in metadata and Pen drops when it saves the file. It draws as written here; nothing to fix.
+notice pen-drops-override  Board/Inst (Ins01)  overrides common.locked, Box kind.strokeMiterLimit, which Woodcase keeps in metadata and Pen drops when it saves the file. It draws as written here; nothing to fix.
 ```
 
 `spans-stale` is a warning, one finding per text node whose spans

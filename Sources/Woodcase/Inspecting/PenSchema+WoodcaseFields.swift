@@ -167,7 +167,8 @@ public extension PenSchema {
     /// The dash's lengths: none, or an empty list, is solid.
     private static let strokeDashRow = PenSchemaTable.Property(
         path: PenMetadata.WoodcaseKey.strokeDash.propertyPath,
-        key: .key(metadataKey(.strokeDash)),
+        // Held in metadata, written in format 2.26's own key.
+        key: .key(PenStrokeDash.nativeKey),
         shape: PenPropertyShape(
             forms: [.arrayOf([.number])],
             detail: "alternating dash and gap lengths, at most \(PenStrokeDash.maximumLengths), not all zero; "

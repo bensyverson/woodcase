@@ -76,7 +76,6 @@ extension PenNode {
     ///   that declares an empty list — or `nil` when the node writes no `children` key.
     /// - Throws: Whatever the encoder throws.
     private func encodeShallow(to encoder: Encoder) throws -> [PenNode]? {
-        let (common, extras) = spellingStrokeDash()
         try extras.encode(into: encoder)
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)

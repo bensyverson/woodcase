@@ -206,14 +206,15 @@ public enum PenParser {
     /// write its output over a .pen file. ``encodeForFile(_:)`` makes a file's bytes.
     ///
     /// Every text's underline and strikethrough are written protected from Pen
-    /// (``PenDocument/protectingTextDecoration()``), as every parse reads them.
+    /// (``PenDocument/protectingTextDecoration()``), as every parse reads them, and every
+    /// dash in format 2.26's own `strokeDash` (``PenDocument/spellingStrokeDashes()``).
     ///
     /// - Parameter document: The document to encode.
     /// - Returns: UTF-8 encoded JSON data.
     public static func encode(_ document: PenDocument) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        return try encoder.encode(document.protectingTextDecoration())
+        return try encoder.encode(document.protectingTextDecoration().spellingStrokeDashes())
     }
 
     /// Encodes a ``PenDocument`` to a JSON string.
@@ -263,7 +264,8 @@ public enum PenParser {
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
         // A whole document's text decoration is protected from Pen on the way out, as
         // `encode(_:)` protects it (``PenDocument/protectingTextDecoration()``).
-        let protected: any Encodable = (value as? PenDocument)?.protectingTextDecoration() ?? value
+        // Its dashes are spelled in the format's own key (``PenDocument/spellingStrokeDashes()``).
+        let protected: any Encodable = (value as? PenDocument)?.protectingTextDecoration().spellingStrokeDashes() ?? value
         do {
             let pretty = try String(decoding: encoder.encode(protected), as: UTF8.self)
             return Data((tightenKeySeparators(in: pretty) + "\n").utf8)

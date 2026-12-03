@@ -42,7 +42,10 @@ extension PenNode {
                 try container.decode(AnyCodable.self, forKey: codingKey)
             }
             var metadata = migrated.metadata ?? PenMetadata(type: nil)
-            metadata[woodcase: key] = value == .null ? nil : value
+            if key == .strokeDash {
+                metadata.keepShadowedDash(under: value)
+            }
+            metadata[woodcase: key] = value == .null ? Optional.none : value
             migrated.metadata = metadata.typedForWriting()
         }
         return migrated
@@ -50,36 +53,42 @@ extension PenNode {
 }
 
 extension PenNode {
-    /// A `ref` node with every Woodcase-owned key its root overrides name raw (`blendMode`,
-    /// written before rule 6, or by a raw operation) moved onto its own `metadata.woodcase`,
-    /// where an instance root's override of one is stored and laid over the component
-    /// root's key by key.
+    /// A `ref` node with every Woodcase-owned key its root overrides name raw — the native
+    /// `strokeDash` a file writes, or one a raw operation names — moved onto its own
+    /// `metadata.woodcase`, where an instance root's override of one is stored and laid over
+    /// the component root's key by key. The nodes the `ref` writes into its slot are read
+    /// the same way (``PenStrokeDash/stored(inChildrenOf:)``).
     ///
     /// A `null` removes the ref's key, so the root shows the component's.
     ///
     /// - Parameters:
     ///   - common: The ref node's shared properties.
     ///   - data: Its ref payload.
+    ///   - readingObject: Whether both come from one node object, as a file writes it, so
+    ///     that a metadata dash the native key hides is kept
+    ///     (``PenMetadata/WoodcaseKey/shadowedStrokeDash``). In a write, the key replaces
+    ///     the dash the ref held.
     /// - Returns: Both, with the keys moved; unchanged when the root overrides name none.
     static func movingRootNaturalKeys(
-        _ common: PenNodeCommon, _ data: RefData
+        _ common: PenNodeCommon, _ data: RefData, readingObject: Bool = false
     ) -> (common: PenNodeCommon, data: RefData) {
-        guard let overrides = data.rootOverrides,
-              overrides.keys.contains(where: { NodePropertyCodec.naturalOverrideKey($0) != nil })
-        else { return (common, data) }
+        guard var overrides = data.rootOverrides else { return (common, data) }
         var common = common
         var data = data
-        var metadata = common.metadata ?? PenMetadata(type: nil)
-        var rest: [String: AnyCodable] = [:]
-        for (name, value) in overrides {
-            guard let key = NodePropertyCodec.naturalOverrideKey(name) else {
-                rest[name] = value
-                continue
+        overrides = PenStrokeDash.stored(inChildrenOf: overrides)
+        if overrides.keys.contains(where: { NodePropertyCodec.naturalOverrideKey($0) != nil }) {
+            var metadata = common.metadata ?? PenMetadata(type: nil)
+            for (name, value) in overrides {
+                guard let key = NodePropertyCodec.naturalOverrideKey(name) else { continue }
+                if key == .strokeDash, readingObject {
+                    metadata.keepShadowedDash(under: value)
+                }
+                metadata[woodcase: key] = value == .null ? Optional.none : value
+                overrides[name] = nil
             }
-            metadata[woodcase: key] = value == .null ? nil : value
+            common.metadata = metadata.typedForWriting()
         }
-        common.metadata = metadata.typedForWriting()
-        data.rootOverrides = rest.isEmpty ? nil : rest
+        data.rootOverrides = overrides.isEmpty ? nil : overrides
         return (common, data)
     }
 }

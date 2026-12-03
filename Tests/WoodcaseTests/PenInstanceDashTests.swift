@@ -9,7 +9,8 @@ import Testing
 
 /// A `strokeDash` a file writes on a `ref` or in its overrides is format 2.26's own, which
 /// Pen keeps and draws; it strips an override's metadata (pen CLI 0.3.22, headless,
-/// 2026-12-02). So a dash an instance holds natively stays and is written natively.
+/// 2026-12-02). Woodcase holds an instance's dash in metadata, as every dash, and writes it
+/// in the native key.
 @MainActor
 struct PenInstanceDashTests {
     private static let component = #"""
@@ -69,6 +70,14 @@ struct PenInstanceDashTests {
         return inverses
     }
 
+    /// The dashes the file writes on the ref: its root's and the rectangle's, natively.
+    private func spelled(_ id: String = "Ref01", in document: EditableDocument) throws -> [AnyCodable?] {
+        let node = try #require(document.materialize().spellingStrokeDashes().firstPageChildren.first { $0.id == id })
+        guard case let .ref(data) = node.kind else { throw CocoaError(.coderReadCorrupt) }
+        #expect(node.common.metadata?[woodcase: .strokeDash] == nil)
+        return [data.rootOverrides?["strokeDash"], data.descendants?["Rec01"]?.properties["strokeDash"]]
+    }
+
     private nonisolated static let bothRef = #"""
     {"type":"ref","id":"Ref01","name":"Inst","ref":"Cmp01","strokeDash":[6,3],
      "metadata":{"type":"woodcase","woodcase":{"strokeDash":[8,8]}},
@@ -86,16 +95,13 @@ struct PenInstanceDashTests {
         #expect(try drawn(in: document) == [[6, 3], [2, 2]])
     }
 
-    @Test("Setting a dash an instance holds natively writes it there, and undo restores it")
+    @Test("Setting a dash on an instance writes it natively, and undo restores what was there")
     func setNative() throws {
         let document = try editable(Self.component, Self.nativeRef)
         let before = try written(document)
         var inverses = try override("Inst", ["strokeDash": Self.dash], in: document)
         inverses = try override("Inst/Box", ["kind.strokeDash": Self.dash], in: document) + inverses
-        let (node, data) = try ref(in: document)
-        #expect(data.rootOverrides?["strokeDash"] == Self.dash)
-        #expect(node.common.metadata == nil)
-        #expect(data.descendants?["Rec01"]?.properties == ["strokeDash": Self.dash])
+        #expect(try spelled(in: document) == [Self.dash, Self.dash])
         #expect(try drawn(in: document) == [[1, 4], [1, 4]])
         for inverse in inverses {
             try document.apply(inverse)
@@ -103,7 +109,7 @@ struct PenInstanceDashTests {
         #expect(try written(document) == before)
     }
 
-    @Test("Unsetting a native dash removes it and any metadata one, shows the component's, and undo restores them", arguments: [
+    @Test("Unsetting a native dash removes it, shows the component's, and undo restores it", arguments: [
         nativeRef, bothRef,
     ])
     func unsetNative(instance: String) throws {
@@ -111,10 +117,7 @@ struct PenInstanceDashTests {
         let before = try written(document)
         var inverses = try override("Inst", unset: ["kind.strokeDash"], in: document)
         inverses = try override("Inst/Box", unset: ["strokeDash"], in: document) + inverses
-        let (node, data) = try ref(in: document)
-        #expect(data.rootOverrides == nil)
-        #expect(data.descendants == nil)
-        #expect(node.common.metadata == nil)
+        #expect(try spelled(in: document) == [nil, nil])
         #expect(try drawn(in: document) == [nil, nil])
         for inverse in inverses {
             try document.apply(inverse)
@@ -127,9 +130,7 @@ struct PenInstanceDashTests {
         let document = try editable(Self.component, Self.nativeRef)
         try override("Inst", ["strokeDash": .null], in: document)
         try override("Inst/Box", ["strokeDash": .null], in: document)
-        let (_, data) = try ref(in: document)
-        #expect(data.rootOverrides == nil)
-        #expect(data.descendants?["Rec01"]?.properties == ["strokeDash": .array([])])
+        #expect(try spelled(in: document) == [nil, .array([])])
     }
 
     @Test("A bad native dash is refused")
@@ -167,21 +168,21 @@ struct PenInstanceDashTests {
         try document.apply(.detachRef(EditOperation.DetachRef(refNodeID: "Ref01")))
         let copy = try #require(document.materialize().firstPageChildren.last)
         #expect([copy.strokeDash?.lengths, copy.kind.inlineChildren.first?.strokeDash?.lengths] == [[1, 4], [1, 4]])
-        let text = try #require(String(data: JSONEncoder().encode(copy), encoding: .utf8))
+        let text = try PenParser.encodeToString(PenDocument(children: [copy]))
         #expect(!text.contains("woodcase"), "\(text)")
     }
 
-    @Test("A ref holding a native dash and a metadata one draws the native, as Pen does, and keeps both")
+    @Test("A ref holding a native dash and a metadata one draws the native, as Pen does, and keeps the other aside")
     func bothOnOneRef() throws {
-        let source = file(Self.component, Self.bothRef)
-        let document = try EditableDocument(from: PenParser.parse(source))
+        let document = try editable(Self.component, Self.bothRef)
         #expect(try drawn(in: document) == [[6, 3], [2, 2]])
-        #expect(try written(document) == json(source))
+        let shadow: AnyCodable = .array([.int(8), .int(8)])
+        #expect(try ref(in: document).node.common.metadata?[woodcase: .shadowedStrokeDash] == shadow)
         let before = try written(document)
         var inverses = try override("Inst", ["strokeDash": Self.dash], in: document)
         inverses = try override("Inst/Box", ["strokeDash": Self.dash], in: document) + inverses
-        #expect(try ref(in: document).node.common.metadata == nil)
-        #expect(try ref(in: document).data.descendants?["Rec01"]?.properties == ["strokeDash": Self.dash])
+        #expect(try spelled(in: document) == [Self.dash, Self.dash])
+        #expect(try ref(in: document).node.common.metadata?[woodcase: .shadowedStrokeDash] == shadow)
         for inverse in inverses {
             try document.apply(inverse)
         }

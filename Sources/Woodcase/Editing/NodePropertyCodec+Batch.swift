@@ -32,8 +32,6 @@ extension NodePropertyCodec {
     /// and every replica writes a map the same way however its dictionary iterates, and
     /// costing at most one payload pass for all of its plain `common.*` keys and one for
     /// all of its plain `kind.*` keys. A map of one key is written as it stands, unsorted.
-    /// A map that removes a dash the node writes natively, and does not name the mark that
-    /// it does (`extras.strokeDash`), removes the mark too.
     ///
     /// - Parameters:
     ///   - properties: The values to write, keyed by property path — any path
@@ -44,12 +42,8 @@ extension NodePropertyCodec {
     ///   ``EditingError/unknownProperty(nodeID:key:nodeType:)`` or
     ///   ``EditingError/propertyTypeMismatch(nodeID:key:expected:actual:)``.
     public static func setting(_ properties: [String: AnyCodable], on node: PenNode) throws -> PenNode {
-        let patched = properties.count > 1
-            ? try setting(inOrder: applicationOrder(of: properties), on: node)
-            : try setting(inOrder: properties, on: node)
-        // A write that names the native dash's mark says what becomes of it.
-        guard properties[PenNode.strokeDashMarkPath] == nil else { return patched }
-        return patched.droppingRemovedStrokeDashMark(since: node)
+        guard properties.count > 1 else { return try setting(inOrder: properties, on: node) }
+        return try setting(inOrder: applicationOrder(of: properties), on: node)
     }
 
     /// Writes `entries` in the order given, batching the plain payload keys.

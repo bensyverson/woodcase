@@ -120,7 +120,7 @@ is the loss reported):
 | `borderStrokeWeightsIndependent` with `border…Weight` | per-side `strokeWidth` | — |
 | `strokeCap` `NONE`, `ROUND`, `SQUARE` | `strokeLinecap` butt, round, square | arrows and markers: `strokeCap`, approximated as butt |
 | `strokeJoin` | `strokeLinejoin` | — |
-| `dashPattern` | `metadata.woodcase.strokeDash` | with per-side widths, which Pen cannot dash: `strokeDash`, dropped |
+| `dashPattern` | `strokeDash` (held as `metadata.woodcase.strokeDash`) | with per-side widths, which Pen cannot dash: `strokeDash`, dropped |
 | `effects` | `effect` | see Effects |
 | `styleIdForFill`, `…StrokeFill`, `…Text`, `…Effect`, `…Grid` | the style's values, which the node carries | `styleReference`, resolved |
 | a bound variable (`colorVar` alias, `parameterConsumptionMap` alias) | the value Figma drew | `variableBinding`, resolved |

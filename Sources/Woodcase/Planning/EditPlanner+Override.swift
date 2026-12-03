@@ -72,39 +72,19 @@ extension EditPlanner {
             let requested: [String: AnyCodable]
             let keys: [String]
             if let entryKey = group.descendantKey, document.ownSlotContentKeys(ofInstance: refID).contains(entryKey) {
-                (requested, keys) = slotContentWrite(
-                    rawRequested, unset: rawUnset,
-                    on: document.patchedDefinitionNode(ofInstance: refID, descendantKey: entryKey)
-                )
+                (requested, keys) = slotContentWrite(rawRequested, unset: rawUnset)
             } else if let entryKey = group.descendantKey {
-                let entry = overrideEntry(of: refID, at: entryKey, in: document)
-                let routed = NodePropertyCodec.routingDash(
-                    rawRequested, unset: rawUnset,
-                    isNative: entry[NodePropertyCodec.nativeDashField] != nil,
-                    holdsMetadataDash: NodePropertyCodec.holdsDash(entry[NodePropertyCodec.rawKey(for: NodePropertyCodec.metadataPath)]),
-                    nullUnsets: false
-                )
                 (requested, keys) = NodePropertyCodec.foldingNaturalOverrideKeys(
-                    routed.properties, unset: routed.unset, onto: entry
+                    rawRequested, unset: rawUnset, onto: overrideEntry(of: refID, at: entryKey, in: document)
                 )
             } else {
-                let ref = document.node(id: refID)
-                let isNative = if case let .ref(data)? = ref?.kind {
-                    data.rootOverrides?[NodePropertyCodec.nativeDashField] != nil
-                } else {
-                    false
-                }
-                let routed = NodePropertyCodec.routingDash(
-                    spreads.properties, unset: rawUnset, isNative: isNative,
-                    holdsMetadataDash: ref?.common.metadata?[woodcase: .strokeDash] != nil, nullUnsets: true
-                )
                 if let write = try rootNaturalWrite(
-                    routed.properties, unset: routed.unset, shadowSpread: spreads.shadowSpread, refID: refID, in: document
+                    spreads.properties, unset: rawUnset, shadowSpread: spreads.shadowSpread, refID: refID, in: document
                 ) {
                     operations.append(write)
                 }
-                requested = routed.properties.filter { NodePropertyCodec.naturalOverrideKey($0.key) == nil }
-                keys = routed.unset.filter { NodePropertyCodec.naturalOverrideKey($0) == nil }
+                requested = spreads.properties.filter { NodePropertyCodec.naturalOverrideKey($0.key) == nil }
+                keys = rawUnset.filter { NodePropertyCodec.naturalOverrideKey($0) == nil }
                 guard !requested.isEmpty || !keys.isEmpty else { continue }
             }
             let patched = group.descendantKey == descendantKey
@@ -124,9 +104,6 @@ extension EditPlanner {
                     metadata, on: patched, nodeID: "\(refID)\(NodeAddress.separator)\(entryKey)"
                 )
             }
-            try NodePropertyCodec.checkNativeDash(
-                overrides, on: patched, nodeID: group.descendantKey.map { "\(refID)\(NodeAddress.separator)\($0)" } ?? refID
-            )
             try checkOverrideValues(
                 overrides, on: patched, refID: refID, descendantKey: group.descendantKey,
                 written: written, in: document
@@ -202,7 +179,7 @@ extension EditPlanner {
         guard !writes.isEmpty || !removals.isEmpty, let ref = document.node(id: refID) else { return nil }
         var metadata = ref.common.metadata ?? PenMetadata(type: nil)
         for (key, value) in writes {
-            metadata[woodcase: key] = value == .null ? nil : value
+            metadata[woodcase: key] = value == .null ? Optional.none : value
         }
         for key in removals {
             metadata[woodcase: key] = nil

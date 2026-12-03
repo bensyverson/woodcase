@@ -293,7 +293,8 @@ are the oracle for the migration: a value equal to the default is written as
 nothing at all, and a stroke
 object with no `fill` is dropped entirely — it had no paint, so it drew nothing.
 `dashPattern` left the format with no replacement in it, and moves into the node's
-`metadata.woodcase.strokeDash` (``PenStrokeDash``) unless no target could draw it or it
+`metadata.woodcase.strokeDash` (``PenStrokeDash``; a file write then spells it as format
+2.26's `strokeDash`) unless no target could draw it or it
 sits on per-side widths, when it is discarded with a diagnostic. `miterAngle` — the
 sharpest corner, in degrees, still mitered — moves into `metadata.woodcase.strokeMiterLimit`
 as the limit it stands for, 1 / sin(angle / 2) to four places (``PenNode/strokeMiterLimit``);
@@ -343,7 +344,7 @@ Two boards of different pages usually sit at the same `x` and `y`, so a node's r
 
 The editing store holds and edits every page (<doc:EditingDocuments>, *Pages*), ``DocumentMerge`` merges them (<doc:MergingDocuments>, *Pages*), and an app's save, ``PenFileTransaction/create(at:document:identity:log:effect:)``, a migration and ``PenParser/encodeForFile(_:)`` write them. Writers not yet audited for pages still refuse a document of more than one: ``PenFileTransaction``'s `run`, and so every editing verb and script, and the bundle writers (convert, embed, export). A shared ``DocumentSession`` never writes over a file of several pages either. `render` and `shot` draw every page's boards. Parsing, every command that reads a file, the viewer (a *first page only* note on the file's card and pages, and `skippedPages` in `GET /files`), and lint (`pages-skipped`) say that the other reads see only the first page. `themes` reads only document-level data and says nothing. Lint also names page keys Pen strips (`page-key-stripped`).
 
-A `variants` node, an axis-map `reusable` and `ref.variant` round-trip as written. A `ref` to a variants set is not expanded and takes no override (`variant-ref-unresolved`). A `strokeDash` written on a node, format 2.26's own, is drawn and written back there.
+A `variants` node, an axis-map `reusable` and `ref.variant` round-trip as written. A `ref` to a variants set is not expanded and takes no override (`variant-ref-unresolved`). A dash is written in format 2.26's own `strokeDash`, wherever a file kept it (<doc:PenMetadataNamespace>, *A dash is written natively*).
 
 Reading a file older than 2.24 completes a bare `browser.url` (``PenBrowserAddressMigrationRule``), and one older than 2.26 drops `layoutIncludeStroke` (``PenLayoutIncludeStrokeMigrationRule``).
 

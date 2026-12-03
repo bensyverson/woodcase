@@ -7,8 +7,8 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// Removing a dash a node writes natively removes the mark that it does, so the node in
-/// memory is the one its file reads back as, and undoing the removal restores both.
+/// Removing a dash a file writes natively leaves the node its file reads back as, undoing
+/// the removal restores the native key, and a dash written afterwards is native too.
 @MainActor
 struct NativeDashRemovalTests {
     private nonisolated static let file = Data(##"""
@@ -74,7 +74,7 @@ struct NativeDashRemovalTests {
         #expect(try text(session.document) == before)
     }
 
-    @Test("A whole-struct common write that removes the dash drops the mark, and its inverse restores it")
+    @Test("A whole-struct common write that removes the dash is undone to the native key")
     func updateCommon() throws {
         let document = try document()
         let before = try text(document)
@@ -111,7 +111,7 @@ struct NativeDashRemovalTests {
         #expect(try text(peer) == text(donor))
     }
 
-    @Test("A new value that wins over a concurrent removal is kept in metadata on every replica")
+    @Test("A new value that wins over a concurrent removal is written natively on every replica")
     func concurrent() throws {
         let (first, second) = try (replica("a"), replica("b"))
         let removed = try first.applyLocal(Self.removal)
@@ -125,7 +125,8 @@ struct NativeDashRemovalTests {
         second.applyRemote(removed)
         #expect(try text(first) == text(second))
         #expect(first.node(id: "Rct01")?.strokeDash?.lengths == [1, 1])
-        #expect(try first.node(id: "Rct01") == reread(first).node(id: "Rct01"))
-        #expect(first.node(id: "Rct01")?.writesNativeDash == false)
+        #expect(try text(first) == text(reread(first)))
+        #expect(try text(first).contains(#""strokeDash":[1,1]"#))
+        #expect(try !text(first).contains("woodcase"))
     }
 }

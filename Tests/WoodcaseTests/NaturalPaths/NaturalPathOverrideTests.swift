@@ -112,14 +112,14 @@ struct NaturalPathOverrideTests {
         #expect(woodcase(stored)?["strokeMiterLimit"] == 5)
     }
 
-    @Test("A raw override operation of strokeDash stores format 2.26's native key")
-    func rawDashStaysNative() throws {
+    @Test("A raw override operation of strokeDash, format 2.26's key, is stored in metadata too")
+    func rawDashStoresMetadata() throws {
         let document = try Fixture.document()
         try document.apply(.overrideDescendant(EditOperation.OverrideDescendant(
             refNodeID: "Ins01", descendantID: "Box01", properties: ["strokeDash": [5, 5]]
         )))
-        #expect(boxOverride(in: document)?["strokeDash"] == [5, 5])
-        #expect(woodcase(boxOverride(in: document))?["strokeDash"] == nil)
+        #expect(boxOverride(in: document)?["strokeDash"] == nil)
+        #expect(woodcase(boxOverride(in: document))?["strokeDash"] == [5, 5])
         #expect(Fixture.expanded("Ins01/Box01", in: document)?.strokeDash?.lengths == [5, 5])
     }
 

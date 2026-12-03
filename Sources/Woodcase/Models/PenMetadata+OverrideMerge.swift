@@ -14,6 +14,15 @@ import Foundation
 /// the component node's metadata key by key, so the component's notes and other Woodcase
 /// keys still reach the instance, and later edits to them still flow through. Pen drops
 /// both (pen CLI 0.3.11, leaf 9Sw8C0), which Ben accepts: transfers run Pen to Penumbra.
+extension PenMetadata {
+    /// Keeps the dash held here when a native one that differs is about to take its place
+    /// (``WoodcaseKey/shadowedStrokeDash``).
+    mutating func keepShadowedDash(under native: AnyCodable) {
+        guard let hidden = self[woodcase: .strokeDash], hidden != native, hidden != .null else { return }
+        self[woodcase: .shadowedStrokeDash] = hidden
+    }
+}
+
 public extension PenMetadata {
     /// A component node's metadata with an override's metadata laid over it.
     ///
@@ -66,21 +75,22 @@ public extension PenMetadata {
         return PenMetadata(object: object)
     }
 
-    /// The dash an override's metadata sets, `null` for one that clears it, or `nil`
-    /// when it names none.
-    internal static func overriddenDash(in override: AnyCodable) -> AnyCodable? {
-        guard case let .dictionary(entries) = override,
-              case let .dictionary(keys)? = entries[woodcaseNamespace]
-        else { return nil }
-        return keys[WoodcaseKey.strokeDash.rawValue]
-    }
-
-    /// A `ref` node's metadata as its instance root takes it: without a dash the `ref`
-    /// also writes natively, which is the one drawn.
-    internal static func shadowedByNativeDash(_ metadata: PenMetadata?, of ref: PenNode.RefData) -> PenMetadata? {
-        guard ref.rootOverrides?[NodePropertyCodec.nativeDashField] != nil, var metadata else { return metadata }
-        metadata[woodcase: .strokeDash] = nil
-        return metadata
+    /// Two overrides' metadata as one override: the outer one's keys over the inner one's,
+    /// `woodcase` key by key, each `null` kept to clear the component's.
+    ///
+    /// - Parameters:
+    ///   - outer: The outer override's `metadata` value.
+    ///   - inner: The inner override's.
+    /// - Returns: The combined value; `outer` when either is not an object.
+    internal static func combining(_ outer: AnyCodable, over inner: AnyCodable) -> AnyCodable {
+        guard case let .dictionary(over) = outer, case let .dictionary(under) = inner else { return outer }
+        var combined = under.merging(over) { _, new in new }
+        if case let .dictionary(overKeys)? = over[woodcaseNamespace],
+           case let .dictionary(underKeys)? = under[woodcaseNamespace]
+        {
+            combined[woodcaseNamespace] = .dictionary(underKeys.merging(overKeys) { _, new in new })
+        }
+        return .dictionary(combined)
     }
 
     /// Keys laid over keys: a `null` removes one.

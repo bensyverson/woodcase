@@ -40,9 +40,11 @@ struct DocumentLinterPenDropsOverrideTests {
         #expect(found.count == 1)
         #expect(finding.nodeID == "Ins01")
         #expect(finding.severity == .notice)
-        for named in ["common.locked", "kind.strokeDash", "Box kind.blendMode", "Box kind.strokeMiterLimit"] {
+        for named in ["common.locked", "Box kind.blendMode", "Box kind.strokeMiterLimit"] {
             #expect(finding.message.contains(named), "\(named): \(finding.message)")
         }
+        // A dash is written in the format's own key, which Pen keeps.
+        #expect(!finding.message.contains("strokeDash"), "\(finding.message)")
         #expect(finding.message.contains("Pen"), "\(finding.message)")
     }
 

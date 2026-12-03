@@ -8,10 +8,12 @@ import Foundation
 /// The dash a stroke is drawn with: alternating dash and gap lengths, and how far into
 /// them the stroke starts.
 ///
-/// The format has had no dash since 2.17, so a dash lives in two `metadata.woodcase` keys
-/// (Ben's ruling, 2026-10-14): ``PenMetadata/WoodcaseKey/strokeDash``, the lengths, and
-/// ``PenMetadata/WoodcaseKey/strokeDashOffset``, the phase. Pen keeps both and draws the
-/// stroke solid. ``PenNode/strokeDash`` reads them as every Woodcase target draws them.
+/// Woodcase holds a dash in two `metadata.woodcase` keys:
+/// ``PenMetadata/WoodcaseKey/strokeDash``, the lengths, and
+/// ``PenMetadata/WoodcaseKey/strokeDashOffset``, the phase. A file writes the lengths in
+/// format 2.26's own `strokeDash`, which Pen draws
+/// (``PenDocument/spellingStrokeDashes()``); the phase, which the format cannot say, stays
+/// in metadata. ``PenNode/strokeDash`` reads both as every Woodcase target draws them.
 ///
 /// The lengths alternate dash, gap, dash, … in points, as SVG's `stroke-dasharray` and
 /// CoreGraphics' `setLineDash` read them, so an odd count repeats: `[8, 4, 2, 4]` is a

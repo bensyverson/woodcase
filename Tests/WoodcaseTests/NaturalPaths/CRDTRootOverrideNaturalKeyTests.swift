@@ -69,14 +69,15 @@ struct CRDTRootOverrideNaturalKeyTests {
         #expect(peerB.node(id: "Ins01") == peerA.node(id: "Ins01"))
     }
 
-    @Test("A raw root override of strokeDash replicates as the native key")
-    func nativeDashReplicates() throws {
+    @Test("A raw root override of strokeDash, format 2.26's key, replicates as the ref's metadata entry")
+    func nativeKeyReplicates() throws {
         let (peerA, peerB) = try replicas()
         try overrideRoot(["strokeDash": [4, 4]], on: peerA, to: peerB)
 
         let ref = try #require(peerB.node(id: "Ins01"))
         guard case let .ref(data) = ref.kind else { Issue.record("not a ref"); return }
-        #expect(data.rootOverrides?["strokeDash"] == [4, 4])
+        #expect(data.rootOverrides == nil)
+        #expect(ref.common.metadata?[woodcase: .strokeDash] == [4, 4])
         #expect(Fixture.expanded("Ins01/Bdg01", in: peerB)?.strokeDash?.lengths == [4, 4])
         #expect(peerB.node(id: "Ins01") == peerA.node(id: "Ins01"))
     }

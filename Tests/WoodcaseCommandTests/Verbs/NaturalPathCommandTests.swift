@@ -33,13 +33,14 @@ struct NaturalPathCommandTests {
         return try find(JSONSerialization.jsonObject(with: Data(contentsOf: file)))
     }
 
-    @Test("set kind.strokeDash stores the dash under metadata.woodcase")
-    func setStoresInMetadata() throws {
+    @Test("set kind.strokeDash writes the dash in format 2.26's own key")
+    func setWritesNatively() throws {
         let fixture = try CommandFixture(fixture: Self.fixtureName)
         let run = try fixture.run("set", fixture.file.path, "Board/Plain", "kind.strokeDash=[4,2]", "--as", "ana")
         #expect(run.status == 0, "\(run.stderr)")
         let plain = try #require(try Self.rawObject(id: "Pln01", in: fixture.file))
-        #expect(plain["strokeDash"] == nil)
+        #expect(plain["strokeDash"] as? [Int] == [4, 2])
+        #expect(plain["metadata"] == nil)
         let node = try #require(PenFileProbe(fixture.file).node("Board/Plain"))
         #expect(node.common.metadata?[woodcase: .strokeDash] == [4, 2])
         #expect(node.strokeDash?.lengths == [4, 2])
@@ -107,8 +108,9 @@ struct NaturalPathCommandTests {
         let fixture = try CommandFixture(fixture: Self.fixtureName)
         let frame = try fixture.run("schema", "frame")
         #expect(frame.status == 0)
-        #expect(frame.stdoutLines.contains { $0.contains("kind.strokeDash ") && $0.contains("metadata.woodcase.strokeDash") },
+        #expect(frame.stdoutLines.contains { $0.contains("kind.strokeDash ") && $0.contains(" strokeDash ") },
                 "\(frame.stdout)")
+        #expect(!frame.stdout.contains("metadata.woodcase.strokeDash "), "\(frame.stdout)")
         #expect(frame.stdout.contains("kind.strokeMiterLimit"))
         let text = try fixture.run("schema", "text")
         #expect(text.stdout.contains("kind.spans"))

@@ -8,8 +8,8 @@ import Foundation
 public extension PenNode {
     /// The dash the node's stroke is drawn with, or `nil` for a solid stroke.
     ///
-    /// Read from ``PenMetadata/WoodcaseKey/strokeDash`` and
-    /// ``PenMetadata/WoodcaseKey/strokeDashOffset`` (``PenStrokeDash``). Every target draws
+    /// Read from ``PenMetadata/WoodcaseKey/strokeDash``, where parsing keeps the file's
+    /// `strokeDash`, and ``PenMetadata/WoodcaseKey/strokeDashOffset`` (``PenStrokeDash``). Every target draws
     /// the stroke solid where this is `nil`: no dash, an empty one, one no target can draw
     /// (``PenStrokeDash/problem(in:)``), or a dash on a stroke of per-side widths, whose
     /// bands the dashes cannot flow around — an edit refuses the last two, and lint's

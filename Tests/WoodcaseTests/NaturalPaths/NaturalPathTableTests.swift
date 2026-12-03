@@ -108,7 +108,7 @@ struct NaturalPathTableTests {
 
     // MARK: - Schema
 
-    @Test("The schema lists each natural path with the metadata key the file stores it under")
+    @Test("The schema lists each natural path with the key the file writes it under: metadata, but for a dash")
     func schemaRows() {
         let cases: [(String, PenNode.NodeType)] = [
             ("kind.strokeDash", .frame), ("kind.strokeDashOffset", .rectangle), ("kind.strokeMiterLimit", .polygon),
@@ -117,7 +117,8 @@ struct NaturalPathTableTests {
         for (path, type) in cases {
             let row = PenSchema.table(for: type).properties.first { $0.path == path }
             let key = PenMetadata.WoodcaseKey(naturalPath: path)?.rawValue ?? "?"
-            #expect(row?.key == .key("metadata.woodcase.\(key)"), "\(path) on \(type)")
+            let written = path == "kind.strokeDash" ? "strokeDash" : "metadata.woodcase.\(key)"
+            #expect(row?.key == .key(written), "\(path) on \(type)")
         }
         let locked = PenSchema.common.properties.first { $0.path == "common.locked" }
         #expect(locked?.key == .key("metadata.woodcase.locked"))

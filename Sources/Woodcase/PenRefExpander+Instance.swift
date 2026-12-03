@@ -69,9 +69,7 @@ extension PenRefExpander {
         }
 
         expanded = prefixIDs(in: expanded, prefix: refNode.id)
-        var refCommon = refNode.common
-        refCommon.metadata = PenMetadata.shadowedByNativeDash(refCommon.metadata, of: refData)
-        expanded.common = transferCommonProperties(from: refCommon, to: expanded.common)
+        expanded.common = transferCommonProperties(from: refNode.common, to: expanded.common)
         return PreparedInstance(node: expanded, chainVisited: chainVisited)
     }
 
@@ -138,9 +136,7 @@ extension PenRefExpander {
             if let overrides = linkRef.descendants {
                 component = PenNodePatcher.applyOverrides(to: component, overrides: overrides)
             }
-            var linkCommon = link.common
-            linkCommon.metadata = PenMetadata.shadowedByNativeDash(linkCommon.metadata, of: linkRef)
-            component.common = transferCommonProperties(from: linkCommon, to: component.common)
+            component.common = transferCommonProperties(from: link.common, to: component.common)
         }
         return (component, chainVisited)
     }
@@ -198,13 +194,11 @@ extension PenRefExpander {
     ) -> PenDescendantOverride {
         guard let inner, !outer.isObjectReplacement else { return outer }
         var properties = inner.properties.merging(outer.properties) { _, new in new }
-        // The outer dash wins, in whichever place it is kept, over the inner native one.
-        let field = NodePropertyCodec.nativeDashField
-        if outer.properties[field] == nil, inner.properties[field] != nil,
-           let metadata = outer.properties[NodePropertyCodec.rawKey(for: NodePropertyCodec.metadataPath)],
-           let dash = PenMetadata.overriddenDash(in: metadata)
-        {
-            properties[field] = dash == .null ? .array([]) : dash
+        // Metadata is laid over per entry, so the outer override of one key keeps the
+        // inner instance's others.
+        let metadataKey = NodePropertyCodec.rawKey(for: NodePropertyCodec.metadataPath)
+        if let under = inner.properties[metadataKey], let over = outer.properties[metadataKey] {
+            properties[metadataKey] = PenMetadata.combining(over, over: under)
         }
         return PenDescendantOverride(properties: properties)
     }

@@ -7,8 +7,7 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// Probes from the review of format 2.26's native `strokeDash` (commit 6710e3a). The
-/// disabled ones reproduce open findings.
+/// Probes from the review of format 2.26's native `strokeDash` (commit 6710e3a).
 @MainActor
 struct NativeDashReviewProbeTests {
     private static let component = ##"""
@@ -70,10 +69,7 @@ struct NativeDashReviewProbeTests {
         #expect(try text(ours) == text(theirs))
     }
 
-    @Test(
-        "A local dash that wins over an external removal of the native key stays native",
-        .disabled("Issue BDJqIb")
-    )
+    @Test("A local dash that wins over an external removal of the native key stays native")
     func mergeKeepsNative() throws {
         let ours = try document(data(Self.native))
         try ours.apply(.setProperties(.init(nodeID: "Rct01", properties: ["kind.strokeDash": .array([.int(5), .int(5)])])))
@@ -195,10 +191,7 @@ struct NativeDashReviewProbeTests {
         #expect(removed == nil)
     }
 
-    @Test(
-        "A raw root override of kind.strokeDash on a native instance changes what it draws",
-        .disabled("Issue 2bok9W")
-    )
+    @Test("A raw root override of kind.strokeDash on a native instance changes what it draws")
     func rawRootOverride() throws {
         let document = try document(data(Self.component, Self.nativeRef))
         try document.apply(.overrideRoot(.init(refNodeID: "Ref01", properties: ["kind.strokeDash": .array([.int(1), .int(4)])])))
@@ -209,10 +202,7 @@ struct NativeDashReviewProbeTests {
         #expect(removed == nil)
     }
 
-    @Test(
-        "A raw descendant override of kind.strokeDash on a native entry changes what it draws",
-        .disabled("Issue 2bok9W")
-    )
+    @Test("A raw descendant override of kind.strokeDash on a native entry changes what it draws")
     func rawDescendantOverride() throws {
         let ref = #"{"type":"ref","id":"Ref01","name":"Inst","ref":"Cmp01","descendants":{"Rec01":{"strokeDash":[2,2]}}}"#
         let document = try document(data(Self.component, ref))

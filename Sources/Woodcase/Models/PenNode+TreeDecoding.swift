@@ -66,11 +66,10 @@ extension PenNode {
         let payloadDecoder = ChildDeferringDecoder(decoder)
         var kind = try Kind.decoding(nodeType, from: payloadDecoder)
         if case let .ref(data) = kind {
-            let moved = movingRootNaturalKeys(common, data)
+            let moved = movingRootNaturalKeys(common, data, readingObject: true)
             (common, kind) = (moved.common, .ref(moved.data))
         }
-        var extras = try Self.extras(of: nodeType, from: decoder)
-        try recordNativeStrokeDash(in: &extras, of: nodeType, from: decoder)
+        let extras = try Self.extras(of: nodeType, from: decoder)
         return (PenNode(id: id, common: common, kind: kind, extras: extras), payloadDecoder.children)
     }
 

@@ -55,7 +55,7 @@ node types it again.
 | a note's text style | `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `letterSpacing`, `lineHeight`, `textAlign`, `textAlignVertical`, `scale` | the note's look; Pen strips a note's own text style on load, so it lives here. `scale` is the size of the look itself — radius, padding, shadows, author line, a card's chrome — as a factor, independent of the type size (``PenNode/noteScale``; <doc:PenPostItLook>, *Scale*) |
 | a text's protected decoration | `textDecoration` | ``PenTextDecoration`` and ``PenNode/protectingTextDecoration()``: ``PenParser`` keeps a text's native `underline` and `strikethrough` and this key in step on every read and write, so Pen — which strips the native keys — cannot lose them; see <doc:PenRichText>, *Underline and strikethrough survive Pen* |
 | a text's rich text | `spans` | ``PenMetadata/textSpans`` and ``PenNode/appliedRuns``: the layout, the renderer and the `spans-stale` lint; see <doc:PenRichText> |
-| a stroke's dash | `strokeDash`, `strokeDashOffset` | ``PenNode/strokeDash`` (``PenStrokeDash``): every renderer and emitter, the planner and the `stroke-dash-ignored` lint; an inspector reads them as fields through ``PenSchema/woodcaseFields(for:)``; see <doc:PenRendering>, *Dashed strokes* |
+| a stroke's dash | `strokeDash`, `strokeDashOffset` (a file writes the lengths in format 2.26's own `strokeDash`; see *A dash is written natively*) | ``PenNode/strokeDash`` (``PenStrokeDash``): every renderer and emitter, the planner and the `stroke-dash-ignored` lint; an inspector reads them as fields through ``PenSchema/woodcaseFields(for:)``; see <doc:PenRendering>, *Dashed strokes* |
 | editor state | `locked`, `defaultTextStyle` | an editor: a locked node (``PenNode/isLocked``: the key is the boolean `true`) is not selected or hit on the canvas, only in its layer list (Penumbra spec §14, the integrator's ruling of 2026-10-15), and the edit planner refuses every write to it and everything inside it but its ``LockExemptProperty`` values — the lock, this mark, visibility and the name (<doc:EditPlanning>, *Locked nodes*; Ben's ruling of 2026-10-28); an inspector reads it as a field through ``PenSchema/woodcaseFields(for:)``. The format has no lock, and Pen keeps the key and ignores it. `defaultTextStyle: true` marks a text as the document's default text style, since the format has no document-level metadata (Penumbra spec §6.3, Ben's ruling of 2026-10-18): ``EditableDocument/defaultTextStyleNodeID()`` finds the first marked text in document order and ``EditPlanner/planMarkDefaultTextStyle(nodeID:in:)`` moves the mark; only a text's mark counts, and only a text takes it as a field. A write of either is held to `true` or `false` on any node, as every key's form is held whatever the node |
 | a stroke's miter limit | `strokeMiterLimit` | ``PenNode/strokeMiterLimit``: every renderer and emitter, painted extent and the stroke-band hit test; Pen's 4 where absent; see <doc:PenInteroperability>, *Miter Limits and Shadow Spreads Live in Metadata* |
 | a shadow's spread | `shadowSpread` | ``PenShadowSpread`` and ``PenNode/shadowSpread(forEffect:)``: the CG renderer and SVG export, and the `shadow-spread-stale` lint; one entry per spread shadow, addressed by its place among the effects and stale once that shadow changes |
@@ -90,7 +90,7 @@ The codec converts at the door (``NodePropertyCodec/storingNaturalPaths(_:on:)``
 write of `kind.strokeDash` is planned, applied, replicated and undone as the ordinary
 metadata write it stands for, and a read of it reads the stored key. `woodcase set`,
 batches, `tree --props`, `find`, `woodcase schema` (the rows name the stored key under
-`.pen key`), ``PenSchema/field(_:for:)`` and the `doc` API all speak the natural path;
+`.pen key`, which for a dash is `strokeDash`), ``PenSchema/field(_:for:)`` and the `doc` API all speak the natural path;
 `get` prints the values a node sets under a `woodcase-owned` block, and in `--json` as
 ``NodeReport/properties``, beside the node JSON that keeps them in metadata. The typed
 accessors — ``PenNode/strokeDash``, ``PenNode/strokeMiterLimit``, ``PenNode/isLocked``,
@@ -172,27 +172,31 @@ before the rule wrote (`descendants.Box.blendMode`, or a ref's root override `bl
 read into that metadata on load. A file or an `add` that writes a natural field top-level on
 a node is read into the node's own metadata the same way.
 
-**A dash is the exception where the file writes it natively.** Format 2.26 has
-`strokeDash` of its own, which Pen keeps and draws on a `ref` and in its overrides. Raw
-`strokeDash` there is never moved into metadata: it is read, drawn, written back and, in a
-raw ``EditOperation``, written and unset as that native key, while the path
-`kind.strokeDash` in a raw operation means the metadata one. A planned `override` takes
-either name and writes where the holder (the `ref`'s root, or one `descendants` entry)
-keeps its dash: natively if it already writes the native key, dropping any metadata dash
-beside it, and in metadata otherwise. Unsetting removes both. A null on a native root
-removes the key; on a native descendant it is written `[]`, solid. Where one holder has
-both, the native one is drawn, as Pen draws it. Across layers the outer one wins wherever
-it is kept: an override held in metadata takes the place of a native dash the component, or
-an inner instance, writes, and a detach then writes it natively. Pen, which strips override
-metadata, goes on drawing the inner one until then.
+### A dash is written natively
 
-A node of its own that writes both `strokeDash` and `metadata.woodcase.strokeDash` keeps
-only the native value when Woodcase writes it: that is the one drawn. That it writes the
-native key is a mark among its extras, so a diff, a merge or a detach that changes the mark
-writes `extras.strokeDash` (``EditOperation/setProperties(_:)``). A write that removes the
-dash removes the mark, as the saved file holds neither: its inverse restores both, so an
-undo brings the native key back, and a dash written afterwards goes into metadata. A
-collaborator receives the mark's removal as a write of the node's extras.
+Format 2.26 has `strokeDash` of its own, which Pen keeps and draws on nodes, on a `ref` and
+in its overrides, so **every write of a file puts every dash in it there** (Ben's ruling,
+2026-12-02: "we should always write dashes in Pen's native dash type from now on, but be
+lenient on reading them in. But the next write should upgrade them"). In memory Woodcase
+holds a dash in `metadata.woodcase.strokeDash`, wherever it is: parsing reads the native key
+into it, and ``PenParser``'s encoders move it back out
+(``PenDocument/spellingStrokeDashes()``), on each node of a type that dashes, on a `ref`'s
+root, in each `descendants` override and in the nodes a `ref` writes into one or into its
+slot. So a dash is read, merged, undone and replicated as every Woodcase-owned key is, and a
+file that still keeps one in metadata is read the same and upgraded by the next write of
+anything in it.
+
+- **The offset stays in metadata.** The format has no key for `strokeDashOffset`.
+- **A value the native key cannot hold**, anything but a list of numbers, stays in metadata,
+  where `stroke-dash-ignored` names it. So does a dash on a type Woodcase does not dash, such
+  as a text.
+- **A null in an override** clears the component's dash on the instance, and is written `[]`,
+  solid. A null on a `ref`'s root override removes the instance's own, showing the component's.
+- **Where one object writes both** `strokeDash` and a different `metadata.woodcase.strokeDash`,
+  the native one is drawn, as Pen draws it, and the other is kept as
+  `metadata.woodcase.shadowedStrokeDash`, which nothing reads, so that a write loses nothing.
+- **Pen strips an override's metadata**, so a Woodcase override of a miter limit or blend is
+  lost in a save through Pen; a dash, written natively, is not.
 
 Content an instance wrote into its own slot keeps its values on the node itself, so a
 planned `override` of it writes the node: a Woodcase-owned key is laid over the node's

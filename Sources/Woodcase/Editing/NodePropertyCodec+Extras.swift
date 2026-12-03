@@ -16,8 +16,7 @@ import Foundation
 /// back:
 ///
 /// - the key must not be one the node's type claims (`extras.width` on a frame would be
-///   decoded as its width), but for `extras.strokeDash`, the mark of a node that writes
-///   its dash natively, whose value is written from the node's metadata;
+///   decoded as its width);
 /// - a `ref` takes none, because every key a ref does not claim is a root override;
 /// - a node of a type Woodcase does not model takes none either, because all its keys
 ///   are already ``PenNode/Kind/unknown(typeName:properties:)`` properties, written as
@@ -84,8 +83,7 @@ extension NodePropertyCodec {
         let key = String(path.dropFirst(extrasPrefix.count))
         guard isExtrasPath(path), !key.isEmpty,
               let type = PenNode.NodeType(rawValue: node.kind.typeName), type != .ref,
-              let claimed = PenNode.claimedKeys[type],
-              !claimed.contains(key) || PenNode.marksNativeStrokeDash(key, on: type)
+              let claimed = PenNode.claimedKeys[type], !claimed.contains(key)
         else {
             throw unknownProperty(path, node.id, node.kind.typeName)
         }

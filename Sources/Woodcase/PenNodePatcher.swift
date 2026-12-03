@@ -128,17 +128,13 @@ public enum PenNodePatcher {
     ) throws -> PenNode {
         // An override's metadata is laid over the node's per entry, `woodcase` key by key
         // (rule 6), so the component's other keys still reach the instance.
-        var patchProperties = patch
+        // A native `strokeDash` is stored in metadata, so it is laid over with the rest.
+        var patchProperties = patch[PenMetadata.WoodcaseKey.strokeDash.rawValue] == nil
+            ? patch
+            : NodePropertyCodec.foldingNaturalOverrideKeys(patch).properties
         let metadataKey = NodePropertyCodec.rawKey(for: NodePropertyCodec.metadataPath)
-        if patch[PenDescendantOverride.typeKey] == nil, let metadata = patch[metadataKey] {
+        if patchProperties[PenDescendantOverride.typeKey] == nil, let metadata = patchProperties[metadataKey] {
             patchProperties[metadataKey] = PenMetadata.overlaying(metadata, onto: node.common.metadata)
-            // A node that writes its dash natively draws that one, so an override kept in
-            // metadata takes its place.
-            if patch[NodePropertyCodec.nativeDashField] == nil, node.writesNativeDash,
-               let dash = PenMetadata.overriddenDash(in: metadata)
-            {
-                patchProperties[NodePropertyCodec.nativeDashField] = dash
-            }
         }
         // A patch that renames the node's `type` reads every value it keeps as another
         // type's, which only the round trip can do.

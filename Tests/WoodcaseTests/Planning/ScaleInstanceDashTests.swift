@@ -7,8 +7,8 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// A scale of an instance writes each dash, dash offset and run size inside it where the
-/// instance keeps them: natively where it writes the native key, else as an override.
+/// A scale of an instance writes each dash, dash offset and run size inside it as the
+/// instance's own override, and a file write spells the dashes natively.
 @MainActor
 struct ScaleInstanceDashTests {
     private static let component = ##"""
@@ -44,14 +44,15 @@ struct ScaleInstanceDashTests {
         #expect(children.dropFirst().first?.strokeDash?.lengths == (native ? [10, 10] : [6, 6]))
         #expect(children.last?.common.metadata?.textSpans?.runs.first?.fontSize == 20)
         #expect(try PenParser.encodeToString(document.materialize()) != component)
-        guard case let .ref(data)? = document.node(id: "Ref01")?.kind else {
+        let scaled = try #require(document.materialize().spellingStrokeDashes().firstPageChildren.last)
+        guard case let .ref(data) = scaled.kind else {
             Issue.record("Ref01 is no longer an instance")
             return
         }
-        // Where the instance writes a dash natively, the scaled one stays there.
-        #expect((data.rootOverrides?["strokeDash"] != nil) == native)
-        #expect((data.descendants?["Rec02"]?.properties["strokeDash"] != nil) == native)
-        #expect(document.node(id: "Ref01")?.common.metadata?[woodcase: .strokeDash] == (native ? nil : [18, 18]))
+        // The file writes each scaled dash in the format's own key.
+        #expect(data.rootOverrides?["strokeDash"] == (native ? [12, 6] : [18, 18]))
+        #expect(data.descendants?["Rec02"]?.properties["strokeDash"] == (native ? [10, 10] : [6, 6]))
+        #expect(scaled.common.metadata?[woodcase: .strokeDash] == nil)
     }
 
     @Test("Scaling an instance scales a shadow spread inside it", .disabled("Issue nUlcPc"))

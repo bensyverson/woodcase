@@ -7,13 +7,14 @@ import Foundation
 
 /// The ``LintCheck/penDropsOverride`` check.
 ///
-/// An instance stores its overrides of Woodcase-owned keys — a dash, a miter limit, a blend,
+/// An instance stores its overrides of Woodcase-owned keys — a miter limit, a blend,
 /// a lock — in metadata: a descendant's in its `descendants` override, the instance root's
 /// on the `ref` node (rule 6; <doc:PenMetadataNamespace>, *Natural paths*). Pen drops both
 /// when it saves the file (pen CLI 0.3.11 and 0.3.22). A whole entry under a key Pen does
 /// not keep is ``LintCheck/overrideTargetNotFound``'s. Ben accepts that, since transfers run
 /// Pen to Penumbra, so this is a notice: one per instance, naming what a save through Pen
-/// would lose, with nothing to fix.
+/// would lose, with nothing to fix. A dash is not among them: it is written in format
+/// 2.26's own `strokeDash`, which Pen keeps.
 extension DocumentLinter {
     /// An instance, as the file stores it, that overrides Woodcase-owned keys.
     ///
@@ -46,7 +47,12 @@ extension DocumentLinter {
     /// The natural paths of the Woodcase-owned keys a `woodcase` object holds, sorted.
     private static func naturalPaths(in namespace: AnyCodable?) -> [String] {
         guard case let .dictionary(keys)? = namespace else { return [] }
-        return keys.keys.compactMap { PenMetadata.WoodcaseKey(rawValue: $0)?.naturalPath }.sorted()
+        return keys.compactMap { name, value in
+            guard let key = PenMetadata.WoodcaseKey(rawValue: name),
+                  key != .strokeDash || !PenStrokeDash.hasNativeSpelling(value)
+            else { return nil }
+            return key.naturalPath
+        }.sorted()
     }
 
     /// A `descendants` key named as Layers names it: the node's name, or the key.

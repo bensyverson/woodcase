@@ -308,7 +308,7 @@ kind.contnet is not a property of a text — banking-home/header/hdrG/hdrL (DhDs
 ```
 
 **Some properties are Woodcase's, and the file keeps them in metadata.** Pen's format has
-no dash, miter limit, lock, rich text, node blend mode or connector routing and arrowheads,
+no dash offset, miter limit, lock, rich text, node blend mode or connector routing and arrowheads,
 so Woodcase stores those in `metadata.woodcase`, which Pen keeps (a connection itself Pen
 drops). You still write them where you would guess:
 `kind.strokeDash`, `kind.strokeDashOffset`, `kind.strokeMiterLimit`, `kind.blendMode`,
@@ -320,7 +320,9 @@ keys have `note.*` aliases (`note.state=resolved`, `note.stage`); for those alon
 `common.metadata.woodcase.state` is accepted too, since the note convention is published for
 tools without Woodcase (<doc:PenPostItConvention>). `tree --props` reads them at
 those paths, `get` lists the ones a node sets in a `woodcase-owned` block above the JSON,
-and `woodcase schema` names where each is stored. The storage path is not a second way in:
+and `woodcase schema` names where each is stored. A dash is the one a file spells
+differently: Woodcase holds it there too, and every write puts it in Pen's own `strokeDash`
+(<doc:PenMetadataNamespace>, *A dash is written natively*). The storage path is not a second way in:
 
 ```text
 $ woodcase set design.pen Card common.metadata.woodcase.strokeDash=[4,2]
@@ -343,7 +345,7 @@ An instance overrides them the same way, `override design.pen Page/Card/Box kind
 (or `strokeDash=[2,2]`), and Woodcase stores the override in its own metadata, laid over the
 component's key by key — an override of `kind.effects` that names a spread stores it there
 too, and one that names none leaves the component's spreads alone; an instance's own lock is `set design.pen Page/Card common.locked=true`.
-Pen drops those overrides when it saves the file, and `lint --severity notice` says so
+Pen drops those overrides when it saves the file, a dash excepted, and `lint --severity notice` says so
 (`pen-drops-override`). <doc:PenMetadataNamespace> has the table.
 
 > Important: two paths do not match the JSON key beside them in the file. A .pen file
