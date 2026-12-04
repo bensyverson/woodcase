@@ -68,7 +68,7 @@ public enum ArtboardPageBuilder {
                 events: events,
                 presence: PageData.presence(request.context),
                 editors: artboardEditors(in: prepared, events: events, clock: clock),
-                state: pages == nil ? state : state.on(canvasPage: onShow),
+                state: pages.hasTabs ? state.on(canvasPage: onShow) : state,
                 clock: clock,
                 pages: pages
             ).render()

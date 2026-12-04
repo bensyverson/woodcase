@@ -17,14 +17,14 @@ public struct PageSlot: HTML {
     /// Creates the slot.
     ///
     /// - Parameters:
-    ///   - switcher: The tabs, or `nil` for a file of one page and for a bar over no file.
+    ///   - switcher: The switcher, or `nil` for a bar over no file.
     ///   - boards: How many artboards the page on show holds, when the caller knows.
     public init(switcher: PageSwitcher?, boards: Int? = nil) {
         self.switcher = switcher
         self.boards = boards
     }
 
-    /// The tabs, or `nil` when there is nothing to switch between.
+    /// The switcher, or `nil` for a bar over no file.
     public let switcher: PageSwitcher?
 
     /// How many artboards the page on show holds, when the caller knows.
@@ -36,7 +36,7 @@ public struct PageSlot: HTML {
                 switcher
             }
         }
-        .attributes(.data("current", value: switcher?.current ?? ""), when: switcher != nil)
+        .attributes(.data("current", value: switcher?.current ?? ""))
         .attributes(.data("boards", value: String(boards ?? 0)), when: boards != nil)
     }
 }

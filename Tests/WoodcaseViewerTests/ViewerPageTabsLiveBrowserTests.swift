@@ -161,6 +161,56 @@
                 "return !!document.getElementById('v-map') && window.__alive === undefined;"
             )
         }
+
+        @MainActor
+        @Test("A tabs response that lands after a newer one cannot overwrite it")
+        func outOfOrderTabsResponses() async throws {
+            let bench = try await Bench()
+            defer { Task { await bench.stop() } }
+            _ = try await bench.host.boundedLoad(bench.url("/files/\(bench.fileID)?page=Home"))
+            await bench.waitForLive()
+            // Hold every /pages response after the server has answered, so the test, not
+            // the network, decides the order they arrive in.
+            _ = await bench.ask("""
+            window.__held = [];
+            const real = window.fetch.bind(window);
+            window.fetch = async (input, init) => {
+              const response = await real(input, init);
+              if (!String(input).includes('/pages')) return response;
+              const text = await response.text();
+              return new Promise((resolve) => {
+                window.__held.push({ text, release: () => resolve(new Response(text, { status: response.status })) });
+              });
+            };
+            return 'ok';
+            """)
+            func rewrite(_ name: String) throws {
+                try bench.rewrite([
+                    ViewerPageTabsLiveTests.page("Home", name, [
+                        ViewerPageTabsLiveTests.board("h1", x: 0), ViewerPageTabsLiveTests.board("h2", x: 100),
+                    ]),
+                    ViewerPageTabsLiveTests.pages[1],
+                    ViewerPageTabsLiveTests.pages[2],
+                ])
+            }
+            try rewrite("Older")
+            await bench.waitFor(
+                "the older tabs response to be held",
+                "return window.__held.some((h) => h.text.includes('Older'));"
+            )
+            try rewrite("Newer")
+            await bench.waitFor(
+                "the newer tabs response to be held",
+                "return window.__held.some((h) => h.text.includes('Newer'));"
+            )
+            // Newest first, oldest last: the order a slow network can produce.
+            _ = await bench.ask("""
+            for (const held of [...window.__held].reverse()) held.release();
+            return 'ok';
+            """)
+            try? await Task.sleep(for: .milliseconds(500))
+            #expect(await bench.ask(Self.tabLabels) == "Newer|Parts|Empty")
+        }
     }
 
 #endif

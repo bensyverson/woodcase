@@ -47,7 +47,7 @@ public struct ArtboardPage: HTML {
     ///     emitter writes none for this artboard.
     ///   - state: The current view state.
     ///   - clock: The moment the page is rendered for.
-    ///   - pages: The file's page tabs, or `nil` for a file of one page.
+    ///   - pages: The file's page switcher, or `nil` for a bar over no file.
     public init(
         file: ViewerFile,
         artboard: Artboard,
@@ -90,7 +90,7 @@ public struct ArtboardPage: HTML {
         self.clock = clock
     }
 
-    /// The file's page tabs, or `nil` for a file of one page.
+    /// The file's page switcher, or `nil` for a bar over no file.
     public let pages: PageSwitcher?
 
     /// The file being shown.
@@ -149,7 +149,7 @@ public struct ArtboardPage: HTML {
             TopBar.Crumb(
                 label: file.name,
                 // A file of several pages leads back to the map of *this* page, not the first.
-                href: ViewerLink.file(file.id, state: ViewState(canvasPage: pages == nil ? nil : artboard.canvasPageID)),
+                href: ViewerLink.file(file.id, state: ViewState(canvasPage: pages?.hasTabs == true ? artboard.canvasPageID : nil)),
                 leads: artboards.count > 1 ? .map : nil
             ),
             TopBar.Crumb(label: artboard.name ?? artboard.id),

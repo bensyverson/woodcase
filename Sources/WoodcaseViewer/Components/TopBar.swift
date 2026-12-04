@@ -26,7 +26,7 @@ public struct TopBar: HTML {
     ///   - action: Where the theme and follow forms submit — the page you are on.
     ///   - subject: What the bar sits over, which is what decides which controls it can
     ///     offer at all.
-    ///   - pages: The file's page tabs, or `nil` for a file of one page and for a bar
+    ///   - pages: The file's page switcher, or `nil` for a bar
     ///     over no file.
     public init(
         crumbs: [Crumb],
@@ -180,7 +180,7 @@ public struct TopBar: HTML {
     /// What the bar sits over.
     public let subject: Subject
 
-    /// The file's page tabs, or `nil` for a file of one page.
+    /// The file's page switcher, or `nil` for a bar over no file.
     public let pages: PageSwitcher?
 
     public var body: some HTML {

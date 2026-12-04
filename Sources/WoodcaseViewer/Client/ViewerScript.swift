@@ -136,6 +136,23 @@ public enum ViewerScript {
         return voyage;
       }
 
+      // The newest request issued for each fragment, counted up when it is *sent*.
+      // `voyage` only says the page has not moved; two requests for the same fragment on
+      // the same artboard can still come back in either order, and the one asked first
+      // answers about an older document. A response applies only while no later request
+      // for its fragment has been issued.
+      const issued = new Map();
+
+      // Numbers a request for `key`'s fragment, superseding every earlier one.
+      function issue(key) {
+        const number = (issued.get(key) ?? 0) + 1;
+        issued.set(key, number);
+        return number;
+      }
+
+      // Whether `number` is still the newest request for `key`.
+      const isNewest = (key, number) => issued.get(key) === number;
+
       // Puts one server-rendered element in place of another, keeping where this screen
       // has the old one scrolled to.
       //
@@ -159,6 +176,7 @@ public enum ViewerScript {
         const target = document.getElementById(targetID);
         if (!target) return false;
         const sailed = voyage;
+        const number = issue(targetID);
         let html;
         try {
           const response = await fetch(url, { headers: { Accept: "text/html" } });
@@ -167,7 +185,7 @@ public enum ViewerScript {
         } catch (error) {
           return false;
         }
-        if (voyage !== sailed) return false;
+        if (voyage !== sailed || !isNewest(targetID, number)) return false;
         const holder = document.createElement("div");
         holder.innerHTML = html;
         const replacement = holder.firstElementChild;
@@ -487,6 +505,7 @@ public enum ViewerScript {
       // - Returns: the fetched slot element, or `null` when nothing usable came back.
       async function fetchPages(file, page) {
         const sailed = voyage;
+        const number = issue("v-pages");
         let html;
         try {
           const response = await fetch(pagesURL(file, page), { headers: { Accept: "text/html" } });
@@ -499,7 +518,7 @@ public enum ViewerScript {
         } catch (error) {
           return null;
         }
-        if (voyage !== sailed) return null;
+        if (voyage !== sailed || !isNewest("v-pages", number)) return null;
         const holder = document.createElement("div");
         holder.innerHTML = html;
         return holder.firstElementChild;

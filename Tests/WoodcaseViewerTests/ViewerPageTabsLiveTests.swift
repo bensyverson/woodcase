@@ -12,8 +12,8 @@ import Woodcase
 /// own page rather than for any page's boards.
 ///
 /// The fragment and the markers the script reads are asserted over HTTP here, so these
-/// run without a browser; the script's use of them is asserted on its source and, on
-/// macOS, end to end in ``ViewerPageTabsLiveBrowserTests``.
+/// run without a browser; the script's use of them is asserted on macOS, end to end in
+/// ``ViewerPageTabsLiveBrowserTests``.
 @Suite(.serialized, .hangGuard)
 struct ViewerPageTabsLiveTests {
     static func board(_ id: String, x: Int) -> String {
@@ -59,22 +59,6 @@ struct ViewerPageTabsLiveTests {
         await server.stop()
     }
 
-    @Test("The script refreshes the page tabs from a change's pages")
-    func tabsRefreshLive() {
-        let script = ViewerScript.javaScript
-        #expect(script.contains("payload.pages"))
-        #expect(script.contains("/pages"))
-        #expect(script.contains("v-pages"))
-    }
-
-    @Test("The empty-page wait reads only its own page")
-    func emptyPageWaitsForItsOwnPage() {
-        let script = ViewerScript.javaScript
-        #expect(script.contains("emptyPage"))
-        #expect(script.contains("data-boards") || script.contains("dataset.boards"))
-        #expect(!script.contains("(payload.artboards || []).length > 0"))
-    }
-
     @Test("The pages fragment is the tab slot, with the page on show as current")
     func pagesFragment() async throws {
         try await serving { get, _ in
@@ -101,6 +85,18 @@ struct ViewerPageTabsLiveTests {
             #expect(status == 200)
             #expect(html.contains(#"id="v-pages""#))
             #expect(!html.contains("v-pagetabs"))
+        }
+    }
+
+    @Test("A one-page file's slot names its page, so a page inserted ahead of it cannot be mistaken for it")
+    func onePageSlotNamesItsPage() async throws {
+        let one = [Self.page("Home", "Home", [Self.board("h1", x: 0), Self.board("h2", x: 100)])]
+        try await serving(one) { get, _ in
+            let paths = ["/files/{file}", "/files/{file}/artboards/h1", "/files/{file}/pages", "/files/{file}/pages?page=Home"]
+            for path in paths {
+                let (_, html) = try await get(path)
+                #expect(html.contains(#"data-current="Home""#), "\(path)")
+            }
         }
     }
 

@@ -37,7 +37,7 @@ public struct MapPage: HTML {
     ///     recency window.
     ///   - state: The current view state.
     ///   - clock: The moment the page is rendered for.
-    ///   - pages: The file's page tabs, or `nil` for a file of one page.
+    ///   - pages: The file's page switcher, or `nil` for a bar over no file.
     public init(
         file: ViewerFile,
         artboards: [Artboard],
@@ -64,7 +64,7 @@ public struct MapPage: HTML {
         self.clock = clock
     }
 
-    /// The file's page tabs, or `nil` for a file of one page.
+    /// The file's page switcher, or `nil` for a bar over no file.
     public let pages: PageSwitcher?
 
     /// The file being shown.

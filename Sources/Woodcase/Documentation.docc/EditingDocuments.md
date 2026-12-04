@@ -1021,7 +1021,10 @@ Five properties matter to callers:
   in Woodcase that opens a .pen file for editing goes through a transaction.
 - **Waiting is bounded.** Acquisition polls with `LOCK_NB` and suspends between
   attempts, so it never blocks a thread and never hangs. A lock still held after the
-  timeout fails with ``PenFileError/lockTimeout(url:timeout:)``.
+  timeout fails with ``PenFileError/lockTimeout(url:timeout:)``. The timeout is quiet
+  time: a commit by another holder (the file's inode or modification time changes)
+  restarts it, so a waiter starved on a saturated machine keeps waiting while a holder
+  that never lets go still times it out.
 - **An unchanged document is not written.** The materialized result is compared with
   the parsed input in the canonical encoding ``PenParser/encodeForFile(_:)`` produces.
   Equal bytes mean no write at all — the file's modification date does not move, so a

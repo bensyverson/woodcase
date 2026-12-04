@@ -51,24 +51,31 @@ public struct PageSwitcher: HTML {
         self.state = state
     }
 
-    /// The switcher for a prepared document, or `nil` for a file of one page.
+    /// The switcher for a prepared document.
+    ///
+    /// A file of one page still gets one, because it names the page on show (see
+    /// ``PageSlot``) even though it draws no tabs; ``hasTabs`` says which.
     ///
     /// - Parameters:
     ///   - prepared: The prepared document.
     ///   - file: The file's id.
     ///   - current: The id of the page being shown.
     ///   - state: The view state a switch carries over.
-    /// - Returns: The switcher, or `nil` when there is only one page to show.
+    /// - Returns: The switcher.
     public static func of(
         _ prepared: PreparedDocument, file: String, current: String, state: ViewState
-    ) -> PageSwitcher? {
-        guard prepared.canvasPages.count > 1 else { return nil }
-        return PageSwitcher(
+    ) -> PageSwitcher {
+        PageSwitcher(
             file: file,
             entries: prepared.canvasPages.map { Entry(page: $0, boards: prepared.artboards(onPage: $0.id).count) },
             current: current,
             state: state
         )
+    }
+
+    /// Whether there is more than one page, which is what draws the tabs.
+    public var hasTabs: Bool {
+        entries.count > 1
     }
 
     /// The file's id.
@@ -91,7 +98,7 @@ public struct PageSwitcher: HTML {
     }
 
     public var body: some HTML {
-        if entries.count > 1 {
+        if hasTabs {
             nav(.class("v-pagetabs"), .custom(name: "aria-label", value: "Pages")) {
                 for entry in entries {
                     a(

@@ -429,10 +429,13 @@ because a change lists the boards of every page and an edit to page 1 must not r
 viewer sitting on an empty page 2.
 
 The page tabs follow the file the same way. ``PageSlot`` is a fixed `#v-pages` element in
-every live top bar (`data-current` names the page on show), so a file of one page can grow
-tabs; each `change` for the file re-fetches it, which picks up pages added, renamed and
+every live top bar (`data-current` names the page on show, tabs or not), so a file of one page can grow
+tabs and a page inserted ahead of it is not mistaken for it; each `change` for the file re-fetches it, which picks up pages added, renamed and
 reordered, and the board counts. A `change` whose `pages` no longer lists the page on show
 sends the viewer to the file's map (what a stale `?page=` gets), keeping theme and follow.
+Responses apply newest-request-first: the script numbers each fragment request when it is
+sent and drops a response that is no longer the newest for its fragment, so two `change`
+events answered out of order cannot leave the slot (or any swapped fragment) stale.
 There is no per-page unread dot yet: the dots are per artboard, kept in `localStorage`.
 
 ### The top bar

@@ -38,7 +38,7 @@ public struct FileEmptyPage: HTML {
     ///   - presence: Who has been writing.
     ///   - state: The current view state.
     ///   - clock: The moment the page is rendered for.
-    ///   - pages: The file's page tabs, or `nil` for a file of one page.
+    ///   - pages: The file's page switcher, or `nil` for a bar over no file.
     ///   - page: The id of the document page that is empty, which the script waits on.
     public init(
         file: ViewerFile,
@@ -60,7 +60,7 @@ public struct FileEmptyPage: HTML {
         self.clock = clock
     }
 
-    /// The file's page tabs, or `nil` for a file of one page.
+    /// The file's page switcher, or `nil` for a bar over no file.
     public let pages: PageSwitcher?
 
     /// The id of the document page that is empty, or `nil` when the caller has none to

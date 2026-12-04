@@ -26,7 +26,10 @@ import Foundation
 /// suspends between attempts with `Task.sleep`, so a caller that waits does not
 /// occupy a thread and a caller that is canceled stops waiting. When the timeout
 /// expires the attempt fails with ``PenFileError/lockTimeout(url:timeout:)`` — never
-/// a hang.
+/// a hang. The timeout is *quiet* time: polling has no queue, so on a saturated machine
+/// a waiter can lose every race while other holders commit one after another, and each
+/// such commit restarts its clock (``Patience``). A holder that never lets go commits
+/// nothing and still times the waiter out.
 ///
 /// ## Rename revalidation
 ///
@@ -78,12 +81,13 @@ struct FileLock {
     /// - Parameters:
     ///   - url: The file to lock.
     ///   - mode: Exclusive for a transaction that may write, shared for a read.
-    ///   - timeout: How long to keep retrying before giving up.
+    ///   - timeout: How long the file may stay quiet (see ``Patience``) before giving up;
+    ///     every commit by another holder restarts it.
     /// - Returns: The held lock. The caller must call ``release()``.
     /// - Throws: ``PenFileError/cannotOpen(url:reason:)`` if the file cannot be opened,
     ///   or ``PenFileError/lockTimeout(url:timeout:)`` if it stays locked past `timeout`.
     static func acquire(_ url: URL, mode: Mode, timeout: Duration) async throws -> FileLock {
-        let deadline = ContinuousClock.now.advanced(by: timeout)
+        var patience = Patience(timeout: timeout, now: ContinuousClock.now)
         let path = url.path
 
         while true {
@@ -107,7 +111,7 @@ struct FileLock {
                 }
             }
 
-            guard ContinuousClock.now < deadline else {
+            guard !patience.isExhausted(at: ContinuousClock.now, seeing: Identity.of(path: path)) else {
                 throw PenFileError.lockTimeout(url: url, timeout: timeout)
             }
             try? await Task.sleep(for: pollInterval)

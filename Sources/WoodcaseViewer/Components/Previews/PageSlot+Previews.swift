@@ -34,10 +34,17 @@ public extension PageSlot {
             PreviewState(
                 slug: "no-tabs",
                 name: "A file of one page",
-                note: "An empty element that draws nothing, kept so a second page has somewhere to appear.",
+                note: "Draws no tabs, but still names the page on show, so a page inserted ahead of it cannot be mistaken for it; kept so a second page has somewhere to appear.",
                 frame: .strip
             ) {
-                PageSlot(switcher: nil)
+                PageSlot(
+                    switcher: PageSwitcher(
+                        file: "a1b2c3",
+                        entries: [PageSwitcher.Entry(page: CanvasPage(id: "Home", name: "Home"), boards: 4)],
+                        current: "Home"
+                    ),
+                    boards: 4
+                )
             },
         ]
     )
