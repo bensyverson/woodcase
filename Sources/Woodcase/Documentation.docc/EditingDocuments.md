@@ -277,8 +277,14 @@ detaching that nested `ref` gives the node a new id. The same edit rewrites ever
 went through the detached `ref` to the copy's id: on instances of the component, on
 instances of components that hold one, and on instances written inside slot fills. The
 same holds for an instance written in a fill inside a component, when a delete detaches it
-in place. An entry that repointed the detached `ref` at another component becomes a
-replacement of the copy, so the instance keeps showing that component. Every key stays
+in place. An entry that repointed the detached `ref` at another component becomes the
+replacement that draws the same — the `ref` as the expansion held it there, whole — so the
+instance keeps showing that component; that holds too for a `ref` a delete expands in turn
+inside another's detach, and for one a fill writes. The replacement takes a derived id of
+its own, as every node of a .pen file has; what an instance further out writes over the
+repointed node does not follow it yet. Only keys of instances that can reach
+the detached `ref` move: another component's instance keeps a key that spells the same id.
+Every key stays
 within one document: the instances in another file that imports this one cannot be
 rewritten from here. A lock on an instance whose keys would move refuses the edit.
 
@@ -1023,16 +1029,22 @@ the same rule.
 An instance written inside a slot fill — a `ref` in another instance's `descendants`
 `children`, at any depth of the fill, or in the fill an instance inside it writes — is no
 stored node, and nor is a `descendants` entry that replaces a node outright with a
-`type: ref`. So ``EditableDocument/instanceIDs(ofComponent:)`` does not list either;
+`type: ref`, or one that repoints a nested `ref` by writing `ref` over it
+(`"Nested": {"ref": "Alt"}`). So ``EditableDocument/instanceIDs(ofComponent:)`` does not list either;
 ``EditableDocument/instanceIDsInFills(ofComponent:)`` does, by its expanded address
-(`Card1/Btn2`, `Card1/Tag/Btn3`, or for a replacement the key it replaces, `Row1/Pin`),
+(`Card1/Btn2`, `Card1/Tag/Btn3`, or for a replacement or a repoint its key, `Row1/Pin`),
 and ``EditableDocument/instancesInFills(ofComponent:)`` adds the ref that writes each and
 how (``FillInstance``). It counts all the same: the refusal names it by that address, a
 replace that drops its component refuses for it, and under `.detach` it is detached where
 it stands — its entry rewritten, by one ordinary override of the `ref` that writes it,
 with the instance's expansion in its place (a replacement keeps the id it was written
 with) — before the stored instances are detached. That override is what is recorded,
-replicated and undone. A connector end naming the instance, or a node drawn inside it
+replicated and undone. A repoint is first read as the replacement that draws the same
+(the nested `ref` whole, with the entry over it, and the paths into it as its own
+`descendants`), then detached like one; the entries it took in are removed by overrides of
+their own. Pen 0.3.22 ignores a bare `ref` in an entry and draws the nested `ref` as
+authored, so a file it opens shows the repointed component only once the entry is a
+replacement. A connector end naming the instance, or a node drawn inside it
 (`Card1/Btn2/Label`), is rewritten to the detached copy (`Card1/<label copy>`) right after
 the overrides, as a stored detach rewrites its ends, and the inverse puts it back.
 

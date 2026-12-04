@@ -120,6 +120,7 @@ extension EditableDocument {
             }
             var outsideRekey = detachRekey(of: refID, endMapping: endMapping)
             outsideRekey?.inner = innerRekeys
+            outsideRekey?.expandedInTurn = dropping
             plans.append(PlannedDetach(
                 form: form,
                 refID: refID,

@@ -30,6 +30,14 @@ struct DetachRekey: Friendly {
     /// do.
     var inner: [DetachRekey]
 
+    /// The components whose nested instances the detach expands in turn, being removed.
+    var expandedInTurn: Set<String> = []
+
+    /// The components whose instances can reach the detached `ref`: those holding it,
+    /// and every component that renders one of them. A key of any other instance names
+    /// other nodes, whatever ids it spells.
+    var reach: Set<String> = []
+
     /// Reads what one detach does.
     ///
     /// - Parameters:
@@ -83,6 +91,11 @@ struct DetachRekey: Friendly {
                     content[written] = id
                 }
             }
+        }
+        // A key that stepped through the detached instance finds what the instance wrote
+        // itself, a replacement's subtree included, by the id it was written with.
+        for (written, id) in content where self.tails[written] == nil {
+            self.tails[written] = id
         }
         self.content = content
     }

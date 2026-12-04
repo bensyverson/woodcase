@@ -78,11 +78,9 @@ struct NestedDetachRekeyTests {
         })
     }
 
-    private func expectSameDrawings(
-        _ document: EditableDocument, as drawn: [String: String], besides: Set<String> = []
-    ) throws {
+    private func expectSameDrawings(_ document: EditableDocument, as drawn: [String: String]) throws {
         let now = try drawings(document)
-        for id in Self.instances where !besides.contains(id) {
+        for id in Self.instances {
             #expect(now[id] == drawn[id], "\(id)")
         }
         let orphans = try DocumentLinter.findings(in: document).filter { $0.check == .overrideTargetNotFound }
@@ -112,14 +110,10 @@ struct NestedDetachRekeyTests {
 
         _ = try document.applyLocal(.deleteNode(.init(nodeID: component, instances: .detach)))
 
-        // `Swp` shows `Alt` only through a repoint, which `repointedInstance` covers.
-        try expectSameDrawings(document, as: drawn, besides: component == "Alt" ? ["Swp"] : [])
+        try expectSameDrawings(document, as: drawn)
     }
 
-    @Test(
-        "A detaching delete keeps what an instance that repoints a nested ref at the component draws",
-        .disabled("review of 40ed95a: a delete does not count a repoint override as an instance, and leaves it dangling")
-    )
+    @Test("A detaching delete keeps what an instance that repoints a nested ref at the component draws")
     func repointedInstance() throws {
         let document = try editable()
         let drawn = try drawings(document)
@@ -140,7 +134,7 @@ struct NestedDetachRekeyTests {
 
         _ = try session.submit(.local(LocalEdit(operations: plan.operations)))
 
-        try expectSameDrawings(session.document, as: drawn, besides: component == "Alt" ? ["Swp"] : [])
+        try expectSameDrawings(session.document, as: drawn)
     }
 
     @Test("Undo restores the file and redo repeats the detach", arguments: ["Nst", "Rrr"], [false, true])

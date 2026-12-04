@@ -29,6 +29,9 @@ struct InstanceReport: Friendly {
         /// A stored ref's `descendants` entry replacing a node with a `ref`: a write to
         /// it is an override on that ref, as for a fill.
         case replacement
+        /// A stored ref's `descendants` entry repointing a nested `ref` at the
+        /// component: a write to it is an override on that ref, as for a fill.
+        case repoint
     }
 
     /// One node in the listing: the definition, or one instance of it.

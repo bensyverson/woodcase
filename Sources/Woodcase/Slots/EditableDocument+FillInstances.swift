@@ -6,9 +6,10 @@
 import Foundation
 
 /// The instances a stored ref's overrides write, which no stored node holds: in slot
-/// fills, and as `descendants` entries that replace a node with a `type: ref`.
+/// fills, as `descendants` entries that replace a node with a `type: ref`, and as ones
+/// that repoint a nested `ref` by writing `ref` over it.
 ///
-/// Either is inline JSON in that ref's `descendants` map, so ``instanceIDs(ofComponent:)``,
+/// Each is inline JSON in that ref's `descendants` map, so ``instanceIDs(ofComponent:)``,
 /// which reads the flat store, cannot see it. It still expands like any other instance,
 /// and breaks as loudly when its component goes, so every guard that counts the instances
 /// a change would strand counts these too, and a delete under
@@ -16,11 +17,11 @@ import Foundation
 /// (``FillInstanceDetacher``).
 extension EditableDocument {
     /// Every instance of a component written inside a slot fill, or as a `descendants`
-    /// entry replacing a node.
+    /// entry replacing a node or repointing a nested `ref`.
     ///
     /// Such an instance has no stored identity, so it is named by its expanded address:
     /// the stored ref that writes it, each instance stepped into, then its own id
-    /// (`Card1/Btn2`, `Card1/Tag/Btn3`) — or, for a replacement, the key it replaces
+    /// (`Card1/Btn2`, `Card1/Tag/Btn3`) — or, for a replacement or a repoint, its key
     /// (`Row1/Pin`, `Outer1/row/Pin`) — the instance path `tree --expand` prints and
     /// ``resolve(_:tags:)-(String,_)`` reads. An instance inside the fill of another
     /// instance of the same component is left out: it goes with that one.
@@ -78,18 +79,69 @@ extension EditableDocument {
         of components: Set<String>, in hosts: [SlotFillHost],
         applies: FillInstanceDetacher.KeyFilter = { _, _, _ in true }
     ) -> [FillInstance] {
-        hosts.flatMap { host in
-            host.fills.flatMap { fill in
-                FillInstanceDetacher.instances(
-                    of: components, inEntry: fill.entry, key: fill.key, base: host.base, applies: applies
-                )
-                .map { site in
-                    FillInstance(
-                        address: site.address, refID: host.refID,
-                        placement: site.replaces ? .replacement : .fill
+        let cache = PenRefExpander.ResolverCache(loops: componentLoopIndex)
+        // Materialized only for a document that repoints at one of the components.
+        var materialized: [String: PenNode]?
+        let registry = { [self] () -> [String: PenNode] in
+            let built = materialized ?? materializedComponents()
+            materialized = built
+            return built
+        }
+        return withoutActuallyEscaping(registry) { registry in
+            let repoints = FillInstanceDetacher.repoints(of: components, registry: registry, cache: cache)
+            return hosts.flatMap { host in
+                written(by: host, naming: components, reading: repoints).flatMap { fill in
+                    FillInstanceDetacher.instances(
+                        of: components, inEntry: fill.entry, key: fill.key, base: host.base, applies: applies,
+                        repointed: fill.repoint != nil, repoints: repoints
                     )
+                    .map { site in
+                        let placement: FillInstance.Placement = if site.repoints {
+                            .repoint
+                        } else if site.replaces {
+                            .replacement
+                        } else {
+                            .fill
+                        }
+                        return FillInstance(address: site.address, refID: host.refID, placement: placement)
+                    }
                 }
             }
+        }
+    }
+
+    /// One entry of a stored ref's map as the walks read it.
+    private struct WrittenEntry {
+        /// Its key.
+        var key: String
+
+        /// Its raw properties, a repoint's those of the replacement that draws the same.
+        var entry: [String: AnyCodable]
+
+        /// The repoint it is, when it is one.
+        var repoint: RepointReplacement?
+    }
+
+    /// The entries of a host that can write an instance of some components: a repoint at
+    /// one read as its replacement, other repoints and the entries a replacement takes
+    /// into itself left out.
+    private func written(
+        by host: SlotFillHost, naming components: Set<String>, reading repoints: FillInstanceDetacher.Repoints
+    ) -> [WrittenEntry] {
+        var json: [String: AnyCodable]?
+        var consumed: Set<String> = []
+        return host.fills.compactMap { fill in
+            guard !consumed.contains(fill.key) else { return nil }
+            guard let target = RepointReplacement.target(of: fill.entry) else {
+                return WrittenEntry(key: fill.key, entry: fill.entry)
+            }
+            guard components.contains(target), let node = nodes[host.refID] else { return nil }
+            if json == nil, case let .dictionary(object)? = try? SlotJSON.json(of: node) {
+                json = object
+            }
+            guard let object = json, let repoint = repoints(object, fill.key) else { return nil }
+            consumed.formUnion(repoint.consumed)
+            return WrittenEntry(key: fill.key, entry: repoint.entry, repoint: repoint)
         }
     }
 
@@ -172,43 +224,61 @@ extension EditableDocument {
         let hosts = appliedFillHosts(outside: skipped)
         // Most documents write no instance of the component into any override: answer
         // them without materializing the registry an expansion needs.
-        guard hosts.contains(where: { host in
-            host.fills.contains {
-                !FillInstanceDetacher.instances(of: components, inEntry: $0.entry, key: $0.key, base: host.base).isEmpty
-            }
-        }) else { return [] }
+        guard !fillInstances(of: components, in: hosts).isEmpty else { return [] }
 
+        let registry = materializedComponents()
         var detacher = FillInstanceDetacher(
             components: components,
-            registry: materializedComponents(),
+            registry: registry,
             cache: PenRefExpander.ResolverCache(loops: componentLoopIndex),
             replica: crdtDocument?.peerID,
             taken: taken
         )
+        let repoints = FillInstanceDetacher.repoints(of: components, registry: { registry }, cache: detacher.cache)
         var result: [PlannedFillDetach] = []
         for host in hosts {
-            for fill in host.fills {
+            for fill in written(by: host, naming: components, reading: repoints) {
                 var found: [String] = []
                 detacher.endMapping = [:]
                 detacher.rekeys = []
                 // The ids inside the entry follow the node's expansion path, which Pen's
                 // key may start part way along.
                 let path = descendantPath(forPenKey: fill.key, ofInstance: host.refID) ?? fill.key
-                let rewritten = detacher.detaching(entry: fill.entry, key: path, base: host.base, found: &found) ?? [:]
+                let rewritten = detacher.detaching(
+                    entry: fill.entry, key: path, base: host.base, repointed: fill.repoint != nil, found: &found
+                ) ?? [:]
                 guard !found.isEmpty else { continue }
+                let stored = host.fills.first { $0.key == fill.key }?.entry ?? [:]
+                // First, while the entries still name nodes under the repoint.
+                result += removals(of: fill.repoint?.consumed ?? [], from: host.refID)
                 result.append(PlannedFillDetach(
                     override: EditOperation.OverrideDescendant(
                         refNodeID: host.refID,
                         descendantID: fill.key,
-                        properties: rewritten.filter { fill.entry[$0.key] != $0.value },
-                        unset: fill.entry.keys.filter { rewritten[$0] == nil }.sorted()
+                        properties: rewritten.filter { stored[$0.key] != $0.value },
+                        unset: stored.keys.filter { rewritten[$0] == nil }.sorted()
                     ),
                     endMapping: detacher.endMapping,
-                    rekeys: componentRegistry[host.refID] != nil || isInsideComponent(host.refID) ? detacher.rekeys : []
+                    rekeys: componentRegistry[host.refID] != nil || isInsideComponent(host.refID)
+                        ? detacher.rekeys.map { scoping($0, to: host.refID) } : []
                 ))
             }
         }
         return result
+    }
+
+    /// The overrides that remove the entries a repoint's replacement took into itself.
+    private func removals(of keys: [String], from refID: String) -> [PlannedFillDetach] {
+        guard case let .ref(data)? = nodes[refID]?.kind else { return [] }
+        return keys.compactMap { key in
+            guard let entry = data.descendants?[key] else { return nil }
+            return PlannedFillDetach(
+                override: EditOperation.OverrideDescendant(
+                    refNodeID: refID, descendantID: key, properties: [:], unset: entry.properties.keys.sorted()
+                ),
+                endMapping: [:]
+            )
+        }
     }
 
     /// ``fillHosts(outside:)``, with only the entries the expansion applies: one under a
@@ -224,7 +294,8 @@ extension EditableDocument {
     /// A stored ref whose overrides write nodes — slot fills, or replacements — and the
     /// entries that do.
     struct SlotFillHost: Friendly {
-        /// One entry that writes nodes: a fill's `children`, or a node replaced outright.
+        /// One entry that writes nodes: a fill's `children`, a node replaced outright,
+        /// or a nested `ref` repointed.
         struct Fill: Friendly {
             /// The key in the ref's `descendants` map.
             var key: String
@@ -258,6 +329,7 @@ extension EditableDocument {
                 let fills = descendants.keys.sorted().compactMap { key -> SlotFillHost.Fill? in
                     guard let entry = descendants[key]?.properties,
                           SlotJSON.children(of: entry) != nil || SlotJSON.isRef(entry)
+                          || RepointReplacement.target(of: entry) != nil
                     else { return nil }
                     return SlotFillHost.Fill(key: key, entry: entry)
                 }

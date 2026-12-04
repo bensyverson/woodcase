@@ -201,7 +201,7 @@ replicas converge whatever each one's lock said when the other wrote.
 | a set, bind, unbind or routed gesture write on a locked node, or a node inside one — anything but its lock, default text style mark, visibility or name | it changes the locked node's storage |
 | an override or a detach of a locked instance, or one inside a locked node | it changes what the instance stores |
 | a detach, or a detaching delete, of a `ref` inside a component whose keys a locked instance holds | the keys on that instance would move (see <doc:EditingDocuments>) |
-| a delete or a replace of a locked node, of a node inside one, or of a node that **holds** one | it removes the locked node; one the same edit first moves out of what it deletes is not removed |
+| a delete or a replace of a locked node, of a node inside one, or of a node that **holds** one | it removes the locked node. A delete reads the edit's earlier moves and inserts (``EditPlanner/refuseLockedWrites(_:in:)``): a locked node moved out of what it deletes is not removed, and one moved into it is |
 | a move of a locked node or a node inside one, and a move or an add **into** one | it changes the locked node's children |
 | a group, ungroup or scale that moves or writes any of those | the same edits, made by another planner |
 

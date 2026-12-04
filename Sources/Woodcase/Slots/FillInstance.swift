@@ -6,7 +6,8 @@
 import Foundation
 
 /// An instance a stored ref's overrides write — in a slot fill, or as a `descendants`
-/// entry replacing a node outright — which no stored node holds.
+/// entry replacing a node outright or repointing a nested `ref` — which no stored node
+/// holds.
 ///
 /// It expands and breaks like any other instance, but it has no stored identity: it is
 /// named by its expanded address, and an edit to it is an override on ``refID``
@@ -19,6 +20,8 @@ public struct FillInstance: Friendly {
         case fill
         /// A `descendants` entry that replaces a node with a `type: ref`.
         case replacement
+        /// A `descendants` entry that repoints a nested `ref` by writing `ref` over it.
+        case repoint
     }
 
     /// Creates a fill instance.

@@ -15,12 +15,13 @@ public extension EditPlanner {
     /// ``DocumentSession/submit(_:)`` of every local edit, however it was built — so the
     /// CLI, a batch, a script and an editor refuse the same writes. An editor asks it
     /// itself only to know ahead, before it starts a gesture.
-    /// Judged per ``EditOperation``, against the document as it stands:
+    /// Judged per ``EditOperation``, against the document as it stands, except that a
+    /// removal reads where the earlier edits of the list put what they move or insert:
     ///
     /// | Edit | Refused when |
     /// |---|---|
     /// | `setProperties`, `updateCommon`, `updateKind` | the node is locked or inside a locked node, and the edit changes more than its ``LockExemptProperty`` values |
-    /// | `deleteNode`, `replaceSubtree` | the node is locked, inside a locked node, or holds one; for a delete, one the same edit has not moved out of it first |
+    /// | `deleteNode`, `replaceSubtree` | the node is locked, inside a locked node, or holds one, one moved into it by the same list included; for a delete, not one the list has moved out of it first |
     /// | `moveNode` | the node is locked or inside a locked node, or its new parent is |
     /// | `insertNode` | the parent is locked or inside a locked node |
     /// | `overrideDescendant`, `overrideRoot`, `detachRef` | the instance is locked or inside a locked node |
@@ -78,15 +79,12 @@ extension EditPlanner {
     ///   - document: The document, as it stands.
     /// - Throws: ``BatchError/nodeLocked(_:)`` for the first edit the lock refuses.
     static func checkLocks(_ operations: [EditOperation], in document: EditableDocument) throws(BatchError) {
-        // Where each node the edit has moved so far went, for a later delete.
-        var moved: [String: String?] = [:]
+        var pending = PendingPlacements()
         for operation in operations {
-            if let write = lockedWrite(operation, in: document, after: moved) {
+            if let write = lockedWrite(operation, in: document, after: pending) {
                 throw .nodeLocked(write)
             }
-            if case let .moveNode(move) = operation {
-                moved.updateValue(move.newParentID, forKey: move.nodeID)
-            }
+            pending.record(operation)
         }
     }
 
@@ -113,21 +111,27 @@ extension EditPlanner {
 private extension EditPlanner {
     /// The write the lock refuses in one edit, or `nil` when it allows it.
     static func lockedWrite(
-        _ operation: EditOperation, in document: EditableDocument, after moved: [String: String?]
+        _ operation: EditOperation, in document: EditableDocument, after pending: PendingPlacements
     ) -> LockedWrite? {
         switch operation {
         case let .insertNode(insert):
             insert.parentID.flatMap { written($0, in: document) }
         case let .deleteNode(delete):
-            written(delete.nodeID, in: document) ?? removed(delete.nodeID, in: document, after: moved)
+            written(delete.nodeID, in: document)
+                ?? removed(delete.nodeID, holding: pending.subtree(of: delete.nodeID, in: document), in: document)
                 ?? (delete.instances == .detach ? detached(removing: [delete.nodeID], in: document) : nil)
                 ?? (delete.instances == .detach
                     ? rekeyed(removing: [delete.nodeID], in: document) { try document.detachPlans(deleting: delete) }
                     : nil)
         case let .deletePage(delete):
-            lockedPageDelete(delete, in: document)
+            lockedPageDelete(delete, in: document, after: pending)
         case let .replaceSubtree(replace):
-            written(replace.node.id, in: document) ?? removed(replace.node.id, in: document)
+            written(replace.node.id, in: document) ?? removed(
+                replace.node.id,
+                holding: document.descendantIDs(of: replace.node.id)
+                    + pending.subtree(of: replace.node.id, in: document),
+                in: document
+            )
         case let .moveNode(move):
             written(move.nodeID, in: document) ?? move.newParentID.flatMap { written($0, in: document) }
         case let .setProperties(set):
@@ -188,18 +192,10 @@ private extension EditPlanner {
     ///
     /// - Parameters:
     ///   - id: The node removed.
+    ///   - held: What the removal takes: `id` and everything under it.
     ///   - document: The document, as it stands.
-    ///   - moved: Where the edit has moved nodes before this removal. One it took out of
-    ///     `id` is not removed, nor is anything it holds.
-    static func removed(
-        _ id: String, in document: EditableDocument, after moved: [String: String?] = [:]
-    ) -> LockedWrite? {
-        let held = document.descendantIDs(of: id)
-        let within = Set(held)
-        let gone = Set(moved.compactMap { node, parent in
-            node != id && within.contains(node) && !(parent.map(within.contains) ?? false) ? node : nil
-        }.flatMap(document.descendantIDs(of:)))
-        guard let lockedID = held.dropFirst().first(where: { !gone.contains($0) && document.node(id: $0)?.isLocked == true })
+    static func removed(_ id: String, holding held: [String], in document: EditableDocument) -> LockedWrite? {
+        guard let lockedID = held.first(where: { $0 != id && document.node(id: $0)?.isLocked == true })
         else { return nil }
         return LockedWrite(
             nodeID: id, path: document.namePath(of: id),
@@ -210,11 +206,24 @@ private extension EditPlanner {
 
     /// The write the lock refuses in a page delete: a page has no lock of its own, but
     /// it cannot take a locked node with it, nor rewrite a locked instance elsewhere.
-    static func lockedPageDelete(_ delete: EditOperation.DeletePage, in document: EditableDocument) -> LockedWrite? {
+    static func lockedPageDelete(
+        _ delete: EditOperation.DeletePage, in document: EditableDocument, after pending: PendingPlacements
+    ) -> LockedWrite? {
         let roots = document.rootIDs(onPage: delete.pageID)
         for id in roots {
-            if let write = written(id, in: document) ?? removed(id, in: document) {
+            let held = document.descendantIDs(of: id) + pending.subtree(of: id, in: document)
+            if let write = written(id, in: document) ?? removed(id, holding: held, in: document) {
                 return write
+            }
+        }
+        for id in pending.arrivals(onPage: delete.pageID) {
+            if let write = written(id, in: document)
+                ?? removed(id, holding: pending.subtree(of: id, in: document), in: document)
+            {
+                return write
+            }
+            if document.node(id: id)?.isLocked == true {
+                return removed(delete.pageID, holding: [id], in: document)
             }
         }
         guard delete.instances == .detach else { return nil }

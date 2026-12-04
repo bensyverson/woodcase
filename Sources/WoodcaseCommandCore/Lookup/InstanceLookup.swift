@@ -72,11 +72,16 @@ enum InstanceLookup {
             refID: instance.refID,
             descendantKey: String(instance.address.dropFirst(instance.refID.count + 1))
         )
+        let placement: InstanceReport.Placement = switch instance.placement {
+        case .fill: .fill
+        case .replacement: .replacement
+        case .repoint: .repoint
+        }
         return InstanceReport.Row(
             id: instance.address,
             address: document.namePath(of: resolved),
             rev: revision,
-            placement: instance.placement == .fill ? .fill : .replacement
+            placement: placement
         )
     }
 
