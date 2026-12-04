@@ -459,27 +459,70 @@ public enum ViewerScript {
         location.assign(`/files/${file}${query ? "?" + query : ""}`);
       }
 
-      // An empty page's reaction to a change: refresh the tabs (their board counts may
-      // have moved) and reload once this page holds a board of its own.
-      async function settleEmptyPage(file, page) {
-        if (!page) return;
+      // Puts a fetched slot in place of the one on screen. An unchanged slot stays, so a
+      // tab someone is focused on keeps focus across the edits that do not touch the
+      // tabs; a changed one is replaced and the focused tab found again by its page.
+      function installPages(next) {
+        const current = document.getElementById("v-pages");
+        if (!current) return;
+        // The page itself is drawn without a board count, so the tabs and the page on show
+        // decide whether the slot changed.
+        if (current.innerHTML === next.innerHTML && current.dataset.current === next.dataset.current) {
+          return;
+        }
+        const focused = current.contains(document.activeElement)
+          ? document.activeElement.dataset.page
+          : null;
+        current.replaceWith(next);
+        if (focused) {
+          for (const tab of next.querySelectorAll("[data-page]")) {
+            if (tab.dataset.page === focused) tab.focus();
+          }
+        }
+      }
+
+      // The tabs fragment for the page on show, which is also how a page that no longer
+      // exists announces itself: its 404 sends the viewer to the map.
+      //
+      // - Returns: the fetched slot element, or `null` when nothing usable came back.
+      async function fetchPages(file, page) {
+        const sailed = voyage;
         let html;
         try {
           const response = await fetch(pagesURL(file, page), { headers: { Accept: "text/html" } });
-          if (!response.ok) return;
+          if (response.status === 404) {
+            leaveDeletedPage(file);
+            return null;
+          }
+          if (!response.ok) return null;
           html = await response.text();
         } catch (error) {
-          return;
+          return null;
         }
+        if (voyage !== sailed) return null;
         const holder = document.createElement("div");
         holder.innerHTML = html;
-        const next = holder.firstElementChild;
+        return holder.firstElementChild;
+      }
+
+      async function refreshPages(file, page) {
+        const next = await fetchPages(file, page);
+        if (next) installPages(next);
+      }
+
+      // An empty page's reaction to a change: refresh the tabs (their board counts may
+      // have moved) and reload once this page holds a board of its own. A page that is
+      // gone answers 404, which `fetchPages` turns into leaving it — a file of one page
+      // has no tabs to name it, so this is the only place that page's deletion shows.
+      async function settleEmptyPage(file, page) {
+        if (!page) return;
+        const next = await fetchPages(file, page);
         if (!next) return;
         if (Number(next.dataset.boards) > 0) {
           location.reload();
           return;
         }
-        document.getElementById("v-pages")?.replaceWith(next);
+        installPages(next);
       }
 
       source.addEventListener("presence", () => {
@@ -526,7 +569,7 @@ public enum ViewerScript {
           leaveDeletedPage(fileID());
           return;
         }
-        swap(pagesURL(fileID(), pageOnShow()), "v-pages");
+        refreshPages(fileID(), pageOnShow());
         refreshArtboard();
       });
 

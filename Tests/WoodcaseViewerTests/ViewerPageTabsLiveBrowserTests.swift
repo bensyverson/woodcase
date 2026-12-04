@@ -15,17 +15,17 @@
     @Suite(.serialized, .hangGuard)
     struct ViewerPageTabsLiveBrowserTests {
         @MainActor
-        private struct Bench {
+        struct Bench {
             let scratch: URL
             let file: URL
             let server: ViewerServer
             let host: PageHost
             let port: UInt16
 
-            init() async throws {
+            init(pages: [String] = ViewerPageTabsLiveTests.pages) async throws {
                 scratch = try ViewerFixtures.scratch()
                 file = scratch.appendingPathComponent("tabs.pen")
-                try ViewerPageTabsLiveTests.document(ViewerPageTabsLiveTests.pages).write(to: file)
+                try ViewerPageTabsLiveTests.document(pages).write(to: file)
                 server = ViewerServer(pages: { _ in ViewerPages.routes() })
                 port = try await server.start(files: [file], port: 0, log: ActivityLog(home: scratch))
                 host = PageHost(options: LoadOptions(
@@ -77,7 +77,7 @@
             }
         }
 
-        private static let tabLabels = """
+        static let tabLabels = """
         return Array.from(document.querySelectorAll('#v-pages .v-pagetab')).map(
           (a) => a.firstChild.textContent).join('|');
         """
