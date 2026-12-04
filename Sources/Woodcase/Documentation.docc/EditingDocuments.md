@@ -65,7 +65,9 @@ and stored for undo/redo.
 **Structural operations** modify the node tree:
 - ``EditOperation/insertNode(_:)`` — add a node (with optional subtree). An insert that
   copies nodes a file holds says so (``EditOperation/InsertNode/Origin/carried``), and the
-  guards on variant values and on `reusable` then judge nothing the file already said
+  guards on variant values and on `reusable` then judge every node of the subtree, but pass a
+  value the file already holds (or, for a variant, a value of a set declared inside the
+  subtree)
 - ``EditOperation/deleteNode(_:)`` — remove a node and all descendants
 - ``EditOperation/moveNode(_:)`` — reparent or reorder a node
 - ``EditOperation/replaceSubtree(_:)`` — swap everything a node is and holds for a new

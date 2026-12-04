@@ -8,8 +8,7 @@ import Testing
 @testable import Woodcase
 
 /// A document of more than one page is written by an app's save, a create, a migration
-/// and a write transaction, and refused by the bundle writers, which are not yet audited
-/// for pages. Nothing drops a page on the way through.
+/// and a write transaction, and by the bundle writers (``PenBundlePagesTests``). Nothing drops a page on the way through.
 ///
 /// A document of one page is written with that page's id and name as they were.
 struct MultiPageReadOnlyTests {
@@ -70,28 +69,7 @@ struct MultiPageReadOnlyTests {
         Author(name: "ben", peerID: PeerID(rawValue: "peer-ben"))
     }
 
-    @discardableResult
-    private static func expectRefusal(
-        sourceLocation: SourceLocation = #_sourceLocation,
-        _ body: () async throws -> some Any
-    ) async -> PenFormatWriteRefusal? {
-        let thrown = await #expect(throws: PenFormatWriteRefusal.self, sourceLocation: sourceLocation) {
-            _ = try await body()
-        }
-        #expect(thrown?.reason == .multiplePages(count: 2), sourceLocation: sourceLocation)
-        return thrown
-    }
-
     // MARK: - Every writer
-
-    @Test("The refusal names the file, the page count and that it is read-only")
-    func message() {
-        let url = URL(fileURLWithPath: "/tmp/design.pen")
-        let description = PenFormatWriteRefusal(url: url, reason: .multiplePages(count: 2)).description
-        #expect(description.contains("/tmp/design.pen"))
-        #expect(description.contains("2 pages"))
-        #expect(description.contains("read-only"))
-    }
 
     @Test("A write transaction writes a file of two pages, and a dry run writes nothing", arguments: [WriteEffect.commit, .dryRun])
     func transaction(effect: WriteEffect) async throws {
@@ -242,34 +220,6 @@ struct MultiPageReadOnlyTests {
         let document = try PenParser.parse(Self.twoPages)
         #expect(document.writeRefusal() == nil)
         #expect(try PenParser.encodeForFile(document) == PenParser.encodeCanonical(document))
-    }
-
-    @Test("Converting, exporting and embedding a two-page document are refused")
-    func bundles() async throws {
-        let scratch = try Scratch()
-        defer { scratch.remove() }
-        let url = try scratch.write(Self.twoPages)
-        await Self.expectRefusal { try await PenBundle.convert(url, identity: "ana") }
-        let inBundle = try scratch.write(Self.twoPages, named: "Design.umbra/document.pen")
-        let bundle = inBundle.deletingLastPathComponent()
-        let folder = scratch.directory.appendingPathComponent("out")
-        await Self.expectRefusal {
-            try await PenBundle.export(bundle, to: folder, identity: "ana", history: .omitted)
-        }
-        let fetcher = PenBundleEmbedTests.TableFetcher(["https://images.example.com/a.png": Data([1, 2, 3])])
-        await Self.expectRefusal {
-            try await PenBundle.embed(
-                bundle, identity: "ana", fetcher: fetcher,
-                fonts: GoogleFontResolver(
-                    cache: GoogleFontCache(rootDirectory: scratch.directory.appendingPathComponent("fonts-cache")),
-                    fetcher: fetcher
-                )
-            )
-        }
-        #expect(fetcher.requests.isEmpty)
-        #expect(!FileManager.default.fileExists(atPath: folder.path))
-        #expect(try Data(contentsOf: url) == Self.twoPages)
-        #expect(try Data(contentsOf: inBundle) == Self.twoPages)
     }
 
     // MARK: - Nothing is dropped on the way through the store

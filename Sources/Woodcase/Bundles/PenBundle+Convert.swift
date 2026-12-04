@@ -86,7 +86,6 @@ public extension PenBundle {
         defer { lock.release() }
         let original = try PenFileTransaction.parse(lock)
         try original.requireWritableFormat(at: file)
-        try original.requireSinglePage(at: file)
         let originalRevision = EditableDocument(from: original).documentRevision
 
         do {

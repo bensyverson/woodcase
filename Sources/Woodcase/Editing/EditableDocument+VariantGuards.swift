@@ -30,15 +30,14 @@ extension EditableDocument {
             pending += node.kind.inlineChildren
         }
         let index = ComponentVariantIndex(sets: written.values.filter(\.isVariantSet))
+        let holdings = CarriedHoldings(of: self)
         var walk: [(node: PenNode, set: PenNode?)] = [(subtree, enclosingVariantSet(parentID))]
         while let (node, set) = walk.popLast() {
             switch origin {
             case .authored:
                 try refuseVariantWrite(node, replacing: nodes[node.id], in: set, written: written, index: index)
             case .carried:
-                if node.id == subtree.id {
-                    try refuseCarriedRoot(node, landingIn: set)
-                }
+                try refuseCarried(node, landingIn: set, written: written, index: index, holdings: holdings)
             }
             let inner: PenNode? = node.isVariantSet ? node : node.common.marksComponent ? nil : set
             walk += node.kind.inlineChildren.reversed().map { ($0, inner) }
@@ -90,17 +89,37 @@ extension EditableDocument {
         }
     }
 
-    /// Refuses the axis values on the root of a carried subtree where they land against
-    /// another set, or none: unless one of the set's variants already says the same, the
-    /// copy has left what the values were read against. A set's own axes go with it.
-    private func refuseCarriedRoot(_ root: PenNode, landingIn set: PenNode?) throws {
-        guard !root.isVariantSet, let reusable = root.common.reusable else { return }
-        if let set, (children[set.id] ?? []).contains(where: { nodes[$0]?.common.reusable == reusable }) {
-            return
+    /// Refuses a node of a carried subtree whose axis values or variant request would be
+    /// read against something that does not say them. A value passes when a variant of the
+    /// set it lands in already says the same, or when the set, declared inside the carried
+    /// subtree itself, declares it. Nothing is exempt for being nested.
+    private func refuseCarried(
+        _ node: PenNode, landingIn set: PenNode?, written: [String: PenNode], index: ComponentVariantIndex,
+        holdings: CarriedHoldings
+    ) throws {
+        if let reusable = node.common.reusable,
+           node.isVariantSet || !(set.map { (children[$0.id] ?? []).contains { nodes[$0]?.common.reusable == reusable } } ?? false),
+           let reason = Self.refusal(of: reusable, on: node, in: set)
+        {
+            throw EditingError.variantWriteRefused(nodeID: node.id, reason: reason)
         }
-        if let reason = Self.refusal(of: reusable, on: root, in: set) {
-            throw EditingError.variantWriteRefused(nodeID: root.id, reason: reason)
+        guard case let .ref(data) = node.kind, let asked = data.variant, !asked.isEmpty,
+              !holdsAsked(asked, of: data.ref, written: written, holdings: holdings),
+              let reason = refusal(of: asked, on: data.ref, written: written, index: index)
+        else { return }
+        throw EditingError.variantWriteRefused(nodeID: node.id, reason: reason)
+    }
+
+    /// Whether the file, or the carried subtree, already says these axis values of a
+    /// component: a ref asking the same, or a variant of the set carrying them.
+    private func holdsAsked(
+        _ asked: [String: String], of ref: String, written: [String: PenNode], holdings: CarriedHoldings
+    ) -> Bool {
+        if holdings.askedVariants.contains(CarriedHoldings.Ask(ref: ref, variant: asked)) {
+            return true
         }
+        let variants = written[ref]?.kind.inlineChildren ?? (children[ref] ?? []).compactMap { nodes[$0] }
+        return variants.contains { $0.common.reusable == .variantValues(asked) }
     }
 
     /// The variants set whose variants a child of `parentID` would be among.

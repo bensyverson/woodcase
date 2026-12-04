@@ -155,7 +155,9 @@ container goes where the container is, and a root pasted on the canvas goes to t
 definitions go to the same page, past its boards. A connector goes to the page of its ends,
 and is left out (``PastePlan/droppedConnectorIDs``) when they would be on two pages, or when
 it joins only nodes already on a page other than the one pasted to: a connector never joins
-two pages. Copying reads every page.
+two pages. "In place" is the same coordinates on the page pasted to, and a board already
+there does not move it. Copying reads every page. A clip of several pages is not kept as
+such: every root goes to the one page asked for.
 
 ### Where the copies go
 

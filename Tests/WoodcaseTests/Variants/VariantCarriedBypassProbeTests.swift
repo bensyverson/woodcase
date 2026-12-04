@@ -34,18 +34,33 @@ struct VariantCarriedBypassProbeTests {
         }
     }
 
-    @Test("A fresh axis value under a carried root is still judged", .disabled("to file: carried origin judges only the root; review of da4b8a0"))
+    @Test("A fresh axis value under a carried root is still judged")
     func nestedValues() throws {
         #expect(try refused(#"{"type":"rectangle","id":"n1","reusable":{"s":"typed"},"width":5,"height":5}"#))
     }
 
-    @Test("A fresh ref to an undeclared value under a carried root is still judged", .disabled("to file: carried origin judges only the root; review of da4b8a0"))
+    @Test("A fresh ref to an undeclared value under a carried root is still judged")
     func nestedRef() throws {
         #expect(try refused(#"{"type":"ref","id":"n2","ref":"set01","variant":{"s":"typed"}}"#))
     }
 
-    @Test("A fresh set with a bad variant under a carried root is still judged", .disabled("to file: carried origin judges only the root; review of da4b8a0"))
+    @Test("A fresh set with a bad variant under a carried root is still judged")
     func nestedSet() throws {
         #expect(try refused(#"{"type":"variants","id":"n3","reusable":{"s":["a"]},"children":[{"type":"rectangle","id":"n4","reusable":{"s":"typed"},"width":5,"height":5}]}"#))
+    }
+
+    @Test("A carried set whose variants agree with its own axes passes")
+    func nestedValidSet() throws {
+        #expect(try !refused(#"{"type":"variants","id":"n5","reusable":{"s":["a"]},"children":[{"type":"rectangle","id":"n6","reusable":{"s":"a"},"width":5,"height":5}]}"#))
+    }
+
+    @Test("A carried ref to a declared value passes")
+    func nestedValidRef() throws {
+        #expect(try !refused(#"{"type":"ref","id":"n7","ref":"set01","variant":{"s":"a"}}"#))
+    }
+
+    @Test("A note made reusable below a carried root is judged")
+    func nestedReusableNote() throws {
+        #expect(try refused(#"{"type":"note","id":"n8","reusable":true,"content":"x"}"#))
     }
 }

@@ -18,6 +18,16 @@ struct FigmaNodeTree {
     private(set) var children: [FigmaGUID: [FigmaGUID]] = [:]
     /// The selected layers: each visible page's children, page by page.
     private(set) var roots: [FigmaGUID] = []
+    /// The visible pages, in Figma's order, each with the layers it holds.
+    private(set) var pages: [Page] = []
+
+    /// One visible page and its layers.
+    struct Page: Equatable {
+        /// The page's name as Figma shows it.
+        var name: String
+        /// The page's layers, bottom layer first.
+        var roots: [FigmaGUID]
+    }
 
     /// The tree of a decoded `Message`.
     ///
@@ -56,7 +66,10 @@ struct FigmaNodeTree {
         let pages = records.filter { _, record in
             record["type"]?.enumName == "CANVAS" && record["internalOnly"]?.boolValue != true
         }.keys.sorted(by: precedes)
-        roots = pages.flatMap { children[$0] ?? [] }
+        self.pages = pages.map { guid in
+            Page(name: records[guid]?["name"]?.stringValue ?? "", roots: children[guid] ?? [])
+        }
+        roots = self.pages.flatMap(\.roots)
     }
 
     /// The node's type, as the schema's `NodeType` names it.

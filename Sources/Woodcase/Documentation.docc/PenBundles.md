@@ -124,6 +124,8 @@ for its whole project, not a per-document history, and stays where it was writte
 
 ## Converting
 
+Convert, embed and export read and write every page of a multi-page document (format 2.26): an asset only a later page draws is copied, downloaded or exported with the rest, and each page keeps its id and name.
+
 - `woodcase bundle Design.pen` — ``PenBundle/convert(_:identity:)`` — converts in place:
   `Design.umbra/document.pen`, with every local image fill and declared font copied into
   `images/` and `fonts/` and its reference rewritten. A file already under the folder's

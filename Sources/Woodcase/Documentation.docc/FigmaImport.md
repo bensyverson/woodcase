@@ -50,6 +50,13 @@ capture. Siblings sort by `parentIndex.position`, byte by byte, which puts the b
 first — Pen's order. The roots are the children of every page that is not `internalOnly`;
 the internal page holds the masters, styles and variables a selection depends on.
 
+Each visible page is a page of the import (``FigmaImport/pages``): a ``PenClip`` of its own
+layers, named as Figma names the page, which an app pastes onto the Pen page that stands
+for it with ``PenClip/plan(into:at:onPage:)``. ``FigmaImport/clip`` holds every page's layers
+together, for a paste onto one page. An unselected component is carried by the first page whose layers use it only, so
+pasting the pages in order never duplicates it; a component selected on one page and drawn
+on another is carried only with the page it is selected on.
+
 `FigmaImportGeometryTests` lays out the imported V1, T1 and G1 fixtures with
 ``PenLayoutEngine`` and holds every node's corners to Figma's own transforms, composed up
 to the canvas, within 0.01 pt; it holds each V1 vector's path, drawn where Pen draws it, to
@@ -277,5 +284,5 @@ These defaults are Ben's to confirm; each is one place in the code.
   collections and modes onto Pen variables and themes is not built.
 - **Auto layout** is flattened to absolute positions and reported. Mapping `stackMode` onto
   Pen's flex layout is not built.
-- **The output** is a ``PenClip`` for ``PenClip/plan(into:at:onPage:)``, not a whole document.
+- **The output** is a ``PenClip`` for ``PenClip/plan(into:at:onPage:)``, not a whole document; one per Figma page in ``FigmaImport/pages``.
 

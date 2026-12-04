@@ -28,13 +28,20 @@ extension EditableDocument {
     ///
     /// - Parameters:
     ///   - subtree: The subtree, at any depth.
-    ///   - origin: Where the subtree's values come from; a copy carries a `reusable`
-    ///     the file already holds (``EditOperation/InsertNode/Origin/carried``).
+    ///   - origin: Where the subtree's values come from; every node is judged either way, but a copy
+    ///     carries a `reusable` the file already holds on a node of that type
+    ///     (``EditOperation/InsertNode/Origin/carried``).
     /// - Throws: ``EditingError/reusableNotKept(nodeID:type:)``.
     func refuseReusablePenDrops(in subtree: PenNode, origin: EditOperation.InsertNode.Origin = .authored) throws {
-        guard origin == .authored else { return }
+        let holdings = CarriedHoldings(of: self)
         var pending = [subtree]
         while let node = pending.popLast() {
+            if origin == .carried, let reusable = node.common.reusable,
+               holdings.reusables.contains(CarriedHoldings.Held(type: node.kind.nodeType, reusable: reusable))
+            {
+                pending += node.kind.inlineChildren.reversed()
+                continue
+            }
             try refuseReusablePenDrops(node, replacing: nodes[node.id])
             pending += node.kind.inlineChildren.reversed()
         }

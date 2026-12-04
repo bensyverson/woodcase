@@ -87,7 +87,7 @@ struct EmbeddedDownloads {
     }
 
     /// The operations that make `document` use what was downloaded: a subtree
-    /// replacement for each top-level node whose fills changed, and one write of the
+    /// replacement for each top-level node, on any page, whose fills changed, and one write of the
     /// root `fonts` array.
     ///
     /// - Parameter document: The document as the locked file holds it.
@@ -101,7 +101,7 @@ struct EmbeddedDownloads {
             rewritten.fonts = (rewritten.fonts ?? []) + added
         }
         var operations: [EditOperation] = []
-        for (before, after) in zip(document.firstPageChildren, rewritten.firstPageChildren) where before != after {
+        for (before, after) in zip(document.allPageChildren, rewritten.allPageChildren) where before != after {
             operations.append(.replaceSubtree(EditOperation.ReplaceSubtree(node: after)))
         }
         if rewritten.fonts != document.fonts {

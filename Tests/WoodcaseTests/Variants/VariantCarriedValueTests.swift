@@ -143,15 +143,28 @@ struct VariantCarriedValueTests {
         }
     }
 
-    @Test("Paste carries them, here and elsewhere", arguments: [false, true])
-    func paste(elsewhere: Bool) throws {
-        let source = try Self.editable()
-        let target = elsewhere ? try VariantFixture.editable(#"{"type":"frame","id":"other","width":10,"height":10}"#) : source
-        let clip = try PenClip.extract(nodeIDs: ["plain"], from: source)
-        for operation in try clip.plan(into: target, at: .inPlace).operations {
-            try target.apply(operation)
+    @Test("Paste carries what the document already holds")
+    func paste() throws {
+        let document = try Self.editable()
+        let clip = try PenClip.extract(nodeIDs: ["plain"], from: document)
+        for operation in try clip.plan(into: document, at: .inPlace).operations {
+            try document.apply(operation)
         }
-        #expect(!Self.carried(in: target).isEmpty)
+        #expect(!Self.carried(in: document).isEmpty)
+    }
+
+    /// Nothing marks a clip's stale value apart from one typed by hand, so a value its
+    /// set stopped declaring does not travel into a document that holds it nowhere.
+    @Test("Paste into another document refuses a value no set there declares")
+    func pasteElsewhere() throws {
+        let source = try Self.editable()
+        let target = try VariantFixture.editable(#"{"type":"frame","id":"other","width":10,"height":10}"#)
+        let clip = try PenClip.extract(nodeIDs: ["plain"], from: source)
+        #expect(throws: EditingError.self) {
+            for operation in try clip.plan(into: target, at: .inPlace).operations {
+                try target.apply(operation)
+            }
+        }
     }
 
     @Test("A variant pasted out of its set does not take its axis values with it")

@@ -32,9 +32,6 @@ enum ReadOnlyFormatMessage {
         case let .formatVersion(declared):
             "\(refusal) — the read verbs (`woodcase tree`, `get`, `lint`, `render`, `shot`) still work; "
                 + "to edit it, update Woodcase to a build that writes \(needed(for: declared)), or edit it in Pen."
-        case .multiplePages:
-            "\(refusal) — the read and editing verbs work on it; converting, embedding and exporting "
-                + "it as a bundle do not yet."
         }
     }
 

@@ -50,15 +50,34 @@ public struct FigmaImporter: Friendly {
         do { blobs = try FigmaBlobTable(message: message) } catch { throw .blob(error) }
         var session = FigmaImportSession(options: options, tree: tree, blobs: blobs, components: components)
         var content: [PenNode] = []
-        for root in tree.roots {
-            try content.append(session.node(root))
+        var pageContent: [(name: String, nodes: [PenNode])] = []
+        for page in tree.pages {
+            var nodes: [PenNode] = []
+            for root in page.roots {
+                try nodes.append(session.node(root))
+            }
+            content += nodes
+            pageContent.append((page.name, nodes))
         }
         var carried: [PenNode] = []
         for definition in definitions {
             try carried.append(session.node(definition))
         }
         let document = PenDocument(children: content + carried)
-        return FigmaImport(clip: PenClip(document: document, contentIDs: content.map(\.id)), losses: session.losses)
+        // A definition travels with the first page whose layers use it, so a paste of each
+        // page in turn never meets one twice, and a later page's instances find it.
+        var placed: Set<String> = []
+        var pages: [FigmaImport.Page] = []
+        for (page, mapped) in zip(tree.pages, pageContent) {
+            let used = Set(Self.components(for: page.roots, in: tree).definitions.map(\.penID))
+            let own = carried.filter { used.contains($0.id) && placed.insert($0.id).inserted }
+            pages.append(FigmaImport.Page(name: mapped.name, clip: PenClip(
+                document: PenDocument(children: mapped.nodes + own), contentIDs: mapped.nodes.map(\.id)
+            )))
+        }
+        return FigmaImport(
+            clip: PenClip(document: document, contentIDs: content.map(\.id)), pages: pages, losses: session.losses
+        )
     }
 
     /// The Pen id of the Figma node with this GUID: `figma-<session>-<local>`.

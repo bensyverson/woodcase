@@ -22,8 +22,6 @@ public struct PenFormatWriteRefusal: Error, Friendly, CustomStringConvertible {
     public enum Reason: Friendly {
         /// It declares a format version this build may not write.
         case formatVersion(PenFormatVersion)
-        /// It has more than one page, and the writer is not audited for pages.
-        case multiplePages(count: Int)
     }
 
     /// Creates a refusal.
@@ -53,8 +51,6 @@ public struct PenFormatWriteRefusal: Error, Friendly, CustomStringConvertible {
         case let .formatVersion(declared):
             "it declares .pen format \(declared), \(Self.difference(of: declared)) the "
                 + "\(PenFormatVersion.current) this build models"
-        case let .multiplePages(count):
-            "it has \(count) pages, and this writer can write only a document of one page"
         }
     }
 
