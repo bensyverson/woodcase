@@ -12,7 +12,7 @@ public struct PenCatalogThemes: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            PenCatalogColumn("default") {
+            PenCatalogColumn {
                 PenCatalogSheet()
             }
         }

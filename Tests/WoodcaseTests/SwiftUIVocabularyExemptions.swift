@@ -29,6 +29,9 @@ enum SwiftUIVocabularyExemptions {
         "Sequence.compactMap(_:)", "Sequence.first(where:)", "Sequence.sorted(by:)", "Unmanaged",
         "Unmanaged.takeRetainedValue()", "Sequence.filter(_:)", "Collection.isEmpty", "Collection.startIndex",
         "Sequence.min()", "Sequence.min(by:)", "UInt32.init(_:)", "FloatingPoint.squareRoot()",
+        "CustomStringConvertible", "ExpressibleByStringLiteral", "ExpressibleByExtendedGraphemeClusterLiteral",
+        "ExpressibleByUnicodeScalarLiteral", "ExpressibleByIntegerLiteral", "ExpressibleByFloatLiteral",
+        "String.init(describing:)", "Sequence.joined(separator:)",
     ]
 
     /// Swift concurrency's global actor, which emitted code names only in `main.swift`.

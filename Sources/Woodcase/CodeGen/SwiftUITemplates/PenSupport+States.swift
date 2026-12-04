@@ -33,6 +33,15 @@ public struct PenControlState: OptionSet, Hashable, Sendable {
     public static let disabled = PenControlState(rawValue: 1 << 3)
 }
 
+extension PenControlState: CustomStringConvertible {
+    /// The interactions that hold, by name — `hovered, pressed` — or `none`.
+    public var description: String {
+        let names: [(PenControlState, String)] = [(.hovered, "hovered"), (.pressed, "pressed"), (.focused, "focused"), (.disabled, "disabled")]
+        let held = names.filter { contains($0.0) }.map(\.1)
+        return held.isEmpty ? "none" : held.joined(separator: ", ")
+    }
+}
+
 public extension View {
     /// Draws the generated controls in this view in `state`, whatever the pointer, the
     /// keyboard and presses do: for previews and snapshots. `.disabled(true)` disables them

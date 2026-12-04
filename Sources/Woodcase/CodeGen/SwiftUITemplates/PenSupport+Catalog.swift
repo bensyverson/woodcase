@@ -32,14 +32,16 @@ struct PenCatalogSection<Content: View>: View {
     }
 }
 
-/// One component or page: its name over its specimens, wrapped into rows.
-struct PenCatalogEntry<Content: View>: View {
+/// One component or page: its type's name over its specimens, wrapped into rows.
+struct PenCatalogEntry<Subject: View, Content: View>: View {
     private let title: String
     private let content: Content
 
-    /// An entry named `title`, its content wrapped into rows.
-    init(_ title: String, @ViewBuilder content: () -> Content) {
-        self.title = title
+    /// An entry for the view `type`, named as the type is, its content wrapped into rows.
+    /// A generic view is named without its arguments: `Panel`, not `Panel<EmptyView>`.
+    init(_ type: Subject.Type, @ViewBuilder content: () -> Content) {
+        let name = String(describing: type)
+        title = name.firstIndex(of: "<").map { String(name[..<$0]) } ?? name
         self.content = content()
     }
 
@@ -59,8 +61,24 @@ struct PenCatalogSpecimen<Content: View>: View {
     private let caption: String
     private let content: Content
 
-    /// A specimen captioned `caption`.
-    init(_ caption: String, @ViewBuilder content: () -> Content) {
+    /// The specimen of a view with nothing pinned.
+    init(@ViewBuilder content: () -> Content) {
+        self.init(caption: "default", content: content)
+    }
+
+    /// The specimen of a view pinned to `pin`, a case of the state or variant enum it shows,
+    /// captioned as the case is.
+    init(_ pin: some RawRepresentable, @ViewBuilder content: () -> Content) {
+        self.init(caption: String(describing: pin), content: content)
+    }
+
+    /// The specimen of a toggle held `isOn`.
+    init(isOn: Bool, @ViewBuilder content: () -> Content) {
+        self.init(caption: "isOn: \(isOn)", content: content)
+    }
+
+    /// A specimen captioned `caption`, for the support views that derive one themselves.
+    init(caption: String, @ViewBuilder content: () -> Content) {
         self.caption = caption
         self.content = content()
     }
@@ -80,10 +98,10 @@ struct PenCatalogSwatch: View {
     private let name: String
     private let color: Color
 
-    /// The swatch of the variable `name`, which reads `color` under the current theme.
-    init(_ name: String, color: Color) {
-        self.name = name
-        self.color = color
+    /// The swatch of a color `token`, which reads `theme`'s color, named as the token is.
+    init<Token: PenThemeToken>(_ token: Token, in theme: Token.Theme) where Token.Value == Color {
+        name = token.name
+        color = token.value(in: theme)
     }
 
     var body: some View {
@@ -104,8 +122,22 @@ struct PenCatalogValue: View {
     private let name: String
     private let value: String
 
-    /// The value of the variable `name`, which reads `value` under the current theme.
-    init(_ name: String, value: String) {
+    /// The value of a number `token` under `theme`.
+    init<Token: PenThemeToken>(_ token: Token, in theme: Token.Theme) where Token.Value == CGFloat {
+        self.init(name: token.name, value: PenCatalogReading<CGFloat>.format(token.value(in: theme)))
+    }
+
+    /// The value of a string `token` under `theme`.
+    init<Token: PenThemeToken>(_ token: Token, in theme: Token.Theme) where Token.Value == String {
+        self.init(name: token.name, value: token.value(in: theme))
+    }
+
+    /// The value of a boolean `token` under `theme`.
+    init<Token: PenThemeToken>(_ token: Token, in theme: Token.Theme) where Token.Value == Bool {
+        self.init(name: token.name, value: String(token.value(in: theme)))
+    }
+
+    private init(name: String, value: String) {
         self.name = name
         self.value = value
     }
@@ -122,14 +154,21 @@ struct PenCatalogValue: View {
     }
 }
 
-/// One theme of a side-by-side sheet: the theme's name over the sheet drawn in it.
+/// One theme of a side-by-side sheet: the theme's axis and option over the sheet drawn in it.
 struct PenCatalogColumn<Content: View>: View {
     private let title: String
     private let content: Content
 
-    /// A column headed `title`.
-    init(_ title: String, @ViewBuilder content: () -> Content) {
-        self.title = title
+    /// The column of the default theme.
+    init(@ViewBuilder content: () -> Content) {
+        title = "default"
+        self.content = content()
+    }
+
+    /// The column of the theme that sets an axis to `option`, headed by the axis and the
+    /// option: `mode: dark`.
+    init<Axis: PenThemeAxis>(_ option: Axis, @ViewBuilder content: () -> Content) {
+        title = "\(Axis.axisName): \(option.rawValue)"
         self.content = content()
     }
 

@@ -18,14 +18,15 @@ extension SwiftUITheme {
         for axis in axes {
             let bridge = axis.bridgesColorScheme ? ", which follows the color scheme" : ""
             lines.append("    /// The `\(axis.name)` axis\(bridge).")
-            lines.append("    public enum \(axis.typeName): String, CaseIterable, Hashable, Sendable {")
+            lines.append("    public enum \(axis.typeName): String, CaseIterable, Hashable, Sendable, PenThemeAxis {")
             for option in axis.options {
                 let bare = option.caseName.filter { $0 != "`" }
                 let raw = bare == option.value ? "" : " = \(SwiftUILiteral.string(option.value))"
                 lines.append("        case \(option.caseName)\(raw)")
             }
-            lines += ["    }", ""]
+            lines += ["", "        public static let axisName = \(SwiftUILiteral.string(axis.name))", "    }", ""]
         }
+        lines += tokenEnumLines
         for axis in axes {
             lines.append("    /// The option on the `\(axis.name)` axis.")
             lines.append("    public var \(axis.property): \(axis.typeName)")
@@ -55,6 +56,34 @@ extension SwiftUITheme {
             lines.append("}")
         }
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// An enum per variable type the document has, listing its variables: each case is a
+    /// variable (its raw value the name in the .pen file) and holds the key path that reads
+    /// it, so a view of the whole theme walks `allCases` instead of naming variables.
+    private var tokenEnumLines: [String] {
+        let tokens = sortedTokens
+        var lines: [String] = []
+        for type in PenVariableType.allCases {
+            let ofType = tokens.filter { $0.type == type }
+            guard let first = ofType.first else { continue }
+            lines += [
+                "    /// The \(type.rawValue) variables, each with the key path that reads it.",
+                "    public enum \(first.enumName): String, PenThemeToken {",
+            ]
+            for token in ofType {
+                let raw = token.caseName == token.variable ? "" : " = \(SwiftUILiteral.string(token.variable))"
+                lines.append("        case \(token.property)\(raw)")
+            }
+            lines += [
+                "",
+                "        public var keyPath: KeyPath<PenTheme, \(first.swiftType)> {",
+                "            switch self {",
+            ]
+            lines += ofType.map { "            case .\($0.caseName): \\.\($0.caseName)" }
+            lines += ["            }", "        }", "    }", ""]
+        }
+        return lines
     }
 
     /// One variable's computed property.

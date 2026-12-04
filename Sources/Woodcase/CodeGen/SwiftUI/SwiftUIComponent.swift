@@ -24,6 +24,13 @@ struct SwiftUIComponent: Friendly {
     /// The slots the struct takes content for, in document order.
     var slots: [SwiftUISlot]
 
+    /// The type as a reference to it names it: ``typeName``, followed for a component with
+    /// slots by the default type of each, which is what a bare call infers
+    /// (`Panel<PanelListDefault>`).
+    var referenceType: String {
+        slots.isEmpty ? typeName : typeName + "<" + slots.map(\.defaultType).joined(separator: ", ") + ">"
+    }
+
     /// The frames marked `slot` the struct draws as plain frames, for the component's warning.
     var refusedSlots: [SwiftUISlot.Refusal]
 

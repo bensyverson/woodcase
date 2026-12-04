@@ -12,16 +12,51 @@ extension SwiftUIEmitter {
         /// The state's name — `pressed` — or `nil` for the view as it is called bare.
         var name: String?
 
+        /// What the call pins, which the catalog captions the specimen by.
+        var pin: Pin = .bare
+
         /// The call, a line each, modifiers indented one level: `["Continue()",
         /// "    .penControlState(.pressed)"]`.
         var call: [String]
+    }
+
+    /// What a specimen's call pins: the support's own `PenControlState` case or the
+    /// component's `Variant` (or `Tab`) case, so the catalog's caption is that case.
+    enum Pin: Friendly {
+        /// Nothing: the view as it is called bare.
+        case bare
+
+        /// An interaction held by `.penControlState(_:)` or `.disabled(true)`.
+        case control(Control)
+
+        /// A case of the component's own enum: `Variant.open` of `type`.
+        case variant(type: String, enumName: String, caseName: String)
+
+        /// A toggle held on or off.
+        case isOn(Bool)
+
+        /// A `PenControlState` member.
+        enum Control: String, Friendly {
+            case hovered, pressed, focused, disabled
+        }
+
+        /// The arguments of the `PenCatalogSpecimen` that captions it, without parentheses:
+        /// `PenControlState.hovered`, `SortSelect.Variant.open`, `isOn: false`; `nil` bare.
+        var captionArguments: String? {
+            switch self {
+            case .bare: nil
+            case let .control(control): "PenControlState.\(control.rawValue)"
+            case let .variant(type, enumName, caseName): "\(type).\(enumName).\(caseName)"
+            case let .isOn(isOn): "isOn: \(isOn)"
+            }
+        }
     }
 
     /// The specimens of `component`: the bare call, and for a control every state a caller
     /// can pin, each framed to the component's own fixed size — its body only prefers that
     /// size (``SwiftUINodeEmitter/Dimension/ideal(_:)``), and a preview offers it a screen.
     static func specimens(of component: SwiftUIComponent) -> [Specimen] {
-        let bare = SwiftUIControl(component.definition).map { specimens($0, type: component.typeName) }
+        let bare = SwiftUIControl(component.definition).map { specimens($0, type: component.typeName, reference: component.referenceType) }
             ?? [Specimen(name: nil, call: ["\(component.typeName)()"])]
         guard let frame = ownFrame(of: component.definition.sourceNode) else { return bare }
         return bare.map { specimen in
@@ -42,13 +77,15 @@ extension SwiftUIEmitter {
         return arguments.isEmpty ? nil : ".frame(\(arguments.joined(separator: ", ")))"
     }
 
-    /// The bare call, and one per state of `control` that pins it.
-    static func specimens(_ control: SwiftUIControl, type: String) -> [Specimen] {
+    /// The bare call, and one per state of `control` that pins it. `reference` is the type
+    /// as a reference names it (``SwiftUIComponent/referenceType``), for a pin that names
+    /// one of the type's own enum cases.
+    static func specimens(_ control: SwiftUIControl, type: String, reference: String? = nil) -> [Specimen] {
         var specimens = [Specimen(name: nil, call: ["\(type)()"])]
         var seen: Set<String> = []
         for state in control.faces.map(\.state) + control.effects where seen.insert(state.name).inserted {
-            guard let call = pinnedCall(state, control: control, type: type) else { continue }
-            specimens.append(Specimen(name: state.name, call: call))
+            guard let pinned = pinned(state, control: control, type: type, reference: reference ?? type) else { continue }
+            specimens.append(Specimen(name: state.name, pin: pinned.pin, call: pinned.call))
         }
         return specimens
     }
@@ -75,18 +112,27 @@ extension SwiftUIEmitter {
     /// The call that draws `type` pinned in `state`, a line each, or `nil` when the bare call
     /// draws it.
     static func pinnedCall(_ state: StateDefinition, control: SwiftUIControl, type: String) -> [String]? {
+        pinned(state, control: control, type: type, reference: type)?.call
+    }
+
+    /// What pins `type` in `state` — the case the catalog captions it by — and the call
+    /// that does, or `nil` when the bare call draws it.
+    static func pinned(
+        _ state: StateDefinition, control: SwiftUIControl, type: String, reference: String
+    ) -> (pin: Pin, call: [String])? {
         let identifier = SwiftUIProp.identifier(state.name)
         switch state.trigger {
-        case .hover: return ["\(type)()", "    .penControlState(.hovered)"]
-        case .pressed: return ["\(type)()", "    .penControlState(.pressed)"]
-        case .focused: return ["\(type)()", "    .penControlState(.focused)"]
-        case .disabled: return ["\(type)()", "    .disabled(true)"]
+        case .hover: return (.control(.hovered), ["\(type)()", "    .penControlState(.hovered)"])
+        case .pressed: return (.control(.pressed), ["\(type)()", "    .penControlState(.pressed)"])
+        case .focused: return (.control(.focused), ["\(type)()", "    .penControlState(.focused)"])
+        case .disabled: return (.control(.disabled), ["\(type)()", "    .disabled(true)"])
         case .attribute:
             if control.kind == .toggle, state.name == "off" {
-                return ["\(type)(isOn: .constant(false))"]
+                return (.isOn(false), ["\(type)(isOn: .constant(false))"])
             }
             guard control.cases.contains(identifier) else { return nil }
-            return ["\(type)(\(control.enumProperty): .\(identifier))"]
+            let pin = Pin.variant(type: reference, enumName: control.enumName, caseName: identifier)
+            return (pin, ["\(type)(\(control.enumProperty): .\(identifier))"])
         }
     }
 }

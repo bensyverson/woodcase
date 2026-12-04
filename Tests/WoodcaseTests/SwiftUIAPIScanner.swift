@@ -22,8 +22,8 @@ enum SwiftUIAPIScanner {
     ]
 
     /// Words after which a capitalized name is a type in a declaration, not a call, even
-    /// when a `{` follows it (`-> some View {`, `extension View {`, `: Shape {`).
-    private static let typePositions: Set<String> = ["->", ":", ",", "&", "some", "any", "extension", "where"]
+    /// when a `{` follows it (`-> some View {`, `extension View {`, `: Shape {`, `where Value == Bool {`).
+    private static let typePositions: Set<String> = ["->", ":", ",", "&", "some", "any", "extension", "where", "=="]
 
     /// Every use in `code` (the output of ``code(_:)``). With `callsOnly`, only calls: in a
     /// fragment of generated code, a name without its argument list is as likely a file name
@@ -156,7 +156,7 @@ enum SwiftUIAPIScanner {
         use.access == .bare && use.isCapitalized && typePositions.contains(previousToken(chars, before: index))
     }
 
-    /// The word or punctuation before `index`, whitespace skipped: `func`, `->`, `:`.
+    /// The word or punctuation before `index`, whitespace skipped: `func`, `->`, `==`, `:`.
     private static func previousToken(_ chars: [Character], before index: Int) -> String {
         var end = index
         while end > 0, chars[end - 1].isWhitespace {
@@ -165,6 +165,9 @@ enum SwiftUIAPIScanner {
         guard end > 0 else { return "" }
         if end > 1, chars[end - 2] == "-", chars[end - 1] == ">" {
             return "->"
+        }
+        if end > 1, chars[end - 2] == "=", chars[end - 1] == "=" {
+            return "=="
         }
         guard isIdentifierBody(chars[end - 1]) else { return String(chars[end - 1]) }
         var start = end

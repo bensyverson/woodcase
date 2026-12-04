@@ -49,38 +49,125 @@ struct SwiftUIEmitterCatalogTests {
     @Test("The sheet draws every component in each state a caller can pin")
     func sheetDrawsEveryState() throws {
         let sheet = try file("Sources/PenUI/Catalog/PenCatalogSheet.swift", in: "codegen-states")
-        #expect(sheet.contains("PenCatalogSpecimen(\"default\") {\n                        StatesButton()\n                            .frame(width: 160, height: 44)\n                    }"))
-        #expect(sheet.contains("PenCatalogSpecimen(\"pressed\") {\n                        StatesButton()\n                            .frame(width: 160, height: 44)\n                            .penControlState(.pressed)\n                    }"))
+        #expect(sheet.contains("PenCatalogSpecimen {\n                        StatesButton()\n                            .frame(width: 160, height: 44)\n                    }"))
+        #expect(sheet.contains("PenCatalogSpecimen(PenControlState.pressed) {\n                        StatesButton()\n                            .frame(width: 160, height: 44)\n                            .penControlState(.pressed)\n                    }"))
         #expect(sheet.contains("Switch(isOn: .constant(false))"))
         #expect(sheet.contains("SortSelect(variant: .open)"))
-        #expect(sheet.contains("PenCatalogEntry(\"Chip\")"))
+        #expect(sheet.contains("PenCatalogEntry(Chip.self)"))
+    }
+
+    @Test("A specimen is captioned by the state or variant case it pins, never by a literal")
+    func specimensAreCaptionedByTheirCase() throws {
+        let sheet = try file("Sources/PenUI/Catalog/PenCatalogSheet.swift", in: "codegen-states")
+        #expect(sheet.contains("PenCatalogSpecimen(PenControlState.hovered) {\n                        MoreLink()\n                            .penControlState(.hovered)"))
+        #expect(sheet.contains("PenCatalogSpecimen(PenControlState.focused) {"))
+        #expect(sheet.contains("PenCatalogSpecimen(PenControlState.disabled) {\n                        SearchField()"))
+        #expect(sheet.contains("PenCatalogSpecimen(SortSelect.Variant.open) {\n                        SortSelect(variant: .open)"))
+        #expect(sheet.contains("PenCatalogSpecimen(isOn: false) {\n                        Switch(isOn: .constant(false))"))
+        let tabs = try file("Sources/PenUI/Catalog/PenCatalogSheet.swift", in: "woodcase-app")
+        #expect(tabs.contains("PenCatalogSpecimen(TabBar.Tab.home) {\n                        TabBar(selected: .home)"))
+    }
+
+    @Test("A component with slots is generic, so its entry names it by the defaults a bare call infers")
+    func genericEntryNamesItsDefaults() throws {
+        let sheet = try file("Sources/PenUI/Catalog/PenCatalogSheet.swift", in: "slots-screen")
+        let entries = sheet.split(separator: "\n").filter { $0.contains("PenCatalogEntry(") }
+        #expect(entries.contains { $0.contains("<") && $0.contains(">.self)") }, "\(entries)")
+    }
+
+    @Test("No catalog caption is a literal the emitter writes beside the value it names", arguments: fixtures)
+    func noCaptionIsALiteral(fixture: String) throws {
+        let literalCaption = /PenCatalog(?:Entry|Specimen|Swatch|Value|Column)\("/
+        let files = try SwiftUIFixtures.emit(fixture).files
+            .filter { $0.path.contains("/Catalog/") || $0.path.hasPrefix("Sources/PenUICatalog/") }
+        for file in files {
+            #expect(file.content.firstMatch(of: literalCaption) == nil, "\(fixture): \(file.path)")
+            #expect(!file.content.contains("Picker(\""), "\(fixture): \(file.path)")
+        }
+    }
+
+    @Test("The support file derives captions: an entry from its type, a token and an axis from their cases")
+    func supportDerivesCaptions() throws {
+        let templates = try SwiftUIEmitter.supportTemplates()
+        let catalog = try #require(templates["PenSupport+Catalog.swift"])
+        #expect(catalog.contains("init(_ type: Subject.Type"))
+        #expect(catalog.contains("String(describing: type)"))
+        #expect(catalog.contains("init<Axis: PenThemeAxis>(_ option: Axis"))
+        let theme = try #require(templates["PenSupport+Theme.swift"])
+        #expect(theme.contains("public protocol PenThemeToken"))
+        #expect(theme.contains("public protocol PenThemeAxis"))
+        let type = try #require(templates["PenSupport+CatalogType.swift"])
+        #expect(type.contains("struct PenCatalogReading<Value>"))
+        #expect(type.contains("struct PenCatalogTypeSpecimen"))
+        let states = try #require(templates["PenSupport+States.swift"])
+        #expect(states.contains("extension PenControlState: CustomStringConvertible"))
     }
 
     @Test("The sheet shows each color token as a swatch and each other token as its value")
     func sheetShowsTokens() throws {
         let sheet = try file("Sources/PenUI/Catalog/PenCatalogSheet.swift", in: "woodcase-app")
         #expect(sheet.contains("@Environment(\\.penTheme) private var theme"))
-        #expect(sheet.contains("PenCatalogSwatch(\"$accent\", color: theme.accent)"))
-        #expect(sheet.contains("PenCatalogValue(\"$card-radius\", value: Double(theme.cardRadius).formatted())"))
-        #expect(sheet.contains("PenCatalogValue(\"$font-primary\", value: theme.fontPrimary)"))
+        #expect(sheet.contains("PenCatalogSection(\"Colors\") {\n                PenCatalogFlow {\n                        ForEach(PenTheme.ColorToken.allCases, id: \\.self) { token in\n                            PenCatalogSwatch(token, in: theme)\n                        }"))
+        #expect(sheet.contains("PenCatalogSection(\"Tokens\") {"))
+        #expect(sheet.contains("ForEach(PenTheme.NumberToken.allCases, id: \\.self) { token in\n                            PenCatalogValue(token, in: theme)"))
+        #expect(sheet.contains("ForEach(PenTheme.StringToken.allCases, id: \\.self) { token in\n                            PenCatalogValue(token, in: theme)"))
+        #expect(!sheet.contains("theme.accent"))
+    }
+
+    @Test("PenTheme declares an enum per variable type: each case's name and the key path that reads it")
+    func themeDeclaresTokenEnums() throws {
+        let theme = try file("Sources/PenUI/Theme/PenTheme.swift", in: "woodcase-app")
+        #expect(theme.contains("public enum ColorToken: String, PenThemeToken {"))
+        #expect(theme.contains("public enum NumberToken: String, PenThemeToken {"))
+        #expect(theme.contains("public enum StringToken: String, PenThemeToken {"))
+        #expect(theme.contains("        case accent\n"))
+        #expect(theme.contains("        case cardRadius = \"card-radius\"\n"))
+        #expect(theme.contains("public var keyPath: KeyPath<PenTheme, Color> {"))
+        #expect(theme.contains("public var keyPath: KeyPath<PenTheme, CGFloat> {"))
+        #expect(theme.contains("case .accent: \\.accent"))
+        #expect(theme.contains("case .cardRadius: \\.cardRadius"))
+        // A document without boolean variables declares no boolean enum.
+        #expect(!theme.contains("BooleanToken"))
+        // The axes' enums name their axis for the catalog's pickers and columns.
+        #expect(theme.contains("public enum Density: String, CaseIterable, Hashable, Sendable, PenThemeAxis {"))
+        #expect(theme.contains("public static let axisName = \"density\""))
+    }
+
+    @Test("A document with no variables declares no token enum")
+    func axesOnlyThemeHasNoTokenEnums() throws {
+        let json = ##"""
+        {"version": "2.17", "themes": {"mode": ["light", "dark"]}, "children": [
+          {"type": "frame", "id": "c1", "name": "Box", "reusable": true, "width": 10, "height": 10}
+        ]}
+        """##
+        let document = try PenParser.parse(Data(json.utf8))
+        let result = try SwiftUIEmitter.emit(
+            document: document,
+            components: ComponentAnalyzer.analyze(document),
+            pages: PageAnalyzer.analyze(document),
+            theme: ThemeAnalyzer.analyze(document)
+        )
+        let theme = try #require(result.files.first { $0.path.hasSuffix("/Theme/PenTheme.swift") }).content
+        #expect(!theme.contains("Token"))
+        #expect(theme.contains("PenThemeAxis"))
     }
 
     @Test("The sheet sets each text style the document uses, largest first")
     func sheetShowsType() throws {
         let sheet = try file("Sources/PenUI/Catalog/PenCatalogSheet.swift", in: "woodcase-app")
-        let largest = try #require(sheet.range(of: ".penFont(theme.fontPrimary, size: 48"))
-        let smallest = try #require(sheet.range(of: ".penFont(theme.fontPrimary, size: 10"))
+        let largest = try #require(sheet.range(of: "PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 48"))
+        let smallest = try #require(sheet.range(of: "PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 10"))
         #expect(largest.lowerBound < smallest.lowerBound)
-        #expect(sheet.contains("PenCatalogSpecimen(\"$font-primary 14 600\")"))
-        #expect(sheet.contains(".penFont(theme.fontPrimary, size: theme.fontSizeBody"))
+        #expect(sheet.contains("PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 14, weight: 600)"))
+        #expect(sheet.contains("PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: .init(PenTheme.NumberToken.fontSizeBody, in: theme)"))
     }
 
     @Test("The sheet draws every page")
     func sheetDrawsPages() throws {
         let sheet = try file("Sources/PenUI/Catalog/PenCatalogSheet.swift", in: "pages")
-        #expect(sheet.contains("PenCatalogEntry(\"Home\") {\n                    Home()"))
-        #expect(sheet.contains("PenCatalogEntry(\"About\") {\n                    About()"))
-        #expect(sheet.contains("PenCatalogEntry(\"Card\")"))
+        #expect(sheet.contains("PenCatalogEntry(Home.self) {\n                    Home()"))
+        #expect(sheet.contains("PenCatalogEntry(About.self) {\n                    About()"))
+        #expect(sheet.contains("PenCatalogEntry(Card.self)"))
     }
 
     @Test("A document without themes has a sheet that reads no theme and a catalog with no picker")
@@ -101,8 +188,8 @@ struct SwiftUIEmitterCatalogTests {
     func catalogPicksTheTheme() throws {
         let catalog = try file("Sources/PenUI/Catalog/PenCatalog.swift", in: "woodcase-app")
         #expect(catalog.contains("@State private var theme = PenTheme()"))
-        #expect(catalog.contains("Picker(\"density\", selection: $theme.density)"))
-        #expect(catalog.contains("Picker(\"mode\", selection: $theme.mode)"))
+        #expect(catalog.contains("Picker(PenTheme.Density.axisName, selection: $theme.density)"))
+        #expect(catalog.contains("Picker(PenTheme.Mode.axisName, selection: $theme.mode)"))
         #expect(catalog.contains(".penTheme(density: theme.density, mode: theme.mode)"))
     }
 
@@ -140,7 +227,9 @@ struct SwiftUIEmitterCatalogTests {
         #expect(themes.contains("PenCatalogSheet()\n"))
         #expect(themes.contains("PenCatalogSheet()\n                    .penTheme(density: .compact)"))
         #expect(themes.contains("PenCatalogSheet()\n                    .penTheme(mode: .dark)"))
-        #expect(themes.contains("PenCatalogColumn(\"mode: dark\")"))
+        #expect(themes.contains("PenCatalogColumn(PenTheme.Mode.dark) {"))
+        #expect(themes.contains("PenCatalogColumn(PenTheme.Density.compact) {"))
+        #expect(themes.contains("PenCatalogColumn {\n                PenCatalogSheet()\n            }"))
     }
 
     @Test("A component named like a catalog type is suffixed View")

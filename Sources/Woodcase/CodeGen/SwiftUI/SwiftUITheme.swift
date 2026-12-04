@@ -99,6 +99,27 @@ struct SwiftUITheme: Friendly {
         var read: String {
             "theme.\(property)"
         }
+
+        /// The nested enum that lists the tokens of this type: `ColorToken`.
+        var enumName: String {
+            switch type {
+            case .color: "ColorToken"
+            case .number: "NumberToken"
+            case .string: "StringToken"
+            case .boolean: "BooleanToken"
+            }
+        }
+
+        /// The token as a case of its enum, as the catalog writes it:
+        /// `PenTheme.ColorToken.bgPage`.
+        var member: String {
+            "PenTheme.\(enumName).\(property)"
+        }
+
+        /// The case's identifier without back quotes, as a pattern or key path names it.
+        var caseName: String {
+            property.filter { $0 != "`" }
+        }
     }
 
     /// The axes, in name order.

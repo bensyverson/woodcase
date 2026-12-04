@@ -15,165 +15,165 @@ public struct PenCatalogSheet: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 48) {
             PenCatalogSection("Components") {
-                PenCatalogEntry("ActionButton") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(ActionButton.self) {
+                    PenCatalogSpecimen {
                         ActionButton()
                             .frame(width: 354)
                     }
-                    PenCatalogSpecimen("hover") {
+                    PenCatalogSpecimen(PenControlState.hovered) {
                         ActionButton()
                             .frame(width: 354)
                             .penControlState(.hovered)
                     }
-                    PenCatalogSpecimen("pressed") {
+                    PenCatalogSpecimen(PenControlState.pressed) {
                         ActionButton()
                             .frame(width: 354)
                             .penControlState(.pressed)
                     }
-                    PenCatalogSpecimen("disabled") {
+                    PenCatalogSpecimen(PenControlState.disabled) {
                         ActionButton()
                             .frame(width: 354)
                             .disabled(true)
                     }
-                    PenCatalogSpecimen("focused") {
+                    PenCatalogSpecimen(PenControlState.focused) {
                         ActionButton()
                             .frame(width: 354)
                             .penControlState(.focused)
                     }
                 }
-                PenCatalogEntry("ActivityLogRow") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(ActivityLogRow.self) {
+                    PenCatalogSpecimen {
                         ActivityLogRow()
                             .frame(width: 354)
                     }
                 }
-                PenCatalogEntry("CollectionRow") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(CollectionRow.self) {
+                    PenCatalogSpecimen {
                         CollectionRow()
                             .frame(width: 354)
                     }
                 }
-                PenCatalogEntry("FavoriteCard") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(FavoriteCard.self) {
+                    PenCatalogSpecimen {
                         FavoriteCard()
                             .frame(width: 160)
                     }
                 }
-                PenCatalogEntry("HomeCollection") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(HomeCollection.self) {
+                    PenCatalogSpecimen {
                         HomeCollection()
                             .frame(width: 402, height: 874)
                     }
                 }
-                PenCatalogEntry("PencilListItem") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(PencilListItem.self) {
+                    PenCatalogSpecimen {
                         PencilListItem()
                             .frame(width: 354)
                     }
                 }
-                PenCatalogEntry("ScreenLab") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(ScreenLab.self) {
+                    PenCatalogSpecimen {
                         ScreenLab()
                             .frame(width: 402, height: 1249)
                     }
                 }
-                PenCatalogEntry("ScreenRatings") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(ScreenRatings.self) {
+                    PenCatalogSpecimen {
                         ScreenRatings()
                             .frame(width: 402, height: 874)
                     }
                 }
-                PenCatalogEntry("ScreenSettings") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(ScreenSettings.self) {
+                    PenCatalogSpecimen {
                         ScreenSettings()
                             .frame(width: 402, height: 874)
                     }
                 }
-                PenCatalogEntry("ScreenWishlist") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(ScreenWishlist.self) {
+                    PenCatalogSpecimen {
                         ScreenWishlist()
                             .frame(width: 402, height: 874)
                     }
                 }
-                PenCatalogEntry("SelectRow") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(SelectRow.self) {
+                    PenCatalogSpecimen {
                         SelectRow()
                             .frame(width: 354)
                     }
-                    PenCatalogSpecimen("focused") {
+                    PenCatalogSpecimen(PenControlState.focused) {
                         SelectRow()
                             .frame(width: 354)
                             .penControlState(.focused)
                     }
-                    PenCatalogSpecimen("disabled") {
+                    PenCatalogSpecimen(PenControlState.disabled) {
                         SelectRow()
                             .frame(width: 354)
                             .disabled(true)
                     }
                 }
-                PenCatalogEntry("StatCard") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(StatCard.self) {
+                    PenCatalogSpecimen {
                         StatCard()
                             .frame(width: 120)
                     }
                 }
-                PenCatalogEntry("StatusBar") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(StatusBar.self) {
+                    PenCatalogSpecimen {
                         StatusBar()
                             .frame(width: 402, height: 62)
                     }
                 }
-                PenCatalogEntry("TabBar") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(TabBar.self) {
+                    PenCatalogSpecimen {
                         TabBar()
                     }
-                    PenCatalogSpecimen("home") {
+                    PenCatalogSpecimen(TabBar.Tab.home) {
                         TabBar(selected: .home)
                     }
-                    PenCatalogSpecimen("log") {
+                    PenCatalogSpecimen(TabBar.Tab.log) {
                         TabBar(selected: .log)
                     }
-                    PenCatalogSpecimen("ratings") {
+                    PenCatalogSpecimen(TabBar.Tab.ratings) {
                         TabBar(selected: .ratings)
                     }
-                    PenCatalogSpecimen("wishlist") {
+                    PenCatalogSpecimen(TabBar.Tab.wishlist) {
                         TabBar(selected: .wishlist)
                     }
                 }
-                PenCatalogEntry("TextInput") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(TextInput.self) {
+                    PenCatalogSpecimen {
                         TextInput()
                             .frame(width: 354)
                     }
                 }
-                PenCatalogEntry("Toggle") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(ToggleView.self) {
+                    PenCatalogSpecimen {
                         ToggleView()
                             .frame(width: 44, height: 26)
                     }
-                    PenCatalogSpecimen("off") {
+                    PenCatalogSpecimen(isOn: false) {
                         ToggleView(isOn: .constant(false))
                             .frame(width: 44, height: 26)
                     }
-                    PenCatalogSpecimen("disabled") {
+                    PenCatalogSpecimen(PenControlState.disabled) {
                         ToggleView()
                             .frame(width: 44, height: 26)
                             .disabled(true)
                     }
-                    PenCatalogSpecimen("focused") {
+                    PenCatalogSpecimen(PenControlState.focused) {
                         ToggleView()
                             .frame(width: 44, height: 26)
                             .penControlState(.focused)
                     }
                 }
-                PenCatalogEntry("ToggleRow") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(ToggleRow.self) {
+                    PenCatalogSpecimen {
                         ToggleRow()
                             .frame(width: 354)
                     }
                 }
-                PenCatalogEntry("UsageLog") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(UsageLog.self) {
+                    PenCatalogSpecimen {
                         UsageLog()
                             .frame(width: 402, height: 874)
                     }
@@ -181,103 +181,40 @@ public struct PenCatalogSheet: View {
             }
             PenCatalogSection("Colors") {
                 PenCatalogFlow {
-                        PenCatalogSwatch("$accent", color: theme.accent)
-                        PenCatalogSwatch("$accent-soft", color: theme.accentSoft)
-                        PenCatalogSwatch("$bg-card", color: theme.bgCard)
-                        PenCatalogSwatch("$bg-page", color: theme.bgPage)
-                        PenCatalogSwatch("$bg-warm", color: theme.bgWarm)
-                        PenCatalogSwatch("$border-default", color: theme.borderDefault)
-                        PenCatalogSwatch("$border-strong", color: theme.borderStrong)
-                        PenCatalogSwatch("$shadow", color: theme.shadow)
-                        PenCatalogSwatch("$status-negative", color: theme.statusNegative)
-                        PenCatalogSwatch("$status-positive", color: theme.statusPositive)
-                        PenCatalogSwatch("$tab-inactive", color: theme.tabInactive)
-                        PenCatalogSwatch("$text-muted", color: theme.textMuted)
-                        PenCatalogSwatch("$text-primary", color: theme.textPrimary)
-                        PenCatalogSwatch("$text-secondary", color: theme.textSecondary)
-                        PenCatalogSwatch("$white", color: theme.white)
+                        ForEach(PenTheme.ColorToken.allCases, id: \.self) { token in
+                            PenCatalogSwatch(token, in: theme)
+                        }
                 }
             }
             PenCatalogSection("Tokens") {
                 PenCatalogFlow {
-                        PenCatalogValue("$card-radius", value: Double(theme.cardRadius).formatted())
-                        PenCatalogValue("$font-primary", value: theme.fontPrimary)
-                        PenCatalogValue("$font-size-body", value: Double(theme.fontSizeBody).formatted())
-                        PenCatalogValue("$spacing-lg", value: Double(theme.spacingLg).formatted())
-                        PenCatalogValue("$spacing-md", value: Double(theme.spacingMd).formatted())
-                        PenCatalogValue("$spacing-sm", value: Double(theme.spacingSm).formatted())
+                        ForEach(PenTheme.NumberToken.allCases, id: \.self) { token in
+                            PenCatalogValue(token, in: theme)
+                        }
+                        ForEach(PenTheme.StringToken.allCases, id: \.self) { token in
+                            PenCatalogValue(token, in: theme)
+                        }
                 }
             }
             PenCatalogSection("Type") {
                 PenCatalogFlow {
-                        PenCatalogSpecimen("$font-primary 48 600") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 48, weight: 600)
-                        }
-                        PenCatalogSpecimen("$font-primary 36 600") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 36, weight: 600)
-                        }
-                        PenCatalogSpecimen("$font-primary 32 600") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 32, weight: 600)
-                        }
-                        PenCatalogSpecimen("$font-primary 24 600") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 24, weight: 600)
-                        }
-                        PenCatalogSpecimen("$font-primary 18 600") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 18, weight: 600)
-                        }
-                        PenCatalogSpecimen("$font-primary 16 600") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 16, weight: 600)
-                        }
-                        PenCatalogSpecimen("$font-primary $font-size-body 600") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: theme.fontSizeBody, weight: 600)
-                        }
-                        PenCatalogSpecimen("$font-primary 14 600") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 14, weight: 600)
-                        }
-                        PenCatalogSpecimen("$font-primary $font-size-body 500") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: theme.fontSizeBody, weight: 500)
-                        }
-                        PenCatalogSpecimen("$font-primary 14 500") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 14, weight: 500)
-                        }
-                        PenCatalogSpecimen("$font-primary 14 400") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 14)
-                        }
-                        PenCatalogSpecimen("$font-primary 13 600") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 13, weight: 600)
-                        }
-                        PenCatalogSpecimen("$font-primary 13 500") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 13, weight: 500)
-                        }
-                        PenCatalogSpecimen("$font-primary 12 600") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 12, weight: 600)
-                        }
-                        PenCatalogSpecimen("$font-primary 12 500") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 12, weight: 500)
-                        }
-                        PenCatalogSpecimen("$font-primary 12 400") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 12)
-                        }
-                        PenCatalogSpecimen("$font-primary 10 500") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(theme.fontPrimary, size: 10, weight: 500)
-                        }
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 48, weight: 600)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 36, weight: 600)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 32, weight: 600)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 24, weight: 600)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 18, weight: 600)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 16, weight: 600)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: .init(PenTheme.NumberToken.fontSizeBody, in: theme), weight: 600)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 14, weight: 600)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: .init(PenTheme.NumberToken.fontSizeBody, in: theme), weight: 500)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 14, weight: 500)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 14)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 13, weight: 600)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 13, weight: 500)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 12, weight: 600)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 12, weight: 500)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 12)
+                        PenCatalogTypeSpecimen(family: .init(PenTheme.StringToken.fontPrimary, in: theme), size: 10, weight: 500)
                 }
             }
         }

@@ -56,7 +56,8 @@ extension SwiftUIAPIScanner {
                     types.formUnion(Self.genericParameters(chars, after: name, from: index))
                     values.formUnion(Self.parameters(chars, from: index).flatMap(\.self))
                 case "init":
-                    guard let open = Self.nextNonSpace(chars, from: index), chars[open] == "(" else { continue }
+                    guard let open = Self.nextNonSpace(chars, from: index), chars[open] == "(" || chars[open] == "<" else { continue }
+                    types.formUnion(Self.genericParameters(chars, after: "", from: index))
                     let parameters = Self.parameters(chars, from: index)
                     initializers.append(parameters.map { $0.first ?? "_" })
                     values.formUnion(parameters.flatMap(\.self))

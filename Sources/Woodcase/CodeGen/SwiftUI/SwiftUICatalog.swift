@@ -15,8 +15,10 @@
 struct SwiftUICatalog: Friendly {
     /// One component or page as the sheet shows it.
     struct Entry: Friendly {
-        /// The heading: the name in the .pen file.
-        var title: String
+        /// The view's type as the entry names it, which heads the entry as the type itself:
+        /// `Chip` for `PenCatalogEntry(Chip.self)`, or `Panel<PanelListDefault>` for a
+        /// component with slots, which is generic over what fills them.
+        var type: String
 
         /// The component's states, or the page's one bare call.
         var specimens: [SwiftUIEmitter.Specimen]
@@ -107,9 +109,9 @@ struct SwiftUICatalog: Friendly {
 
     /// A component's entry: a specimen per state.
     private func componentLines(_ entry: Entry) -> [String] {
-        var lines = ["            PenCatalogEntry(\(SwiftUILiteral.string(entry.title))) {"]
+        var lines = ["            PenCatalogEntry(\(entry.type).self) {"]
         for specimen in entry.specimens {
-            lines.append("                PenCatalogSpecimen(\(SwiftUILiteral.string(specimen.name ?? "default"))) {")
+            lines.append("                PenCatalogSpecimen\(specimen.pin.captionArguments.map { "(\($0))" } ?? "") {")
             lines += specimen.call.map { "                    " + $0 }
             lines.append("                }")
         }
@@ -119,50 +121,41 @@ struct SwiftUICatalog: Friendly {
 
     /// A page's entry: the page, bare.
     private func pageLines(_ entry: Entry) -> [String] {
-        ["            PenCatalogEntry(\(SwiftUILiteral.string(entry.title))) {"]
+        ["            PenCatalogEntry(\(entry.type).self) {"]
             + entry.specimens.flatMap { $0.call.map { "                " + $0 } }
             + ["            }"]
     }
 
     /// The color section, a swatch per color token, and the token section, a value per
-    /// other token; none without a theme.
+    /// other token; none without a theme. Each walks its token enum, so a caption is the
+    /// token's own name.
     private var tokenLines: [String] {
         let tokens = theme?.sortedTokens ?? []
         let colors = tokens.filter { $0.type == .color }
-        let others = tokens.filter { $0.type != .color }
+        let others = PenVariableType.allCases.filter { $0 != .color }.compactMap { type in
+            tokens.first { $0.type == type }
+        }
         var lines: [String] = []
-        if !colors.isEmpty {
-            lines += section("Colors", flow(colors.map {
-                "                PenCatalogSwatch(\(SwiftUILiteral.string("$" + $0.variable)), color: \($0.read))"
-            }))
+        if let color = colors.first {
+            lines += section("Colors", flow(tokenRow(color, view: "PenCatalogSwatch")))
         }
         if !others.isEmpty {
-            lines += section("Tokens", flow(others.map {
-                "                PenCatalogValue(\(SwiftUILiteral.string("$" + $0.variable)), value: \(Self.valueText($0)))"
-            }))
+            lines += section("Tokens", flow(others.flatMap { tokenRow($0, view: "PenCatalogValue") }))
         }
         return lines
     }
 
-    /// The expression that shows a token's value as text.
-    private static func valueText(_ token: SwiftUITheme.Token) -> String {
-        switch token.type {
-        case .number: "Double(\(token.read)).formatted()"
-        case .string: token.read
-        case .boolean, .color: "String(describing: \(token.read))"
-        }
-    }
-
-    /// A text style's specimen: a line set in it over its caption.
-    private func styleLines(_ style: SwiftUICatalogTextStyle) -> [String] {
+    /// A `ForEach` over the token enum of `token`'s type, a `view` for each case.
+    private func tokenRow(_ token: SwiftUITheme.Token, view: String) -> [String] {
         [
-            "                PenCatalogSpecimen(\(SwiftUILiteral.string(style.label))) {",
-            "                    Text(\(SwiftUILiteral.string(Self.pangram)))",
-            "                        \(style.fontModifier)",
+            "                ForEach(PenTheme.\(token.enumName).allCases, id: \\.self) { token in",
+            "                    \(view)(token, in: theme)",
             "                }",
         ]
     }
 
-    /// The line each text style is set in.
-    static let pangram = "The quick brown fox jumps over the lazy dog"
+    /// A text style's specimen: a line set in it, captioned by the values that set it.
+    private func styleLines(_ style: SwiftUICatalogTextStyle) -> [String] {
+        ["                PenCatalogTypeSpecimen(\(style.arguments))"]
+    }
 }

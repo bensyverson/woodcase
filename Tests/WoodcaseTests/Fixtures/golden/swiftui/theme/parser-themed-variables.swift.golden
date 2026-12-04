@@ -52,15 +52,41 @@ import SwiftUI
 /// Views read it from the environment (`@Environment(\.penTheme)`); `penTheme(…)` sets it on a subtree.
 public struct PenTheme: Hashable, Sendable {
     /// The `density` axis.
-    public enum Density: String, CaseIterable, Hashable, Sendable {
+    public enum Density: String, CaseIterable, Hashable, Sendable, PenThemeAxis {
         case compact
         case regular
+
+        public static let axisName = "density"
     }
 
     /// The `mode` axis, which follows the color scheme.
-    public enum Mode: String, CaseIterable, Hashable, Sendable {
+    public enum Mode: String, CaseIterable, Hashable, Sendable, PenThemeAxis {
         case light
         case dark
+
+        public static let axisName = "mode"
+    }
+
+    /// The color variables, each with the key path that reads it.
+    public enum ColorToken: String, PenThemeToken {
+        case bgColor
+
+        public var keyPath: KeyPath<PenTheme, Color> {
+            switch self {
+            case .bgColor: \.bgColor
+            }
+        }
+    }
+
+    /// The number variables, each with the key path that reads it.
+    public enum NumberToken: String, PenThemeToken {
+        case textSize
+
+        public var keyPath: KeyPath<PenTheme, CGFloat> {
+            switch self {
+            case .textSize: \.textSize
+            }
+        }
     }
 
     /// The option on the `density` axis.

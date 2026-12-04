@@ -12,15 +12,88 @@ import SwiftUI
 /// Views read it from the environment (`@Environment(\.penTheme)`); `penTheme(…)` sets it on a subtree.
 public struct PenTheme: Hashable, Sendable {
     /// The `density` axis.
-    public enum Density: String, CaseIterable, Hashable, Sendable {
+    public enum Density: String, CaseIterable, Hashable, Sendable, PenThemeAxis {
         case `default`
         case compact
+
+        public static let axisName = "density"
     }
 
     /// The `mode` axis, which follows the color scheme.
-    public enum Mode: String, CaseIterable, Hashable, Sendable {
+    public enum Mode: String, CaseIterable, Hashable, Sendable, PenThemeAxis {
         case light
         case dark
+
+        public static let axisName = "mode"
+    }
+
+    /// The color variables, each with the key path that reads it.
+    public enum ColorToken: String, PenThemeToken {
+        case accent
+        case accentSoft = "accent-soft"
+        case bgCard = "bg-card"
+        case bgPage = "bg-page"
+        case bgWarm = "bg-warm"
+        case borderDefault = "border-default"
+        case borderStrong = "border-strong"
+        case shadow
+        case statusNegative = "status-negative"
+        case statusPositive = "status-positive"
+        case tabInactive = "tab-inactive"
+        case textMuted = "text-muted"
+        case textPrimary = "text-primary"
+        case textSecondary = "text-secondary"
+        case white
+
+        public var keyPath: KeyPath<PenTheme, Color> {
+            switch self {
+            case .accent: \.accent
+            case .accentSoft: \.accentSoft
+            case .bgCard: \.bgCard
+            case .bgPage: \.bgPage
+            case .bgWarm: \.bgWarm
+            case .borderDefault: \.borderDefault
+            case .borderStrong: \.borderStrong
+            case .shadow: \.shadow
+            case .statusNegative: \.statusNegative
+            case .statusPositive: \.statusPositive
+            case .tabInactive: \.tabInactive
+            case .textMuted: \.textMuted
+            case .textPrimary: \.textPrimary
+            case .textSecondary: \.textSecondary
+            case .white: \.white
+            }
+        }
+    }
+
+    /// The number variables, each with the key path that reads it.
+    public enum NumberToken: String, PenThemeToken {
+        case cardRadius = "card-radius"
+        case fontSizeBody = "font-size-body"
+        case spacingLg = "spacing-lg"
+        case spacingMd = "spacing-md"
+        case spacingSm = "spacing-sm"
+
+        public var keyPath: KeyPath<PenTheme, CGFloat> {
+            switch self {
+            case .cardRadius: \.cardRadius
+            case .fontSizeBody: \.fontSizeBody
+            case .spacingLg: \.spacingLg
+            case .spacingMd: \.spacingMd
+            case .spacingSm: \.spacingSm
+            }
+        }
+    }
+
+    /// The string variables, each with the key path that reads it.
+    public enum StringToken: String, PenThemeToken {
+        case fontPrimary = "font-primary"
+
+        public var keyPath: KeyPath<PenTheme, String> {
+            switch self {
+            case .fontPrimary: \.fontPrimary
+            }
+        }
     }
 
     /// The option on the `density` axis.

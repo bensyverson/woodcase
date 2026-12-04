@@ -12,23 +12,97 @@ import SwiftUI
 /// Views read it from the environment (`@Environment(\.penTheme)`); `penTheme(…)` sets it on a subtree.
 public struct PenTheme: Hashable, Sendable {
     /// The `contrast` axis.
-    public enum Contrast: String, CaseIterable, Hashable, Sendable {
+    public enum Contrast: String, CaseIterable, Hashable, Sendable, PenThemeAxis {
         case normal
         case high
+
+        public static let axisName = "contrast"
     }
 
     /// The `scheme` axis.
-    public enum Scheme: String, CaseIterable, Hashable, Sendable {
+    public enum Scheme: String, CaseIterable, Hashable, Sendable, PenThemeAxis {
         case day
         case night
+
+        public static let axisName = "scheme"
     }
 
     /// The `tint` axis.
-    public enum Tint: String, CaseIterable, Hashable, Sendable {
+    public enum Tint: String, CaseIterable, Hashable, Sendable, PenThemeAxis {
         case slate
         case sand
         case moss
         case clay
+
+        public static let axisName = "tint"
+    }
+
+    /// The color variables, each with the key path that reads it.
+    public enum ColorToken: String, PenThemeToken {
+        case accent
+        case accentWash = "accent-wash"
+        case danger
+        case field
+        case focus
+        case hairline
+        case ink
+        case inkSoft = "ink-soft"
+        case onAccent = "on-accent"
+        case onAccentWash = "on-accent-wash"
+        case onDanger = "on-danger"
+        case paper
+        case paperRaised = "paper-raised"
+        case paperSunk = "paper-sunk"
+        case scrim
+        case success
+
+        public var keyPath: KeyPath<PenTheme, Color> {
+            switch self {
+            case .accent: \.accent
+            case .accentWash: \.accentWash
+            case .danger: \.danger
+            case .field: \.field
+            case .focus: \.focus
+            case .hairline: \.hairline
+            case .ink: \.ink
+            case .inkSoft: \.inkSoft
+            case .onAccent: \.onAccent
+            case .onAccentWash: \.onAccentWash
+            case .onDanger: \.onDanger
+            case .paper: \.paper
+            case .paperRaised: \.paperRaised
+            case .paperSunk: \.paperSunk
+            case .scrim: \.scrim
+            case .success: \.success
+            }
+        }
+    }
+
+    /// The number variables, each with the key path that reads it.
+    public enum NumberToken: String, PenThemeToken {
+        case radiusLg = "radius-lg"
+        case radiusMd = "radius-md"
+        case radiusPill = "radius-pill"
+        case radiusSm = "radius-sm"
+        case spaceLg = "space-lg"
+        case spaceMd = "space-md"
+        case spaceSm = "space-sm"
+        case spaceXs = "space-xs"
+        case strokeWeight = "stroke-weight"
+
+        public var keyPath: KeyPath<PenTheme, CGFloat> {
+            switch self {
+            case .radiusLg: \.radiusLg
+            case .radiusMd: \.radiusMd
+            case .radiusPill: \.radiusPill
+            case .radiusSm: \.radiusSm
+            case .spaceLg: \.spaceLg
+            case .spaceMd: \.spaceMd
+            case .spaceSm: \.spaceSm
+            case .spaceXs: \.spaceXs
+            case .strokeWeight: \.strokeWeight
+            }
+        }
     }
 
     /// The option on the `contrast` axis.

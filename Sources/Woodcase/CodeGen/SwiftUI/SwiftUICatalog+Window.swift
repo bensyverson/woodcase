@@ -37,7 +37,7 @@ extension SwiftUICatalog {
             lines.append("        .toolbar {")
             for axis in axes {
                 lines += [
-                    "            Picker(\(SwiftUILiteral.string(axis.name)), selection: $theme.\(axis.property)) {",
+                    "            Picker(PenTheme.\(axis.typeName).axisName, selection: $theme.\(axis.property)) {",
                     "                ForEach(PenTheme.\(axis.typeName).allCases, id: \\.self) { option in",
                     "                    Text(option.rawValue).tag(option)",
                     "                }",
@@ -67,7 +67,7 @@ extension SwiftUICatalog {
         ]
         for variant in variants {
             lines += [
-                "            PenCatalogColumn(\(SwiftUILiteral.string(variant.name ?? "default"))) {",
+                "            PenCatalogColumn\(variant.option.map { "(\($0))" } ?? "") {",
                 "                PenCatalogSheet()",
             ]
             if let modifier = variant.modifier {

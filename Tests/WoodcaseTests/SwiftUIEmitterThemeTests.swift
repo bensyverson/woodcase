@@ -38,8 +38,8 @@ struct SwiftUIEmitterThemeTests {
     @Test("Each axis is an enum of its options, and the theme defaults to each axis's first")
     func axes() throws {
         let theme = try Self.theme(SwiftUIFixtures.emit("parser-themed-variables"))
-        #expect(theme.contains("    public enum Density: String, CaseIterable, Hashable, Sendable {\n        case compact\n        case regular\n    }"))
-        #expect(theme.contains("    public enum Mode: String, CaseIterable, Hashable, Sendable {\n        case light\n        case dark\n    }"))
+        #expect(theme.contains("    public enum Density: String, CaseIterable, Hashable, Sendable, PenThemeAxis {\n        case compact\n        case regular\n\n        public static let axisName = \"density\"\n    }"))
+        #expect(theme.contains("    public enum Mode: String, CaseIterable, Hashable, Sendable, PenThemeAxis {\n        case light\n        case dark\n\n        public static let axisName = \"mode\"\n    }"))
         #expect(theme.contains("    public var density: Density\n"))
         #expect(theme.contains("    public init(density: Density = .compact, mode: Mode = .light) {"))
     }

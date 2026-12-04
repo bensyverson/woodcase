@@ -21,12 +21,12 @@ public struct PenCatalog: View {
             }
         }
         .toolbar {
-            Picker("density", selection: $theme.density) {
+            Picker(PenTheme.Density.axisName, selection: $theme.density) {
                 ForEach(PenTheme.Density.allCases, id: \.self) { option in
                     Text(option.rawValue).tag(option)
                 }
             }
-            Picker("mode", selection: $theme.mode) {
+            Picker(PenTheme.Mode.axisName, selection: $theme.mode) {
                 ForEach(PenTheme.Mode.allCases, id: \.self) { option in
                     Text(option.rawValue).tag(option)
                 }

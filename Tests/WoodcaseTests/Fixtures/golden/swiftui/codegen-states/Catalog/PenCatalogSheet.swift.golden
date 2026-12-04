@@ -13,108 +13,108 @@ public struct PenCatalogSheet: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 48) {
             PenCatalogSection("Components") {
-                PenCatalogEntry("Chip") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(Chip.self) {
+                    PenCatalogSpecimen {
                         Chip()
                     }
-                    PenCatalogSpecimen("selected") {
+                    PenCatalogSpecimen(Chip.Variant.selected) {
                         Chip(variant: .selected)
                     }
                 }
-                PenCatalogEntry("MoreLink") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(MoreLink.self) {
+                    PenCatalogSpecimen {
                         MoreLink()
                     }
-                    PenCatalogSpecimen("hover") {
+                    PenCatalogSpecimen(PenControlState.hovered) {
                         MoreLink()
                             .penControlState(.hovered)
                     }
-                    PenCatalogSpecimen("active") {
+                    PenCatalogSpecimen(PenControlState.pressed) {
                         MoreLink()
                             .penControlState(.pressed)
                     }
-                    PenCatalogSpecimen("focused") {
+                    PenCatalogSpecimen(PenControlState.focused) {
                         MoreLink()
                             .penControlState(.focused)
                     }
                 }
-                PenCatalogEntry("SearchField") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(SearchField.self) {
+                    PenCatalogSpecimen {
                         SearchField()
                             .frame(width: 240, height: 44)
                     }
-                    PenCatalogSpecimen("disabled") {
+                    PenCatalogSpecimen(PenControlState.disabled) {
                         SearchField()
                             .frame(width: 240, height: 44)
                             .disabled(true)
                     }
-                    PenCatalogSpecimen("focused") {
+                    PenCatalogSpecimen(PenControlState.focused) {
                         SearchField()
                             .frame(width: 240, height: 44)
                             .penControlState(.focused)
                     }
                 }
-                PenCatalogEntry("SortSelect") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(SortSelect.self) {
+                    PenCatalogSpecimen {
                         SortSelect()
                             .frame(width: 180, height: 40)
                     }
-                    PenCatalogSpecimen("open") {
+                    PenCatalogSpecimen(SortSelect.Variant.open) {
                         SortSelect(variant: .open)
                             .frame(width: 180, height: 40)
                     }
-                    PenCatalogSpecimen("focused") {
+                    PenCatalogSpecimen(PenControlState.focused) {
                         SortSelect()
                             .frame(width: 180, height: 40)
                             .penControlState(.focused)
                     }
-                    PenCatalogSpecimen("disabled") {
+                    PenCatalogSpecimen(PenControlState.disabled) {
                         SortSelect()
                             .frame(width: 180, height: 40)
                             .disabled(true)
                     }
                 }
-                PenCatalogEntry("StatesButton") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(StatesButton.self) {
+                    PenCatalogSpecimen {
                         StatesButton()
                             .frame(width: 160, height: 44)
                     }
-                    PenCatalogSpecimen("disabled") {
+                    PenCatalogSpecimen(PenControlState.disabled) {
                         StatesButton()
                             .frame(width: 160, height: 44)
                             .disabled(true)
                     }
-                    PenCatalogSpecimen("pressed") {
+                    PenCatalogSpecimen(PenControlState.pressed) {
                         StatesButton()
                             .frame(width: 160, height: 44)
                             .penControlState(.pressed)
                     }
-                    PenCatalogSpecimen("hover") {
+                    PenCatalogSpecimen(PenControlState.hovered) {
                         StatesButton()
                             .frame(width: 160, height: 44)
                             .penControlState(.hovered)
                     }
-                    PenCatalogSpecimen("focused") {
+                    PenCatalogSpecimen(PenControlState.focused) {
                         StatesButton()
                             .frame(width: 160, height: 44)
                             .penControlState(.focused)
                     }
                 }
-                PenCatalogEntry("Switch") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(Switch.self) {
+                    PenCatalogSpecimen {
                         Switch()
                             .frame(width: 52, height: 32)
                     }
-                    PenCatalogSpecimen("off") {
+                    PenCatalogSpecimen(isOn: false) {
                         Switch(isOn: .constant(false))
                             .frame(width: 52, height: 32)
                     }
-                    PenCatalogSpecimen("disabled") {
+                    PenCatalogSpecimen(PenControlState.disabled) {
                         Switch()
                             .frame(width: 52, height: 32)
                             .disabled(true)
                     }
-                    PenCatalogSpecimen("focused") {
+                    PenCatalogSpecimen(PenControlState.focused) {
                         Switch()
                             .frame(width: 52, height: 32)
                             .penControlState(.focused)
@@ -123,26 +123,11 @@ public struct PenCatalogSheet: View {
             }
             PenCatalogSection("Type") {
                 PenCatalogFlow {
-                        PenCatalogSpecimen("Inter 16 600") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont("Inter", size: 16, weight: 600)
-                        }
-                        PenCatalogSpecimen("Inter 15 400") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont("Inter", size: 15)
-                        }
-                        PenCatalogSpecimen("Inter 14 500") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont("Inter", size: 14, weight: 500)
-                        }
-                        PenCatalogSpecimen("Inter 14 400") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont("Inter", size: 14)
-                        }
-                        PenCatalogSpecimen("Inter 13 400") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont("Inter", size: 13)
-                        }
+                        PenCatalogTypeSpecimen(family: "Inter", size: 16, weight: 600)
+                        PenCatalogTypeSpecimen(family: "Inter", size: 15)
+                        PenCatalogTypeSpecimen(family: "Inter", size: 14, weight: 500)
+                        PenCatalogTypeSpecimen(family: "Inter", size: 14)
+                        PenCatalogTypeSpecimen(family: "Inter", size: 13)
                 }
             }
         }

@@ -13,35 +13,26 @@ public struct PenCatalogSheet: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 48) {
             PenCatalogSection("Components") {
-                PenCatalogEntry("Card") {
-                    PenCatalogSpecimen("default") {
+                PenCatalogEntry(Card.self) {
+                    PenCatalogSpecimen {
                         Card()
                             .frame(width: 140, height: 80)
                     }
                 }
             }
             PenCatalogSection("Pages") {
-                PenCatalogEntry("About") {
+                PenCatalogEntry(About.self) {
                     About()
                 }
-                PenCatalogEntry("Home") {
+                PenCatalogEntry(Home.self) {
                     Home()
                 }
             }
             PenCatalogSection("Type") {
                 PenCatalogFlow {
-                        PenCatalogSpecimen("system 20 700") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(size: 20, weight: 700)
-                        }
-                        PenCatalogSpecimen("system 14 400") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(size: 14)
-                        }
-                        PenCatalogSpecimen("system 12 400") {
-                            Text("The quick brown fox jumps over the lazy dog")
-                                .penFont(size: 12)
-                        }
+                        PenCatalogTypeSpecimen(size: 20, weight: 700)
+                        PenCatalogTypeSpecimen(size: 14)
+                        PenCatalogTypeSpecimen(size: 12)
                 }
             }
         }

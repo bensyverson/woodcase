@@ -110,6 +110,22 @@ struct SwiftUIAPIScannerTests {
         #expect(selfInit.count == 1 && selfInit.allSatisfy(declared.declares))
     }
 
+    @Test("A generic initializer declares its parameters and its labels, and a same-type constraint names a type")
+    func genericInitializers() {
+        let code = SwiftUIAPIScanner.code("""
+        struct Swatch: View {
+            init<Token: PenThemeToken>(_ token: Token, in theme: Token.Theme) where Token.Value == Color {}
+            init<Token: PenThemeToken>(_ token: Token, in theme: Token.Theme) where Token.Value == Bool {
+                self.init(name: "a")
+            }
+        }
+        """)
+        let declared = SwiftUIAPIScanner.Declarations(code)
+        #expect(declared.types.contains("Token"))
+        #expect(declared.initializers.contains(["_", "in"]))
+        #expect(!SwiftUIAPIScanner.uses(in: code).contains { $0.name == "Bool" && $0.trailingClosures > 0 })
+    }
+
     @Test("A string literal yields its code fragment, interpolations and escapes removed")
     func literals() {
         let source = #"let a = ".frame(width: \(w), alignment: \"x\")"; let b = "no code here""#

@@ -67,9 +67,11 @@ import SwiftUI
 /// Views read it from the environment (`@Environment(\.penTheme)`); `penTheme(…)` sets it on a subtree.
 public struct PenTheme: Hashable, Sendable {
     /// The `mode` axis, which follows the color scheme.
-    public enum Mode: String, CaseIterable, Hashable, Sendable {
+    public enum Mode: String, CaseIterable, Hashable, Sendable, PenThemeAxis {
         case light
         case dark
+
+        public static let axisName = "mode"
     }
 
     /// The option on the `mode` axis.

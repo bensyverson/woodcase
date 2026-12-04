@@ -15,10 +15,10 @@ extension SwiftUIEmitter {
     ) -> SwiftUICatalog {
         SwiftUICatalog(
             components: components.map {
-                SwiftUICatalog.Entry(title: $0.definition.name, specimens: specimens(of: $0))
+                SwiftUICatalog.Entry(type: $0.referenceType, specimens: specimens(of: $0))
             },
             pages: pages.map {
-                SwiftUICatalog.Entry(title: $0.page.name, specimens: [Specimen(name: nil, call: ["\($0.type)()"])])
+                SwiftUICatalog.Entry(type: $0.type, specimens: [Specimen(name: nil, call: ["\($0.type)()"])])
             },
             theme: theme,
             textStyles: SwiftUICatalogTextStyle.styles(in: drawn, theme: theme)
