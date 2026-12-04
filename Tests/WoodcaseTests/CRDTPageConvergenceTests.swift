@@ -127,7 +127,7 @@ struct CRDTPageConvergenceTests {
         try peers.sync()
         try peers.expectConverged()
         let page = peers[0].pageID(containing: "orph")
-        #expect(page == "pgC" || page == "pgB")
+        #expect(page == "pgC")
     }
 
     @Test("Concurrent deletes leaving no page keep the page whose delete is newest, without what they deleted")

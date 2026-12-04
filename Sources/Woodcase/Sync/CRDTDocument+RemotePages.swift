@@ -17,16 +17,18 @@ extension CRDTDocument {
     ///   - p: The operation's parameters.
     ///   - timestamp: Its timestamp.
     ///   - document: The flat store.
-    /// - Returns: The mutations: the pages settled, and a node the id named gone.
+    /// - Returns: The mutations: a node the id named gone, the pages settled, and what
+    ///   the create's tree move placed anew.
     func processRemoteCreatePage(
         _ p: CRDTOperation.CreatePage, timestamp: Timestamp, document: EditableDocument
     ) -> [DocumentMutation]? {
         let held = tombstones.contains(p.pageID) ? nil : document.nodes[p.pageID]
+        let oldParentMap = treeMove.parentMap
         recordCreatePage(p.pageID, name: p.name, extras: p.extras, at: timestamp, holding: held)
         let removal: [DocumentMutation] = document.nodes[p.pageID] != nil && isPage(p.pageID)
             ? [.removeNode(nodeID: p.pageID), .removeParent(nodeID: p.pageID)]
             : []
-        return removal + [.settlePages]
+        return removal + [.settlePages] + placementMutations(since: oldParentMap, document: document)
     }
 
     /// Applies a peer's page delete. Its boards are deleted by their own operations.

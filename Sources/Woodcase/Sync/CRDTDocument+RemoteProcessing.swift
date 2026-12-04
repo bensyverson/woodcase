@@ -126,11 +126,10 @@ extension CRDTDocument {
 
         var mutations: [DocumentMutation] = []
         for (_, nodeID) in ordered {
-            // A page is never a child, whatever a peer's move says.
-            guard !isPage(nodeID) else { continue }
-            // A node the flat store does not hold takes no place, but the nodes the tree
-            // puts under it read theirs through it: the page they settle on may change.
-            guard !tombstones.contains(nodeID), document.nodes[nodeID] != nil else {
+            // A page is never a child, whatever a peer's move says, and a node the flat
+            // store does not hold takes no place. But the nodes the tree puts under
+            // either read theirs through it: the page they settle on may change.
+            guard !isPage(nodeID), !tombstones.contains(nodeID), document.nodes[nodeID] != nil else {
                 if document.pages.count > 1 {
                     mutations.append(.unsettle(nodeID: nodeID))
                 }

@@ -68,4 +68,39 @@ struct CollaborativeReplaceTests {
         #expect(peers[1].children["host1"] == ["ins01", "cmp01"])
         try peers.expectConverged()
     }
+
+    @Test("A replace the whole accepts is not refused for a state it passes through", arguments: ["toSet", "fromSet"])
+    func replaceAcrossVariantSets(shape: String) throws {
+        let document = try PenParser.parse(Data(#"""
+        {"version":"2.26","children":[{"type":"page","id":"pgA","name":"A","children":[
+        {"type":"frame","id":"plain","width":10,"height":10,"children":[]},
+        {"type":"variants","id":"set01","reusable":{"size":["s","l"]},"children":[
+          {"type":"frame","id":"vS","reusable":{"size":"s"},"width":4,"height":4},
+          {"type":"frame","id":"vL","reusable":{"size":"l"},"width":8,"height":8}]}]}]}
+        """#.utf8))
+        let boards = try #require(EditableDocument(from: document).materialize().pages.first?.children)
+        let plain = try #require(boards.first { $0.id == "plain" })
+        let set = try #require(boards.first { $0.id == "set01" })
+        let replacement: PenNode
+        if shape == "toSet" {
+            let variants = set.kind.inlineChildren.map {
+                PenNode(id: "n\($0.id)", common: $0.common, kind: $0.kind, extras: $0.extras)
+            }
+            replacement = PenNode(id: "plain", common: set.common, kind: set.kind.withChildren(variants), extras: set.extras)
+        } else {
+            var common = plain.common
+            common.reusable = true
+            replacement = PenNode(id: "set01", common: common, kind: plain.kind)
+        }
+        let operation = EditOperation.replaceSubtree(EditOperation.ReplaceSubtree(node: replacement))
+        let alone = EditableDocument(from: document)
+        try alone.apply(operation)
+        let shared = EditableDocument(from: document, peerID: PeerID(rawValue: "ana"))
+        let peer = EditableDocument(from: document, peerID: PeerID(rawValue: "bo"))
+
+        try peer.applyRemote(shared.applyLocal(operation))
+
+        #expect(shared.materialize() == alone.materialize())
+        #expect(peer.materialize() == alone.materialize())
+    }
 }

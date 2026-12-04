@@ -151,14 +151,20 @@ public extension EditableDocument {
     /// data are written, and the new children are inserted in order. Every one of
     /// those is an operation both peers already converge on.
     ///
-    /// The guards ran before any of it — ``applyLocal(_:)`` validates first — so the
-    /// decomposition cannot be refused half way through by a rule the whole would have
-    /// failed.
+    /// The guards ran before any of it — ``applyLocal(_:)`` validates first — and the
+    /// primitives run as a replay toward the state they passed
+    /// (``replayingSettledState(_:)``), so the decomposition is not refused half way
+    /// through for a state it only passes through.
     ///
     /// - Parameter op: The replacement.
     /// - Returns: The CRDT operations to replicate, in application order.
     /// - Throws: Whatever the primitives throw.
     private func applyLocalReplaceSubtree(_ op: EditOperation.ReplaceSubtree) throws -> [CRDTOperation] {
+        try replayingSettledState { try applyReplacementSteps(op) }
+    }
+
+    /// The primitives a replace breaks into, in order.
+    private func applyReplacementSteps(_ op: EditOperation.ReplaceSubtree) throws -> [CRDTOperation] {
         var ops: [CRDTOperation] = []
         for childID in children[op.node.id] ?? [] {
             ops += removeUnjudged(childID)
