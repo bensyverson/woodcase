@@ -385,7 +385,7 @@ public actor RenderCache {
         let url = file.url
         let outcome = try await PenFileTransaction.read(at: url, fonts: fonts) { document in
             (
-                document.materializeForGeneration(), document.expanded(for: .canvas),
+                document.materializeForGeneration(), document.expanded(for: .canvas, theme: theme),
                 document.documentRevision
             )
         }

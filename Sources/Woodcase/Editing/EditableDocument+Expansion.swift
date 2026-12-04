@@ -24,12 +24,15 @@ public extension EditableDocument {
     /// Results are cached — subsequent calls with the same `nodeID` return the
     /// cached result until the ref or its component is modified.
     ///
-    /// - Parameter nodeID: The ID of the `ref` node to expand.
+    /// - Parameters:
+    ///   - nodeID: The ID of the `ref` node to expand.
+    ///   - theme: Theme axes pinned over the default, under which a variants set is laid
+    ///     out to place an instance that writes no `x` or `y`.
     /// - Returns: The expanded result with provenance information. A ref whose
     ///   component is not in the document comes back unexpanded, with provenance.
     /// - Throws: ``EditingError/nodeNotFound(id:)`` if the node doesn't exist,
     ///   or ``EditingError/notARefNode(id:)`` if the node is not a `ref`.
-    func expandRef(nodeID: String) throws -> ExpandedRef {
+    func expandRef(nodeID: String, theme: [String: String] = [:]) throws -> ExpandedRef {
         guard let node = nodes[nodeID] else {
             throw EditingError.nodeNotFound(id: nodeID)
         }
@@ -41,7 +44,7 @@ public extension EditableDocument {
         if _expansionCache == nil {
             _expansionCache = ExpansionCache()
         }
-        _expansionCache?.discardPlacements(unless: placementTables())
+        _expansionCache?.discardPlacements(unless: placementTables(theme: theme))
         if let cached = _expansionCache?.entries[nodeID] {
             return cached
         }
@@ -50,7 +53,7 @@ public extension EditableDocument {
             refNode: node,
             registry: materializedComponents(),
             visited: [],
-            cache: resolverCache()
+            cache: resolverCache(theme: theme)
         )
         let result = ExpandedRef(expandedNode: expanded, provenance: provenance(of: node, refData: refData))
         _expansionCache?.store(result, for: nodeID)
@@ -63,15 +66,19 @@ public extension EditableDocument {
     /// ``PenRefExpander`` with the document's components, collecting provenance
     /// for each ref it contained.
     ///
-    /// - Parameter rootID: The ID of the subtree root.
+    /// - Parameters:
+    ///   - rootID: The ID of the subtree root.
+    ///   - theme: Theme axes pinned over the default, under which a variants set is laid
+    ///     out to place an instance that writes no `x` or `y`.
     /// - Returns: A tuple of the expanded subtree and provenance context.
     /// - Throws: ``EditingError/nodeNotFound(id:)`` if the root doesn't exist.
-    func expandSubtree(rootID: String) throws -> (PenNode, ExpansionContext) {
+    func expandSubtree(rootID: String, theme: [String: String] = [:]) throws -> (PenNode, ExpansionContext) {
         let subtree = try materializeSubtree(rootID: rootID)
         var context = ExpansionContext()
         collectProvenance(in: subtree, into: &context)
         let expanded = PenRefExpander.expand(
-            subtree, registry: materializedComponents(), loops: componentLoopIndex, placement: variantPlacement()
+            subtree, registry: materializedComponents(), loops: componentLoopIndex,
+            placement: variantPlacement(theme: theme)
         )
         return (expanded, context)
     }
@@ -81,14 +88,16 @@ public extension EditableDocument {
     /// This is ``expanded(for:)`` for ``PenRefExpander/Purpose/export`` — imported
     /// instances included — with provenance collected for every ref the document held.
     ///
+    /// - Parameter theme: Theme axes pinned over the default, under which a variants set
+    ///   is laid out to place an instance that writes no `x` or `y`.
     /// - Returns: A tuple of the expanded document and provenance context.
-    func expandedDocument() -> (PenDocument, ExpansionContext) {
+    func expandedDocument(theme: [String: String] = [:]) -> (PenDocument, ExpansionContext) {
         let doc = materialize()
         var context = ExpansionContext()
         for child in doc.allPageChildren {
             collectProvenance(in: child, into: &context)
         }
-        return (expanded(for: .export), context)
+        return (expanded(for: .export, theme: theme), context)
     }
 }
 

@@ -40,6 +40,7 @@ extension EditableDocument {
     ///   compare two rects only when their roots are on one page.
     package func rootRects(
         onPage pageID: String? = nil,
+        theme: [String: String] = [:],
         textMeasurer: TextMeasurer = PenLayoutEngine.defaultTextMeasurer
     ) -> [String: PenRect] {
         let present = (pageID.map(rootIDs(onPage:)) ?? allRootIDs).filter { nodes[$0] != nil }
@@ -47,7 +48,7 @@ extension EditableDocument {
 
         var declared = document(withRoots: [])
         declared.firstPageChildren = present.compactMap { nodes[$0] }
-        for root in PenVariableResolver.resolve(declared, theme: [:]).firstPageChildren {
+        for root in PenVariableResolver.resolve(declared, theme: theme).firstPageChildren {
             guard let size = Self.declaredSize(of: root) else { continue }
             rects[root.id] = Self.rect(of: root, size: size)
         }
@@ -58,11 +59,11 @@ extension EditableDocument {
         var subtrees = document(withRoots: laidOut)
         let registry = materializedComponents()
         let loops = componentLoopIndex
-        let placement = variantPlacement()
+        let placement = variantPlacement(theme: theme)
         subtrees.firstPageChildren = subtrees.firstPageChildren.map {
             PenRefExpander.expand($0, registry: registry, loops: loops, placement: placement)
         }
-        let resolved = PenVariableResolver.resolve(subtrees, theme: [:])
+        let resolved = PenVariableResolver.resolve(subtrees, theme: theme)
         registerFonts(forSettling: resolved)
         let layout = PenLayoutEngine.layout(resolved, textMeasurer: textMeasurer)
         for (id, root) in zip(laidOut, resolved.firstPageChildren) {

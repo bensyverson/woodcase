@@ -9,8 +9,10 @@ import Foundation
 /// `x` or `y` lands, each axis by itself.
 ///
 /// A variant its parent places freely already writes that position. One a flex parent
-/// lays out does not, so its set is expanded, resolved and laid out on its own, on first
-/// use, and the variant's position read back. The instances inside that set which write no
+/// lays out does not, so its set is expanded, resolved and laid out, on first use, and
+/// the variant's position read back. A set inside a frame is laid out in place: the
+/// top-level node it sits in is what is laid out, so an ancestor's `theme`, size and
+/// alignment reach the position, as they do where Pen draws the set. The instances inside that set which write no
 /// position are placed too, so the sets it renders are measured before it. See
 /// `project/2026-12-03-pen-variants.md`.
 ///
@@ -33,6 +35,7 @@ final class VariantPlacement {
 
     private let tables: Tables
     private let prepareFonts: (PenDocument) -> Void
+    private let contexts: (String) -> PenNode?
 
     /// Set id → variant id → the variant's anchor in its parent, for the flowed ones.
     private var anchors: [String: [String: PenPoint]] = [:]
@@ -42,9 +45,34 @@ final class VariantPlacement {
     /// - Parameters:
     ///   - tables: The variables and themes of the document being expanded.
     ///   - prepareFonts: Registers the fonts a resolved set names, before it is measured.
-    init(tables: Tables, prepareFonts: @escaping (PenDocument) -> Void = { _ in }) {
+    ///   - contexts: A set's id → the top-level node it sits in, with its whole subtree;
+    ///     `nil` for a set that is top-level itself, or that the document does not hold.
+    init(
+        tables: Tables,
+        prepareFonts: @escaping (PenDocument) -> Void = { _ in },
+        contexts: @escaping (String) -> PenNode? = { _ in nil }
+    ) {
         self.tables = tables
+        self.contexts = contexts
         self.prepareFonts = prepareFonts
+    }
+
+    /// The top-level node holding each variants set nested in some node of a tree.
+    ///
+    /// - Parameter roots: The tree's top-level nodes.
+    /// - Returns: Set id → the top-level node it sits in; a top-level set has no entry.
+    static func contexts(in roots: [PenNode]) -> [String: PenNode] {
+        var result: [String: PenNode] = [:]
+        for root in roots {
+            var pending = root.kind.inlineChildren
+            while let node = pending.popLast() {
+                if node.isVariantSet, result[node.id] == nil {
+                    result[node.id] = root
+                }
+                pending.append(contentsOf: node.kind.inlineChildren)
+            }
+        }
+        return result
     }
 
     /// A component as an instance clones it: a variant its set lays out carries the
@@ -95,15 +123,53 @@ final class VariantPlacement {
             for target in loops.edges[id] ?? [] where loops.groupOf[id] == nil || loops.groupOf[id] != loops.groupOf[target] {
                 pending.append((target, false))
             }
+            // What the set's surroundings draw is laid out with it.
+            if loops.variants.sets[id] != nil, let context = contexts(id) {
+                for target in renderedTargets(of: context, loops: loops) {
+                    pending.append((target, false))
+                }
+            }
         }
         return order
     }
 
+    /// The sets a node's tree draws, by what its refs name.
+    private func renderedTargets(of root: PenNode, loops: ComponentLoopIndex) -> [String] {
+        var targets: [String] = []
+        var pending = [root]
+        while let node = pending.popLast() {
+            for name in node.renderedComponentIDs {
+                targets.append(loops.variants.setOfMember[name] ?? name)
+            }
+            pending.append(contentsOf: node.kind.inlineChildren)
+        }
+        return targets
+    }
+
+    /// The child indexes leading from a tree's root to the node with an id.
+    private static func path(to id: String, in root: PenNode) -> [Int]? {
+        var pending: [(node: PenNode, path: [Int])] = [(root, [])]
+        while let (node, path) = pending.popLast() {
+            if node.id == id {
+                return path
+            }
+            for (index, child) in node.kind.inlineChildren.enumerated() {
+                pending.append((child, path + [index]))
+            }
+        }
+        return nil
+    }
+
     /// The anchor of every variant of a set that a flex parent lays out.
     private func measure(_ set: PenNode, registry: [String: PenNode], loops: ComponentLoopIndex) -> [String: PenPoint] {
-        let flowed = Self.flowedVariants(of: set, loops: loops)
+        var flowed = Self.flowedVariants(of: set, loops: loops)
         guard !flowed.isEmpty else { return [:] }
-        let expanded = PenRefExpander.expand(set, registry: registry, loops: loops, placement: self)
+        var source = set
+        if let context = contexts(set.id), let route = Self.path(to: set.id, in: context) {
+            source = context
+            flowed = flowed.map { Flowed(id: $0.id, path: route + $0.path) }
+        }
+        let expanded = PenRefExpander.expand(source, registry: registry, loops: loops, placement: self)
         let document = PenDocument(
             themes: tables.themes,
             variables: tables.variables,

@@ -27,13 +27,29 @@ extension EditableDocument {
     /// - Parameter theme: Theme axes pinned over the default.
     /// - Returns: A placement for one expansion.
     func variantPlacement(theme: [String: String] = [:]) -> VariantPlacement {
-        VariantPlacement(tables: placementTables(theme: theme)) { self.registerFonts(forSettling: $0) }
+        VariantPlacement(
+            tables: placementTables(theme: theme),
+            prepareFonts: { self.registerFonts(forSettling: $0) },
+            contexts: { self.variantContext(ofSet: $0) }
+        )
+    }
+
+    /// The top-level node a set sits in, with its whole subtree: what its variants are
+    /// laid out within.
+    ///
+    /// - Parameter setID: The set.
+    /// - Returns: The node, or `nil` when the set is top-level itself or not in the
+    ///   document (an imported one).
+    func variantContext(ofSet setID: String) -> PenNode? {
+        guard let top = variantContextRootID(ofSet: setID) else { return nil }
+        return try? materializeSubtree(rootID: top)
     }
 
     /// A cache for one expansion against the document's components.
     ///
+    /// - Parameter theme: Theme axes pinned over the default.
     /// - Returns: The cache, placing unpositioned instances of variants sets.
-    func resolverCache() -> PenRefExpander.ResolverCache {
-        PenRefExpander.ResolverCache(loops: componentLoopIndex, placement: variantPlacement())
+    func resolverCache(theme: [String: String] = [:]) -> PenRefExpander.ResolverCache {
+        PenRefExpander.ResolverCache(loops: componentLoopIndex, placement: variantPlacement(theme: theme))
     }
 }

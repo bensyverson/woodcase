@@ -100,7 +100,9 @@ public extension EditableDocument {
     /// on that node's content may keep the answer.
     ///
     /// - Parameter named: ``PenNode/renderedComponentIDs``.
-    /// - Returns: The ids, as ``componentsRendered(by:)`` lists them.
+    /// - Returns: The ids, as ``componentsRendered(by:)`` lists them; then, for a set
+    ///   nested in a frame, the top-level node it is laid out in, since that places the
+    ///   instance (``VariantPlacement``).
     func withVariantSets(_ named: [String]) -> [String] {
         var sets: [String] = []
         for id in named {
@@ -108,7 +110,13 @@ public extension EditableDocument {
                 sets.append(set)
             }
         }
-        return named + sets
+        var contexts: [String] = []
+        for set in named.filter({ nodes[$0]?.isVariantSet == true }) + sets {
+            if let root = variantContextRootID(ofSet: set), !named.contains(root), !contexts.contains(root) {
+                contexts.append(root)
+            }
+        }
+        return named + sets + contexts
     }
 
     /// A stable content hash for the whole document, as 16 lowercase hex characters.

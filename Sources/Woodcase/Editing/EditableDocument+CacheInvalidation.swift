@@ -131,12 +131,15 @@ extension EditableDocument {
     /// - Returns: The closure, subjects included.
     func revisionDependents(of subjects: [String]) -> Set<String> {
         let referrers = componentReferrers
+        let nestedSets = nestedVariantSetsByContext()
         var visited: Set<String> = []
         var pending = subjects
         while let start = pending.popLast() {
             var current = start
             while visited.insert(current).inserted {
                 pending.append(contentsOf: referrers.referrers(of: current))
+                // An instance of a set is placed from the top-level node the set is in.
+                pending.append(contentsOf: nestedSets[current] ?? [])
                 // A ref to a variant asks its set, so anything in the set reaches it.
                 for variant in variantIDs(ofSet: current) {
                     pending.append(contentsOf: referrers.referrers(of: variant))

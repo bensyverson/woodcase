@@ -83,12 +83,35 @@ public enum PenRefExpander {
         let tables = VariantPlacement.Tables(
             variables: document.variables, themes: document.themes, theme: theme, fonts: document.fonts
         )
+        let roots = document.allPageChildren
+        let contexts = LazyContexts { VariantPlacement.contexts(in: roots) }
         let cache = ResolverCache(
             loops: ComponentLoopIndex(registry: registry),
-            placement: VariantPlacement(tables: tables, prepareFonts: prepareFonts)
+            placement: VariantPlacement(
+                tables: tables, prepareFonts: prepareFonts, contexts: { contexts.value[$0] }
+            )
         )
         return document.mappingPageChildren {
             expandNodes($0, registry: registry, visited: [], cache: cache, strippingDefinitions: purpose == .export)
+        }
+    }
+
+    /// A value found on first use, for a placement that may never need it.
+    private final class LazyContexts {
+        private let make: () -> [String: PenNode]
+        private var found: [String: PenNode]?
+
+        init(_ make: @escaping () -> [String: PenNode]) {
+            self.make = make
+        }
+
+        var value: [String: PenNode] {
+            if let found {
+                return found
+            }
+            let made = make()
+            found = made
+            return made
         }
     }
 

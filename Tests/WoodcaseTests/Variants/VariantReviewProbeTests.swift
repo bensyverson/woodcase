@@ -39,12 +39,13 @@ struct VariantReviewProbeTests {
 
     @Test(
         "An instance lands where its set, drawn in place, puts the variant",
-        .disabled("MQu2CX: placement measures a set apart from its ancestors"),
         arguments: [
             // An ancestor's theme sets the gap.
             (#"{"type":"frame","id":"p","width":400,"height":100,"layout":"none","theme":{"m":"loose"},"children":[SET]}"#, #""gap":"$gap""#, 70.0, 0.0),
             // The set fills its parent and packs its variants to the end.
             (#"{"type":"frame","id":"p","width":400,"height":100,"layout":"vertical","children":[SET]}"#, #""gap":10,"width":"fill_container","justifyContent":"end""#, 350.0, 0.0),
+            // The set fills its parent's height and packs its variants to the bottom.
+            (#"{"type":"frame","id":"p","width":400,"height":100,"layout":"horizontal","children":[SET]}"#, #""gap":10,"height":"fill_container","alignItems":"end""#, 50.0, 70.0),
         ]
     )
     func placedInContext(around: String, keys: String, x: Double, y: Double) throws {
