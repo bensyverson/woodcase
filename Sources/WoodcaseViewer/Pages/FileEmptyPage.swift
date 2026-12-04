@@ -24,7 +24,7 @@ import Woodcase
 ///
 /// The section carries `data-empty-file`, so `viewer.js` knows which file this page is
 /// waiting on: a `change` naming that file with artboards in it means the first frame
-/// has landed, and the page reloads into the map. A fragment swap could not do it —
+/// has landed on *this* page (`data-empty-page`), and the page reloads into the map. A fragment swap could not do it —
 /// the page that answers next is a different page, with a different body layout — so the
 /// reload *is* the update, and it needs nobody to press anything.
 public struct FileEmptyPage: HTML {
@@ -39,6 +39,7 @@ public struct FileEmptyPage: HTML {
     ///   - state: The current view state.
     ///   - clock: The moment the page is rendered for.
     ///   - pages: The file's page tabs, or `nil` for a file of one page.
+    ///   - page: The id of the document page that is empty, which the script waits on.
     public init(
         file: ViewerFile,
         variables: [ViewerVariable],
@@ -46,9 +47,11 @@ public struct FileEmptyPage: HTML {
         presence: [ViewerPresence.Identity],
         state: ViewState,
         clock: ViewerClock,
-        pages: PageSwitcher? = nil
+        pages: PageSwitcher? = nil,
+        page: String? = nil
     ) {
         self.pages = pages
+        self.page = page
         self.file = file
         self.variables = variables
         self.axes = axes
@@ -59,6 +62,10 @@ public struct FileEmptyPage: HTML {
 
     /// The file's page tabs, or `nil` for a file of one page.
     public let pages: PageSwitcher?
+
+    /// The id of the document page that is empty, or `nil` when the caller has none to
+    /// name.
+    public let page: String?
 
     /// The file being watched.
     public let file: ViewerFile
@@ -124,6 +131,7 @@ public struct FileEmptyPage: HTML {
                     }
                     p(.class("v-mono v-empty-note")) { note }
                 }
+                .attributes(.data("empty-page", value: page ?? ""), when: page != nil)
             }
         }
     }

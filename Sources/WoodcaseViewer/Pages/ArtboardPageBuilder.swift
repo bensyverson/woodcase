@@ -53,7 +53,8 @@ public enum ArtboardPageBuilder {
                 presence: PageData.presence(request.context),
                 state: state,
                 clock: clock,
-                pages: pages
+                pages: pages,
+                page: onShow
             ).render()
         }
 

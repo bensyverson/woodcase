@@ -212,8 +212,8 @@ public struct TopBar: HTML {
                     }
                 }
             }
-            if let pages {
-                pages
+            if subject.isLive {
+                PageSlot(switcher: pages)
             }
             if subject.isLive {
                 div(.class("v-topbar-controls")) {

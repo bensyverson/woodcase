@@ -115,6 +115,29 @@ public extension ArtboardPageBuilder {
         ).render()
     }
 
+    /// The page tabs — `GET /files/{file}/pages`, with the page on show in `?page=`.
+    ///
+    /// Its own fragment because the list of pages changes when the file does: a page
+    /// added, renamed, reordered or removed while a viewer is open. It answers with the
+    /// bar's slot (``PageSlot``) whatever the page count, so a one-page file can grow
+    /// tabs; the slot also says how many boards the page on show holds, which an empty
+    /// page waits on. A `?page=` that names no page is the same 404 every page fragment
+    /// answers, which the script reads as "that page is gone".
+    ///
+    /// - Parameter request: The request to render for.
+    /// - Returns: The slot's HTML.
+    /// - Throws: ``ViewerError`` naming what could not be read.
+    static func pages(_ request: ViewerRequest) async throws -> String {
+        let file = try await request.file()
+        let state = try ViewState.of(request)
+        let prepared = try await request.context.renders.prepared(file, theme: state.theme)
+        let page = try canvasPage(of: state, in: prepared, file: file)
+        return PageSlot(
+            switcher: PageSwitcher.of(prepared, file: file.id, current: page.id, state: state),
+            boards: prepared.artboards(onPage: page.id).count
+        ).render()
+    }
+
     /// The map page's outline — `GET /files/{file}/artboards`, of the document page
     /// `?page=` names.
     ///

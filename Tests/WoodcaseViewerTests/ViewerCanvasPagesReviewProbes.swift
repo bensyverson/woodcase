@@ -100,14 +100,4 @@ struct ViewerCanvasPagesReviewProbes {
             #expect(html.contains(#"name="page""#))
         }
     }
-
-    @Test("The script refreshes the page tabs from a change's pages", .disabled("to file: the script never reads payload.pages, so a page added or removed while a viewer is open shows no tab change until reload"))
-    func tabsRefreshLive() {
-        #expect(ViewerScript.javaScript.contains("payload.pages"))
-    }
-
-    @Test("The empty-page wait reads only its own page", .disabled("to file: an empty page waits for payload.artboards, which holds every page's boards, so a viewer on an empty page 2 reloads on every edit to page 1"))
-    func emptyPageWaitsForItsOwnPage() {
-        #expect(ViewerScript.javaScript.contains("changedPages") || ViewerScript.javaScript.contains("data-empty-page"))
-    }
 }

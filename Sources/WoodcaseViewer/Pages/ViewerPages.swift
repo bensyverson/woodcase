@@ -44,6 +44,7 @@ public enum ViewerPages {
         routes.add(.get, "/files/{file}/details") { try await .html(ArtboardPageBuilder.details($0)) }
         routes.add(.get, "/files/{file}/presence") { await .html(ArtboardPageBuilder.presence($0)) }
         routes.add(.get, "/files/{file}/map") { try await .html(ArtboardPageBuilder.map($0)) }
+        routes.add(.get, "/files/{file}/pages") { try await .html(ArtboardPageBuilder.pages($0)) }
         routes.add(.get, "/files/{file}/artboards") { try await .html(ArtboardPageBuilder.artboards($0)) }
         routes.add(.get, "/files/{file}/follow") { try await .html(ArtboardPageBuilder.follow($0)) }
         routes.add(.get, "/files/{file}/artboards/{artboard}/outline") {

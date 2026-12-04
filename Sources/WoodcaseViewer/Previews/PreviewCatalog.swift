@@ -35,6 +35,7 @@ public enum PreviewCatalog {
         DisclosureGlyph.previews,
         LiveBadge.previews,
         PageSwitcher.previews,
+        PageSlot.previews,
         PaneGrip.previews,
         PresenceStack.previews,
         TopBar.previews,

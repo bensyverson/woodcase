@@ -135,6 +135,7 @@ public enum ViewerStylesheet {
     .v-crumb { color: var(--v-muted); text-decoration: none; }
     /* The page switcher: the tab pill of the right pane, on the chrome bar, so the
        current tab sits on a panel rather than on its own color. */
+    .v-pages { display: contents; }
     .v-pagetabs { display: flex; gap: 0.25rem; flex: none; max-width: 40%; overflow-x: auto; }
     .v-pagetab {
       font: 11px var(--v-mono); padding: 3px 9px; border-radius: 999px; white-space: nowrap;

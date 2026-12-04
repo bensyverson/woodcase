@@ -529,7 +529,12 @@ Two of them, one atom: nothing served yet
 passes through the second for as long as its first frame takes. Both carry
 `data-empty-file` (a file id, or empty for "any file at all"), which is how
 the stream replaces them: the page that answers next is a *different* page,
-so the update is a reload, not a fragment swap.
+so the update is a reload, not a fragment swap. The file's page also names itself
+(`data-empty-page`), so only a board landing on *that* page does it.
+
+**Page slot.** `#v-pages` in the top bar is always there (`display: contents`, so an
+empty one draws nothing) and holds the page tabs when a file has several pages; the
+stream swaps it whole when pages are added, renamed, reordered or removed.
 
 **Loading shimmer.** A slow `chrome` band traveling across a `panel` ground,
 on the frame of a map thumbnail whose render has not arrived. It is a

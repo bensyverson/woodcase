@@ -427,6 +427,61 @@ public enum ViewerScript {
       source.addEventListener("open", () => live("\#(ConnectionState.live.rawValue)"));
       source.addEventListener("error", () => live("\#(ConnectionState.lost.rawValue)"));
 
+      // ---- the page tabs --------------------------------------------------
+
+      // The `v-pages` slot in the top bar exists on every file page, tabs or not, and
+      // names the page on show (`data-current`) when there are tabs.
+      const pageOnShow = () => document.getElementById("v-pages")?.dataset.current ?? null;
+
+      // The tabs fragment for a page, under the theme and follow already in the URL.
+      function pagesURL(file, page) {
+        const params = new URLSearchParams(location.search);
+        if (page) params.set("page", page);
+        const query = params.toString();
+        return `/files/${file}/pages${query ? "?" + query : ""}`;
+      }
+
+      // A change lists the file's page ids after the edit. The page on screen missing
+      // from it was deleted, and every fragment of it now answers 404.
+      function shownPageGone(payload) {
+        const current = pageOnShow();
+        const pages = payload.pages || [];
+        return !!current && pages.length > 0 && !pages.includes(current);
+      }
+
+      // Goes where a stale `?page=` goes: the file's map, which the server resolves to
+      // the first page. The theme and follow stay; the page, node and tab named
+      // something that is gone.
+      function leaveDeletedPage(file) {
+        const params = new URLSearchParams(location.search);
+        for (const key of ["page", "node", "tab"]) params.delete(key);
+        const query = params.toString();
+        location.assign(`/files/${file}${query ? "?" + query : ""}`);
+      }
+
+      // An empty page's reaction to a change: refresh the tabs (their board counts may
+      // have moved) and reload once this page holds a board of its own.
+      async function settleEmptyPage(file, page) {
+        if (!page) return;
+        let html;
+        try {
+          const response = await fetch(pagesURL(file, page), { headers: { Accept: "text/html" } });
+          if (!response.ok) return;
+          html = await response.text();
+        } catch (error) {
+          return;
+        }
+        const holder = document.createElement("div");
+        holder.innerHTML = html;
+        const next = holder.firstElementChild;
+        if (!next) return;
+        if (Number(next.dataset.boards) > 0) {
+          location.reload();
+          return;
+        }
+        document.getElementById("v-pages")?.replaceWith(next);
+      }
+
       source.addEventListener("presence", () => {
         if (fileID()) {
           swap(fragmentURL("presence"), "v-presence");
@@ -442,20 +497,24 @@ public enum ViewerScript {
         } catch (error) {
           return;
         }
-        // The two empty states — no files at all, and a file with no artboards yet —
+        // The two empty states — no files at all, and a page with no artboards yet —
         // have no fragment to swap: the page that answers next is a *different* page,
         // with a different body layout and a different trail. So they reload, which is
         // what turns `woodcase new` into a dashboard, and the first frame into a map,
         // with nobody pressing anything. The dashboard's marker names no file, because
-        // any file at all replaces it; a file's names its own and waits for a frame,
-        // which is also what keeps a run of edits from reloading it over and over.
+        // any file at all replaces it. A file's names its own file *and page*, and the
+        // page asks the server how many boards it holds now rather than reading the
+        // change: a change lists the boards of every page, so reading it would reload
+        // a viewer on an empty page 2 for every edit to page 1.
         const empty = document.querySelector("[data-empty-file]");
         if (empty) {
           const waiting = empty.dataset.emptyFile;
-          const arrived = waiting
-            ? payload.file === waiting && (payload.artboards || []).length > 0
-            : true;
-          if (arrived) location.reload();
+          if (!waiting) {
+            location.reload();
+          } else if (payload.file === waiting) {
+            if (shownPageGone(payload)) leaveDeletedPage(waiting);
+            else settleEmptyPage(waiting, empty.dataset.emptyPage);
+          }
           return;
         }
         if (!fileID()) {
@@ -463,6 +522,11 @@ public enum ViewerScript {
           return;
         }
         if (payload.file !== fileID()) return;
+        if (shownPageGone(payload)) {
+          leaveDeletedPage(fileID());
+          return;
+        }
+        swap(pagesURL(fileID(), pageOnShow()), "v-pages");
         refreshArtboard();
       });
 

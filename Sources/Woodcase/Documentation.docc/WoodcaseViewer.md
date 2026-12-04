@@ -114,6 +114,7 @@ file, and a path containing a slash never has to survive being a path segment.
 | `GET /files/{file}` | The map page of one document page (`?page=`, the first by default) — or the artboard page, for a page with one artboard |
 | `GET /files/{file}/artboards/{artboard}` | The artboard page, showing that one |
 | `GET /files/{file}/map` | The bird's-eye map of the page `?page=` names, as a fragment |
+| `GET /files/{file}/pages` | The top bar's page tabs (`?page=` names the one on show), as a fragment — always the `#v-pages` slot, empty for a file of one page |
 | `GET /files/{file}/artboards` | The map page's outline — one row per artboard of the page `?page=` names — as a fragment |
 | `GET /files/{file}/activity` | The activity feed, as a fragment |
 | `GET /files/{file}/variables` | The variables section, as a fragment |
@@ -421,7 +422,18 @@ replace themselves: each carries `data-empty-file` — a file id, or empty for *
 at all* — and `viewer.js` reloads the page when a `change` says the wait is over. A
 fragment swap could not do it, because the page that answers next is a different page.
 So `woodcase new` turns an empty dashboard into a real one, and its first frame turns
-`FileEmptyPage` into a map, with nobody pressing anything.
+`FileEmptyPage` into a map, with nobody pressing anything. A page of a file with several
+pages waits on its *own* page: `FileEmptyPage` also carries `data-empty-page`, and on each
+`change` the script asks `/files/{file}/pages?page=…` how many boards that page holds,
+because a change lists the boards of every page and an edit to page 1 must not reload a
+viewer sitting on an empty page 2.
+
+The page tabs follow the file the same way. ``PageSlot`` is a fixed `#v-pages` element in
+every live top bar (`data-current` names the page on show), so a file of one page can grow
+tabs; each `change` for the file re-fetches it, which picks up pages added, renamed and
+reordered, and the board counts. A `change` whose `pages` no longer lists the page on show
+sends the viewer to the file's map (what a stale `?page=` gets), keeping theme and follow.
+There is no per-page unread dot yet: the dots are per artboard, kept in `localStorage`.
 
 ### The top bar
 
@@ -642,6 +654,7 @@ the page does and renders the same components with the same props.
 | `/files/{file}/details` | `#v-details` |
 | `/files/{file}/presence` | `#v-presence` |
 | `/files/{file}/map` | `#v-map` — the bird's-eye map |
+| `/files/{file}/pages` | `#v-pages` — the top bar's page tabs |
 | `/files/{file}/artboards` | `#v-outline` — the map page's artboard listing |
 | `/files/{file}/follow` | `#v-follow`, for the map page |
 | `/files/{file}/artboards/{artboard}/outline` | `#v-outline` — the node outline |
