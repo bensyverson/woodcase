@@ -192,7 +192,10 @@ struct ComponentLoopRewriteMergeTests {
     @Test("A left-out retarget reports the variant the file chose for the new target")
     func retargetWithVariant() throws {
         let (merged, result) = try Self.merge(theirs: { theirs in
-            try theirs.apply(Self.set("inst", ["kind.ref": "compA", "kind.variant": ["size": "small"]]))
+            // A file may hold a variant on a plain component, which no author may write.
+            try theirs.replayingSettledState {
+                try theirs.apply(Self.set("inst", ["kind.ref": "compA", "kind.variant": ["size": "small"]]))
+            }
         })
 
         #expect(Set(result.conflicts.map(\.subject)) == [

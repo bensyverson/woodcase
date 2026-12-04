@@ -62,10 +62,6 @@ extension PenNode {
         guard let nodeType = NodeType(rawValue: typeString) else {
             return try (unknown(typeString, id: id, common: common, from: decoder), nil)
         }
-        // Creating and extending variant sets is not an authored edit yet.
-        if nodeType == .variants, PenDecodingMode.of(decoder) == .authoring {
-            throw unknownTypeRefusal(typeString, at: decoder.codingPath + [CodingKeys.type])
-        }
         common = try migratingTopLevelNaturalKeys(common, of: nodeType, from: decoder)
         let payloadDecoder = ChildDeferringDecoder(decoder)
         var kind = try Kind.decoding(nodeType, from: payloadDecoder)

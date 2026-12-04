@@ -124,6 +124,7 @@ struct EditingErrorRemedyTests {
         .themeAxisNotFound(name: "mode"),
         .themeAxisAlreadyExists(name: "mode"),
         .notARefNode(id: "Ttl01"),
+        .variantWriteRefused(nodeID: "Ttl01", reason: .valuesOutsideSet),
         .unknownProperty(nodeID: "Cd101", key: "kind.nonsense", nodeType: "frame"),
         .propertyTypeMismatch(nodeID: "Ttl01", key: "kind.fontSize", expected: "a number", actual: "a string"),
         .unknownDocumentProperty(key: "colour"),
@@ -216,6 +217,7 @@ struct EditingErrorRemedyTests {
         case let .nodeNotFound(id): id
         case let .duplicateNodeID(id): id
         case let .reusableNotKept(nodeID, _): nodeID
+        case let .variantWriteRefused(nodeID, _): nodeID
         case let .noteTintRetired(nodeID): nodeID
         case let .invalidNodeID(id): id
         case let .parentNotFound(id): id

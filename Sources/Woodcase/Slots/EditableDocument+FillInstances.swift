@@ -233,7 +233,7 @@ extension EditableDocument {
         var detacher = FillInstanceDetacher(
             components: components,
             registry: registry,
-            cache: PenRefExpander.ResolverCache(loops: componentLoopIndex),
+            cache: resolverCache(),
             replica: crdtDocument?.peerID,
             taken: taken
         )

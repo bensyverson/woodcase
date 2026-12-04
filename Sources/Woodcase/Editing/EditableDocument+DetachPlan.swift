@@ -78,7 +78,7 @@ extension EditableDocument {
         var fills = dropping.isEmpty ? nil : FillInstanceDetacher(
             components: dropping,
             registry: materializedComponents(),
-            cache: PenRefExpander.ResolverCache(loops: componentLoopIndex),
+            cache: resolverCache(),
             replica: crdtDocument?.peerID,
             taken: idsInUse
         )
@@ -203,7 +203,7 @@ extension EditableDocument {
         try PenRefExpander.expandInstanceLevel(
             refNode: requireNode(refID),
             registry: materializedComponents(),
-            cache: PenRefExpander.ResolverCache(loops: componentLoopIndex),
+            cache: resolverCache(),
             expandingNestedInstancesOf: components
         )
     }

@@ -41,6 +41,7 @@ public extension EditableDocument {
         if _expansionCache == nil {
             _expansionCache = ExpansionCache()
         }
+        _expansionCache?.discardPlacements(unless: placementTables())
         if let cached = _expansionCache?.entries[nodeID] {
             return cached
         }
@@ -49,7 +50,7 @@ public extension EditableDocument {
             refNode: node,
             registry: materializedComponents(),
             visited: [],
-            cache: PenRefExpander.ResolverCache(loops: componentLoopIndex)
+            cache: resolverCache()
         )
         let result = ExpandedRef(expandedNode: expanded, provenance: provenance(of: node, refData: refData))
         _expansionCache?.store(result, for: nodeID)
@@ -69,7 +70,10 @@ public extension EditableDocument {
         let subtree = try materializeSubtree(rootID: rootID)
         var context = ExpansionContext()
         collectProvenance(in: subtree, into: &context)
-        return (PenRefExpander.expand(subtree, registry: materializedComponents(), loops: componentLoopIndex), context)
+        let expanded = PenRefExpander.expand(
+            subtree, registry: materializedComponents(), loops: componentLoopIndex, placement: variantPlacement()
+        )
+        return (expanded, context)
     }
 
     /// Returns a fully expanded document with provenance context.

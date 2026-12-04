@@ -3,10 +3,11 @@
 
 Paged 2.26 files (and one library), one per question asked of Pen: which variant a
 ref picks (selection), how overrides reach it (overrides), imports (imports and
-variants-lib), themes and same-name parts (paths), and what carries over a switch
-(carry). Their Pen answers come from `scripts/pen-resolved <file>` (every node,
-instances expanded), with `--export <id,...>` for the board PNGs
-`VariantRenderParityTests` names. See project/2026-12-03-pen-variants.md. `--check` exits 1 when a fixture differs.
+variants-lib), themes and same-name parts (paths), what carries over a switch
+(carry), and where an unpositioned instance lands (place). Their Pen answers come
+from `scripts/pen-resolved <file>` (every node, instances expanded), with
+`--export <id,...>` for the board PNGs `VariantRenderParityTests` names. See
+project/2026-12-03-pen-variants.md. `--check` exits 1 when a fixture differs.
 Standard library only; runs sandboxed.
 """
 import json
@@ -428,6 +429,70 @@ def carry():
     return document(cases, sets, 60, 100)
 
 
+def place():
+    """Where an instance that writes no `x` or `y` lands."""
+    def bare(id, target, variant=None, **kw):
+        d = ref(id, target, variant, **kw)
+        for key in ("x", "y"):
+            if key not in kw:
+                del d[key]
+        return d
+
+    sets = [
+        vset("lfree", AX, [rect("lfS", 40, 20, reusable=S, x=15, y=25), rect("lfL", 50, 30, reusable=L, x=115, y=125)],
+             layout="none", width=400, height=300, x=1000, y=2000),
+        vset("lflex", AX, [rect("lxS", 40, 20, reusable=S, x=7, y=8), rect("lxL", 50, 30, reusable=L)],
+             gap=10, padding=12, x=500, y=600),
+        vset("lvert", AX, [rect("lyS", 40, 20, reusable=S), rect("lyL", 50, 30, reusable=L)],
+             layout="vertical", gap=10, padding=[3, 5], alignItems="center", width=200),
+        vset("lwrap", AX, [
+            boxed("lw1", children=[rect("lwS", 40, 20, reusable=S, x=4, y=6)], x=100, y=50, height=80),
+            frame("lw2", children=[rect("lwL", 50, 30, reusable=L)], padding=9)], gap=20, padding=11),
+        vset("labs", AX, [rect("laS", 40, 20, reusable=S),
+                          rect("laL", 50, 30, reusable=L, layoutPosition="absolute", x=77, y=88)], gap=10, padding=12),
+        vset("lrot", AX, [rect("lrS", 40, 20, reusable=S), rect("lrL", 50, 30, reusable=L, rotation=90)],
+             gap=10, padding=12),
+        vset("lflip", AX, [rect("lpS", 40, 20, reusable=S), rect("lpL", 50, 30, reusable=L, flipX=True, flipY=True)],
+             gap=10, padding=12),
+        vset("lgap", AX, [rect("lgS", 40, 20, reusable=S), rect("lgL", 50, 30, reusable=L)],
+             gap="$gap", theme={"m": "dark"}),
+        frame("lbase", reusable=True, width=33, height=33, x=700, y=800, layout="none"),
+        vset("lrefs", AX, [ref("lq1", "lbase", reusable=S), ref("lq2", "lbase", reusable=L, width=60)],
+             gap=10, padding=6),
+        vset("lrefn", AX, [bare("lu1", "lbase", reusable=S), bare("lu2", "lbase", reusable=L, x=70)],
+             layout="none", width=100, height=100),
+        bare("lalias", "lflex", L, reusable=True),
+        ref("laliax", "lflex", L, reusable=True, x=300, y=0),
+        boxed("lcard", reusable=True, children=[bare("lcin", "lflex", L), bare("lcinx", "lflex", L, x=1)]),
+    ]
+    # `ref` writes x and y; the definitions above that must not are made bare.
+    for definition in sets:
+        if definition["id"] == "lrefs":
+            for member in definition["children"]:
+                del member["x"], member["y"]
+    cases = [
+        bare("l01", "lfree"), bare("l02", "lfree", L), bare("l03", "lfree", L, x=5), bare("l04", "lfree", L, y=6),
+        bare("l05", "lflex"), bare("l06", "lflex", L), bare("l07", "lflex", L, x=5), bare("l08", "lflex", L, y=6),
+        bare("l09", "lvert", L), bare("l10", "lwrap"), bare("l11", "lwrap", L), bare("l12", "labs", L),
+        bare("l13", "lrot", L), bare("l14", "lrot", L, rotation=0), bare("l15", "lflip", L),
+        bare("l17", "lxL"), bare("l18", "lflex", L, width=200),
+        bare("l19", "lgap", L), bare("l20", "lrefs"), bare("l21", "lrefs", L), bare("l22", "lrefn"),
+        bare("l23", "lrefn", L), bare("l24", "lalias"), bare("l25", "laliax"), bare("l26", "lcard"),
+        bare("l27", "lcard", descendants={"lcin": {"variant": S}}), bare("l28", "L:lset", L),
+        frame("l30", children=[bare("l31", "lflex", L), bare("l32", "lflex", L, layoutPosition="absolute")],
+              width=500, height=200, x=2000, y=0),
+        boxed("l40", children=[bare("l41", "lflex", L)], width=500, height=200, x=2000, y=400),
+        {"type": "group", "id": "l50", "x": 3000, "y": 0,
+         "children": [bare("l51", "lflex", L), rect("l52", 5, 5, x=0, y=0)]},
+    ]
+    return {"version": "2.26", "imports": {"L": "variants-lib.lib.pen"}, "themes": {"m": ["light", "dark"]},
+            "variables": {"gap": {"type": "number", "value": [{"value": 4, "theme": {"m": "light"}},
+                                                             {"value": 24, "theme": {"m": "dark"}}]}},
+            "children": [{"type": "page", "id": "pCase", "name": "Cases", "children": cases},
+                         {"type": "page", "id": "pSets", "name": "Sets",
+                          "children": sets + [bare("l60", "lflex", L)]}]}
+
+
 FIXTURES = {
     "variants-selection.pen": selection,
     "variants-overrides.pen": overrides,
@@ -435,6 +500,7 @@ FIXTURES = {
     "variants-lib.lib.pen": library,
     "variants-paths.pen": paths,
     "variants-carry.pen": carry,
+    "variants-place.pen": place,
 }
 
 

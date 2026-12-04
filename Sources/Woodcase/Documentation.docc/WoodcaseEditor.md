@@ -1153,6 +1153,34 @@ means the log has no record of what changed: re-read it with `tree` before you a
 `woodcase help recipes` ▸ TAKING TURNS runs the whole loop; the feed itself is
 <doc:WoodcaseActivityLog> ▸ The change feed.
 
+## Variants
+
+A `variants` node is a component's set of variants (<doc:PenEngine>, *Variants*). Its
+`common.reusable` lists the axes, the first value of each the default; each variant under it
+holds the values that select it, or `true` to match any. A `ref` to the set picks one with
+`kind.variant`, an axis left out taking its first value.
+
+```
+$ woodcase add design.pen document -F button.json --as ana
+$ woodcase add design.pen Button -F small-blue.json --as ana
+$ woodcase set design.pen Button 'common.reusable={"size":["small","large","huge"],"tone":["red","blue"]}' --as ana
+$ woodcase set design.pen Primary 'kind.variant={"size":"large","tone":"blue"}' --as ana
+$ woodcase components design.pen
+rev 1c0e5b7d2a9f4e83
+Button  btn  variants  size=small|large|huge tone=red|blue  1 instance
+  Button/SmallRed  sr  variant  size=small tone=red  0 instances
+```
+
+Here `button.json` is `{"type":"variants","name":"Button","reusable":{"size":["small","large"],"tone":["red","blue"]},"children":[…]}`
+and each child a node with its own `reusable`, such as `{"size":"small","tone":"red"}`.
+`kind.variant` is replaced whole by a write, and `null` clears it. To switch an instance
+nested in another, override it: `override design.pen Card/Button 'variant={"size":"large"}'`.
+
+A write that Pen would read otherwise is refused, naming what the set declares: a value it
+does not declare (declare it on the set first), axis values on a node in no set, a
+`variant` on a ref to anything but a set. `lint` reports the same in a file that already
+holds one, and a variant nothing draws (<doc:WoodcaseLint>). Code generation leaves sets out.
+
 ## Overrides
 
 A node inside a component instance stores nothing of its own. Writing to it creates an

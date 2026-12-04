@@ -102,11 +102,29 @@ extension PenRefExpander {
         /// where it stops.
         let loops: ComponentLoopIndex
 
+        /// Where an instance that writes no position lands inside a variants set, or
+        /// `nil` for an expansion whose positions nothing reads.
+        let placement: VariantPlacement?
+
         /// Creates an empty cache.
         ///
-        /// - Parameter loops: The component loops of the registry the expansion reads.
-        init(loops: ComponentLoopIndex) {
+        /// - Parameters:
+        ///   - loops: The component loops of the registry the expansion reads.
+        ///   - placement: Places instances of variants sets that write no position.
+        init(loops: ComponentLoopIndex, placement: VariantPlacement? = nil) {
             self.loops = loops
+            self.placement = placement
+        }
+
+        /// The component an id names, as a `ref` writing no position clones it.
+        ///
+        /// - Parameters:
+        ///   - id: The component id.
+        ///   - registry: Component id → component.
+        /// - Returns: The component, placed, or `nil` when there is none.
+        func component(_ id: String, in registry: [String: PenNode]) -> PenNode? {
+            guard let placement else { return registry[id] }
+            return placement.component(id, registry: registry, loops: loops)
         }
 
         /// The resolver for the component an id names, asked for with no `variant`.

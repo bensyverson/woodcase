@@ -337,6 +337,7 @@ struct ApplyLocalFailClosedTests {
         case .nodeNotFound: "nodeNotFound"
         case .duplicateNodeID: "duplicateNodeID"
         case .reusableNotKept: "reusableNotKept"
+        case .variantWriteRefused: "variantWriteRefused"
         case .noteTintRetired: "noteTintRetired"
         case .invalidNodeID: "invalidNodeID"
         case .parentNotFound: "parentNotFound"

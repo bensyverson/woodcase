@@ -50,14 +50,20 @@ public enum PenRefExpander {
     ///     ``PenImportedDefinitions/registry``. They join the registry and never the
     ///     tree: an instance of one expands, and the definition itself is no root. The
     ///     document's own component wins on an id both hold.
+    ///   - theme: Theme axes pinned over the default, under which a variants set is laid
+    ///     out to place an instance that writes no `x` or `y`.
     /// - Returns: A new document with ref nodes replaced by expanded component trees.
     public static func expand(
         _ document: PenDocument,
         for purpose: Purpose = .export,
-        imported: [String: PenNode] = [:]
+        imported: [String: PenNode] = [:],
+        theme: [String: String] = [:]
     ) -> PenDocument {
         let registry = buildRegistry(from: document.allPageChildren).merging(imported) { own, _ in own }
-        let cache = ResolverCache(loops: ComponentLoopIndex(registry: registry))
+        let tables = VariantPlacement.Tables(variables: document.variables, themes: document.themes, theme: theme)
+        let cache = ResolverCache(
+            loops: ComponentLoopIndex(registry: registry), placement: VariantPlacement(tables: tables)
+        )
         return document.mappingPageChildren {
             expandNodes($0, registry: registry, visited: [], cache: cache, strippingDefinitions: purpose == .export)
         }
@@ -73,9 +79,16 @@ public enum PenRefExpander {
     ///   - registry: Component ID → component, as ``buildRegistry(from:)`` builds it.
     ///   - loops: The registry's component loops, when the caller holds them already —
     ///     a caller expanding many subtrees against one registry finds them once.
+    ///   - placement: Places instances of variants sets that write no position; `nil`
+    ///     leaves them what they and their variant write.
     /// - Returns: The subtree with its ref nodes replaced by expanded component trees.
-    static func expand(_ node: PenNode, registry: [String: PenNode], loops: ComponentLoopIndex? = nil) -> PenNode {
-        let cache = ResolverCache(loops: loops ?? ComponentLoopIndex(registry: registry))
+    static func expand(
+        _ node: PenNode,
+        registry: [String: PenNode],
+        loops: ComponentLoopIndex? = nil,
+        placement: VariantPlacement? = nil
+    ) -> PenNode {
+        let cache = ResolverCache(loops: loops ?? ComponentLoopIndex(registry: registry), placement: placement)
         return expandNodes([node], registry: registry, visited: [], cache: cache).first ?? node
     }
 
@@ -230,6 +243,9 @@ public enum PenRefExpander {
         }
         if refCommon.theme != nil {
             result.theme = refCommon.theme
+        }
+        if refCommon.layoutPosition != nil {
+            result.layoutPosition = refCommon.layoutPosition
         }
         // The ref's own Woodcase-owned keys — an instance's lock, a dash it overrides on its
         // root — are laid over the component root's key by key (rule 6).

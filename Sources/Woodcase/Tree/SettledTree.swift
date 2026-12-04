@@ -104,7 +104,7 @@ package struct SettledTree {
         theme: [String: String],
         textMeasurer: TextMeasurer = PenLayoutEngine.defaultTextMeasurer
     ) {
-        let expanded = document.expanded(for: .canvas)
+        let expanded = document.expanded(for: .canvas, theme: theme)
         let resolved = PenVariableResolver.resolve(expanded, theme: theme)
         document.registerFonts(forSettling: resolved)
         let layoutRects = PenLayoutEngine.layout(resolved, textMeasurer: textMeasurer)

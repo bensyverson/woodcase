@@ -112,6 +112,7 @@ extension EditableDocument {
         try validateIndex(op.index, count: pages.count)
         for child in op.page.children {
             try refuseReusablePenDrops(in: child)
+            try refuseVariantWrites(in: child, under: nil)
         }
         try refuseComponentLoops(closedBy: .insertPage(op))
     }

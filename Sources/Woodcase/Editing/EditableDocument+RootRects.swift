@@ -58,7 +58,10 @@ extension EditableDocument {
         var subtrees = document(withRoots: laidOut)
         let registry = materializedComponents()
         let loops = componentLoopIndex
-        subtrees.firstPageChildren = subtrees.firstPageChildren.map { PenRefExpander.expand($0, registry: registry, loops: loops) }
+        let placement = variantPlacement()
+        subtrees.firstPageChildren = subtrees.firstPageChildren.map {
+            PenRefExpander.expand($0, registry: registry, loops: loops, placement: placement)
+        }
         let resolved = PenVariableResolver.resolve(subtrees, theme: [:])
         registerFonts(forSettling: resolved)
         let layout = PenLayoutEngine.layout(resolved, textMeasurer: textMeasurer)

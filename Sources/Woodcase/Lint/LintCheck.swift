@@ -21,6 +21,19 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// A `ref` whose component is not defined in this document.
     case brokenRef = "broken-ref"
 
+    /// An axis, or a value of one, that a variants set does not declare, written on a
+    /// variant or asked for by a `ref`; or axis values written where there is no set.
+    /// Pen drops it.
+    case variantUndeclared = "variant-undeclared"
+
+    /// A variant no choice of axis values draws, because earlier variants of its set
+    /// match every one it would.
+    case variantShadowed = "variant-shadowed"
+
+    /// A `ref` to a variants set that no variant matches, so it draws the first — or
+    /// nothing, for a set with no variants.
+    case variantNoMatch = "variant-no-match"
+
     /// An `imports` entry whose library is not there to read: no file at the path, a
     /// library bundled with Pen (``PenLibraries/bundledScheme``), or a location that is not a file. Every
     /// instance through that alias draws nothing.
@@ -253,7 +266,7 @@ public enum LintCheck: String, Friendly, CaseIterable {
              .collapsedAbsoluteFrame, .meshGradientDistorted, .textStyleStripped, .importNotFollowed,
              .shaderNotDrawn, .perSideStrokeOnShape, .spansStale, .strokeDashIgnored, .connectionStyleIgnored,
              .shadowSpreadStale, .paintBlendLowest, .penDeletesConnection, .pageKeyStripped,
-             .pageNameBlank:
+             .pageNameBlank, .variantUndeclared, .variantShadowed, .variantNoMatch:
             .warning
         case .brokenRef, .importNotFound, .importUnreadable, .unresolvedVariable, .unknownIcon, .unknownIconLibrary,
              .overrideValueRejected, .overrideTargetNotFound, .overrideKeyUnread,
@@ -269,6 +282,12 @@ public enum LintCheck: String, Friendly, CaseIterable {
             "A diagnostic from the parse, migration, font or render pipeline."
         case .brokenRef:
             "A component instance whose component this document does not define."
+        case .variantUndeclared:
+            "A variant, or a ref, naming an axis or value its variants set does not declare, which Pen drops."
+        case .variantShadowed:
+            "A variant no axis choice draws, because earlier variants of its set match every one."
+        case .variantNoMatch:
+            "A ref to a variants set no variant matches, which draws the first variant, or nothing."
         case .importNotFound:
             "An import whose library is not there to read, so its instances draw nothing."
         case .importUnreadable:

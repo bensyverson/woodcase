@@ -117,6 +117,9 @@ enum SchemaHelp {
         if !table.nested.isEmpty {
             sections.append("NESTED SHAPES\n\n" + SchemaTableFormatter.nested(table.nested))
         }
+        if let variants = variantsNote(for: type) {
+            sections.append(variants)
+        }
         sections.append("""
         A \(type.rawValue) also takes the \(PenSchema.common.properties.count) common.* properties every \
         node has — `woodcase schema` lists them.

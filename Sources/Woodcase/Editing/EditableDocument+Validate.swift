@@ -131,6 +131,7 @@ extension EditableDocument {
     func validateInsert(_ op: EditOperation.InsertNode) throws {
         try validateNoDuplicateIDs(in: op.node)
         try refuseReusablePenDrops(in: op.node)
+        try refuseVariantWrites(in: op.node, under: op.parentID)
         try validateTargetPage(op.pageID, parentID: op.parentID)
         guard let parentID = op.parentID else {
             try validateIndex(op.index, count: rootList(onPage: op.pageID).count)

@@ -30,6 +30,10 @@ public enum EditingError: Error, Equatable, Sendable {
     /// document: the replicated state does not hold pages yet.
     case pageCollaborationUnsupported
 
+    /// A write of a variants set's axes, a variant's values or a `ref`'s `variant` that
+    /// Pen would read otherwise.
+    case variantWriteRefused(nodeID: String, reason: VariantWriteRefusal)
+
     /// A write making a note or a browser reusable, which Pen drops on save.
     case reusableNotKept(nodeID: String, type: String)
 

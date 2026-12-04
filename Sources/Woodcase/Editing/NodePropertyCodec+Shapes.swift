@@ -98,7 +98,18 @@ extension NodePropertyCodec {
         "enabled": booleanOrVariable,
         "flipX": booleanOrVariable,
         "flipY": booleanOrVariable,
-        "reusable": PenPropertyShape(forms: [.boolean]),
+        "reusable": PenPropertyShape(
+            forms: [
+                .boolean,
+                .open(PenValueForm.OpenShape(
+                    phrase: "an object of axis values, on a variant", signature: "{axis: value}"
+                )),
+                .open(PenValueForm.OpenShape(
+                    phrase: "an object listing each axis's values, on a variants set", signature: "{axis: [value, …]}"
+                )),
+            ],
+            example: ##"{"size":"large"}"##
+        ),
         "theme": PenPropertyShape(
             forms: [.open(PenValueForm.OpenShape(
                 phrase: "an object mapping each theme axis to one of its options",

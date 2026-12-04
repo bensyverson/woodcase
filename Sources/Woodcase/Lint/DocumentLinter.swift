@@ -250,6 +250,7 @@ public enum DocumentLinter {
         guard let node = context.resolved(row) else { return [] }
         var found: [LintFinding] = []
         found += brokenRef(row, node: node, in: context)
+        found += variantFindings(row, in: context)
         found += unresolvedVariables(row, node: node)
         found += overrideFindings(row, node: node, in: context)
         found += textWithoutFill(row, node: node)

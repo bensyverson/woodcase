@@ -72,12 +72,11 @@ struct VariantModelTests {
         #expect(try PenRefExpander.expand(VariantProbe.parse(Self.set), for: .canvas).firstPageChildren.count == 1)
     }
 
-    @Test("Authoring a set is refused until variant editing lands")
-    func authoringRefused() {
+    @Test("A set is authored as any other node is")
+    func authored() throws {
         let decoder = JSONDecoder()
         decoder.userInfo[PenDecodingMode.userInfoKey] = PenDecodingMode.authoring
-        #expect(throws: DecodingError.self) {
-            _ = try decoder.decode(PenNode.self, from: Data(#"{"id":"a","type":"variants"}"#.utf8))
-        }
+        let node = try decoder.decode(PenNode.self, from: Data(#"{"id":"a","type":"variants","reusable":{"s":["x"]}}"#.utf8))
+        #expect(node.isVariantSet)
     }
 }

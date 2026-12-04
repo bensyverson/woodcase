@@ -401,7 +401,7 @@ public actor RenderCache {
             return Artboard(
                 id: node.id, name: node.common.name,
                 x: rect.x, y: rect.y, width: rect.width, height: rect.height,
-                isReusable: node.common.reusable == true,
+                isReusable: node.isComponentDefinition,
                 isInstance: node.id.contains("/"),
                 isSlot: data.slot != nil
             )

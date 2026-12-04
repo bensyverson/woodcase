@@ -80,4 +80,15 @@ struct ComponentArtboardTests {
         let png = try await ViewerEndpoints.artboard(request)
         #expect(png.headers["X-Woodcase-Width"] == "60.0")
     }
+
+    @Test("A variants set is listed as a definition")
+    func setArtboard() async throws {
+        let scratch = try ViewerFixtures.scratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let url = scratch.appendingPathComponent("set.pen")
+        try Data(#"{"version":"2.26","children":[{"type":"page","id":"pg","name":"P","children":[{"type":"variants","id":"set01","name":"Chip","reusable":{"s":["a"]},"children":[{"type":"frame","id":"va","reusable":true,"width":10,"height":10}]}]}]}"#.utf8).write(to: url)
+        let context = ViewerFixtures.context(files: [url], home: scratch)
+        let prepared = try await context.renders.prepared(ViewerFile(url: url))
+        #expect(prepared.artboards.map(\.isReusable) == [true])
+    }
 }

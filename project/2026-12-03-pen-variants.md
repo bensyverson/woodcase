@@ -33,8 +33,39 @@ answer with instances expanded, and with `--export <id,...>` its 1x PNGs. Pen's 
 ## Where Woodcase differs
 
 - Two keys reaching one node: the written one wins, since a JSON object has no order here.
-- Pen places an instance with no `x`/`y` at its variant's laid-out place in the set. Woodcase
-  uses the variant's written position. Probes write positions.
+- Pen places an instance of any component that a flex parent lays out, and that writes no
+  `x`/`y`, at the component's laid-out place in that parent. Woodcase matches this for variants
+  inside their set only (*Position*, below); a plain component, or an alias, in a flex frame
+  keeps its written position.
+- Pen reports a rect for a disabled node in a flex flow; Woodcase's layout gives it none.
+
+> Corrected 2026-12-03 (leaf `xKDPh6`): this list first said Woodcase placed an unpositioned
+> instance of a variant set at the variant's written position. It now matches Pen.
+
+## Position (probed 2026-12-03, `variants-place.pen`)
+
+An instance's `x` and `y`, each when unwritten, are those of the node it draws (the variant, or
+the component an alias names) in that node's own parent, not the set's own position:
+
+| The node drawn | Position taken |
+|---|---|
+| Placed by a flex parent (a set, or a wrapper in it) | Its laid-out anchor, whatever it wrote; a turned or flipped node's anchor, not its bounds |
+| In a `layout: "none"` parent, a group, or `layoutPosition: "absolute"` | Its written value, else 0 |
+| Disabled | Its written value, else 0 |
+| A `ref` that writes none | What it takes from its own target |
+
+The set's own `theme` and gap apply. Instance overrides (a width) do not move it. The same holds
+for instances anywhere, on any page; one in a flex flow is placed by that flow. Seen too: a
+`ref` writing `layoutPosition: "absolute"` leaves its parent's flex, which Woodcase ignored until
+this leaf.
 - Seen while probing and not variant-specific, so left alone: Pen draws a ref to a node that
   is not reusable; `tree --expand` lists a component's children for a ref that writes
   `children` of its own; a `descendants` key inside an override entry is ignored by Pen.
+
+## Authoring (leaf `8J3DGk`)
+
+Authored writes refuse what Pen would drop or rewrite: axes off a set, axis values outside
+one, undeclared values, an empty or repeating axis, and `variant` on a `ref` to anything but
+a set (a `ref` to a variant included). Only what a write changes is checked, and merges,
+undo and redo are exempt. Removing a value a variant or `ref` still asks for is allowed and
+left to `lint` (`variant-undeclared`).

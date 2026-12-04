@@ -50,6 +50,7 @@ extension EditableDocument {
     func validateReplaceSubtree(_ op: EditOperation.ReplaceSubtree) throws {
         let existing = try requireNode(op.node.id)
         try refuseReusablePenDrops(in: op.node)
+        try refuseVariantWrites(in: op.node, under: parents[op.node.id])
         let freed = Set(descendantIDs(of: op.node.id))
         var seen = Set<String>()
         try validateReplacementIDs(op.node, freed: freed, seen: &seen)

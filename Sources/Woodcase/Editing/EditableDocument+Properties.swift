@@ -16,6 +16,7 @@ extension EditableDocument {
         let current = node
         node.common = op.common
         try refuseReusablePenDrops(node, replacing: current)
+        try refuseVariantWrite(node, replacing: current)
         try refuseComponentLoops(closedBy: .updateCommon(op))
     }
 
@@ -41,7 +42,10 @@ extension EditableDocument {
     ///   ``EditingError/cannotHaveChildren(parentID:)`` or
     ///   ``EditingError/wouldCloseComponentLoop(path:)``.
     func validateUpdateKind(_ op: EditOperation.UpdateKind) throws {
-        try requireNode(op.nodeID)
+        let current = try requireNode(op.nodeID)
+        var node = current
+        node.kind = op.kind
+        try refuseVariantWrite(node, replacing: current)
         if !op.kind.canHaveChildren {
             guard (children[op.nodeID] ?? []).isEmpty, op.emptyChildren != .declared else {
                 throw EditingError.cannotHaveChildren(parentID: op.nodeID)
@@ -106,6 +110,7 @@ extension EditableDocument {
     ) throws -> (old: PenNode, new: PenNode) {
         let patch = try patchedNode(for: op, onto: base)
         try refuseReusablePenDrops(patch.new, replacing: patch.old)
+        try refuseVariantWrite(patch.new, replacing: patch.old)
         try refuseComponentLoops(closedBy: .setProperties(op))
         return patch
     }

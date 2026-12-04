@@ -111,6 +111,9 @@ struct LintFormatterTests {
             "unknown-icon",
             "unknown-icon-library",
             "unresolved-variable",
+            "variant-no-match",
+            "variant-shadowed",
+            "variant-undeclared",
         ])
         for check in LintCheck.allCases {
             #expect(!check.summary.isEmpty)

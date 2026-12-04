@@ -63,6 +63,7 @@ return are listed here, so a script knows what it must branch on.
 | `tree` | read | The settled node tree, one row per node with its rect | 0 2 3 4 |
 | `find` | read | The rows of that tree a JavaScript predicate keeps | 0 1 2 3 4 |
 | `get` | read | One node as canonical .pen JSON, with its revision | 0 2 3 4 |
+| `components` | read | The components, each variants set with its axes and variants | 0 2 3 4 |
 | `clip` | read | What Copy takes: the nodes as a self-contained .pen, with their components and variables | 0 2 3 4 |
 | `lint` | read | What is wrong with the file, from its settled layout | 0 1 2 3 4 |
 | `notes` | read | The post-its: author, tint, settled size and first line | 0 1 2 3 4 |

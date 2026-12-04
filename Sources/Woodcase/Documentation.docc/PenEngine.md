@@ -401,8 +401,10 @@ A `variants` node (format 2.25) is a frame in all but its `type` (``PenNode/Fram
 - **Overrides carry over.** A `descendants` key the drawn variant lacks, naming a node another variant wrote, applies to the only node of the drawn variant with the same name; in a longer key only the first step is carried. Otherwise it is dropped. Where a written key and a carried one reach one node, the written one wins (Pen goes by the order of the JSON).
 - **Loops.** A set is one vertex of the component graph, so a variant placing its own set, or a sibling variant, is a component loop (<doc:ComponentLoops>).
 - **Themes.** A set's `theme` reaches its variants on the canvas, not its instances; a variant's own travels.
+- **Writing.** An authored write may make and extend sets. It is refused (``EditingError/variantWriteRefused(nodeID:reason:)``) when a `reusable` or `variant` it changes would not be read as written: axes off a set, axis values outside one, a value the set does not declare, a `variant` on a `ref` to anything but a set. A file that holds one still opens, and takes other writes; `lint` reports it (<doc:WoodcaseLint>). Merges, undo and redo are not authored writes.
+- **Position.** An instance that writes no `x` or `y` takes, axis by axis, the position of the variant it draws in the variant's own parent: the written one where the parent places freely, the laid-out one where it flows. The expansion lays the set out on its own to read it, under the default theme or the pin the caller passes (``PenRefExpander/expand(_:for:imported:theme:)``), so the position is a plain `x`/`y` on the expanded node and a detach writes it.
 
-Not matched yet: Pen puts an instance that has no `x` or `y` where its variant sits in the set; Woodcase puts it at the variant's written position, or the origin.
+Not matched yet: Pen does the same for an instance of any component a flex parent lays out; Woodcase uses that component's written position, or the origin.
 
 ## Stage 4: Variable Resolution
 

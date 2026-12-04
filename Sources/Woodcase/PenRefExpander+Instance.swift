@@ -37,8 +37,12 @@ extension PenRefExpander {
     ) -> PreparedInstance? {
         guard !cache.loops.closesLoop(entering: refData.ref, onChain: visited),
               let resolved = resolveChain(
-                  of: refData.ref, variant: refData.variant, registry: registry,
-                  visited: visited, loops: cache.loops
+                  of: refData.ref, variant: refData.variant, visited: visited, loops: cache.loops,
+                  lookup: { id in
+                      refNode.common.x != nil && refNode.common.y != nil
+                          ? registry[id]
+                          : cache.component(id, in: registry)
+                  }
               )
         else { return nil }
         let (resolvedComponent, chainVisited) = resolved

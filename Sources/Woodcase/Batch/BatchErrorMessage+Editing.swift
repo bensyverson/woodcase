@@ -57,6 +57,9 @@ extension BatchErrorMessage {
                 in: dialect
             )
 
+        case let .variantWriteRefused(nodeID, reason):
+            return describe(reason, nodeID: nodeID, dialect: dialect)
+
         case let .noteTintRetired(nodeID):
             return sentence(
                 "a note's color is the format's own `kind.color`, not `metadata.woodcase.tint` (\(nodeID))",

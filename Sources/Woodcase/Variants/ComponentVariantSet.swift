@@ -63,12 +63,50 @@ struct ComponentVariantSet: Friendly {
     /// - Parameter requested: The `ref`'s `variant`.
     /// - Returns: The variant's id, or `nil` for a set with no variants.
     func variant(asking requested: [String: String]?) -> String? {
+        (match(asking: requested) ?? members.first)?.id
+    }
+
+    /// The first variant whose values a request meets, as
+    /// ``variant(asking:)`` reads it, or `nil` when none does.
+    ///
+    /// - Parameter requested: The `ref`'s `variant`.
+    /// - Returns: The variant.
+    func match(asking requested: [String: String]?) -> Member? {
         var asked: [String: String] = [:]
         for (axis, values) in axes {
             let wanted = requested?[axis].flatMap { values.contains($0) ? $0 : nil }
             asked[axis] = wanted ?? values.first
         }
-        let match = members.first { member in member.values.allSatisfy { asked[$0.key] == $0.value } }
-        return (match ?? members.first)?.id
+        return first(meeting: asked)
+    }
+
+    /// The most selections ``shadower(of:)`` reads before it gives up on a set.
+    private static let selectionLimit = 4096
+
+    /// The variant that keeps another from ever being drawn: every selection of axis
+    /// values the variant would meet is met by an earlier one.
+    ///
+    /// - Parameter id: A variant's id.
+    /// - Returns: The earlier variant meeting the first of those selections, or `nil`
+    ///   when some selection draws the variant, or the set has too many to read.
+    func shadower(of id: String) -> Member? {
+        guard let index = members.firstIndex(where: { $0.id == id }) else { return nil }
+        var selections: [[String: String]] = [members[index].values]
+        for (axis, values) in axes.sorted(by: { $0.key < $1.key }) where members[index].values[axis] == nil {
+            guard selections.count * values.count <= Self.selectionLimit else { return nil }
+            selections = selections.flatMap { selection in
+                values.map { selection.merging([axis: $0]) { _, new in new } }
+            }
+        }
+        var shadower: Member?
+        for selection in selections {
+            guard let drawn = first(meeting: selection), drawn.id != id else { return nil }
+            shadower = shadower ?? drawn
+        }
+        return shadower
+    }
+
+    private func first(meeting selection: [String: String]) -> Member? {
+        members.first { member in member.values.allSatisfy { selection[$0.key] == $0.value } }
     }
 }

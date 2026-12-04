@@ -76,8 +76,14 @@ public struct PenImportedDefinitions: Friendly {
     /// - Parameters:
     ///   - document: The host document, as materialized.
     ///   - purpose: What the output is for; see ``PenRefExpander/Purpose``.
+    ///   - theme: Theme axes pinned over the default
+    ///     (``PenRefExpander/expand(_:for:imported:theme:)``).
     /// - Returns: The expanded document. No imported definition is ever one of its roots.
-    public func expand(_ document: PenDocument, for purpose: PenRefExpander.Purpose) -> PenDocument {
-        PenRefExpander.expand(merged(into: document), for: purpose, imported: registry)
+    public func expand(
+        _ document: PenDocument,
+        for purpose: PenRefExpander.Purpose,
+        theme: [String: String] = [:]
+    ) -> PenDocument {
+        PenRefExpander.expand(merged(into: document), for: purpose, imported: registry, theme: theme)
     }
 }

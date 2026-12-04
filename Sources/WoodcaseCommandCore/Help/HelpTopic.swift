@@ -159,9 +159,9 @@ enum HelpTopic: String, CaseIterable, ExpressibleByArgument {
       definition's children is free. `replace` on a live definition mints fresh ids, and every
       override whose id the replacement does not carry forward is dropped — no warning, no lint.
       Edit a definition in place instead: `set` a child, `add` or `cp` one in, `rm` one out.
-      VARIANTS. `override Inst/Child enabled=false` takes that child out of this
-      instance's layout and no other's. One superset definition plus one line per
-      instance is the variant mechanism; there is no variant component to build.
+      VARIANTS. A "variants" node is a set: reusable {"size":["s","l"]}, its children
+      reusable {"size":"l"}; `set Inst kind.variant={"size":"l"}` picks one (`components`,
+      `schema variants`). `override Inst/Child enabled=false` hides one part instead.
       SLOTS. A frame with a "slot" key is a hole a definition leaves for its instances. Fill it
       with `override Inst/Slot children=[…]` — .pen subtrees, refs with their own overrides
       included. Give every injected node an "id": those are addresses —

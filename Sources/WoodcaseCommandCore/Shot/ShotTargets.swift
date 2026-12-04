@@ -320,7 +320,7 @@ enum ShotTargets {
                 default: return nil
                 }
                 let label = paged ? document.namePath(of: id) : node.common.name ?? NodeAddress.marker(forID: id)
-                let marker = node.common.reusable == true ? "  (component definition)" : ""
+                let marker = node.isComponentDefinition ? "  (component definition)" : ""
                 return "  \(label)  \(id)\(marker)"
             }
             guard !entries.isEmpty else { return nil }

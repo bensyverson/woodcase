@@ -60,10 +60,15 @@ public extension EditableDocument {
     /// `shot`, `render`, the viewer — so an instance of `V:Button` settles to the same
     /// rect wherever it is asked about.
     ///
-    /// - Parameter purpose: What the output is for; see ``PenRefExpander/Purpose``.
+    /// - Parameters:
+    ///   - purpose: What the output is for; see ``PenRefExpander/Purpose``.
+    ///   - theme: Theme axes pinned over the default, under which a variants set is laid
+    ///     out to place an instance that writes no `x` or `y`.
     /// - Returns: The expanded document. No imported definition is ever one of its roots.
-    func expanded(for purpose: PenRefExpander.Purpose) -> PenDocument {
-        PenRefExpander.expand(materializeWithImports(), for: purpose, imported: importedStore.expansionRegistry)
+    func expanded(for purpose: PenRefExpander.Purpose, theme: [String: String] = [:]) -> PenDocument {
+        PenRefExpander.expand(
+            materializeWithImports(), for: purpose, imported: importedStore.expansionRegistry, theme: theme
+        )
     }
 }
 

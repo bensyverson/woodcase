@@ -16,7 +16,7 @@ enum VariantProbe {
         .appendingPathComponent("Fixtures")
 
     /// The probes Pen answered, by file name without `.pen`.
-    static let names = ["selection", "overrides", "imports", "paths", "carry"].map { "variants-\($0)" }
+    static let names = ["selection", "overrides", "imports", "paths", "carry", "place"].map { "variants-\($0)" }
 
     /// One node as Pen reports it with instances expanded.
     struct Row: Friendly {

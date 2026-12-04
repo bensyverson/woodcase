@@ -17,8 +17,11 @@ struct VariantMergeTests {
             base: VariantFixture.editable(base), ours: ours, theirs: VariantFixture.editable(theirs)
         )
         let out = EditableDocument(from: ours.materialize())
-        for operation in result.operations {
-            try out.apply(operation)
+        // As a session applies a merge: a file's content is no authored write.
+        try out.replayingSettledState {
+            for operation in result.operations {
+                try out.apply(operation)
+            }
         }
         return (out, result)
     }
