@@ -180,21 +180,23 @@ public extension PenClip {
         let carriedAlong = paged.joiningNoPages(carriedConnectors, from: connectors)
 
         var operations = themeOperations(in: document) + variables.operations
-        operations += placedDefinitions.map { .insertNode(EditOperation.InsertNode(node: $0, pageID: written(landingPage))) }
+        operations += placedDefinitions.map {
+            .insertNode(EditOperation.InsertNode(node: $0, pageID: written(landingPage), origin: .carried))
+        }
         if let landing {
             operations += landing.operations
         } else {
             operations += placed.map { root in
                 .insertNode(EditOperation.InsertNode(
                     node: root.node, parentID: root.parentID, index: root.index,
-                    pageID: root.parentID == nil ? written(site.canvasPage(in: document)) : nil
+                    pageID: root.parentID == nil ? written(site.canvasPage(in: document)) : nil, origin: .carried
                 ))
             }
         }
         // Connections last, as roots: after the nodes their ends name, so the undo takes
         // them out first.
         operations += (connected.connectors + carriedAlong.connectors).map { node, page in
-            .insertNode(EditOperation.InsertNode(node: landing?.attaching(node) ?? node, pageID: written(page)))
+            .insertNode(EditOperation.InsertNode(node: landing?.attaching(node) ?? node, pageID: written(page), origin: .carried))
         }
         let landedIDs = landing?.placedIDs(of: placed.map(\.node), definitions: Set(newDefinitions.map(\.id)))
         var pastedIDs = Dictionary(uniqueKeysWithValues: zip(placeable, landedIDs ?? placed.map(\.node.id)))

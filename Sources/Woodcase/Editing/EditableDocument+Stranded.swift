@@ -38,6 +38,8 @@ extension EditableDocument {
     /// moved one uses, which moving it puts outside.
     ///
     /// A component inside another that moves goes with it, so none returned holds another.
+    /// A variant used outside takes its set when the set is removed too: out of it, its
+    /// axis values would select nothing (``refuseVariantMove(of:into:)``).
     ///
     /// - Parameter roots: The nodes asked to be deleted, with everything under them.
     /// - Returns: The components, in document order.
@@ -52,7 +54,9 @@ extension EditableDocument {
                         && instanceIDsInFills(of: [id], outside: gone).isEmpty)
             }
             guard !needed.isEmpty else { break }
-            movers.append(contentsOf: needed)
+            movers.append(contentsOf: needed.map { id in
+                variantSetID(owning: id).flatMap { gone.contains($0) ? $0 : nil } ?? id
+            })
             let asked = Set(movers)
             movers.removeAll { id in ancestors(of: id).contains(where: asked.contains) }
         }

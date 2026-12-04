@@ -141,7 +141,7 @@ public extension EditableDocument {
         let page = rootPages[plan.refID]
         let deleteOp = EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: plan.refID))
         let insertOp = EditOperation.insertNode(EditOperation.InsertNode(
-            node: plan.subtree, parentID: parentID, index: index, pageID: page
+            node: plan.subtree, parentID: parentID, index: index, pageID: page, origin: .carried
         ))
 
         // Process both through the normal applyLocal path, then the connector ends the

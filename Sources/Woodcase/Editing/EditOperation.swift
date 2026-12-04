@@ -101,11 +101,16 @@ public enum EditOperation: Friendly {
         ///   - pageID: The page of a top-level insert, or `nil` for the first page. It has
         ///     no default, so no code that rebuilds a board sends it to the first page
         ///     unawares.
-        public init(node: PenNode, parentID: String? = nil, index: Int? = nil, pageID: String?) {
+        ///   - origin: Where the subtree's values come from; ``Origin/authored`` unless the
+        ///     caller says it is a copy.
+        public init(
+            node: PenNode, parentID: String? = nil, index: Int? = nil, pageID: String?, origin: Origin = .authored
+        ) {
             self.node = node
             self.parentID = parentID
             self.index = index
             self.pageID = pageID
+            self.origin = origin
         }
 
         /// The node to insert (may include inline children for subtree insertion).
@@ -118,6 +123,9 @@ public enum EditOperation: Friendly {
         /// The page of a top-level insert, or `nil` for the first page. Refused beside a
         /// ``parentID``.
         public var pageID: String?
+        /// Where the subtree's values come from, which decides whether the guards on
+        /// values judge them.
+        public var origin: Origin
     }
 
     /// Parameters for deleting a node and all its descendants.

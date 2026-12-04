@@ -141,7 +141,7 @@ extension EditableDocument {
             steps.append(.setProperties(.init(nodeID: plan.refID, properties: added)))
         }
         steps += copy.kind.inlineChildren.enumerated().map { index, child in
-            .insertNode(.init(node: child, parentID: plan.refID, index: index, pageID: nil))
+            .insertNode(.init(node: child, parentID: plan.refID, index: index, pageID: nil, origin: .carried))
         }
         // Moved together with the keys that reach a ref inside another component, where
         // this one is.

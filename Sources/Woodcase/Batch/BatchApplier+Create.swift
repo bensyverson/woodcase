@@ -165,7 +165,7 @@ extension BatchApplier {
         }
 
         var operations: [EditOperation] = [.insertNode(EditOperation.InsertNode(
-            node: node, parentID: parentID, index: op.at, pageID: target.pageID
+            node: node, parentID: parentID, index: op.at, pageID: target.pageID, origin: .carried
         ))]
         var divergences: [WriteDivergence] = []
         // A copy's own properties are applied after the insert and win outright, so

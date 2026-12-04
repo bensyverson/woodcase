@@ -114,7 +114,7 @@ extension EditableDocument {
         let encoding = encoding(of: node, declaresEmptyChildren: childIDs == [])
         let hasher = encoding.hasher
         let steps = (childIDs ?? []).map(RevisionFold.Step.child)
-            + encoding.rendered.map(RevisionFold.Step.component)
+            + withVariantSets(encoding.rendered).map(RevisionFold.Step.component)
         return .pending(RevisionFold(nodeID: nodeID, folding: folding, hasher: hasher, steps: steps))
     }
 
@@ -136,7 +136,7 @@ extension EditableDocument {
         let encoding = RevisionCache.Encoding(
             hasher: hasher,
             declaresEmptyChildren: declaresEmptyChildren,
-            rendered: componentsRendered(by: node)
+            rendered: node.renderedComponentIDs
         )
         if _revisionCache == nil {
             _revisionCache = RevisionCache()

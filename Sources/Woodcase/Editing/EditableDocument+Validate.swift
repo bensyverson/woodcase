@@ -130,8 +130,8 @@ extension EditableDocument {
     ///   or ``EditingError/wouldCloseComponentLoop(path:)``.
     func validateInsert(_ op: EditOperation.InsertNode) throws {
         try validateNoDuplicateIDs(in: op.node)
-        try refuseReusablePenDrops(in: op.node)
-        try refuseVariantWrites(in: op.node, under: op.parentID)
+        try refuseReusablePenDrops(in: op.node, origin: op.origin)
+        try refuseVariantWrites(in: op.node, under: op.parentID, origin: op.origin)
         try validateTargetPage(op.pageID, parentID: op.parentID)
         guard let parentID = op.parentID else {
             try validateIndex(op.index, count: rootList(onPage: op.pageID).count)
@@ -155,14 +155,15 @@ extension EditableDocument {
 
     /// Checks a move: the node and its target parent exist, the parent can hold
     /// children and is not inside the node — as the document reads or, in collaborative
-    /// mode, as the replicated tree holds it — and the index addresses a position in
-    /// the list the node will land in.
+    /// mode, as the replicated tree holds it — the index addresses a position in
+    /// the list the node will land in, and no variant's axis values are left behind.
     ///
     /// - Parameter op: The move to check.
     /// - Throws: ``EditingError/nodeNotFound(id:)``, ``EditingError/parentNotFound(id:)``,
     ///   ``EditingError/cannotHaveChildren(parentID:)``, ``EditingError/wouldCreateCycle(nodeID:targetParentID:)``,
     ///   ``EditingError/wouldCreateReplicatedCycle(nodeID:targetParentID:)``,
-    ///   ``EditingError/invalidIndex(index:count:)`` or ``EditingError/wouldCloseComponentLoop(path:)``.
+    ///   ``EditingError/invalidIndex(index:count:)``, ``EditingError/variantWriteRefused(nodeID:reason:)``
+    ///   or ``EditingError/wouldCloseComponentLoop(path:)``.
     func validateMove(_ op: EditOperation.MoveNode) throws {
         try requireNode(op.nodeID)
         try validateTargetPage(op.pageID, parentID: op.newParentID)
@@ -176,6 +177,7 @@ extension EditableDocument {
             }
         }
         try validateIndex(op.index, count: destinationCount(for: op))
+        try refuseVariantMove(of: op.nodeID, into: op.newParentID)
         try refuseComponentLoops(closedBy: .moveNode(op))
     }
 

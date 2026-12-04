@@ -26,9 +26,13 @@ extension EditableDocument {
 
     /// Refuses a subtree about to be written that makes a note or a browser reusable.
     ///
-    /// - Parameter subtree: The subtree, at any depth.
+    /// - Parameters:
+    ///   - subtree: The subtree, at any depth.
+    ///   - origin: Where the subtree's values come from; a copy carries a `reusable`
+    ///     the file already holds (``EditOperation/InsertNode/Origin/carried``).
     /// - Throws: ``EditingError/reusableNotKept(nodeID:type:)``.
-    func refuseReusablePenDrops(in subtree: PenNode) throws {
+    func refuseReusablePenDrops(in subtree: PenNode, origin: EditOperation.InsertNode.Origin = .authored) throws {
+        guard origin == .authored else { return }
         var pending = [subtree]
         while let node = pending.popLast() {
             try refuseReusablePenDrops(node, replacing: nodes[node.id])

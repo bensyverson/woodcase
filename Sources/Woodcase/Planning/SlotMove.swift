@@ -112,6 +112,12 @@ struct SlotMove {
                 landings.append(.stored(id))
 
             case let (.document(id), .slot(refID, slotKey, containerKey)):
+                // Into a fill a stored node is deleted and written anew, so no move asks.
+                do {
+                    try document.refuseVariantMove(of: id, into: nil)
+                } catch {
+                    throw EditRefusal(error, address: id, in: document)
+                }
                 let node = try Self.patched(storedSubtree(id), with: writes[step], address: id, in: document)
                 session.taken.subtract(document.collectInsertedIDs(in: node))
                 let json = try encoded(node, address: id)
@@ -136,7 +142,9 @@ struct SlotMove {
                     // On the canvas, content stays on its instance's page.
                     let page = parent == nil ? document.pageID(containing: refID) : nil
                     let index = storedLandings?.land(node.id, onPage: page)
-                    stored.append(.insertNode(EditOperation.InsertNode(node: node, parentID: parent, index: index, pageID: page)))
+                    stored.append(.insertNode(EditOperation.InsertNode(
+                        node: node, parentID: parent, index: index, pageID: page, origin: .carried
+                    )))
                     landings.append(.stored(node.id))
                 }
             }

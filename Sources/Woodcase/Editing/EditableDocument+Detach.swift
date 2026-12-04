@@ -200,7 +200,9 @@ extension EditableDocument {
         }
 
         // Insert the expanded subtree at the same position
-        try applyInsert(EditOperation.InsertNode(node: plan.subtree, parentID: parentID, index: index, pageID: page))
+        try applyInsert(EditOperation.InsertNode(
+            node: plan.subtree, parentID: parentID, index: index, pageID: page, origin: .carried
+        ))
 
         _layoutCache?.invalidateAll()
 

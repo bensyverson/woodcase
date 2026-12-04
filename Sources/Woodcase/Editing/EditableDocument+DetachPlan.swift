@@ -73,21 +73,27 @@ extension EditableDocument {
     ///   - refIDs: The refs to detach, in the order they will be detached.
     ///   - dropping: Components whose instances are left out of every expansion — the
     ///     ones a delete is removing (see ``detachPlans(deleting:)``).
+    ///   - cache: The cache every expansion of the run shares, so a variants set many of
+    ///     the refs place is laid out once; `nil` makes one for the document.
     /// - Returns: One plan per ref.
     /// - Throws: ``EditingError/nodeNotFound(id:)`` or ``EditingError/notARefNode(id:)``.
-    func detachPlans(for refIDs: [String], dropping: Set<String> = []) throws -> [PlannedDetach] {
+    func detachPlans(
+        for refIDs: [String], dropping: Set<String> = [], cache: PenRefExpander.ResolverCache? = nil
+    ) throws -> [PlannedDetach] {
         var taken = detachTakenIDs
         var plans: [PlannedDetach] = []
+        let cache = cache ?? resolverCache()
         var fills = dropping.isEmpty ? nil : FillInstanceDetacher(
             components: dropping,
             registry: materializedComponents(),
-            cache: resolverCache(),
+            cache: cache,
             replica: crdtDocument?.peerID,
             taken: idsInUse
         )
         for refID in refIDs {
             try requireRef(refID)
-            var expanded = try Self.removingInstances(of: dropping, from: detachExpansion(of: refID, expanding: dropping))
+            let expansion = try detachExpansion(of: refID, expanding: dropping, cache: cache)
+            var expanded = Self.removingInstances(of: dropping, from: expansion)
             var innerRekeys: [DetachRekey] = []
             var innerRepoints: [FillInstanceDetacher.Repointed] = []
             if var detacher = fills {
@@ -196,13 +202,16 @@ extension EditableDocument {
     /// - Parameters:
     ///   - refID: The ref being detached.
     ///   - components: Components whose nested instances expand too.
+    ///   - cache: The run's cache.
     /// - Returns: The expansion, its ids the ref's prefixed spelling.
     /// - Throws: ``EditingError/nodeNotFound(id:)``.
-    private func detachExpansion(of refID: String, expanding components: Set<String>) throws -> PenNode {
+    private func detachExpansion(
+        of refID: String, expanding components: Set<String>, cache: PenRefExpander.ResolverCache
+    ) throws -> PenNode {
         try PenRefExpander.expandInstanceLevel(
             refNode: requireNode(refID),
             registry: materializedComponents(),
-            cache: resolverCache(),
+            cache: cache,
             expandingNestedInstancesOf: components
         )
     }

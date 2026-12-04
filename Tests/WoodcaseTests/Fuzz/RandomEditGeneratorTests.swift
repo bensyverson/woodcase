@@ -34,13 +34,15 @@ struct RandomEditGeneratorTests {
         return hasher.hexString
     }
 
-    /// The fingerprints were recorded from the generator while it was still private to
-    /// `CRDTFuzzTests`, so the extraction kept every CRDT seed's run.
+    /// The fingerprints were first recorded from the generator while it was still private
+    /// to `CRDTFuzzTests`, so the extraction kept every CRDT seed's run. They hash each
+    /// operation's encoding, so they were recorded again when an insert began to encode
+    /// its ``EditOperation/InsertNode/origin``, the draws unchanged.
     @Test("The CRDT set draws the same operations it drew before it was extracted", arguments: [
-        (UInt64(1), "e5bfa9dff426ec3f"),
-        (UInt64(42), "45b3ba04e61ca948"),
-        (UInt64(9999), "cab4f5d3a3a2a178"),
-        (UInt64(2026), "608400122022be15"),
+        (UInt64(1), "1f8ba44d2701f9c9"),
+        (UInt64(42), "9566822e5fd637a2"),
+        (UInt64(9999), "5b801c806c5c7376"),
+        (UInt64(2026), "816ccfb48557b97f"),
     ])
     func crdtSetIsPinned(seed: UInt64, fingerprint: String) throws {
         #expect(try Self.crdtFingerprint(seed: seed) == fingerprint)

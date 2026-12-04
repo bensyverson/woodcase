@@ -92,7 +92,16 @@ public extension EditableDocument {
     ///   hash never depends on dictionary order, then the set of each that is a variant,
     ///   since a `ref` to a variant asks its set. Empty for anything but a `ref`.
     func componentsRendered(by node: PenNode) -> [String] {
-        let named = node.renderedComponentIDs
+        withVariantSets(node.renderedComponentIDs)
+    }
+
+    /// The ids a node names, then the set of each that is a variant. Which set a node is
+    /// in depends on where it sits, not on what the naming node holds, so no cache keyed
+    /// on that node's content may keep the answer.
+    ///
+    /// - Parameter named: ``PenNode/renderedComponentIDs``.
+    /// - Returns: The ids, as ``componentsRendered(by:)`` lists them.
+    func withVariantSets(_ named: [String]) -> [String] {
         var sets: [String] = []
         for id in named {
             if let set = variantSetID(owning: id), !named.contains(set), !sets.contains(set) {

@@ -39,10 +39,18 @@ answer with instances expanded, and with `--export <id,...>` its 1x PNGs. Pen's 
   keeps its written position.
 - Pen reports a rect for a disabled node in a flex flow; Woodcase's layout gives it none.
 - Pen reads a variant's position from the set as drawn. Woodcase lays the set out on its own,
-  so an ancestor's `theme` (a `$gap` of 30 under it: Pen 70, Woodcase 50), a set sized
-  `fill_container` with `justifyContent: end` (Pen 350, Woodcase 50), and a group variant
-  holding an instance that is itself placed (Pen 190, Woodcase 50) put the instance elsewhere
+  so an ancestor's `theme` (a `$gap` of 30 under it: Pen 70, Woodcase 50) and a set sized
+  `fill_container` with `justifyContent: end` (Pen 350, Woodcase 50) put the instance elsewhere
   than the variant. Probes: `VariantReviewProbeTests` (`scripts/pen-resolved` for Pen).
+- An instance inside a set that writes no position moves what the set lays out after it (a
+  group variant holding one, `gap` 100 in the set it places: 190). Woodcase places it in every
+  document. Pen (`pen` 0.3.22) does only when the placed set is declared first in the file;
+  declared after, it lays the outer set out with the instance at 0 (50) and never relays it,
+  though the instance itself still reports 140 and overlaps what follows. A three-set chain
+  answers 260 declared deepest first and 30 declared outermost first
+  (`scripts/pen-resolved`). Pen refuses to open sets that place each other. Decision (claude,
+  2026-12-03): answer the same in either order rather than copy the overlap. Tests:
+  `VariantNestedPlacementTests`.
 
 > Corrected 2026-12-03 (leaf `xKDPh6`): this list first said Woodcase placed an unpositioned
 > instance of a variant set at the variant's written position. It now matches Pen.
@@ -71,6 +79,8 @@ this leaf.
 
 Authored writes refuse what Pen would drop or rewrite: axes off a set, axis values outside
 one, undeclared values, an empty or repeating axis, and `variant` on a `ref` to anything but
-a set (a `ref` to a variant included). Only what a write changes is checked, and merges,
+a set (a `ref` to a variant included). So is a move that takes axis values out of their set,
+or into one that does not declare them. Only what the writer newly says is checked: a copy or
+a detach carries what the file holds (`EditOperation.InsertNode.Origin`), and merges,
 undo and redo are exempt. Removing a value a variant or `ref` still asks for is allowed and
 left to `lint` (`variant-undeclared`).

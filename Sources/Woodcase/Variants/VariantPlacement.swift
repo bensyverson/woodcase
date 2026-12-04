@@ -10,7 +10,9 @@ import Foundation
 ///
 /// A variant its parent places freely already writes that position. One a flex parent
 /// lays out does not, so its set is expanded, resolved and laid out on its own, on first
-/// use, and the variant's position read back. See `project/2026-12-03-pen-variants.md`.
+/// use, and the variant's position read back. The instances inside that set which write no
+/// position are placed too, so the sets it renders are measured before it. See
+/// `project/2026-12-03-pen-variants.md`.
 ///
 /// Not `Sendable`: it belongs to the one expansion that made it.
 final class VariantPlacement {
@@ -55,22 +57,53 @@ final class VariantPlacement {
     /// - Returns: The component, or `nil` when the registry holds none by that id.
     func component(_ id: String, registry: [String: PenNode], loops: ComponentLoopIndex) -> PenNode? {
         guard var node = registry[id] else { return nil }
-        guard let setID = loops.variants.setOfMember[id], let set = registry[setID] else { return node }
-        let placed = anchors[setID] ?? measure(set, registry: registry, loops: loops)
-        anchors[setID] = placed
-        guard let anchor = placed[id] else { return node }
+        guard let setID = loops.variants.setOfMember[id], registry[setID] != nil else { return node }
+        if anchors[setID] == nil {
+            // Deepest first, so no measurement waits on another: a chain of sets of any
+            // length costs one level of recursion.
+            for pending in unmeasured(from: setID, loops: loops) {
+                guard let set = registry[pending] else { continue }
+                // Held empty while measuring, so no set is ever measured within itself.
+                anchors[pending] = [:]
+                anchors[pending] = measure(set, registry: registry, loops: loops)
+            }
+        }
+        guard let anchor = anchors[setID]?[id] else { return node }
         node.common.x = .literal(anchor.x)
         node.common.y = .literal(anchor.y)
         return node
+    }
+
+    /// The sets not yet measured that a set renders, however deep, each after those it
+    /// renders itself, and the set last.
+    ///
+    /// An edge within a component loop is not followed: no expansion draws it
+    /// (``ComponentLoopIndex/closesLoop(entering:onChain:)``).
+    private func unmeasured(from setID: String, loops: ComponentLoopIndex) -> [String] {
+        var order: [String] = []
+        var seen: Set<String> = []
+        var pending: [(id: String, isDone: Bool)] = [(setID, false)]
+        while let (id, isDone) = pending.popLast() {
+            if isDone {
+                if loops.variants.sets[id] != nil, anchors[id] == nil {
+                    order.append(id)
+                }
+                continue
+            }
+            guard seen.insert(id).inserted else { continue }
+            pending.append((id, true))
+            for target in loops.edges[id] ?? [] where loops.groupOf[id] == nil || loops.groupOf[id] != loops.groupOf[target] {
+                pending.append((target, false))
+            }
+        }
+        return order
     }
 
     /// The anchor of every variant of a set that a flex parent lays out.
     private func measure(_ set: PenNode, registry: [String: PenNode], loops: ComponentLoopIndex) -> [String: PenPoint] {
         let flowed = Self.flowedVariants(of: set, loops: loops)
         guard !flowed.isEmpty else { return [:] }
-        // Instances inside the set take their own written positions: none of them
-        // moves a variant its parent lays out.
-        let expanded = PenRefExpander.expand(set, registry: registry, loops: loops)
+        let expanded = PenRefExpander.expand(set, registry: registry, loops: loops, placement: self)
         let document = PenDocument(
             themes: tables.themes,
             variables: tables.variables,

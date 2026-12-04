@@ -35,6 +35,23 @@ struct VariantCacheTests {
         #expect(warm.map(\.rect) == cold.map(\.rect), "row rects after \(label)")
     }
 
+    @Test("A component moved into a set moves its instances' revisions as a fresh load reads them")
+    func componentJoiningASet() throws {
+        let document = try VariantFixture.editable(
+            VariantFixture.set + #",{"type":"rectangle","id":"comp1","reusable":true},{"type":"ref","id":"ci","ref":"comp1"}"#
+        )
+        func expectFreshRevision(_ label: String) {
+            let fresh = EditableDocument(from: document.materialize())
+            #expect(document.revision(of: "ci") == fresh.revision(of: "ci"), "\(label)")
+            #expect(document.documentRevision == fresh.documentRevision, "\(label)")
+        }
+        _ = document.documentRevision
+        try document.apply(.moveNode(.init(nodeID: "comp1", newParentID: "set01", pageID: nil)))
+        expectFreshRevision("joining")
+        try document.apply(.moveNode(.init(nodeID: "comp1", newParentID: nil, pageID: nil)))
+        expectFreshRevision("leaving")
+    }
+
     @Test("Edits inside a set, its variants and their nodes")
     func editsInsideASet() throws {
         let document = try VariantFixture.editable(Self.instances)

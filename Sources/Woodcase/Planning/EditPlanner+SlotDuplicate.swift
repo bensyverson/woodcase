@@ -60,7 +60,9 @@ public extension EditPlanner {
                     let original = siblingIndex(of: id, in: document)
                     let index = original + 1 + (copied[list] ?? []).count(where: { $0 < original })
                     copied[list, default: []].append(original)
-                    stored.append(.insertNode(EditOperation.InsertNode(node: copy.node, parentID: parent, index: index, pageID: page)))
+                    stored.append(.insertNode(EditOperation.InsertNode(
+                        node: copy.node, parentID: parent, index: index, pageID: page, origin: .carried
+                    )))
                     placed.append(.stored(copy.node.id))
                 case let .content(refID, key):
                     let copy = try duplicate(key, of: refID, in: session)

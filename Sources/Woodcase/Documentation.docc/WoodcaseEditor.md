@@ -1178,8 +1178,12 @@ nested in another, override it: `override design.pen Card/Button 'variant={"size
 
 A write that Pen would read otherwise is refused, naming what the set declares: a value it
 does not declare (declare it on the set first), axis values on a node in no set, a
-`variant` on a ref to anything but a set. `lint` reports the same in a file that already
-holds one, and a variant nothing draws (<doc:WoodcaseLint>). Code generation leaves sets out.
+`variant` on a ref to anything but a set. `mv` is refused the same way when it would take a
+variant out of its set, or into one that does not declare its values; a delete that keeps
+a variant used elsewhere moves its whole set. `cp`, Duplicate, a paste, a detach and
+`rm --detach` type nothing, so they carry what the file already holds, such as a ref asking
+a value since removed. `lint` reports what a file holds, and a variant nothing draws
+(<doc:WoodcaseLint>). Code generation leaves sets out.
 
 ## Overrides
 

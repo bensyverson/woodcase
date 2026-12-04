@@ -6,8 +6,9 @@
 import Foundation
 
 /// Guards for variants (format 2.25): an authored write must not say what Pen would
-/// read otherwise (``VariantWriteRefusal``). Only a `reusable` or a `variant` the write
-/// changes is checked, so a file that already holds such a value takes other writes.
+/// read otherwise (``VariantWriteRefusal``). Only a `reusable` or a `variant` the writer
+/// newly says is checked, so a file that already holds such a value takes other writes,
+/// and a copy or a detach carries it (``EditOperation/InsertNode/Origin/carried``).
 extension EditableDocument {
     /// Refuses a subtree about to be written whose `reusable` or `variant` values Pen
     /// would not read as written.
@@ -15,9 +16,12 @@ extension EditableDocument {
     /// - Parameters:
     ///   - subtree: The subtree, at any depth.
     ///   - parentID: The node it lands under, or `nil` for a page.
+    ///   - origin: Where the subtree's values come from.
     /// - Throws: ``EditingError/variantWriteRefused(nodeID:reason:)``, for an authored
     ///   write (``WritePolicy/authored``).
-    func refuseVariantWrites(in subtree: PenNode, under parentID: String?) throws {
+    func refuseVariantWrites(
+        in subtree: PenNode, under parentID: String?, origin: EditOperation.InsertNode.Origin = .authored
+    ) throws {
         guard _writePolicy == .authored else { return }
         var written: [String: PenNode] = [:]
         var pending = [subtree]
@@ -28,7 +32,14 @@ extension EditableDocument {
         let index = ComponentVariantIndex(sets: written.values.filter(\.isVariantSet))
         var walk: [(node: PenNode, set: PenNode?)] = [(subtree, enclosingVariantSet(parentID))]
         while let (node, set) = walk.popLast() {
-            try refuseVariantWrite(node, replacing: nodes[node.id], in: set, written: written, index: index)
+            switch origin {
+            case .authored:
+                try refuseVariantWrite(node, replacing: nodes[node.id], in: set, written: written, index: index)
+            case .carried:
+                if node.id == subtree.id {
+                    try refuseCarriedRoot(node, landingIn: set)
+                }
+            }
             let inner: PenNode? = node.isVariantSet ? node : node.common.marksComponent ? nil : set
             walk += node.kind.inlineChildren.reversed().map { ($0, inner) }
         }
@@ -45,6 +56,51 @@ extension EditableDocument {
         try refuseVariantWrite(
             node, replacing: current, in: enclosingVariantSet(parents[node.id]), written: [:], index: .empty
         )
+    }
+
+    /// Refuses a move that would leave axis values read against no set, or against a set
+    /// that does not declare them. What moves within its set, a set with its own variants,
+    /// and values the new place reads as well pass.
+    ///
+    /// - Parameters:
+    ///   - nodeID: The node moved.
+    ///   - parentID: Where it goes; `nil` for a page, or for a slot's fill, which is in no
+    ///     set.
+    /// - Throws: As ``refuseVariantWrites(in:under:origin:)``.
+    func refuseVariantMove(of nodeID: String, into parentID: String?) throws {
+        guard _writePolicy == .authored else { return }
+        let destination = enclosingVariantSet(parentID)
+        guard destination?.id != enclosingVariantSet(parents[nodeID])?.id else { return }
+        // The values read against the set outside the moved node: its own, and those under
+        // it down to the next component or set.
+        var pending = [nodeID]
+        while let id = pending.popLast() {
+            guard let node = nodes[id] else { continue }
+            if node.isVariantSet {
+                continue
+            }
+            if case .variantValues? = node.common.reusable, let reusable = node.common.reusable,
+               let reason = Self.refusal(of: reusable, on: node, in: destination)
+            {
+                throw EditingError.variantWriteRefused(nodeID: id, reason: reason)
+            }
+            if !node.common.marksComponent {
+                pending += (children[id] ?? []).reversed()
+            }
+        }
+    }
+
+    /// Refuses the axis values on the root of a carried subtree where they land against
+    /// another set, or none: unless one of the set's variants already says the same, the
+    /// copy has left what the values were read against. A set's own axes go with it.
+    private func refuseCarriedRoot(_ root: PenNode, landingIn set: PenNode?) throws {
+        guard !root.isVariantSet, let reusable = root.common.reusable else { return }
+        if let set, (children[set.id] ?? []).contains(where: { nodes[$0]?.common.reusable == reusable }) {
+            return
+        }
+        if let reason = Self.refusal(of: reusable, on: root, in: set) {
+            throw EditingError.variantWriteRefused(nodeID: root.id, reason: reason)
+        }
     }
 
     /// The variants set whose variants a child of `parentID` would be among.
