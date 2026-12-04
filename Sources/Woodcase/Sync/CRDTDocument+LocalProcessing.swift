@@ -29,13 +29,15 @@ extension CRDTDocument {
 
         // Collect all nodes in the subtree
         let allNodes = collectNodes(in: op.node)
+        // A board's parent, to the replica, is its page.
+        let rootParentID = op.parentID ?? op.pageID ?? document.firstPageID
 
         for node in allNodes {
-            let parentID: String? = if node.id == op.node.id {
-                op.parentID
+            let parentID: String = if node.id == op.node.id {
+                rootParentID
             } else {
                 // Find the parent within the subtree
-                findParentInSubtree(of: node.id, in: op.node)
+                findParentInSubtree(of: node.id, in: op.node) ?? rootParentID
             }
 
             // Stripped of its child nodes, but not of whether it declares a list: the
@@ -49,16 +51,14 @@ extension CRDTDocument {
             // live list entries a concurrent create left behind; they go first, so the
             // node lands only where this insert puts it.
             if tombstones.contains(node.id) {
-                for (listID, posID) in findAllEntries(for: node.id) {
-                    childrenLists[listID]?.delete(positionID: posID)
-                    ops.append(makeOp(.listDelete(CRDTOperation.ListDelete(listID: listID, positionID: posID))))
-                }
+                ops += deletingEntries(for: node.id)
             }
             let createOp = makeOp(.createNode(CRDTOperation.CreateNode(node: strippedNode.inStoredForm(), parentID: parentID)))
             ops.append(createOp)
             // Newer than every write this replica has seen, so it wins the node's
             // existence register and every write kept for it.
             recordExistence(of: node.id, alive: true, at: createOp.id, holding: nil)
+            recordKind(.node, of: node.id, at: createOp.id)
             recordCreateDeclarations(of: strippedNode, under: parentID, at: createOp.id)
 
             // Register in tree move CRDT so all peers converge on the initial parent
@@ -68,28 +68,12 @@ extension CRDTDocument {
                 newParentID: parentID
             ))
 
-            // Add to the appropriate children list
-            let listID = parentID ?? Self.rootListID
-            if childrenLists[listID] == nil {
-                childrenLists[listID] = RGAList<String>()
-            }
-
             // A child within the subtree goes after the one before it.
             let placed = placement(
-                at: node.id == op.node.id ? op.index : nil, in: listID, placing: node.id, document: document
+                at: node.id == op.node.id ? op.index : nil, in: parentID, placing: node.id, document: document
             )
             ops += placed.operations
-            let afterPos = placed.after
-
-            let insertTimestamp = nextPositionTimestamp()
-            childrenLists[listID]?.insert(node.id, after: afterPos, timestamp: insertTimestamp)
-
-            ops.append(makeOp(.listInsert(CRDTOperation.ListInsert(
-                listID: listID,
-                elementID: node.id,
-                afterPositionID: afterPos,
-                positionTimestamp: insertTimestamp
-            ))))
+            ops.append(insertingEntry(for: node.id, in: parentID, after: placed.after))
         }
 
         return ops
@@ -126,72 +110,33 @@ extension CRDTDocument {
     func processLocalMove(_ op: EditOperation.MoveNode, document: EditableDocument) -> [CRDTOperation] {
         guard document.nodes[op.nodeID] != nil else { return [] }
         var ops: [CRDTOperation] = []
+        // A board's parent, to the replica, is its page: the one the move names, or the
+        // one the node is on.
+        let newParentID = op.newParentID ?? op.pageID ?? document.pageID(containing: op.nodeID) ?? document.firstPageID
 
         // Tree move — create the CRDTOp first so the local tree move uses
         // the same timestamp that remote peers will see (the operation's id).
         let treeMoveOp = makeOp(.treeMove(CRDTOperation.TreeMove(
             nodeID: op.nodeID,
-            newParentID: op.newParentID
+            newParentID: newParentID
         )))
         let accepted = treeMove.applyMove(TreeMoveCRDT.MoveOp(
             timestamp: treeMoveOp.id,
             nodeID: op.nodeID,
-            newParentID: op.newParentID
+            newParentID: newParentID
         ))
         ops.append(treeMoveOp)
         // A move declares the list it names, accepted or not, as every replica does.
-        if let newParentID = op.newParentID {
-            recordChildListDeclaration(.declared, of: newParentID, at: treeMoveOp.id)
-        }
+        recordChildListDeclaration(.declared, of: newParentID, at: treeMoveOp.id)
 
         // If tree CRDT rejected the move (e.g. cycle), don't modify RGA lists.
         // The treeMove op is still sent for convergence during log rebuilds.
         guard accepted else { return ops }
 
-        let newListID = op.newParentID ?? Self.rootListID
-        if childrenLists[newListID] == nil {
-            childrenLists[newListID] = RGAList<String>()
-        }
-        let placed = placement(at: op.index, in: newListID, placing: op.nodeID, document: document)
+        let placed = placement(at: op.index, in: newParentID, placing: op.nodeID, document: document)
         ops += placed.operations
-        let afterPos = placed.after
-        let insertTs = nextPositionTimestamp()
-
-        // Every entry the node holds goes, not just the one it is read from: concurrent
-        // moves leave several, and one left behind could place the node ahead of where
-        // this move puts it. The entry in its present list is the one that moves.
-        let oldListID = document.parents[op.nodeID] ?? Self.rootListID
-        var entries = findAllEntries(for: op.nodeID).sorted {
-            ($0.listID != oldListID ? 1 : 0, $0.listID, $0.positionID) < ($1.listID != oldListID ? 1 : 0, $1.listID, $1.positionID)
-        }
-
-        // Apply locally: tombstone source, insert into target
-        if !entries.isEmpty {
-            let source = entries.removeFirst()
-            childrenLists[source.listID]?.delete(positionID: source.positionID)
-
-            // Emit a single atomic listMove op
-            ops.append(makeOp(.listMove(CRDTOperation.ListMove(
-                sourceListID: source.listID,
-                targetListID: newListID,
-                positionID: source.positionID,
-                afterPositionID: afterPos,
-                newPositionTimestamp: insertTs
-            ))))
-        } else {
-            ops.append(makeOp(.listInsert(CRDTOperation.ListInsert(
-                listID: newListID, elementID: op.nodeID, afterPositionID: afterPos, positionTimestamp: insertTs
-            ))))
-        }
-
-        childrenLists[newListID]?.insert(op.nodeID, after: afterPos, timestamp: insertTs)
-
-        for (listID, positionID) in entries {
-            childrenLists[listID]?.delete(positionID: positionID)
-            ops.append(makeOp(.listDelete(CRDTOperation.ListDelete(listID: listID, positionID: positionID))))
-        }
-
-        return ops
+        let oldListID = document.parents[op.nodeID] ?? document.rootPages[op.nodeID] ?? newParentID
+        return ops + movingEntry(for: op.nodeID, from: oldListID, to: newParentID, after: placed.after)
     }
 
     func processLocalUpdateCommon(_ op: EditOperation.UpdateCommon, document: EditableDocument) -> [CRDTOperation] {

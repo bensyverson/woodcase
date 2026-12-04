@@ -155,15 +155,12 @@ extension DocumentSession {
     ///   - sequence: The entry's sequence.
     ///   - scope: What the reversal's steps before this one add and remove.
     /// - Returns: What stops the step — other authors' writes, and the nodes gone or ids
-    ///   taken that nobody else is to credit for, or a step a collaborative session
-    ///   cannot replicate (a page operation, or any step on several pages) — or `nil`
-    ///   if it may run.
+    ///   taken that nobody else is to credit for — or `nil` if it may run.
     func objections(
         to step: GuardedInverse,
         since sequence: UInt64,
         scope: ReversalScope = ReversalScope()
     ) -> Objection? {
-        guard !isBeyondReplica(step) else { return Objection(unrestored: step.keys) }
         let missing = { (id: String) in scope.isMissing(id, in: self.document) }
         switch step.operation {
         case let .deleteNode(op):
@@ -199,7 +196,7 @@ extension DocumentSession {
         case let .insertPage(op):
             let nodes = op.page.children.flatMap(document.collectInsertedIDs(in:))
                 .filter { scope.isTaken($0, in: document) }
-            let page: [ChangeKey] = scope.isTaken(op.page.id, in: document)
+            let page: [ChangeKey] = scope.isTaken(op.page.id, in: document) && !document.isKeptPage(op.page.id)
                 ? [.page(id: op.page.id, field: .existence)] : []
             return objections(missing: page + nodes.map { .existence(node: $0) }, written: [], since: sequence)
         case let .deletePage(op):
@@ -222,12 +219,6 @@ extension DocumentSession {
         }
     }
 
-    /// Whether a step is one a collaborative session cannot apply, since its replica
-    /// holds one page and replicates no page operation: an edit made before sharing.
-    private func isBeyondReplica(_ step: GuardedInverse) -> Bool {
-        document.crdtDocument != nil && (document.pages.count > 1 || step.operation.subjectPageID != nil)
-    }
-
     /// The existence key of a page a step needs and will not find.
     private func missingPage(_ pageID: String?, scope: ReversalScope) -> [ChangeKey] {
         guard let pageID, scope.isMissingPage(pageID, in: document) else { return [] }
@@ -248,8 +239,20 @@ extension DocumentSession {
             }
             return stamp.nodeID.map(nodes.contains) ?? false
         }
-        if let objection = objections(missing: [], written: written, since: sequence) {
+        // Boards a settlement brought here — a kept page's, or those a peer's delete sent
+        // to the first page — came by no edit the undo takes back, so deleting the page
+        // would lose them.
+        let arrived = ledger.arrivals.filter { nodes.contains($0.key) && $0.value.sequence >= sequence }
+        let foreign = arrived.compactMap { nodeID, stamp in
+            stamp.author != author
+                ? (kept: KeptChange(key: .placement(node: nodeID), author: stamp.author), sequence: stamp.sequence)
+                : nil
+        }
+        if let objection = objections(missing: [], written: written, arrived: foreign, since: sequence) {
             return objection
+        }
+        guard arrived.isEmpty else {
+            return Objection(unrestored: arrived.keys.sorted().map { .placement(node: $0) })
         }
         return scope.pageCount(in: document) > 1 ? nil : Objection(unrestored: [key])
     }

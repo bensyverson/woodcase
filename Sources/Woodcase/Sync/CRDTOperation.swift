@@ -74,6 +74,12 @@ public struct CRDTOperation: Friendly {
         case setDocumentProperty(SetDocumentProperty)
         /// Set whether a container with no children declares an empty child list.
         case declareChildren(DeclareChildren)
+        /// Create a page: its header.
+        case createPage(CreatePage)
+        /// Delete a page.
+        case deletePage(DeletePage)
+        /// Write one field of a page's header.
+        case setPageProperty(SetPageProperty)
     }
 
     // MARK: - Payload parameter structs
@@ -96,7 +102,8 @@ public struct CRDTOperation: Friendly {
 
     /// Parameters for inserting into an ordered list.
     public struct ListInsert: Friendly {
-        /// The list identifier (parent node ID, or `"__root__"` for root order).
+        /// The list identifier: a parent node's or page's ID, or `"__root__"` for the
+        /// order of the pages.
         public var listID: String
         /// The element being inserted (typically a node ID).
         public var elementID: String
@@ -152,7 +159,7 @@ public struct CRDTOperation: Friendly {
     public struct TreeMove: Friendly {
         /// The node being moved.
         public var nodeID: String
-        /// The new parent, or `nil` for root.
+        /// The new parent: a node, or a page for a board.
         public var newParentID: String?
 
         public init(nodeID: String, newParentID: String?) {
@@ -165,7 +172,7 @@ public struct CRDTOperation: Friendly {
     public struct CreateNode: Friendly {
         /// The node to create (with children stripped).
         public var node: PenNode
-        /// The parent node ID, or `nil` for root.
+        /// The parent: a node, or a page for a board.
         public var parentID: String?
 
         public init(node: PenNode, parentID: String?) {

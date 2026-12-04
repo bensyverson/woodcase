@@ -26,10 +26,6 @@ public enum EditingError: Error, Equatable, Sendable {
     /// parent's page.
     case pageWithParent(pageID: String, parentID: String)
 
-    /// A page operation, or any edit of a document of several pages, on a collaborative
-    /// document: the replicated state does not hold pages yet.
-    case pageCollaborationUnsupported
-
     /// A write of a variants set's axes, a variant's values or a `ref`'s `variant` that
     /// Pen would read otherwise.
     case variantWriteRefused(nodeID: String, reason: VariantWriteRefusal)

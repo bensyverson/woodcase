@@ -45,7 +45,8 @@ public struct CRDTSnapshot: Friendly {
     /// Per-node LWW property timestamp maps.
     public var propertyMaps: [String: LWWPropertyMap]
 
-    /// RGA-ordered children lists keyed by parent ID (or `"__root__"`).
+    /// RGA-ordered children lists keyed by parent ID, a page's included, and
+    /// `"__root__"` for the order of the pages.
     public var childrenLists: [String: RGAList<String>]
 
     /// The tree move CRDT state.
@@ -61,6 +62,12 @@ public struct CRDTSnapshot: Friendly {
     /// Each container's declared-child-list register
     /// (``CRDTDocument/childListDeclarations``).
     public var childListDeclarations: [String: LWWRegister<EditOperation.UpdateKind.EmptyChildren>]
+
+    /// The header values of every page id ever seen (``CRDTDocument/pageRecords``).
+    public var pageRecords: [String: CRDTDocument.PageRecord]
+
+    /// Whether each id names a page or a node (``CRDTDocument/kinds``).
+    public var kinds: [String: LWWRegister<CRDTDocument.ElementKind>]
 
     /// Property writes kept for deleted nodes, by node id and property path, to apply if
     /// a newer create brings the node back.
@@ -95,6 +102,8 @@ public struct CRDTSnapshot: Friendly {
         importTimestamps: [String: Timestamp],
         themeTimestamps: [String: Timestamp],
         documentPropertyTimestamps: [String: Timestamp],
+        pageRecords: [String: CRDTDocument.PageRecord],
+        kinds: [String: LWWRegister<CRDTDocument.ElementKind>],
         existenceTimestamps: [String: Timestamp] = [:],
         dormantWrites: [String: [String: CRDTDocument.DormantWrite]] = [:],
         childListDeclarations: [String: LWWRegister<EditOperation.UpdateKind.EmptyChildren>] = [:]
@@ -113,5 +122,7 @@ public struct CRDTSnapshot: Friendly {
         self.importTimestamps = importTimestamps
         self.themeTimestamps = themeTimestamps
         self.documentPropertyTimestamps = documentPropertyTimestamps
+        self.pageRecords = pageRecords
+        self.kinds = kinds
     }
 }

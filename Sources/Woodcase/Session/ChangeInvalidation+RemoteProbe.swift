@@ -47,7 +47,7 @@ extension ChangeInvalidation {
                 switch mutation {
                 case let .setNode(node): written.insert(node.id)
                 case let .removeNode(nodeID): written.insert(nodeID)
-                case .setChildren, .setParent, .removeParent, .declareChildren: break
+                case .setChildren, .setParent, .removeParent, .declareChildren, .settlePages, .unsettle: break
                 case let .setVariable(name, _), let .removeVariable(name): result.formUnion(Self.full(.variable(name)))
                 case let .setImport(alias, _), let .removeImport(alias): result.formUnion(Self.full(.importAlias(alias)))
                 case let .setThemeAxis(name, _), let .removeThemeAxis(name): result.formUnion(Self.full(.themeAxis(name)))
@@ -77,7 +77,7 @@ extension ChangeInvalidation {
         }
 
         /// Every change of place: moved nodes with the parents they left and joined,
-        /// reordered children lists, and the root order.
+        /// reordered children lists, and the pages — their list, headers and boards.
         private func placement(after document: EditableDocument) -> ChangeInvalidation {
             var nodes = Set<String>()
             for (nodeID, before) in journal.parents where before != document.parents[nodeID] {
@@ -87,12 +87,19 @@ extension ChangeInvalidation {
             for (parentID, before) in journal.children where before != document.children[parentID] {
                 nodes.insert(parentID)
             }
-            let rootChanged = journal.rootOrder.map { $0 != document.firstPageRootIDs } ?? false
-            guard !nodes.isEmpty || rootChanged else { return ChangeInvalidation() }
+            let pageKeys = journal.pages.map { DocumentChangeKey.pageDifferences(from: $0, to: document.pages) } ?? []
+            let boards: (EditablePage) -> [String] = \.rootIDs
+            let movedBoards = journal.pages.map { before in
+                Set(before.flatMap { page in boards(page).map { "\(page.id)/\($0)" } })
+                    .symmetricDifference(document.pages.flatMap { page in boards(page).map { "\(page.id)/\($0)" } })
+            } ?? []
+            guard !nodes.isEmpty || !pageKeys.isEmpty || !movedBoards.isEmpty else { return ChangeInvalidation() }
+            // A board that changed page keeps its parent, so it is named here.
+            nodes.formUnion(movedBoards.compactMap { $0.split(separator: "/").last.map(String.init) })
             return ChangeInvalidation(
                 nodes: nodes,
                 category: .structural,
-                documentLevel: rootChanged ? [.rootOrder(page: document.firstPageID)] : [],
+                documentLevel: Set(pageKeys),
                 structural: true
             )
         }

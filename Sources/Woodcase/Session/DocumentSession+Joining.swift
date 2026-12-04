@@ -19,7 +19,8 @@ public extension DocumentSession {
     /// ``EditableDocument/replayOfflineOperations(_:)`` on ``document``.
     ///
     /// The session counts as unsynced from the start: its file, if any, never held the
-    /// donor's board.
+    /// donor's board. A file holding a page the donor's board does not is not taken as
+    /// synced at all, so a save never writes over that page.
     ///
     /// - Parameters:
     ///   - transfer: What the donor sent.
@@ -41,7 +42,9 @@ public extension DocumentSession {
         merger: (any DocumentMerger)? = nil
     ) throws(RemoteInputError) {
         let document = try EditableDocument(joining: transfer, peerID: author.peerID)
-        self.init(editing: document, author: author, file: file, synced: synced, merger: merger)
+        let held = Set(document.pages.map(\.id))
+        let covered = synced.flatMap { file in file.pages.allSatisfy { held.contains($0.id) } ? file : nil }
+        self.init(editing: document, author: author, file: file, synced: covered, merger: merger)
         fileDiffersFromDocument = true
     }
 }

@@ -25,6 +25,8 @@ public extension CRDTDocument {
             importTimestamps: importTimestamps,
             themeTimestamps: themeTimestamps,
             documentPropertyTimestamps: documentPropertyTimestamps,
+            pageRecords: pageRecords,
+            kinds: kinds,
             existenceTimestamps: existenceTimestamps,
             dormantWrites: dormantWrites,
             childListDeclarations: childListDeclarations
@@ -68,6 +70,8 @@ public extension CRDTDocument {
         importTimestamps = snapshot.importTimestamps
         themeTimestamps = snapshot.themeTimestamps
         documentPropertyTimestamps = snapshot.documentPropertyTimestamps
+        pageRecords = snapshot.pageRecords
+        kinds = snapshot.kinds
 
         // Advance clock past the snapshot to prevent timestamp collisions
         operationLog.clock.witness(snapshot.operationLog.clock.time)

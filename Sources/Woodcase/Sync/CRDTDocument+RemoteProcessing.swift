@@ -9,8 +9,9 @@ extension CRDTDocument {
     // MARK: - Remote processing helpers
 
     func processRemoteSetProperty(_ p: CRDTOperation.SetProperty, timestamp: Timestamp, document: EditableDocument) -> [DocumentMutation]? {
-        // A write to a deleted node is kept for its return (see CRDTDocument+Existence).
-        guard !tombstones.contains(p.nodeID) else {
+        // A write to a deleted node is kept for its return (see CRDTDocument+Existence),
+        // as is one to an id a newer create made a page.
+        guard !tombstones.contains(p.nodeID), !isPage(p.nodeID) else {
             keepDormant(p, at: timestamp)
             return nil
         }
@@ -40,17 +41,13 @@ extension CRDTDocument {
         }
         childrenLists[p.listID]?.insert(p.elementID, after: p.afterPositionID, timestamp: p.positionTimestamp)
 
-        let childIDs = childrenLists[p.listID]?.elements ?? []
-        let parentID: String? = p.listID == Self.rootListID ? nil : p.listID
-        return [.setChildren(parentID: parentID, childIDs: childIDs)]
+        return [listMutation(p.listID)]
     }
 
     func processRemoteListDelete(_ p: CRDTOperation.ListDelete) -> [DocumentMutation]? {
         childrenLists[p.listID]?.delete(positionID: p.positionID)
 
-        let childIDs = childrenLists[p.listID]?.elements ?? []
-        let parentID: String? = p.listID == Self.rootListID ? nil : p.listID
-        return [.setChildren(parentID: parentID, childIDs: childIDs)]
+        return [listMutation(p.listID)]
     }
 
     func processRemoteListMove(_ p: CRDTOperation.ListMove) -> [DocumentMutation]? {
@@ -68,15 +65,14 @@ extension CRDTDocument {
         }
         childrenLists[p.targetListID]?.insert(element, after: p.afterPositionID, timestamp: p.newPositionTimestamp)
 
-        let sourceChildIDs = childrenLists[p.sourceListID]?.elements ?? []
-        let targetChildIDs = childrenLists[p.targetListID]?.elements ?? []
-        let sourceParent: String? = p.sourceListID == Self.rootListID ? nil : p.sourceListID
-        let targetParent: String? = p.targetListID == Self.rootListID ? nil : p.targetListID
+        return [listMutation(p.sourceListID), listMutation(p.targetListID)]
+    }
 
-        return [
-            .setChildren(parentID: sourceParent, childIDs: sourceChildIDs),
-            .setChildren(parentID: targetParent, childIDs: targetChildIDs),
-        ]
+    /// What a written list means to the flat store: the pages' order, or the children of
+    /// a parent or a page.
+    private func listMutation(_ listID: String) -> DocumentMutation {
+        guard listID != Self.rootListID else { return .settlePages }
+        return .setChildren(parentID: listID, childIDs: childrenLists[listID]?.elements ?? [])
     }
 
     func processRemoteTreeMove(_ p: CRDTOperation.TreeMove, timestamp: Timestamp, document: EditableDocument) -> [DocumentMutation]? {
@@ -90,40 +86,12 @@ extension CRDTDocument {
             nodeID: p.nodeID,
             newParentID: p.newParentID
         ))
-        let newParentMap = treeMove.parentMap
         // The move declares the list it names, whether or not it wins.
         let declaration = p.newParentID.flatMap {
             recordChildListDeclaration(.declared, of: $0, at: timestamp)
         }
 
-        // Full reconciliation: emit mutations for every changed parent relationship.
-        // This is necessary because applyMove may trigger a full log replay (rebuild)
-        // that reorders earlier operations and changes multiple parent entries.
-        var mutations: [DocumentMutation] = []
-
-        // Distinguish "not in old map" (new to tree CRDT) from "in old map with nil" (was
-        // at root).
-        let changed = newParentMap.keys.filter { nodeID in
-            oldParentMap.index(forKey: nodeID) == nil || oldParentMap[nodeID] != newParentMap[nodeID]
-        }
-        // Shallowest first in the new tree: each node's new ancestors are linked before
-        // it, so the flat store passes through no loop on the way.
-        let ordered = changed
-            .map { (depth: treeMove.depth(of: $0), nodeID: $0) }
-            .sorted { ($0.depth, $0.nodeID) < ($1.depth, $1.nodeID) }
-
-        for (_, nodeID) in ordered {
-            // Skip nodes that are explicitly tombstoned (received a deleteNode op).
-            guard !tombstones.contains(nodeID) else { continue }
-
-            if let newParent = newParentMap[nodeID] ?? nil, !tombstones.contains(newParent) {
-                mutations.append(.setParent(nodeID: nodeID, parentID: newParent))
-            } else {
-                // New parent is nil (root) or tombstoned — place at root.
-                // Reconciliation will handle any further adjustments.
-                mutations.append(.setParent(nodeID: nodeID, parentID: nil))
-            }
-        }
+        var mutations = placementMutations(since: oldParentMap, document: document)
 
         // The register is written for any id; the flat store hears of it only for a
         // container it holds.
@@ -131,6 +99,51 @@ extension CRDTDocument {
             mutations.append(declaration)
         }
         return mutations.isEmpty ? nil : mutations
+    }
+
+    /// The placements a replica's tree changed, as mutations: a tree move may replay
+    /// the whole log and change parents no operation in hand names.
+    ///
+    /// - Parameters:
+    ///   - oldParentMap: The tree's parents before the move.
+    ///   - excluded: A node whose place the caller writes itself.
+    ///   - document: The flat store.
+    /// - Returns: One mutation per node whose parent changed.
+    func placementMutations(
+        since oldParentMap: [String: String?], except excluded: String? = nil, document: EditableDocument
+    ) -> [DocumentMutation] {
+        let newParentMap = treeMove.parentMap
+        // Distinguish "not in old map" (new to tree CRDT) from "in old map with nil".
+        let changed = newParentMap.keys.filter { nodeID in
+            nodeID != excluded
+                && (oldParentMap.index(forKey: nodeID) == nil || oldParentMap[nodeID] != newParentMap[nodeID])
+        }
+        // Shallowest first in the new tree: each node's new ancestors are linked before
+        // it, so the flat store passes through no loop on the way.
+        let ordered = changed
+            .map { (depth: treeMove.depth(of: $0), nodeID: $0) }
+            .sorted { ($0.depth, $0.nodeID) < ($1.depth, $1.nodeID) }
+
+        var mutations: [DocumentMutation] = []
+        for (_, nodeID) in ordered {
+            // A page is never a child, whatever a peer's move says.
+            guard !isPage(nodeID) else { continue }
+            // A node the flat store does not hold takes no place, but the nodes the tree
+            // puts under it read theirs through it: the page they settle on may change.
+            guard !tombstones.contains(nodeID), document.nodes[nodeID] != nil else {
+                if document.pages.count > 1 {
+                    mutations.append(.unsettle(nodeID: nodeID))
+                }
+                continue
+            }
+            if let newParent = newParentMap[nodeID] ?? nil, !tombstones.contains(newParent) {
+                mutations.append(.setParent(nodeID: nodeID, parentID: newParent))
+            } else {
+                // New parent is nil or tombstoned: the reconciliation places it.
+                mutations.append(.setParent(nodeID: nodeID, parentID: nil))
+            }
+        }
+        return mutations
     }
 
     func processRemoteCreateNode(
@@ -145,6 +158,7 @@ extension CRDTDocument {
         // used when processing locally — ensuring tree CRDT state converges. Every
         // create's move is taken, whether or not the create wins the node's existence
         // register, so every replica's tree sees the same moves.
+        let oldParentMap = treeMove.parentMap
         let placed = treeMove.applyMove(TreeMoveCRDT.MoveOp(
             timestamp: timestamp,
             nodeID: p.node.id,
@@ -155,15 +169,24 @@ extension CRDTDocument {
         // replica's registers see the same writes.
         let declarations = recordCreateDeclarations(of: p.node, under: p.parentID, at: timestamp)
 
+        // Every create writes the id's kind register; one that takes the id from a page
+        // changes which pages show.
+        let wasPage = isPage(p.node.id)
+        recordKind(.node, of: p.node.id, at: timestamp)
+        let pages: [DocumentMutation] = wasPage ? [.settlePages] : []
+        let wins = postdatesExistence(of: p.node.id, at: timestamp)
+        // The winner's own place is written below.
+        let others = placementMutations(since: oldParentMap, except: wins ? p.node.id : nil, document: document)
+
         // A create older than the id's latest create or delete loses to it.
-        guard postdatesExistence(of: p.node.id, at: timestamp) else {
-            let held = declarations.filter { Self.reachesContainer($0, in: document) }
+        guard wins else {
+            let held = pages + others + declarations.filter { Self.reachesContainer($0, in: document) }
             return held.isEmpty ? nil : held
         }
         let held = tombstones.contains(p.node.id) ? nil : document.nodes[p.node.id]
         recordExistence(of: p.node.id, alive: true, at: timestamp, holding: held)
 
-        var mutations: [DocumentMutation] = [.setNode(applyingDormantWrites(to: strippedNode))]
+        var mutations: [DocumentMutation] = pages + [.setNode(applyingDormantWrites(to: strippedNode))]
 
         // A placed node's parent link is written even when it is the root: a winning
         // create may target a node this replica already holds under another parent. A
@@ -177,26 +200,13 @@ extension CRDTDocument {
             mutations.append(.setParent(nodeID: p.node.id, parentID: parentID))
         }
 
-        return mutations + declarations
+        return mutations + others + declarations
     }
 
     func processRemoteDeleteNode(
         _ p: CRDTOperation.DeleteNode, timestamp: Timestamp, document: EditableDocument
     ) -> [DocumentMutation]? {
-        // A delete older than the id's latest create or delete loses to it: an undone
-        // delete's node stays back.
-        guard postdatesExistence(of: p.nodeID, at: timestamp) else { return nil }
-        let wasDeleted = tombstones.contains(p.nodeID)
-        recordExistence(of: p.nodeID, alive: false, at: timestamp, holding: wasDeleted ? nil : document.nodes[p.nodeID])
-        guard !wasDeleted else { return nil }
-        // Only tombstone the specific node — don't cascade on the receiver side.
-        // The originator sends individual deleteNode ops for each descendant,
-        // so cascading here would double-delete and could incorrectly capture
-        // nodes that were concurrently moved INTO the subtree by another peer.
-        return [
-            .removeNode(nodeID: p.nodeID),
-            .removeParent(nodeID: p.nodeID),
-        ]
+        processRemoteDelete(of: p.nodeID, at: timestamp, document: document)
     }
 
     /// Generic remote LWW handler: checks timestamp, records if accepted, returns mutation.

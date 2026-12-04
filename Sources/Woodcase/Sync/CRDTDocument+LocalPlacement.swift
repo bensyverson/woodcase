@@ -30,11 +30,22 @@ extension CRDTDocument {
     func placement(
         at index: Int?, in listID: String, placing nodeID: String, document: EditableDocument
     ) -> (after: PositionID?, operations: [CRDTOperation]) {
+        placement(at: index, in: listID, among: document.replicatedList(listID).filter { $0 != nodeID })
+    }
+
+    /// ``placement(at:in:placing:document:)`` among siblings the caller names, such as
+    /// the pages of ``rootListID``.
+    ///
+    /// - Parameters:
+    ///   - index: The index among the siblings, or `nil` to append.
+    ///   - listID: The list.
+    ///   - siblings: The ids the list reads as holding, the placed one left out.
+    /// - Returns: The position to insert after, and the operations that gave siblings
+    ///   their entries.
+    func placement(
+        at index: Int?, in listID: String, among siblings: [String]
+    ) -> (after: PositionID?, operations: [CRDTOperation]) {
         let list = childrenLists[listID] ?? RGAList<String>()
-        let held = listID == Self.rootListID
-            ? document.rootIDs(onPage: document.firstPageID)
-            : document.children[listID] ?? []
-        let siblings = held.filter { $0 != nodeID }
         let preceding = siblings.prefix(index ?? siblings.count)
         let listed = Set(list.elements)
 
@@ -53,5 +64,69 @@ extension CRDTDocument {
             after = PositionID(timestamp: timestamp)
         }
         return (after, operations)
+    }
+
+    /// Inserts an entry into a list, here and on every peer.
+    ///
+    /// - Parameters:
+    ///   - elementID: The node or page the entry names.
+    ///   - listID: The list.
+    ///   - after: The position to insert after, or `nil` for the head.
+    /// - Returns: The operation to replicate.
+    func insertingEntry(for elementID: String, in listID: String, after: PositionID?) -> CRDTOperation {
+        let timestamp = nextPositionTimestamp()
+        childrenLists[listID, default: RGAList<String>()].insert(elementID, after: after, timestamp: timestamp)
+        return makeOp(.listInsert(CRDTOperation.ListInsert(
+            listID: listID, elementID: elementID, afterPositionID: after, positionTimestamp: timestamp
+        )))
+    }
+
+    /// Deletes every live entry an id holds, in any list.
+    ///
+    /// - Parameter elementID: The node or page.
+    /// - Returns: The operations to replicate.
+    func deletingEntries(for elementID: String) -> [CRDTOperation] {
+        findAllEntries(for: elementID)
+            .sorted { ($0.listID, $0.positionID) < ($1.listID, $1.positionID) }
+            .map { entry in
+                childrenLists[entry.listID]?.delete(positionID: entry.positionID)
+                return makeOp(.listDelete(CRDTOperation.ListDelete(listID: entry.listID, positionID: entry.positionID)))
+            }
+    }
+
+    /// Moves an id's entry into a list, deleting every other entry it holds: concurrent
+    /// moves leave several, and one left behind could place the id ahead of where this
+    /// move puts it.
+    ///
+    /// - Parameters:
+    ///   - elementID: The node or page.
+    ///   - oldListID: The list it reads in now, whose entry is the one that moves.
+    ///   - newListID: The list it moves into.
+    ///   - after: The position to land after, from ``placement(at:in:among:)``.
+    /// - Returns: The operations to replicate.
+    func movingEntry(
+        for elementID: String, from oldListID: String, to newListID: String, after: PositionID?
+    ) -> [CRDTOperation] {
+        var entries = findAllEntries(for: elementID).sorted {
+            ($0.listID != oldListID ? 1 : 0, $0.listID, $0.positionID) < ($1.listID != oldListID ? 1 : 0, $1.listID, $1.positionID)
+        }
+        guard !entries.isEmpty else { return [insertingEntry(for: elementID, in: newListID, after: after)] }
+        let source = entries.removeFirst()
+        childrenLists[source.listID]?.delete(positionID: source.positionID)
+        let timestamp = nextPositionTimestamp()
+        // One atomic move: tombstone the source, insert into the target.
+        var ops = [makeOp(.listMove(CRDTOperation.ListMove(
+            sourceListID: source.listID,
+            targetListID: newListID,
+            positionID: source.positionID,
+            afterPositionID: after,
+            newPositionTimestamp: timestamp
+        )))]
+        childrenLists[newListID, default: RGAList<String>()].insert(elementID, after: after, timestamp: timestamp)
+        for entry in entries {
+            childrenLists[entry.listID]?.delete(positionID: entry.positionID)
+            ops.append(makeOp(.listDelete(CRDTOperation.ListDelete(listID: entry.listID, positionID: entry.positionID))))
+        }
+        return ops
     }
 }

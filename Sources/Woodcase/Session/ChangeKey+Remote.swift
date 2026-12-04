@@ -33,9 +33,9 @@ extension ChangeKey {
         case .listInsert:
             []
         case let .listDelete(p):
-            listElement(p.listID, p.positionID, in: document).map { [.placement(node: $0)] } ?? []
+            listElement(p.listID, p.positionID, in: document).map { [entryKey(of: $0, in: p.listID)] } ?? []
         case let .listMove(p):
-            listElement(p.sourceListID, p.positionID, in: document).map { [.placement(node: $0)] } ?? []
+            listElement(p.sourceListID, p.positionID, in: document).map { [entryKey(of: $0, in: p.sourceListID)] } ?? []
         case let .treeMove(p):
             [.placement(node: p.nodeID)]
         case let .createNode(p):
@@ -56,6 +56,15 @@ extension ChangeKey {
             [.themeAxis(p.name)]
         case let .setDocumentProperty(p):
             [.document(p.key)]
+        case let .createPage(p):
+            [.page(id: p.pageID, field: .existence)]
+        case let .deletePage(p):
+            [.page(id: p.pageID, field: .existence)]
+        case let .setPageProperty(p):
+            switch p.write {
+            case .name: [.page(id: p.pageID, field: .name)]
+            case .extras: [.page(id: p.pageID, field: .extras)]
+            }
         case .declareChildren:
             // Whether an empty container writes `"children": []` has no key of its own:
             // a local `updateKind` that changes it stamps none either.
@@ -63,6 +72,11 @@ extension ChangeKey {
         }
         var seen = Set<ChangeKey>()
         return keys.filter { seen.insert($0).inserted }
+    }
+
+    /// The key a list entry's change writes: a page's order, or a node's place.
+    private static func entryKey(of element: String, in listID: String) -> ChangeKey {
+        listID == CRDTDocument.rootListID ? .page(id: element, field: .order) : .placement(node: element)
     }
 
     /// The keys one replicated property write changes on its node.

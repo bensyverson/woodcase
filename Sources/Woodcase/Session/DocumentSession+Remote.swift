@@ -93,12 +93,20 @@ extension DocumentSession {
                 rejected: rejected
             )
         }
+        var settlement = FlatStoreJournal()
+        if probe.journal.pages != nil || !probe.journal.unsettled.isEmpty {
+            settlement.notePages(in: document)
+        }
         document.reconcileChildrenWithParents(after: &probe.journal)
 
         sequence += 1
         for write in writes {
             ledger.stamp(write.keys, by: write.author, at: sequence)
         }
+        // Boards the batch left on another page: the sender's doing, though no operation
+        // names the new place.
+        let before = probe.journal.pages.map { _ in boardsBrought(by: probe.journal) } ?? []
+        ledger.noteArrivals(Set(before + boardsBrought(by: settlement)), in: sequence, by: sender)
         return CommittedChange(
             origin: .remote,
             author: sender,

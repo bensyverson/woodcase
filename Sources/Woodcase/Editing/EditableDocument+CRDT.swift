@@ -24,9 +24,6 @@ public extension EditableDocument {
     /// - Throws: ``EditingError`` if the operation fails validation. An edit made of
     ///   several primitives that fails part way leaves the document as it was.
     func applyLocal(_ operation: EditOperation) throws -> [CRDTOperation] {
-        guard pages.count == 1, operation.subjectPageID == nil else {
-            throw EditingError.pageCollaborationUnsupported
-        }
         guard let crdtDocument else {
             try apply(operation)
             return []
@@ -47,6 +44,10 @@ public extension EditableDocument {
         // writes and inserts both peers already converge on.
         if case let .replaceSubtree(replaceOp) = operation {
             return try allOrNothing { try applyLocalReplaceSubtree(replaceOp) }
+        }
+
+        if case let .deletePage(deleteOp) = operation {
+            return try allOrNothing { try applyLocalDeletePage(deleteOp) }
         }
 
         // A delete that strands instances under `.detach` is behavior, not a guard:
@@ -160,7 +161,7 @@ public extension EditableDocument {
     private func applyLocalReplaceSubtree(_ op: EditOperation.ReplaceSubtree) throws -> [CRDTOperation] {
         var ops: [CRDTOperation] = []
         for childID in children[op.node.id] ?? [] {
-            try ops.append(contentsOf: applyLocal(.deleteNode(EditOperation.DeleteNode(nodeID: childID))))
+            ops += removeUnjudged(childID)
         }
         try ops.append(contentsOf: applyLocal(.updateCommon(EditOperation.UpdateCommon(
             nodeID: op.node.id, common: op.node.common
@@ -186,20 +187,39 @@ public extension EditableDocument {
 
     /// Handles a detaching delete in CRDT mode by decomposing it into primitives.
     ///
-    /// Each slot fill that writes a stranded instance is rewritten first, as an ordinary
-    /// override (``fillDetaches(deleting:besides:)``), and the connector ends into the
-    /// instances it detaches with a kind write each. Each stranded stored instance
-    /// then goes through `applyLocalDetachRef`, the same planned path
-    /// a plain detach uses, so both peers see the same ids — the ones
-    /// ``prepareInverse(of:)`` named. The component then goes through an ordinary
-    /// delete, which by then strands nothing the document draws — and would throw if it
-    /// somehow still did. A fill under a spelling Pen drops stays as written
-    /// (``EditOperation/DeleteNode/Instances/refuseDrawn``).
+    /// After the detaches (``applyLocalDetaches(plans:fills:)``) the component goes
+    /// through an ordinary delete, which by then strands nothing the document draws — and
+    /// would throw if it somehow still did. A fill under a spelling Pen drops stays as
+    /// written (``EditOperation/DeleteNode/Instances/refuseDrawn``).
     private func applyLocalDetachingDelete(
         _ op: EditOperation.DeleteNode,
         fills: [PlannedFillDetach],
         plans: [PlannedDetach]
     ) throws -> [CRDTOperation] {
+        var ops = try applyLocalDetaches(plans: plans, fills: fills)
+        var plainDelete = op
+        plainDelete.instances = .refuseDrawn
+        try ops.append(contentsOf: applyLocal(.deleteNode(plainDelete)))
+        return ops
+    }
+}
+
+extension EditableDocument {
+    /// The detaches a detaching delete makes first, as primitives.
+    ///
+    /// Each slot fill that writes a stranded instance is rewritten first, as an ordinary
+    /// override (``fillDetaches(deleting:besides:)``), and the connector ends into the
+    /// instances it detaches with a kind write each. Each stranded stored instance
+    /// then goes through `applyLocalDetachRef`, the same planned path
+    /// a plain detach uses, so both peers see the same ids — the ones
+    /// ``prepareInverse(of:)`` named.
+    ///
+    /// - Parameters:
+    ///   - plans: The stored detaches.
+    ///   - fills: The slot-fill detaches.
+    /// - Returns: The operations to replicate.
+    /// - Throws: Whatever a step throws.
+    func applyLocalDetaches(plans: [PlannedDetach], fills: [PlannedFillDetach]) throws -> [CRDTOperation] {
         var ops: [CRDTOperation] = []
         let rewrites = connectorRewrites(for: fills)
         for rekey in keyRewrites(for: [], fills: fills) {
@@ -214,9 +234,6 @@ public extension EditableDocument {
         for plan in plans {
             try ops.append(contentsOf: applyLocalDetachRef(plan))
         }
-        var plainDelete = op
-        plainDelete.instances = .refuseDrawn
-        try ops.append(contentsOf: applyLocal(.deleteNode(plainDelete)))
         return ops
     }
 }

@@ -345,11 +345,8 @@ mirror acts on the flags instead of inferring them:
 ### Pages and saving
 
 A file of several pages merges into the session like any other (<doc:MergingDocuments>,
-*Pages*), and ``PenFileTransaction/save(_:changes:to:log:timeout:)`` writes every page. A
-shared session is the exception, since a replica holds one page: it applies no file
-change that involves pages, and a snapshot of it whose synced file had several
-(``DocumentSnapshot/unreplicatedPages``) is refused by the save with
-``PenFormatWriteRefusal``. An app that draws one page keeps its own rule about editing a
+*Pages*), a shared one included, whose collaborators receive the change; and
+``PenFileTransaction/save(_:changes:to:log:timeout:)`` writes every page. An app that draws one page keeps its own rule about editing a
 document of several: the format check (``PenDocument/writeRefusal(at:)``) does not make it.
 
 ### Keep theirs
@@ -380,9 +377,9 @@ author *after* the entry's first change can stop it.
 - A step stopped by a node that is gone, or an id that is taken, with no other author to
   credit — gone through an edit that never joined the undo history — is reported in
   ``CommittedChange/unrestored``. No undo is skipped silently.
-- A step a session that has since started sharing cannot replicate — a page operation,
-  or any step on a document of several pages — is reported in
-  ``CommittedChange/unrestored``.
+- Undoing a page insert is left unrestored while the page holds a board the replica's
+  settlement brought there (a kept page's, or one a collaborator's delete sent to the
+  first page), since no step of the entry would put it back.
 - A node put back by a move or a delete lands next to the sibling it sat after
   (``Placement``), not at an index someone else's insert has since shifted.
 

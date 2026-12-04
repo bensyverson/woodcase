@@ -30,5 +30,7 @@ extension CRDTDocument {
         importTimestamps = snapshot.importTimestamps
         themeTimestamps = snapshot.themeTimestamps
         documentPropertyTimestamps = snapshot.documentPropertyTimestamps
+        pageRecords = snapshot.pageRecords
+        kinds = snapshot.kinds
     }
 }

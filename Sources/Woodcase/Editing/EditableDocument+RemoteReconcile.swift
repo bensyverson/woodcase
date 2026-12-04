@@ -33,17 +33,17 @@ extension EditableDocument {
         /// Parents whose children list changes, with the new list: `nil` for none.
         var children: [String: [String]?] = [:]
 
-        /// The new root order, when it changes.
-        var rootOrder: [String]?
+        /// Pages whose boards change, with the new list.
+        var boards: [String: [String]] = [:]
 
         /// Whether the flat store already agrees.
         var isEmpty: Bool {
-            parents.isEmpty && children.isEmpty && rootOrder == nil
+            parents.isEmpty && children.isEmpty && boards.isEmpty
         }
 
         /// The nodes a cache rule must weigh: every node placed and every list rewritten.
         var subjects: [String] {
-            Array(parents.keys) + Array(children.keys)
+            Array(parents.keys) + Array(children.keys) + boards.values.flatMap(\.self)
         }
     }
 
@@ -59,6 +59,9 @@ extension EditableDocument {
     func reconcileChildrenWithParents(after journal: inout FlatStoreJournal) {
         guard let crdtDocument else { return reconcileChildrenWithParents() }
         guard !journal.movesNothing(in: self) else { return }
+        if journal.pages != nil {
+            settlePageList(journal: &journal)
+        }
         write(settledPlacement(after: journal, crdt: crdtDocument), journal: &journal)
     }
 
@@ -70,7 +73,15 @@ extension EditableDocument {
     /// - Parameter footprint: The local edit's footprint.
     func settleLocalEdit(_ footprint: FlatStoreJournal) {
         guard let crdtDocument, !footprint.movesNothing(in: self) else { return }
+        var footprint = footprint
         var written = _localSettlement
+        if footprint.pages != nil {
+            // The session reports what settling the pages writes, beyond the edit.
+            if crdtDocument.derivedPages != pages.map(\.header) {
+                written.notePages(in: self)
+            }
+            settlePageList(journal: &footprint)
+        }
         write(settledPlacement(after: footprint, crdt: crdtDocument), journal: &written)
         _localSettlement = written
     }
@@ -89,9 +100,11 @@ extension EditableDocument {
                     journal.noteChildren(of: parentID, in: self)
                     children[parentID] = list
                 }
-                if let order = settled.rootOrder {
-                    journal.noteChildren(of: nil, in: self)
-                    setRoots(order, onPage: firstPageID)
+                if !settled.boards.isEmpty {
+                    journal.notePages(in: self)
+                }
+                for (pageID, boards) in settled.boards.sorted(by: { $0.key < $1.key }) {
+                    setRoots(boards, onPage: pageID)
                 }
             }
         }
@@ -99,12 +112,13 @@ extension EditableDocument {
 
     /// What the footprint a journal names settles to, where that differs from the store.
     private func settledPlacement(after journal: FlatStoreJournal, crdt: CRDTDocument) -> SettledPlacement {
+        let shown = pageIDs
         let moved = nodesToPlace(after: journal, crdt: crdt)
         var settled = SettledPlacement()
-        var resolved: [String: String?] = [:]
-        var arrivals: [String?: [String]] = [:]
+        var resolved: [String: SettledParent] = [:]
+        var arrivals: [SettledParent: [String]] = [:]
         var lists = Set(journal.children.keys)
-        var touchesRoot = journal.rootOrder != nil
+        var touchesPages = journal.pages != nil
         for (id, before) in journal.nodes
             where (before == nil) != (nodes[id] == nil) || crdt.tombstones.contains(id) || changesCapacity(id, from: before)
         {
@@ -114,32 +128,41 @@ extension EditableDocument {
             if let parentBefore = parents[nodeID] {
                 lists.insert(parentBefore)
             } else {
-                touchesRoot = true
+                touchesPages = true
             }
             guard nodes[nodeID] != nil else { continue }
-            let parent = resolvedParent(of: nodeID, crdt: crdt)
-            resolved[nodeID] = .some(parent)
-            arrivals[parent, default: []].append(nodeID)
-            if let parent {
+            let place = settledParent(of: nodeID, crdt: crdt, shown: shown)
+            resolved[nodeID] = place
+            arrivals[place, default: []].append(nodeID)
+            if let parent = place.nodeID {
                 lists.insert(parent)
             } else {
-                touchesRoot = true
+                touchesPages = true
             }
-            if parents[nodeID] != parent {
-                settled.parents[nodeID] = .some(parent)
+            if parents[nodeID] != place.nodeID {
+                settled.parents[nodeID] = .some(place.nodeID)
             }
         }
-        let parent: (String) -> String? = { nodeID in resolved[nodeID] ?? self.parents[nodeID] }
+        let place: (String) -> SettledParent? = { nodeID in
+            resolved[nodeID] ?? self.parents[nodeID].map(SettledParent.node) ?? self.rootPages[nodeID].map(SettledParent.page)
+        }
         for parentID in lists {
-            let list = settledChildren(of: parentID, journal: journal, arrivals: arrivals[parentID] ?? [], crdt: crdt, parent: parent)
+            let list = settledChildren(
+                of: parentID, journal: journal, arrivals: arrivals[.node(parentID)] ?? [], crdt: crdt, place: place
+            )
             if children[parentID] != list {
                 settled.children[parentID] = .some(list)
             }
         }
-        if touchesRoot {
-            let order = settledRootOrder(journal: journal, arrivals: arrivals[nil] ?? [], crdt: crdt, parent: parent)
-            if firstPageRootIDs != order {
-                settled.rootOrder = order
+        guard touchesPages else { return settled }
+        // Every page's boards: a board may have left any of them.
+        let before = journal.pages?.flatMap(\.rootIDs) ?? []
+        for page in pages {
+            let listed = crdt.childrenLists[page.id]?.elements ?? []
+            let candidates = before + page.rootIDs + listed + (arrivals[.page(page.id)] ?? [])
+            let boards = order(candidates, listed: listed) { place($0) == .page(page.id) }
+            if page.rootIDs != boards {
+                settled.boards[page.id] = boards
             }
         }
         return settled
@@ -147,10 +170,14 @@ extension EditableDocument {
 
     /// The nodes whose parent must be resolved again: every one whose link the journal
     /// names or that it created, the children a removed or tombstoned node leaves, and
-    /// every node the tree CRDT places under such a node.
+    /// every node the tree CRDT places under such a node. When the pages that show, or
+    /// which is first, changed, every node.
     private func nodesToPlace(after journal: FlatStoreJournal, crdt: CRDTDocument) -> Set<String> {
+        if journal.repaged || journal.pages.map({ Set($0.map(\.id)) != pageIDs || $0.first?.id != firstPageID }) == true {
+            return Set(nodes.keys)
+        }
         var moved = Set(journal.parents.keys)
-        var parentsChanged = Set<String>()
+        var parentsChanged = journal.unsettled
         for (id, before) in journal.nodes {
             let created = before == nil && nodes[id] != nil
             let removed = before != nil && nodes[id] == nil
@@ -171,10 +198,29 @@ extension EditableDocument {
                 moved.formUnion(holding)
             }
         }
+        // With several pages, the page of a node that stands in no parent is read through
+        // the chain above it, so a node that moves may take such a node along.
+        let readsChains = pages.count > 1
+        if readsChains {
+            parentsChanged.formUnion(moved)
+        }
         guard !parentsChanged.isEmpty else { return moved }
+        var below: [String: [String]] = [:]
         for (nodeID, parent) in crdt.treeMove.parentMap {
-            if let parent, parentsChanged.contains(parent) {
-                moved.insert(nodeID)
+            if let parent {
+                below[parent, default: []].append(nodeID)
+            }
+        }
+        var pending = Array(parentsChanged)
+        var walked = Set<String>()
+        while let id = pending.popLast() {
+            guard walked.insert(id).inserted else { continue }
+            for child in below[id] ?? [] {
+                moved.insert(child)
+                // A chain runs through every node below, whatever holds what.
+                if readsChains {
+                    pending.append(child)
+                }
             }
         }
         return moved
@@ -187,21 +233,6 @@ extension EditableDocument {
         return before.kind.canHaveChildren != after.kind.canHaveChildren
     }
 
-    /// A node's parent as the CRDT settles it: the tree CRDT's, or for a node it has never
-    /// placed the flat store's — either only while that parent is alive and can hold
-    /// children. A child of a leaf sits at the root, as a child of a deleted node does.
-    private func resolvedParent(of nodeID: String, crdt: CRDTDocument) -> String? {
-        let candidate: String? = if let entry = crdt.treeMove.parentMap[nodeID] {
-            entry
-        } else {
-            parents[nodeID]
-        }
-        guard let candidate, !crdt.tombstones.contains(candidate),
-              nodes[candidate]?.kind.canHaveChildren == true
-        else { return nil }
-        return candidate
-    }
-
     /// A parent's children as the CRDT orders them: its list's live members that name it
     /// as their parent, then any it holds that the list does not, sorted; for a parent
     /// that holds nothing, `[]` or `nil` as it declares a list
@@ -211,12 +242,12 @@ extension EditableDocument {
         journal: FlatStoreJournal,
         arrivals: [String],
         crdt: CRDTDocument,
-        parent: (String) -> String?
+        place: (String) -> SettledParent?
     ) -> [String]? {
         guard nodes[parentID]?.kind.canHaveChildren == true else { return nil }
         let listed = crdt.childrenLists[parentID]?.elements ?? []
         let candidates = ((journal.children[parentID] ?? nil) ?? []) + (children[parentID] ?? []) + listed + arrivals
-        let ordered = order(candidates, listed: listed) { parent($0) == parentID }
+        let ordered = order(candidates, listed: listed) { place($0) == .node(parentID) }
         return ordered.isEmpty ? (declaresChildList(parentID, crdt: crdt) ? [] : nil) : ordered
     }
 
@@ -252,18 +283,6 @@ extension EditableDocument {
             guard declared != (children[parentID] != nil) else { continue }
             applyMutation(.declareChildren(nodeID: parentID, emptyChildren: declared ? .declared : .absent))
         }
-    }
-
-    /// The root order as the CRDT gives it, by the same rule as a children list.
-    private func settledRootOrder(
-        journal: FlatStoreJournal,
-        arrivals: [String],
-        crdt: CRDTDocument,
-        parent: (String) -> String?
-    ) -> [String] {
-        let listed = crdt.childrenLists[CRDTDocument.rootListID]?.elements ?? []
-        let candidates = (journal.rootOrder ?? []) + firstPageRootIDs + listed + arrivals
-        return order(candidates, listed: listed) { parent($0) == nil }
     }
 
     /// The live candidates a parent holds, in the list's order and then sorted.

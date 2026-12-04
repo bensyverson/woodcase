@@ -81,11 +81,19 @@ public final class CRDTDocument {
     /// ``DocumentPropertyCodec`` key.
     public internal(set) var documentPropertyTimestamps: [String: Timestamp]
 
+    /// The header values of every page id ever seen, live or not (see
+    /// CRDTDocument+PageRecords).
+    public internal(set) var pageRecords: [String: PageRecord]
+
+    /// Whether each id names a page or a node: one last-writer-wins register per id,
+    /// written by every create (see CRDTDocument+Kinds).
+    public internal(set) var kinds: [String: LWWRegister<ElementKind>]
+
     /// Remote operations received but not yet applied, by id: part of their causal past
     /// has not arrived. Not replica state — a snapshot does not carry them.
     var held: [Timestamp: CRDTOperation] = [:]
 
-    /// The sentinel key used for root-level children lists.
+    /// The id of the list that orders the document's pages.
     public static let rootListID = "__root__"
 
     /// Creates a CRDT document from the current state of an ``EditableDocument``.
@@ -116,11 +124,19 @@ public final class CRDTDocument {
         importTimestamps = [:]
         themeTimestamps = [:]
         documentPropertyTimestamps = [:]
+        pageRecords = [:]
+        kinds = [:]
 
-        // Build initial parent map for tree move CRDT
+        // Build initial parent map for tree move CRDT: a board's parent is its page.
         var initialParentMap: [String: String?] = [:]
         for nodeID in document.nodes.keys {
-            initialParentMap[nodeID] = document.parents[nodeID]
+            initialParentMap[nodeID] = .some(document.parents[nodeID] ?? document.rootPages[nodeID])
+            kinds[nodeID] = LWWRegister(value: .node, timestamp: .seed)
+        }
+        for page in document.pages {
+            initialParentMap[page.id] = .some(nil)
+            kinds[page.id] = LWWRegister(value: .page, timestamp: .seed)
+            pageRecords[page.id] = PageRecord(name: page.name, extras: page.extras, at: .seed)
         }
         treeMove = TreeMoveCRDT(initialParentMap: initialParentMap)
 
@@ -129,14 +145,19 @@ public final class CRDTDocument {
         // for the initial document state.
         let genesisPeer = PeerID.genesis
 
-        // Root order
-        var rootList = RGAList<String>()
-        var lastPos: PositionID?
-        for (i, childID) in document.firstPageRootIDs.enumerated() {
-            let ts = Timestamp(time: UInt64(i), peerID: genesisPeer)
-            lastPos = rootList.insert(childID, after: lastPos, timestamp: ts)
+        // The pages, and each page's boards.
+        func seeded(_ ids: [String]) -> RGAList<String> {
+            var list = RGAList<String>()
+            var lastPos: PositionID?
+            for (i, id) in ids.enumerated() {
+                lastPos = list.insert(id, after: lastPos, timestamp: Timestamp(time: UInt64(i), peerID: genesisPeer))
+            }
+            return list
         }
-        childrenLists[Self.rootListID] = rootList
+        childrenLists[Self.rootListID] = seeded(document.pages.map(\.id))
+        for page in document.pages {
+            childrenLists[page.id] = seeded(page.rootIDs)
+        }
 
         // Children lists for each parent
         for (parentID, childIDs) in document.children {
@@ -186,6 +207,8 @@ public final class CRDTDocument {
         importTimestamps = [:]
         themeTimestamps = [:]
         documentPropertyTimestamps = [:]
+        pageRecords = [:]
+        kinds = [:]
     }
 
     // MARK: - Local operation processing
@@ -247,9 +270,16 @@ public final class CRDTDocument {
             processLocalRemoveThemeAxis(name: op.name)
         case let .setDocumentProperties(op):
             processLocalSetDocumentProperties(op, document: document)
-        case .insertPage, .deletePage, .movePage, .updatePage:
-            // Refused before the replica sees them (``EditableDocument/applyLocal(_:)``).
+        case let .insertPage(op):
+            processLocalInsertPage(op, document: document)
+        case .deletePage:
+            // Decomposed by ``EditableDocument/applyLocal(_:)``, which ends with
+            // ``processLocalDeletePage(_:)``.
             []
+        case let .movePage(op):
+            processLocalMovePage(op, document: document)
+        case let .updatePage(op):
+            processLocalUpdatePage(op, document: document)
         }
     }
 
@@ -331,6 +361,12 @@ public final class CRDTDocument {
             return processRemoteSetDocumentProperty(p, timestamp: operation.id)
         case let .declareChildren(p):
             return processRemoteDeclareChildren(p, timestamp: operation.id, document: document)
+        case let .createPage(p):
+            return processRemoteCreatePage(p, timestamp: operation.id, document: document)
+        case let .deletePage(p):
+            return processRemoteDeletePage(p, timestamp: operation.id, document: document)
+        case let .setPageProperty(p):
+            return processRemoteSetPageProperty(p, timestamp: operation.id)
         }
     }
 

@@ -15,9 +15,10 @@ public enum DocumentMutation: Friendly {
     case setNode(PenNode)
     /// Remove a node from the flat store.
     case removeNode(nodeID: String)
-    /// Set the children list for a parent (or root).
+    /// Set the children list of a parent node or the boards of a page.
     case setChildren(parentID: String?, childIDs: [String])
-    /// Set the parent of a node.
+    /// Set the parent of a node: a node, a page for a board, or `nil` for a node
+    /// awaiting the reconciliation's placement.
     case setParent(nodeID: String, parentID: String?)
     /// Remove the parent entry for a node.
     case removeParent(nodeID: String)
@@ -39,4 +40,9 @@ public enum DocumentMutation: Friendly {
     /// Set whether a container declares its child list while it holds no children; a
     /// container that holds children, or a leaf, is left as it is.
     case declareChildren(nodeID: String, emptyChildren: EditOperation.UpdateKind.EmptyChildren)
+    /// Rebuild the page list from the replica: its pages, their order and headers.
+    case settlePages
+    /// Place again every node the replicated tree puts under a node that holds none of
+    /// them, since where it stands decides the page they settle on.
+    case unsettle(nodeID: String)
 }

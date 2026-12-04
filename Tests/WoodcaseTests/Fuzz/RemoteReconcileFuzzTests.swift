@@ -52,7 +52,7 @@ struct RemoteReconcileFuzzTests {
             switch mutation {
             case let .setNode(node): written.insert(node.id)
             case let .removeNode(nodeID): written.insert(nodeID)
-            case .setChildren, .setParent, .removeParent, .declareChildren: break
+            case .setChildren, .setParent, .removeParent, .declareChildren, .settlePages, .unsettle: break
             case let .setVariable(name, _), let .removeVariable(name):
                 result.formUnion(ChangeInvalidation(category: .structural, documentLevel: [.variable(name)], full: true))
             case let .setImport(alias, _), let .removeImport(alias):

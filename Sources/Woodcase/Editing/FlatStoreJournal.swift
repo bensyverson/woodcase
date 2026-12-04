@@ -27,19 +27,28 @@ struct FlatStoreJournal: Friendly {
     /// none declared.
     private(set) var children: [String: [String]?] = [:]
 
-    /// The root order, if the batch wrote it.
-    private(set) var rootOrder: [String]?
+    /// The pages with their boards, if the batch wrote any of them.
+    private(set) var pages: [EditablePage]?
+
+    /// Whether the pages that show, or which is first, changed at any point of the
+    /// change: a node placed against a page list that did not last has to be placed
+    /// again, even when the list ends as it began.
+    var repaged = false
+
+    /// Ids whose place in the replicated tree changed while the flat store holds no node
+    /// under them: the nodes the tree puts under them may stand elsewhere now.
+    private(set) var unsettled: Set<String> = []
 
     /// An empty journal.
     init() {}
 
-    /// Whether the batch wrote no parent link, children list or root order and created or
+    /// Whether the batch wrote no parent link, children list or page and created or
     /// removed no node — so the placement of every node is as it was.
     ///
     /// - Parameter document: The document after the batch.
     /// - Returns: `true` when there is nothing for a reconciliation to settle.
     func movesNothing(in document: EditableDocument) -> Bool {
-        parents.isEmpty && children.isEmpty && rootOrder == nil
+        parents.isEmpty && children.isEmpty && pages == nil && unsettled.isEmpty
             && nodes.allSatisfy { id, before in (before == nil) == (document.nodes[id] == nil) }
     }
 
@@ -63,20 +72,27 @@ struct FlatStoreJournal: Friendly {
         parents[nodeID] = .some(document.parents[nodeID])
     }
 
-    /// Notes a children list about to be written — the root order for `nil`.
+    /// Notes a children list about to be written: the pages for `nil` or a page.
     ///
     /// - Parameters:
-    ///   - parentID: The parent whose list is written, or `nil` for the root order.
+    ///   - parentID: The parent whose list is written, a page, or `nil` for the top level.
     ///   - document: The document, before the write.
     mutating func noteChildren(of parentID: String?, in document: EditableDocument) {
-        guard let parentID else {
-            if rootOrder == nil {
-                rootOrder = document.firstPageRootIDs
-            }
+        guard let parentID, document.pageIndex(of: parentID) == nil else {
+            notePages(in: document)
             return
         }
         guard children.index(forKey: parentID) == nil else { return }
         children[parentID] = .some(document.children[parentID])
+    }
+
+    /// Notes the pages, their headers or their boards about to be written.
+    ///
+    /// - Parameter document: The document, before the write.
+    mutating func notePages(in document: EditableDocument) {
+        if pages == nil {
+            pages = document.pages
+        }
     }
 
     /// Notes the placement a local editing operation is about to write: the nodes it
@@ -118,6 +134,14 @@ struct FlatStoreJournal: Friendly {
             noteParent(of: op.nodeID, in: document)
             noteChildren(of: document.parents[op.nodeID], in: document)
             noteChildren(of: op.nodeID, in: document)
+        case .insertPage, .movePage, .updatePage:
+            notePages(in: document)
+            guard case let .insertPage(op) = operation else { break }
+            for nodeID in op.page.children.flatMap(document.collectInsertedIDs(in:)) {
+                noteNode(nodeID, in: document)
+                noteParent(of: nodeID, in: document)
+                noteChildren(of: nodeID, in: document)
+            }
         default:
             break
         }
@@ -146,6 +170,10 @@ struct FlatStoreJournal: Friendly {
             noteParent(of: nodeID, in: document)
         case let .declareChildren(nodeID, _):
             noteChildren(of: nodeID, in: document)
+        case .settlePages:
+            notePages(in: document)
+        case let .unsettle(nodeID):
+            unsettled.insert(nodeID)
         case .setVariable, .removeVariable, .setImport, .removeImport, .setThemeAxis, .removeThemeAxis,
              .setDocumentProperty:
             break

@@ -67,20 +67,18 @@ struct PageFileFollowTests {
         #expect(session.document.materialize() == after)
     }
 
-    @Test("Collaborators leave a file of several pages unapplied")
-    func refusedWhenShared() throws {
+    @Test("A shared session takes a file of several pages and broadcasts it")
+    func takenWhenShared() throws {
         let before = try Self.file([("pgOne", "Home", Self.rect)])
         let after = try Self.file([("pgOne", "Home", Self.rect), ("pgTwo", "Parts", Self.frame)])
         let session = Self.session(before, collaborative: true)
-        let base = session.syncedRevision
 
         let change = try session.commitFile(after, author: nil)
 
-        #expect(change.conflicts.map(\.kind) == [.pagesNotMerged])
-        #expect(change.broadcast.isEmpty)
-        #expect(session.document.materialize() == before)
-        #expect(session.syncedRevision == base)
-        #expect(session.hasUnsyncedChanges)
+        #expect(change.conflicts.isEmpty)
+        #expect(!change.broadcast.isEmpty)
+        #expect(session.document.materialize() == after)
+        #expect(!session.hasUnsyncedChanges)
     }
 
     @Test("A one-page file's new header is taken when ours is the base's", arguments: ["pgOne", "pgNew"])
@@ -111,7 +109,7 @@ struct PageFileFollowTests {
         #expect(session.document.pages[0].name == "Ours")
     }
 
-    @Test("A collaborative session refuses a file that changes a page's header")
+    @Test("A collaborative session takes a file that changes a page's header")
     func collaborativeHeader() throws {
         let before = try Self.file([("pgOne", "Home", Self.rect)])
         let after = try Self.file([("pgOne", "Renamed", Self.rect)])
@@ -119,7 +117,7 @@ struct PageFileFollowTests {
 
         let change = try session.commitFile(after, author: nil)
 
-        #expect(change.conflicts.map(\.kind) == [.pagesNotMerged])
-        #expect(session.document.materialize() == before)
+        #expect(change.conflicts.isEmpty)
+        #expect(session.document.materialize() == after)
     }
 }

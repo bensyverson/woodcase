@@ -255,7 +255,6 @@ struct EditingErrorRemedyTests {
         case let .pageNotNamed(address, _): address
         case let .ambiguousPage(address, _): address
         case let .pageWithParent(pageID, _): pageID
-        case .pageCollaborationUnsupported: "pages"
         }
     }
 

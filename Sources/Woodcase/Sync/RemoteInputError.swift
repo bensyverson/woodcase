@@ -54,11 +54,32 @@ public enum RemoteInputError: Error, Friendly {
     /// - Parameter nodeID: The node the document holds and the state deleted.
     case transferDisagrees(nodeID: String)
 
-    /// The replica's document, or a state transfer's, has several pages, which the
-    /// replicated state does not hold yet.
+    /// A page operation names an id no page can have.
     ///
-    /// - Parameter pages: How many pages it has.
-    case multiplePagesUnsupported(pages: Int)
+    /// - Parameter pageID: The id.
+    case invalidPageID(String)
+
+    /// A page's unmodeled keys hold one of the page's own, which writing the page would
+    /// overwrite.
+    ///
+    /// - Parameters:
+    ///   - pageID: The page.
+    ///   - key: The key.
+    case reservedPageExtras(pageID: String, key: String)
+
+    /// A state transfer's document holds one id twice, as two pages, two nodes or one of
+    /// each.
+    ///
+    /// - Parameter id: The id.
+    case transferRepeatsID(String)
+
+    /// A state transfer's document holds other pages than its CRDT state shows, so the
+    /// two were not taken together.
+    ///
+    /// - Parameters:
+    ///   - document: The pages the document holds, in order.
+    ///   - state: The pages the state shows, in order.
+    case transferPagesDisagree(document: [String], state: [String])
 }
 
 extension RemoteInputError: LocalizedError {
@@ -77,8 +98,15 @@ extension RemoteInputError: LocalizedError {
             "A remote snapshot was refused: its tree has a parent cycle through \(nodeID)."
         case let .transferDisagrees(nodeID):
             "A state transfer was refused: its document holds \(nodeID), which its CRDT state deleted."
-        case let .multiplePagesUnsupported(pages):
-            "A collaborator's work was refused: the document has \(pages) pages, and collaboration does not cover pages yet."
+        case let .invalidPageID(pageID):
+            "A remote page operation was refused: \(pageID) cannot be a page's id."
+        case let .reservedPageExtras(pageID, key):
+            "A remote page operation was refused: it writes \(key), one of page \(pageID)'s own keys, as an extra."
+        case let .transferRepeatsID(id):
+            "A state transfer was refused: its document holds \(id) twice."
+        case let .transferPagesDisagree(document, state):
+            "A state transfer was refused: its document holds the pages \(document.joined(separator: ", ")), "
+                + "its CRDT state \(state.joined(separator: ", "))."
         }
     }
 }

@@ -22,5 +22,18 @@ extension DocumentSession {
                 pending.arrivals.insert(nodeID)
             }
         }
+        pending.arrivals.formUnion(boardsBrought(by: settlement))
+    }
+
+    /// The boards a settlement brought to a page they were not on.
+    ///
+    /// - Parameter settlement: What the settlement wrote, as it was.
+    /// - Returns: The boards' ids.
+    func boardsBrought(by settlement: FlatStoreJournal) -> [String] {
+        guard let before = settlement.pages else { return [] }
+        let held = EditableDocument.rootIndex(of: before)
+        return document.rootPages.compactMap { nodeID, pageID in
+            held[nodeID].map { $0 != pageID } == true ? nodeID : nil
+        }
     }
 }

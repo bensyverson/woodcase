@@ -105,11 +105,11 @@ struct CRDTSeedFingerprintTests {
     @Test("the fingerprint is SHA-256 over a versioned prefix and the canonical encoding")
     func fingerprintIsPinned() {
         let document = PenDocument(version: "2.26", children: [])
-        let expected = Data(SHA256.hash(data: Data("woodcase.crdt-seed.v1\n".utf8) + SeedFingerprint.canonicalEncoding(of: document)))
+        let expected = Data(SHA256.hash(data: Data("woodcase.crdt-seed.v2\n".utf8) + SeedFingerprint.canonicalEncoding(of: document)))
         #expect(SeedFingerprint(of: document).bytes == expected)
-        // `printf 'woodcase.crdt-seed.v1\n{"children":[{"id":"page","name":"Page 1","type":"page"}],"version":"2.26"}' | shasum -a 256`
+        // `printf 'woodcase.crdt-seed.v2\n{"children":[{"id":"page","name":"Page 1","type":"page"}],"version":"2.26"}' | shasum -a 256`
         #expect(SeedFingerprint(of: document).bytes.map { String(format: "%02x", $0) }.joined()
-            == "1a977c5a05a16256563332da5e135fb2f392e05d54d260d5b9f847797382a759")
+            == "1fb4c8dfe1ca46fd9c7a512a82b89cfd5543ffcb3132c223d37ecbffc1612086")
     }
 
     // MARK: - Snapshots and state transfer

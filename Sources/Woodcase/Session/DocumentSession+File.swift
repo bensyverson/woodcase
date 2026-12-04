@@ -28,13 +28,6 @@ extension DocumentSession {
     /// the document goes back to where it stood, the base does not move, and the error
     /// is rethrown.
     ///
-    /// Pages merge as nodes do. Collaborators cannot receive a change of page yet, so a
-    /// shared session whose file changed in a way that involves pages — any side holds
-    /// several, or the merge would write one — applies nothing, keeps its base and
-    /// reports ``MergeConflict/Kind/pagesNotMerged``, so no later save writes over the
-    /// file. A file that holds exactly the session's document needs none of that: the
-    /// session is simply in sync with it.
-    ///
     /// - Parameters:
     ///   - written: The document the file holds now.
     ///   - writer: Who wrote it, when the activity log says; `nil` credits
@@ -49,16 +42,7 @@ extension DocumentSession {
         guard let base else { throw SessionError.fileStateUnknown }
         let writer = writer ?? .external
         let theirs = EditableDocument(from: written)
-        let shared = document.crdtDocument != nil
-        if shared, [base, document, theirs].contains(where: { $0.pages.count > 1 }),
-           base.materialize() != theirs.materialize(), document.materialize() != theirs.materialize()
-        {
-            return refusedFile(by: writer)
-        }
         let result = merger.merge(base: base, ours: document, theirs: theirs)
-        if shared, result.operations.contains(where: { $0.subjectPageID != nil }) {
-            return refusedFile(by: writer)
-        }
 
         let change: CommittedChange
         if result.operations.isEmpty {
@@ -77,17 +61,6 @@ extension DocumentSession {
             syncedSequence = sequence
             fileDiffersFromDocument = false
         }
-        return change
-    }
-
-    /// The change for a file a shared session cannot follow: nothing applied, the base
-    /// kept so a save still finds the file changed, and the session marked as differing
-    /// from it.
-    private func refusedFile(by writer: Author) -> CommittedChange {
-        fileDiffersFromDocument = true
-        var change = emptyChange(origin: .file)
-        change.author = writer
-        change.conflicts = [MergeConflict(subject: .document(key: "children"), kind: .pagesNotMerged)]
         return change
     }
 

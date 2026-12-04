@@ -16,7 +16,7 @@ import Foundation
 /// an equal document reports the same one, whatever its ``PeerID``, and a replica that
 /// joined from a ``CRDTSnapshot`` or ``CRDTStateTransfer`` reports its donor's.
 ///
-/// It is SHA-256 over the bytes `woodcase.crdt-seed.v1` and a newline, followed by the
+/// It is SHA-256 over the bytes `woodcase.crdt-seed.v2` and a newline, followed by the
 /// seed's canonical encoding (``canonicalEncoding(of:)``). The prefix names the scheme, so
 /// a change to the encoding changes every fingerprint rather than colliding with the old
 /// ones. See <doc:CRDTArchitecture#Seed-Fingerprint>.
@@ -25,7 +25,7 @@ public struct SeedFingerprint: Friendly {
     public static let byteCount = SHA256.byteCount
 
     /// The prefix hashed before the canonical encoding, naming the scheme's version.
-    static let schemePrefix = Data("woodcase.crdt-seed.v1\n".utf8)
+    static let schemePrefix = Data("woodcase.crdt-seed.v2\n".utf8)
 
     /// The digest: ``byteCount`` bytes.
     public let bytes: Data

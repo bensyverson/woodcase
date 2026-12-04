@@ -46,10 +46,9 @@ extension CRDTDocument {
         of node: PenNode,
         document: EditableDocument
     ) -> [CRDTOperation] {
-        let parentID = document.parents[node.id]
-        let listID = parentID ?? Self.rootListID
-        let siblings = parentID.map { document.children[$0] ?? [] } ?? document.rootIDs(onPage: document.firstPageID)
-        let index = siblings.firstIndex(of: node.id)
+        // A board's parent, to the replica, is its page.
+        let parentID: String = document.parents[node.id] ?? document.rootPages[node.id] ?? document.firstPageID
+        let index = document.replicatedList(parentID).firstIndex(of: node.id)
         var ops: [CRDTOperation] = []
 
         let deleteOp = makeOp(.deleteNode(CRDTOperation.DeleteNode(nodeID: node.id)))
@@ -71,17 +70,11 @@ extension CRDTDocument {
         recordCreateDeclarations(of: replacement, under: parentID, at: createOp.id)
         treeMove.applyMove(TreeMoveCRDT.MoveOp(timestamp: createOp.id, nodeID: node.id, newParentID: parentID))
 
-        if childrenLists[listID] == nil {
-            childrenLists[listID] = RGAList<String>()
-        }
-        let placed = placement(at: index, in: listID, placing: node.id, document: document)
+        recordKind(.node, of: node.id, at: createOp.id)
+
+        let placed = placement(at: index, in: parentID, placing: node.id, document: document)
         ops += placed.operations
-        let afterPos = placed.after
-        let insertTimestamp = nextPositionTimestamp()
-        childrenLists[listID]?.insert(node.id, after: afterPos, timestamp: insertTimestamp)
-        ops.append(makeOp(.listInsert(CRDTOperation.ListInsert(
-            listID: listID, elementID: node.id, afterPositionID: afterPos, positionTimestamp: insertTimestamp
-        ))))
+        ops.append(insertingEntry(for: node.id, in: parentID, after: placed.after))
         return ops
     }
 }

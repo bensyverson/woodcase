@@ -278,7 +278,7 @@ extension EditableDocument {
             [nodeID]
         case let .declareChildren(nodeID, _):
             [nodeID]
-        case .setVariable, .removeVariable,
+        case .settlePages, .unsettle, .setVariable, .removeVariable,
              .setImport, .removeImport,
              .setThemeAxis, .removeThemeAxis,
              .setDocumentProperty:

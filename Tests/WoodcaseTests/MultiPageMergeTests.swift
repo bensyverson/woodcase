@@ -65,17 +65,4 @@ struct MultiPageMergeTests {
         #expect(merged.pages.map(\.name) == ["Home", "Renamed"])
         #expect(merged.firstPageChildren.first?.common.name == "Moved")
     }
-
-    @Test("A replica cannot join a document of several pages yet")
-    func joiningRefused() throws {
-        let donor = try EditableDocument(from: Self.document(), peerID: PeerID(rawValue: "a"))
-        let transfer = try #require(donor.stateTransfer())
-        let data = try JSONEncoder().encode(transfer)
-
-        let received = try JSONDecoder().decode(CRDTStateTransfer.self, from: data)
-
-        #expect(throws: RemoteInputError.multiplePagesUnsupported(pages: 2)) {
-            _ = try EditableDocument(joining: received, peerID: PeerID(rawValue: "b"))
-        }
-    }
 }

@@ -98,10 +98,10 @@ struct ReviewSafetyProbeTests {
             collaborative: true, merger: .threeWay
         )
         let change = try session.commitFile(after, author: nil)
-        #expect(change.conflicts.map(\.kind) == [.pagesNotMerged])
+        #expect(change.conflicts.isEmpty)
         let transfer = try #require(session.document.stateTransfer())
         let joined = try EditableDocument(joining: transfer, peerID: PeerID(rawValue: "b"))
-        #expect(joined.materialize() == before)
+        #expect(joined.materialize() == after)
     }
 
     @Test("a change confined to later pages or the page name is not an empty change nobody hears of")

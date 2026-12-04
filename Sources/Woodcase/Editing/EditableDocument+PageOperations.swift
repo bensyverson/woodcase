@@ -91,16 +91,16 @@ extension EditableDocument {
     /// Checks a page insert.
     ///
     /// - Throws: ``EditingError/invalidNodeID(id:)``, ``EditingError/duplicateNodeID(id:)``,
-    ///   ``EditingError/invalidIndex(index:count:)``,
-    ///   ``EditingError/wouldCloseComponentLoop(path:)`` or
-    ///   ``EditingError/pageCollaborationUnsupported``.
+    ///   ``EditingError/invalidIndex(index:count:)`` or
+    ///   ``EditingError/wouldCloseComponentLoop(path:)``.
     func validateInsertPage(_ op: EditOperation.InsertPage) throws {
-        try refusePageOperationInCollaboration()
         let id = op.page.id
         guard PenID.isValid(id), id != CRDTDocument.rootListID else {
             throw EditingError.invalidNodeID(id: id)
         }
-        guard !isIDInUse(id) else { throw EditingError.duplicateNodeID(id: id) }
+        // The kept page shows although it is deleted, so its deleter's undo takes its id.
+        let kept = isKeptPage(id)
+        guard kept || !isIDInUse(id) else { throw EditingError.duplicateNodeID(id: id) }
         var seen: Set<String> = [id]
         var pending = op.page.children
         while let node = pending.popLast() {
@@ -109,7 +109,10 @@ extension EditableDocument {
             }
             pending += node.kind.inlineChildren
         }
-        try validateIndex(op.index, count: pages.count)
+        // Over the kept page, whose place the insert takes, any recorded index is clamped.
+        if !kept {
+            try validateIndex(op.index, count: pages.count)
+        }
         for child in op.page.children {
             try refuseReusablePenDrops(in: child)
             try refuseVariantWrites(in: child, under: nil)
@@ -120,7 +123,6 @@ extension EditableDocument {
     /// Checks a page delete: the page exists, is not the only one, and strands nothing
     /// the operation may not detach.
     func validateDeletePage(_ op: EditOperation.DeletePage) throws {
-        try refusePageOperationInCollaboration()
         try requirePage(op.pageID)
         guard pages.count > 1 else { throw EditingError.lastPage(id: op.pageID) }
         _ = try instancesToDetach(
@@ -130,14 +132,12 @@ extension EditableDocument {
 
     /// Checks a page move.
     func validateMovePage(_ op: EditOperation.MovePage) throws {
-        try refusePageOperationInCollaboration()
         try requirePage(op.pageID)
         try validateIndex(op.index, count: pages.count - 1)
     }
 
     /// Checks a page header update.
     func validateUpdatePage(_ op: EditOperation.UpdatePage) throws {
-        try refusePageOperationInCollaboration()
         try requirePage(op.pageID)
     }
 
@@ -146,24 +146,39 @@ extension EditableDocument {
         guard pageIndex(of: pageID) != nil else { throw EditingError.pageNotFound(id: pageID) }
     }
 
-    /// Refuses a page operation on a collaborative document: the replicated state holds
-    /// no pages yet.
-    private func refusePageOperationInCollaboration() throws {
-        guard crdtDocument == nil else { throw EditingError.pageCollaborationUnsupported }
+    /// Whether an id is the page a collaborative document shows only because it would
+    /// otherwise show none (``CRDTDocument/isKeptPage(_:)``): one its deleter may put
+    /// back under its own id.
+    ///
+    /// - Parameter pageID: The id.
+    /// - Returns: `false` outside collaborative mode.
+    func isKeptPage(_ pageID: String) -> Bool {
+        pageIndex(of: pageID) != nil && crdtDocument?.isKeptPage(pageID) == true
     }
 
     // MARK: - Appliers
 
     func applyInsertPage(_ op: EditOperation.InsertPage) throws {
-        try validateInsertPage(op)
+        // In collaborative mode the replica has taken the insert by now, so a page the
+        // flat store already shows under the id is the kept page it replaces.
+        let replaced = crdtDocument == nil ? nil : page(id: op.page.id)
+        if replaced == nil {
+            try validateInsertPage(op)
+        }
         let inserted = op.page.children.flatMap(collectInsertedIDs(in:))
         layingOutAFirstPageChange {
             invalidatingLayout(structurallyTouching: inserted) {
                 let page = EditablePage(
                     id: op.page.id, name: op.page.name, extras: op.page.extras,
-                    rootIDs: op.page.children.map(\.id)
+                    rootIDs: op.page.children.map(\.id) + (replaced?.rootIDs ?? [])
                 )
-                pages.insert(page, at: op.index ?? pages.count)
+                if replaced != nil {
+                    pages.removeAll { $0.id == page.id }
+                }
+                pages.insert(page, at: min(op.index ?? pages.count, pages.count))
+                for root in replaced?.rootIDs ?? [] {
+                    rootPages[root] = page.id
+                }
                 for root in op.page.children {
                     rootPages[root.id] = page.id
                     flattenSubtree(root, parentID: nil)

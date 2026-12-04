@@ -203,19 +203,4 @@ struct PageOperationTests {
         #expect(change.unrestored == [.page(id: "pgNew", field: .existence)])
         #expect(session.document.pages.map(\.id) == ["pgNew"])
     }
-
-    @Test("A collaborative document refuses page operations and, with several pages, every edit and peer")
-    func collaborationRefuses() throws {
-        let several = try EditableDocument(from: Self.document(), peerID: PeerID(rawValue: "ana"))
-        let rename = EditOperation.setProperties(EditOperation.SetProperties(nodeID: "rect1", properties: ["common.name": "n"]))
-        #expect(throws: EditingError.pageCollaborationUnsupported) { _ = try several.applyLocal(rename) }
-        let transfer = try #require(several.stateTransfer())
-        #expect(throws: RemoteInputError.multiplePagesUnsupported(pages: 3)) { try transfer.validate() }
-
-        let one = EditableDocument(from: PenDocument(version: "2.26", children: []), peerID: PeerID(rawValue: "ana"))
-        for operation in [Self.cases[0].0, .updatePage(EditOperation.UpdatePage(pageID: PenPage.defaultID, name: "n", extras: PenExtras()))] {
-            #expect(throws: EditingError.pageCollaborationUnsupported) { _ = try one.applyLocal(operation) }
-            #expect(throws: EditingError.pageCollaborationUnsupported) { try one.apply(operation) }
-        }
-    }
 }

@@ -49,7 +49,7 @@ extension EditableDocument {
             [nodeID] + [parentID].compactMap(\.self)
         case let .setChildren(parentID, _):
             [parentID].compactMap(\.self)
-        case .declareChildren, .setVariable, .removeVariable, .setImport, .removeImport,
+        case .settlePages, .unsettle, .declareChildren, .setVariable, .removeVariable, .setImport, .removeImport,
              .setThemeAxis, .removeThemeAxis, .setDocumentProperty:
             nil
         }
@@ -90,18 +90,31 @@ extension EditableDocument {
             }
 
         case let .setChildren(parentID, childIDs):
-            let held = members(of: childIDs, under: parentID)
-            // An emptied list stays declared; one that was never declared stays absent.
-            if let parentID {
+            let pageID = parentID.map { pageIndex(of: $0) == nil ? nil : $0 } ?? firstPageID
+            if let pageID {
+                // A list orders a page's boards and brings it none that stand elsewhere:
+                // which page a node is on is its placement's to say.
+                let listed = members(of: childIDs, under: nil).filter { (rootPages[$0] ?? pageID) == pageID }
+                let others = rootIDs(onPage: pageID).filter { !listed.contains($0) }
+                setRoots(listed + others, onPage: pageID)
+            } else if let parentID {
+                let held = members(of: childIDs, under: parentID)
+                // An emptied list stays declared; one that was never declared stays absent.
                 if !held.isEmpty || children[parentID] != nil {
                     children[parentID] = held
                 }
-            } else {
-                setRoots(held, onPage: firstPageID)
             }
 
+        case .settlePages:
+            var unused = FlatStoreJournal()
+            settlePageList(journal: &unused)
+
+        case .unsettle:
+            break
+
         case let .setParent(nodeID, requested):
-            let parentID = requested.flatMap { closesLoop($0, over: nodeID) ? nil : $0 }
+            let pageID = requested.flatMap { pageIndex(of: $0) == nil ? nil : $0 }
+            let parentID = requested.flatMap { pageID != nil || closesLoop($0, over: nodeID) ? nil : $0 }
             // Remove from old parent first
             if let oldParentID = parents[nodeID] {
                 children[oldParentID]?.removeAll { $0 == nodeID }
@@ -117,8 +130,11 @@ extension EditableDocument {
                 } else if !children[parentID]!.contains(nodeID) {
                     children[parentID]!.append(nodeID)
                 }
+            } else if let pageID {
+                parents[nodeID] = nil
+                addRoot(nodeID, toPage: pageID)
             } else {
-                // Moving to root
+                // Moving to the top level, on a page yet to be settled
                 parents[nodeID] = nil
                 if rootPages[nodeID] == nil {
                     addRoot(nodeID, toPage: nil)

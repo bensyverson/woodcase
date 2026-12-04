@@ -36,7 +36,7 @@ node delete. The authored page verbs, and what to do about a component used else
 the planner's (<doc:EditPlanning>, *Pages*). ``EditOperation/InsertNode`` and ``EditOperation/MoveNode`` take a `pageID`
 for a top-level node: `nil` on an insert means the first page, on a move the node's own.
 ``EditableDocument/revision(of:)`` answers a page id too. A collaborative document
-refuses page operations, and every edit while it has several pages. An app's save and the editing verbs write every page; the bundle writers do not yet (<doc:PenEngine>, *Pages*).
+replicates pages and page operations (<doc:CRDTArchitecture>, *Pages*). An app's save and the editing verbs write every page; the bundle writers do not yet (<doc:PenEngine>, *Pages*).
 
 This separation makes structural edits (reparenting, reordering, subtree deletion) simple
 dictionary operations rather than recursive tree transformations.

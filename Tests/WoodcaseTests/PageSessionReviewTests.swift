@@ -67,22 +67,22 @@ struct PageSessionReviewTests {
         #expect(session.canUndo)
     }
 
-    @Test("A refused follow leaves a file of several pages unapplied again when it changes again")
-    func refusedTwice() throws {
+    @Test("A shared session follows a file of several pages, and its next change, keeping its own edit")
+    func sharedFollowsTwice() throws {
         let session = try Self.session(Self.file([("pgOne", "Home", Self.rect)]), collaborative: true)
         try session.submit(.local(LocalEdit(operations: [Self.rename("rect1", "Mine")])))
-        let base = session.syncedRevision
 
         try session.submit(.file(Self.twoPages(), author: nil))
         let again = try session.commitFile(
             Self.file([("pgOne", "Home", Self.rect), ("pgTwo", "Other", "")]), author: nil
         )
 
-        #expect(again.conflicts.map(\.kind) == [.pagesNotMerged])
-        #expect(session.syncedRevision == base)
+        #expect(again.conflicts.isEmpty)
+        #expect(session.document.pages.map(\.name) == ["Home", "Other"])
 
         let back = try session.commitFile(Self.file([("pgOne", "Home", Self.rect)]), author: nil)
         #expect(back.conflicts.isEmpty)
+        #expect(session.document.pages.map(\.id) == ["pgOne"])
         #expect(session.document.nodes["rect1"]?.common.name == "Mine")
         #expect(session.hasUnsyncedChanges)
     }
@@ -98,7 +98,7 @@ struct PageSessionReviewTests {
         #expect(session.document.documentRevision == EditableDocument(from: session.document.materialize()).documentRevision)
     }
 
-    @Test("Undoing a page rename after sharing reports it, and undo goes on")
+    @Test("A page rename made before sharing is undone")
     func undoPageEditAfterSharing() throws {
         let session = try Self.session(Self.file([("pgOne", "Home", Self.rect)]))
         try session.submit(.local(LocalEdit(operations: [Self.rename("rect1", "Mine")])))
@@ -107,14 +107,14 @@ struct PageSessionReviewTests {
 
         let first = try session.submit(.undo)
 
-        #expect(first.unrestored == [.page(id: "pgOne", field: .name)])
-        #expect(first.applied.isEmpty)
-        #expect(session.document.pages[0].name == "Renamed")
+        #expect(first.unrestored.isEmpty)
+        #expect(!first.broadcast.isEmpty)
+        #expect(session.document.pages[0].name == "Home")
         try session.submit(.undo)
         #expect(session.document.nodes["rect1"]?.common.name == nil)
     }
 
-    @Test("Redoing a page rename after sharing reports it")
+    @Test("A page rename undone before sharing is redone after it")
     func redoPageEditAfterSharing() throws {
         let session = try Self.session(Self.file([("pgOne", "Home", Self.rect)]))
         try session.submit(.local(LocalEdit(operations: [Self.renamePage("pgOne", "Renamed")])))
@@ -123,12 +123,11 @@ struct PageSessionReviewTests {
 
         let change = try session.submit(.redo)
 
-        #expect(change.unrestored == [.page(id: "pgOne", field: .name)])
-        #expect(session.document.pages[0].name == "Home")
-        #expect(!session.canRedo)
+        #expect(change.unrestored.isEmpty)
+        #expect(session.document.pages[0].name == "Renamed")
     }
 
-    @Test("Undoing an edit after sharing a document of several pages reports it")
+    @Test("An edit of a document of several pages made before sharing is undone")
     func undoAfterSharingSeveralPages() throws {
         let session = try Self.session(Self.twoPages())
         try session.submit(.local(LocalEdit(operations: [Self.rename("rect1", "Mine")])))
@@ -136,9 +135,8 @@ struct PageSessionReviewTests {
 
         let change = try session.submit(.undo)
 
-        #expect(change.unrestored == [.property(node: "rect1", path: "common.name")])
-        #expect(session.document.nodes["rect1"]?.common.name == "Mine")
-        #expect(!session.canUndo)
+        #expect(change.unrestored.isEmpty)
+        #expect(session.document.nodes["rect1"]?.common.name == nil)
     }
 
     @Test("Undoing a page insert that left the only page reports it")

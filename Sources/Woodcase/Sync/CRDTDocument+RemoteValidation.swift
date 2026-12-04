@@ -29,5 +29,36 @@ public extension CRDTDocument {
         {
             throw .dependencyOutOfRange(operation: operation.id, peer: peer, time: time, localTime: localTime)
         }
+        try validatePage(operation.payload)
+    }
+}
+
+extension CRDTDocument {
+    /// The keys a page object holds as its own, which extras may not.
+    private static let pageKeys = ["children", "id", "name", "type"]
+
+    /// Refuses a page operation that is wrong in any state: an id no page can have, or
+    /// extras that would be written over the page's own keys. What depends on the state
+    /// it finds is taken, logged and settled.
+    private func validatePage(_ payload: CRDTOperation.Payload) throws(RemoteInputError) {
+        let pageID: String
+        var extras: PenExtras?
+        switch payload {
+        case let .createPage(p):
+            (pageID, extras) = (p.pageID, p.extras)
+        case let .deletePage(p):
+            pageID = p.pageID
+        case let .setPageProperty(p):
+            pageID = p.pageID
+            if case let .extras(written) = p.write {
+                extras = written
+            }
+        default:
+            return
+        }
+        guard PenID.isValid(pageID), pageID != Self.rootListID else { throw .invalidPageID(pageID) }
+        if let key = Self.pageKeys.first(where: { extras?[$0] != nil }) {
+            throw .reservedPageExtras(pageID: pageID, key: key)
+        }
     }
 }

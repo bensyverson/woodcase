@@ -33,7 +33,7 @@ struct FlatStoreJournalTests {
         #expect(journal.children["F"] == .some(["a", "b"]))
     }
 
-    @Test("a node the change creates is noted as absent, and the root order under nil")
+    @Test("a node the change creates is noted as absent, and the pages under nil")
     func absenceAndRoot() {
         let editable = EditableDocument(from: document)
         var journal = FlatStoreJournal()
@@ -42,7 +42,7 @@ struct FlatStoreJournalTests {
 
         #expect(journal.nodes.keys.contains("new"))
         #expect(journal.nodes["new"] == .some(nil))
-        #expect(journal.rootOrder == ["F"])
+        #expect(journal.pages?.first?.rootIDs == ["F"])
     }
 
     @Test("a change that wrote only content moves nothing; one that created a node does")
@@ -66,7 +66,7 @@ struct FlatStoreJournalTests {
 
         #expect(journal.parents["a"] == .some("F"))
         #expect(journal.children.keys.contains("F"))
-        #expect(journal.rootOrder == ["F"])
+        #expect(journal.pages?.first?.rootIDs == ["F"])
     }
 
     @Test("a local retype notes the node and both its lists")

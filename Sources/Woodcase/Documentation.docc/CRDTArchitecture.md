@@ -510,7 +510,7 @@ a 32-byte digest of the document the replica was seeded from:
   its own document is the donor's edited one. A peer that joined by Hot Swap and later
   rejoins still matches the peers seeded from the original.
 
-It is SHA-256 over the scheme prefix `woodcase.crdt-seed.v1` and a newline, then the seed's
+It is SHA-256 over the scheme prefix `woodcase.crdt-seed.v2` and a newline, then the seed's
 canonical encoding: compact JSON with every object's keys sorted and slashes unescaped,
 and non-finite numbers written as strings. The encoding is deterministic: sorting at
 output removes dictionary iteration order (Swift seeds it afresh in each process), the
@@ -559,6 +559,43 @@ noted before it landed — and agrees with the whole pass on every key while the
 store agreed with the CRDT before the batch. It does after every local edit too, which
 settles its own journal the same way. `RemoteReconcileFuzzTests` holds the two to
 each other after every batch of random concurrent edits.
+
+## Pages
+
+A page is a node of the replicated tree and lists only. The list
+``CRDTDocument/rootListID`` orders page ids, a page's own list orders its boards, and a
+board's tree parent is its page, so one timestamp order settles every race between
+reparenting and changing page. Three payloads are the pages' own:
+``CRDTOperation/CreatePage`` (the header; each board follows as a create under it),
+``CRDTOperation/DeletePage`` and ``CRDTOperation/SetPageProperty``. Page order and board
+moves use the list and tree payloads.
+
+Two registers sit beside the existence register nodes and pages share. The kind register
+(``CRDTDocument/kinds``), written by every create, says whether an id is a page or a node:
+the newest create decides, and a node property write to a page's id is kept dormant.
+Page records (``CRDTDocument/pageRecords``) keep every header value ever written, live
+page or not, by plain last-writer-wins. Both are required fields of a ``CRDTSnapshot``.
+
+Three invariants are settled from replica state after every batch and local edit: at
+least one page shows, every node is under a page that shows, and an id is never both.
+
+| Concurrent edits | Resolution |
+|---|---|
+| Delete page P, insert or move a board into P | The delete stands; the board settles on the first page, and undoing the delete returns it. |
+| Delete page P, move a board out of P, or edit a board of P | The board is deleted; an edit is kept dormant for a create older than it. |
+| Delete a frame, insert into it | The node goes to the nearest page that shows up its parent chain, else the first. |
+| Deletes leaving no page | The page whose delete is newest is the **kept page**: shown, with its record's header. It drops once another page is live, and its boards settle on the first. Its deleter's undo is accepted over it. |
+| Two renames, two reorders, one board to two pages | Last writer, first list entry and tree move order decide, as for nodes. |
+| Delete a component's page, insert an instance elsewhere | The instance dangles and lint names it. |
+
+A page delete and a subtree replace are judged once, over everything they remove, and
+then sent as primitives that are not judged again.
+
+The boundary refuses a page id no page can have (``RemoteInputError/invalidPageID(_:)``)
+and extras holding a page's own keys
+(``RemoteInputError/reservedPageExtras(pageID:key:)``). Anything that depends on the
+state it finds is logged and settled. ``CRDTStateTransfer/validate()`` walks every page,
+refusing an id held twice or pages other than the ones the snapshot shows.
 
 ## Topics
 

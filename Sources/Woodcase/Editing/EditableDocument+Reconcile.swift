@@ -42,76 +42,48 @@ extension EditableDocument {
         }
     }
 
-    /// CRDT-mode reconciliation. Uses the tree move CRDT as the authoritative
-    /// source for parent assignments and RGA lists for ordering.
+    /// CRDT-mode reconciliation. The pages come from the replica, each node's place from
+    /// the tree move CRDT (``settledParent(of:crdt:shown:)``), and order from the RGA
+    /// lists.
     private func reconcileCRDT(_ crdtDocument: CRDTDocument, journal: inout FlatStoreJournal) {
-        // Step 1: Determine the correct parent for every live node.
-        // Sources of truth (in priority order):
-        //   1. Tree move CRDT parentMap — authoritative for any node it knows about
-        //   2. Flat store parents — for newly created nodes not yet moved
-        // Constraints:
-        //   - Tombstoned parents are treated as nil (promote to root)
-        //   - Parents not in the nodes dict, or that cannot hold children (a node a
-        //     collaborator retyped to a leaf), are treated as nil
-        for nodeID in nodes.keys {
-            let resolvedParent: String? = if let treeEntry = crdtDocument.treeMove.parentMap[nodeID] {
-                // Tree CRDT knows about this node
-                if let parentID = treeEntry,
-                   !crdtDocument.tombstones.contains(parentID),
-                   nodes[parentID]?.kind.canHaveChildren == true
-                {
-                    parentID
-                } else {
-                    nil
-                }
-            } else if let flatParent = parents[nodeID],
-                      !crdtDocument.tombstones.contains(flatParent),
-                      nodes[flatParent]?.kind.canHaveChildren == true
-            {
-                // Not in tree CRDT (newly created, never moved) — use flat store
-                flatParent
-            } else {
-                nil
-            }
+        settlePageList(journal: &journal)
+        let shown = pageIDs
 
-            if parents[nodeID] != resolvedParent {
-                journal.noteParent(of: nodeID, in: self)
-                parents[nodeID] = resolvedParent
-            }
-        }
-
-        // Step 2: Build expected state from the corrected parents
+        // Step 1: Determine the correct place of every live node.
         var expectedChildSets: [String: Set<String>] = [:]
-        var expectedRootSet = Set<String>()
-
-        for nodeID in nodes.keys {
-            if let parentID = parents[nodeID] {
-                expectedChildSets[parentID, default: []].insert(nodeID)
-            } else {
-                expectedRootSet.insert(nodeID)
+        var expectedBoards: [String: Set<String>] = [:]
+        for nodeID in Array(nodes.keys) {
+            let place = settledParent(of: nodeID, crdt: crdtDocument, shown: shown)
+            if parents[nodeID] != place.nodeID {
+                journal.noteParent(of: nodeID, in: self)
+                parents[nodeID] = place.nodeID
+            }
+            switch place {
+            case let .node(parentID): expectedChildSets[parentID, default: []].insert(nodeID)
+            case let .page(pageID): expectedBoards[pageID, default: []].insert(nodeID)
             }
         }
 
-        // Step 3: Rebuild the page's roots from the RGA, filtered and deduplicated. A
-        // collaborative document has one page.
-        let rgaRoot = crdtDocument.childrenLists[CRDTDocument.rootListID]?.elements ?? []
-        var seenRoot = Set<String>()
-        var newRootOrder = rgaRoot.filter { nodeID in
-            expectedRootSet.contains(nodeID) && seenRoot.insert(nodeID).inserted
+        // Step 2: Rebuild each page's boards from its RGA list, filtered and
+        // deduplicated; those the list does not cover follow, sorted, so all peers
+        // produce the same order.
+        for page in pages.map(\.id) {
+            let expected = expectedBoards[page] ?? []
+            var seen = Set<String>()
+            var order = (crdtDocument.childrenLists[page]?.elements ?? []).filter {
+                expected.contains($0) && seen.insert($0).inserted
+            }
+            order += expected.subtracting(seen).sorted()
+            if rootIDs(onPage: page) != order {
+                journal.notePages(in: self)
+                setRoots(order, onPage: page)
+            }
         }
-        // Deterministic fallback: sort root nodes not covered by the RGA
-        // so that all peers produce the same order.
-        for nodeID in expectedRootSet.sorted() where !seenRoot.contains(nodeID) {
-            newRootOrder.append(nodeID)
-        }
-        if firstPageRootIDs != newRootOrder {
-            journal.noteChildren(of: nil, in: self)
-            setRoots(newRootOrder, onPage: firstPageID)
-        }
+        rootPages = Self.rootIndex(of: pages)
 
-        // Step 4: Rebuild children maps from per-parent RGA lists
+        // Step 3: Rebuild children maps from per-parent RGA lists
         var newChildren: [String: [String]] = [:]
-        for (listID, list) in crdtDocument.childrenLists where listID != CRDTDocument.rootListID {
+        for (listID, list) in crdtDocument.childrenLists {
             guard let expectedSet = expectedChildSets[listID] else { continue }
             var seen = Set<String>()
             let ordered = list.elements.filter { childID in

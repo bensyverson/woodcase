@@ -96,8 +96,7 @@ public extension PenFileTransaction {
     ///   knew its file's contents; ``PenFileError`` if the file cannot be opened, locked
     ///   or written, or the log appended to; ``PenParserError`` if the file is not a
     ///   readable .pen document; ``PenFormatWriteRefusal`` if it, or the snapshot,
-    ///   declares a version this build may only read, or a shared session's file has
-    ///   pages its replica cannot hold (``DocumentSnapshot/unreplicatedPages``).
+    ///   declares a version this build may only read.
     @discardableResult
     @concurrent
     static func save(
@@ -110,9 +109,6 @@ public extension PenFileTransaction {
         guard let expected = snapshot.syncedRevision else { throw SessionError.fileStateUnknown }
         // A bundle is read and written through its document.pen; see PenLocation.
         let url = PenLocation(url).document
-        if let pages = snapshot.unreplicatedPages {
-            throw PenFormatWriteRefusal(url: url, reason: .multiplePages(count: pages))
-        }
         let lock = try await FileLock.acquire(url, mode: .exclusive, timeout: timeout)
         defer { lock.release() }
 

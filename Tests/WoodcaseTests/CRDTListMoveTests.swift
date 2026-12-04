@@ -85,7 +85,7 @@ struct CRDTListMoveTests {
         #expect(listMoveOp?.sourceListID == "f1", "Source list should come from tree CRDT parent")
     }
 
-    @Test("processLocalMove to root sets targetListID to __root__")
+    @Test("processLocalMove to the top level sets targetListID to the page")
     func processLocalMoveToRoot() {
         let doc = makeDoc()
         let crdt = CRDTDocument(peerID: peerA, document: doc)
@@ -100,7 +100,7 @@ struct CRDTListMoveTests {
             return nil
         }.first
 
-        #expect(listMoveOp?.targetListID == CRDTDocument.rootListID)
+        #expect(listMoveOp?.targetListID == doc.pages.first?.id)
     }
 
     @Test("processLocalMove within same parent keeps sourceListID == targetListID")

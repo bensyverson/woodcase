@@ -111,11 +111,6 @@ public struct MergeConflict: Friendly {
         /// The external side deleted every page the merge would otherwise hold, so its
         /// last deletion was not taken: a document keeps at least one page.
         case lastPageKept
-
-        /// A shared session's file changed in a way that involves pages, which
-        /// collaborators cannot receive yet, so the session applied nothing. Reported by
-        /// ``DocumentSession`` alone; ``DocumentMerge`` merges pages.
-        case pagesNotMerged
     }
 
     /// What the conflict is about.

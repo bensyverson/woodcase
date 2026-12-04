@@ -180,7 +180,7 @@ Pages are matched by id, and boards are matched by id across all of them, so a b
 
 A component ours deleted that theirs newly instances stays deleted: the instance is taken, dangling, and the conflict carries the component.
 
-A ``DocumentSession`` follows a file of several pages with an ordinary merge, so the change is invalidated, broadcast and kept out of the undo history like any other. A shared session is the exception, until collaborators can receive pages: when its file changed and any side holds several pages, or the merge would change a page, it applies nothing, keeps its merge base and reports ``MergeConflict/Kind/pagesNotMerged``, so no save writes over the file. A file that holds exactly the session's document leaves it in sync.
+A ``DocumentSession`` follows a file of several pages with an ordinary merge, shared or not, so the change is invalidated, broadcast to collaborators and kept out of the undo history like any other.
 
 ## The operations
 
