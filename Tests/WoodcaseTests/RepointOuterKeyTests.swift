@@ -82,6 +82,21 @@ struct RepointOuterKeyTests {
     ]}
     """
 
+    /// `Wrp`, written by a slot fill that an alias component writes, repoints its nested
+    /// `ref`.
+    private static let insideAliasFill = """
+    {"version": "2.26", "children": [
+      {"id": "Btn", "type": "frame", "reusable": true, "width": 80, "height": 40},
+      {"id": "Alt", "type": "frame", "reusable": true, "width": 60, "height": 30},
+      {"id": "Crd", "type": "frame", "reusable": true, "children": [{"id": "Nst", "type": "ref", "ref": "Btn"}]},
+      {"id": "Box", "type": "frame", "reusable": true, "children": [
+        {"id": "Hol", "type": "frame", "slot": [], "width": 80, "height": 30}]},
+      {"id": "Ali", "type": "ref", "reusable": true, "ref": "Box", "descendants": {"Hol": {"children": [
+        {"id": "Wrp", "type": "ref", "ref": "Crd", "descendants": {"Nst": {"ref": "Alt"}}}]}}},
+      {"id": "Uali", "type": "ref", "ref": "Ali", "descendants": {"Wrp/Nst": {"width": 18}}}
+    ]}
+    """
+
     private let author = Author(name: "ana", peerID: PeerID(rawValue: "peer-ana"))
 
     private static func keys(_ refID: String, in document: EditableDocument) -> [String] {
@@ -194,6 +209,28 @@ struct RepointOuterKeyTests {
 
         try Fixture.expectSameDrawings(document, as: drawn)
         #expect(Self.keys("Umid", in: document) != ["Wrp/Nst"])
+    }
+
+    @Test("A repoint inside a slot fill an alias component writes moves its instances' keys", arguments: [
+        "Nst", "Btn", "Alt",
+    ], [false, true])
+    func repointInsideAliasFill(target: String, collaborative: Bool) throws {
+        let session = try DocumentSession(
+            document: PenParser.parse(Data(Self.insideAliasFill.utf8)), author: author, collaborative: collaborative
+        )
+        let drawn = try Fixture.drawings(session.document)
+        let before = try Fixture.encoded(session.document)
+        let operation: EditOperation = target == "Nst"
+            ? .detachRef(.init(refNodeID: target))
+            : .deleteNode(.init(nodeID: target, instances: .detach))
+
+        _ = try session.submit(.local(LocalEdit(operations: [operation])))
+
+        try Fixture.expectSameDrawings(session.document, as: drawn)
+
+        _ = try session.submit(.undo)
+
+        #expect(try Fixture.encoded(session.document) == before)
     }
 
     @Test("A repoint a delete detaches inside another detach's copy moves outer keys", arguments: [false, true])

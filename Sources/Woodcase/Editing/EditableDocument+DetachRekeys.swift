@@ -57,7 +57,9 @@ extension EditableDocument {
     func repointMoves(
         of repoint: FillInstanceDetacher.Repointed, storedIn nodeID: String, detachedInto removed: Set<String> = []
     ) -> [RepointMove] {
-        let reach = componentsReaching(ancestors(of: nodeID))
+        // The node itself counts: a reusable `ref` is a component, and may write the
+        // repointing `ref` in a slot fill.
+        let reach = componentsReaching([nodeID] + ancestors(of: nodeID))
         guard !reach.isEmpty else { return [] }
         return [RepointMove(
             position: repoint.position, replacementID: repoint.replacementID, reach: reach, detachedInto: removed
