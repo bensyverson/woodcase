@@ -63,6 +63,7 @@ enum ShotTargets {
     ///   - node: The address to render, as typed, or `nil`.
     ///   - outlines: The `--outline` addresses, as typed, in the order given.
     ///   - document: The document to resolve against.
+    ///   - theme: The `--theme` pins, under which the document is expanded.
     ///   - url: The `.pen` file, for the error message if resolution fails.
     /// - Returns: The materialized document, the id to render, and the boxes to draw.
     /// - Throws: ``CommandFailure`` — usage when `node` is `nil` or an address does
@@ -71,6 +72,7 @@ enum ShotTargets {
         node: String?,
         outlining outlines: [String],
         in document: EditableDocument,
+        theme: [String: String] = [:],
         editing url: URL
     ) throws -> Selection {
         guard let node else {
@@ -97,7 +99,7 @@ enum ShotTargets {
                 )
             }
             return Selection(
-                document: document.expanded(for: .canvas),
+                document: document.expanded(for: .canvas, theme: theme),
                 root: Box(
                     id: document.expandedID(of: resolved),
                     address: node,

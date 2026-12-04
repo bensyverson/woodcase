@@ -74,20 +74,22 @@ extension EditableDocument {
     ///   - dropping: Components whose instances are left out of every expansion — the
     ///     ones a delete is removing (see ``detachPlans(deleting:)``).
     ///   - doomed: Every node going away, whose fills no longer hold the ids they write.
+    ///   - theme: Theme axes pinned over the default, under which a variants set is laid
+    ///     out to place an instance that writes no position.
     ///   - cache: The cache every expansion of the run shares, so a variants set many of
     ///     the refs place is laid out once; `nil` makes one for the document.
     /// - Returns: One plan per ref.
     /// - Throws: ``EditingError/nodeNotFound(id:)`` or ``EditingError/notARefNode(id:)``.
     func detachPlans(
         for refIDs: [String], dropping: Set<String> = [], releasing doomed: Set<String> = [],
-        cache: PenRefExpander.ResolverCache? = nil
+        theme: [String: String] = [:], cache: PenRefExpander.ResolverCache? = nil
     ) throws -> [PlannedDetach] {
         var taken = detachTakenIDs
         // The ids the fills that stay write, which a copy's must not repeat.
         let gone = doomed.union(refIDs)
         var written = Set(nodes.values.filter { !gone.contains($0.id) }.flatMap(SubtreeIDPlan.writtenIDs(by:)))
         var plans: [PlannedDetach] = []
-        let cache = cache ?? resolverCache()
+        let cache = cache ?? resolverCache(theme: theme)
         var fills = dropping.isEmpty ? nil : FillInstanceDetacher(
             components: dropping,
             registry: materializedComponents(),

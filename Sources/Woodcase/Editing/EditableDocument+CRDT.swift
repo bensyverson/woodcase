@@ -38,7 +38,7 @@ public extension EditableDocument {
         // and decomposed into the delete + insert both the CRDT and the flat store
         // process identically.
         if case let .detachRef(detachOp) = operation {
-            guard let plan = try detachPlans(for: [detachOp.refNodeID]).first else { return [] }
+            guard let plan = try detachPlans(for: [detachOp.refNodeID], theme: detachOp.theme ?? [:]).first else { return [] }
             return try allOrNothing { try applyLocalDetachRef(plan) }
         }
 

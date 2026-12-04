@@ -9,7 +9,7 @@ import Foundation
 /// expanded for the canvas, and where it lives, which relative image fills and declared
 /// fonts resolve against.
 ///
-/// Read one from a path with ``read(at:diagnostics:fonts:isolation:)``, or take an open
+/// Read one from a path with ``read(at:theme:diagnostics:fonts:isolation:)``, or take an open
 /// document's current state, unsaved edits and all, with ``init(_:documentURL:)``.
 public struct PenBoardSource: Friendly {
     /// The document, expanded for the canvas (``EditableDocument/expanded(for:)`` with
@@ -43,8 +43,26 @@ public struct PenBoardSource: Friendly {
     ///   - document: The open document; its imports resolve through its own
     ///     ``EditableDocument/readContext``.
     ///   - documentURL: The `.pen` file or `.umbra` bundle it lives in, or `nil`.
-    public init(_ document: EditableDocument, documentURL: URL? = nil) {
-        self.init(expanded: document.expanded(for: .canvas), documentURL: documentURL)
+    ///   - theme: The theme axes the board will be drawn under, which a variants set is
+    ///     laid out under to place an instance that writes no `x` or `y`; the board's own
+    ///     resolution (``PenBoardRenderOptions/theme``) should pin the same axes.
+    public init(_ document: EditableDocument, documentURL: URL? = nil, theme: [String: String] = [:]) {
+        self.init(expanded: document.expanded(for: .canvas, theme: theme), documentURL: documentURL)
+    }
+
+    /// One source per theme combination, each expanded under its own theme.
+    ///
+    /// - Parameters:
+    ///   - document: The open document.
+    ///   - documentURL: The `.pen` file or `.umbra` bundle it lives in, or `nil`.
+    ///   - pins: Axes fixed to one option (``ThemeCombination/allCombinations(from:pins:)``).
+    /// - Returns: The combinations in ``ThemeCombination`` order, each with its source.
+    public static func perCombination(
+        of document: EditableDocument, documentURL: URL? = nil, pins: [String: String]
+    ) -> [(theme: [String: String], source: PenBoardSource)] {
+        ThemeCombination.allCombinations(from: document.materializeWithImports().themes, pins: pins).map {
+            (theme: $0, source: PenBoardSource(document, documentURL: documentURL, theme: $0))
+        }
     }
 
     /// Reads a source from a `.pen` file or a `.umbra` bundle, under the file's shared
@@ -52,6 +70,7 @@ public struct PenBoardSource: Friendly {
     ///
     /// - Parameters:
     ///   - url: The `.pen` file, the bundle, or the `document.pen` inside one.
+    ///   - theme: The theme axes the board will be drawn under; see ``init(_:documentURL:theme:)``.
     ///   - diagnostics: A collector for the parse's warnings and the libraries it could
     ///     not read, or `nil`.
     ///   - fonts: The font resolver the read settles through, or `nil` for the faces the
@@ -62,6 +81,7 @@ public struct PenBoardSource: Friendly {
     ///   ``PenParserError`` when it is not a readable `.pen` document.
     public static func read(
         at url: URL,
+        theme: [String: String] = [:],
         diagnostics: PenDiagnosticCollector? = nil,
         fonts: GoogleFontResolver? = nil,
         isolation: isolated (any Actor)? = #isolation
@@ -70,7 +90,7 @@ public struct PenBoardSource: Friendly {
             if let diagnostics {
                 editable.readContext.libraries.report(into: diagnostics)
             }
-            return PenBoardSource(editable, documentURL: url)
+            return PenBoardSource(editable, documentURL: url, theme: theme)
         }.value
     }
 }

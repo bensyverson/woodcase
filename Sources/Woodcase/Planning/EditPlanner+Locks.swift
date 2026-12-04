@@ -154,7 +154,7 @@ private extension EditPlanner {
             written(override.refNodeID, in: document)
         case let .detachRef(detach):
             written(detach.refNodeID, in: document)
-                ?? rekeyed(removing: [], in: document) { try document.detachPlans(for: [detach.refNodeID]) }
+                ?? rekeyed(removing: [], in: document) { try document.detachPlans(for: [detach.refNodeID], theme: detach.theme ?? [:]) }
         case .addVariable, .updateVariable, .removeVariable, .addImport, .updateImport, .removeImport,
              .addThemeAxis, .updateThemeAxis, .removeThemeAxis, .setDocumentProperties,
              .insertPage, .movePage, .updatePage:

@@ -110,7 +110,7 @@ public extension EditableDocument {
     /// - Returns: The ID mapping and new root node ID.
     /// - Throws: ``EditingError/nodeNotFound(id:)`` or ``EditingError/notARefNode(id:)``.
     func detachRef(_ op: EditOperation.DetachRef) throws -> DetachResult {
-        guard let plan = try detachPlans(for: [op.refNodeID]).first else {
+        guard let plan = try detachPlans(for: [op.refNodeID], theme: op.theme ?? [:]).first else {
             throw EditingError.notARefNode(id: op.refNodeID)
         }
         return try detachRef(plan)

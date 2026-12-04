@@ -64,24 +64,26 @@ struct Render: AsyncParsableCommand {
         // Read the file and the libraries it imports, and expand refs for the canvas —
         // keeping reusable definitions: a definition placed in visible flow is an
         // artboard like any other, exactly as it is for `shot`, `tree` and the viewer.
+        let pins = try ThemePinParser.parse(themePin.theme)
         let read = try await CommandTransaction.read(
             at: inputURL, diagnostics: diagnostics, fonts: .shared
         ) { editable in
             editable.readContext.libraries.report(into: diagnostics)
-            return (source: PenBoardSource(editable, documentURL: inputURL), revision: editable.documentRevision)
+            // One expansion per combination: a variants set is laid out under the theme
+            // its instance is drawn in.
+            return (
+                sources: PenBoardSource.perCombination(of: editable, documentURL: inputURL, pins: pins),
+                revision: editable.documentRevision
+            )
         }.value
-        let document = read.source.document
+        guard let document = read.sources.first?.source.document else { return }
         // Once per document, not per theme combination: the same shaders go undrawn in each.
         if let shaders = ShaderFills.diagnostic(under: document.allPageChildren) {
             diagnostics.add(shaders)
         }
 
         let variableOverrides = try parseVariableOverrides()
-        let pins = try ThemePinParser.parse(themePin.theme)
-        let combinations = ThemeCombination.allCombinations(
-            from: document.themes, pins: pins
-        )
-        let useSubdirectories = combinations.count > 1
+        let useSubdirectories = read.sources.count > 1
         // Decided once for the document, not per combination: an artboard keeps the
         // same file name in every theme's subdirectory, even in a combination where
         // it happens to be the only one that matches.
@@ -94,9 +96,9 @@ struct Render: AsyncParsableCommand {
 
         var totalFiles = 0
         var drawn: [String] = []
-        for combo in combinations {
+        for (combo, source) in read.sources {
             let scene = await PenBoardRenderer.prepare(
-                read.source, boards: .all,
+                source, boards: .all,
                 options: PenBoardRenderOptions(
                     theme: combo, variableOverrides: variableOverrides, fonts: .shared, images: .shared
                 ),

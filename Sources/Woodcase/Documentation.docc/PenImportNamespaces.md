@@ -56,11 +56,13 @@ addresses such as `screen/card/badge/label`, `tree --expand` — step into impor
 components the same way. Editing an import (`woodcase imports set`) repoints the alias;
 a newly named library is read on the next command, not mid-transaction.
 
-Code generation wants the other shape: ``PenImportResolver/resolve(_:libraries:)`` merges
+Code generation wants the other shape: ``PenImportResolver/resolve(_:libraries:intoPage:)`` merges
 each imported component into the tree as a root, so it becomes code beside the file's
 own. ``EditableDocument/materializeForGeneration()`` is that merge over the read
 context's libraries, and both of its readers call it — `generate` and the viewer's code
-panel — so the panel shows exactly the code the verb writes.
+panel — so the panel shows exactly the code the verb writes. The merged components are roots of the first
+page unless the caller names a page (`intoPage:`), as Move Components does; no CLI verb takes
+one, since `generate` writes a file per component whatever page it is on.
 
 ## What Gets Prefixed
 

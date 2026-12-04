@@ -56,7 +56,7 @@ public extension ChangeKey {
         case let .overrideRoot(op):
             Set(op.properties.keys).union(op.unset).sorted().map { .rootOverride(ref: op.refNodeID, key: $0) }
         case let .detachRef(op):
-            try detachKeys(document.detachPlans(for: [op.refNodeID]), in: document)
+            try detachKeys(document.detachPlans(for: [op.refNodeID], theme: op.theme ?? [:]), in: document)
         case let .addVariable(op):
             [.variable(name: op.name)]
         case let .updateVariable(op):

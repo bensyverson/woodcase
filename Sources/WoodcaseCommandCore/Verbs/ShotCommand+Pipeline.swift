@@ -20,16 +20,16 @@ extension Shot {
     ///   pipeline throws.
     static func render(_ request: Request, editing url: URL, reader: String?) async throws -> ShotOutput {
         let diagnostics = PenDiagnosticCollector()
+        let pins = try ThemePinParser.parse(request.theme)
         let read = try await CommandTransaction.read(at: url, diagnostics: diagnostics, fonts: .shared) { editable in
             editable.readContext.libraries.report(into: diagnostics)
             let selection = try ShotTargets.select(
-                node: request.node, outlining: request.outline, in: editable, editing: url
+                node: request.node, outlining: request.outline, in: editable, theme: pins, editing: url
             )
             return (selection: selection, revision: editable.documentRevision)
         }.value
         let selection = read.selection
 
-        let pins = try ThemePinParser.parse(request.theme)
         let document = PenVariableResolver.resolve(selection.document, theme: pins)
         await GoogleFontResolver.shared.prepareFonts(for: document, relativeTo: url, diagnostics: diagnostics)
         await RemoteImageResolver.shared.prepareImages(for: document, diagnostics: diagnostics)

@@ -16,7 +16,7 @@ import Foundation
 /// There are two shapes of the answer. ``definitions(for:libraries:)`` keeps the
 /// imported components apart from the host's tree, for the ref expander's registry —
 /// the shape every canvas read uses, through ``EditableDocument/expanded(for:)``, since
-/// Pen never draws an imported definition on the importing canvas. ``resolve(_:libraries:)``
+/// Pen never draws an imported definition on the importing canvas. ``resolve(_:libraries:intoPage:)``
 /// merges them into the tree as extra roots — the shape `generate` wants, where every
 /// component becomes code.
 ///
@@ -32,12 +32,15 @@ public enum PenImportResolver {
     ///   - document: The parsed .pen document with optional `imports`.
     ///   - libraries: A dictionary mapping import paths (e.g., `"kit.lib.pen"`)
     ///     to their parsed ``PenDocument`` values.
-    /// - Returns: A new document with library components appended as root children,
+    ///   - pageID: The page the components are appended to, or `nil` — or a page the
+    ///     document does not hold — for the first, as Move Components does.
+    /// - Returns: A new document with library components appended as root children of the page,
     ///   variables and themes merged in (the host winning on a name both define), all
     ///   under their alias prefixes, and the `imports` field cleared.
     public static func resolve(
         _ document: PenDocument,
-        libraries: [String: PenDocument]
+        libraries: [String: PenDocument],
+        intoPage pageID: String? = nil
     ) -> PenDocument {
         guard let imports = document.imports, !imports.isEmpty else {
             return document
@@ -45,11 +48,13 @@ public enum PenImportResolver {
         let definitions = definitions(for: imports, libraries: libraries)
 
         var result = definitions.merged(into: document)
+        let page = result.pages.firstIndex { $0.id == pageID } ?? 0
         for alias in imports.keys.sorted() {
             guard let path = imports[alias], let library = libraries[path] else { continue }
-            result.firstPageChildren += extractReusables(from: library.allPageChildren).compactMap { component in
+            let components = extractReusables(from: library.allPageChildren).compactMap { component in
                 definitions.components["\(alias):\(component.id)"]
             }
+            result.pages[page].children += components
         }
         result.imports = nil
         return result
@@ -59,11 +64,14 @@ public enum PenImportResolver {
     ///
     /// - Parameters:
     ///   - document: The parsed .pen document with optional `imports`.
+    ///   - pageID: The page the components are appended to; see
+    ///     ``resolve(_:libraries:intoPage:)``.
     ///   - resolver: A closure that takes an import path and returns the parsed document.
     /// - Returns: A new document with library components, variables, and themes merged in
     ///   under their alias prefixes, and the `imports` field cleared.
     public static func resolve(
         _ document: PenDocument,
+        intoPage pageID: String? = nil,
         resolver: (String) throws -> PenDocument
     ) throws -> PenDocument {
         guard let imports = document.imports, !imports.isEmpty else {
@@ -77,7 +85,7 @@ public enum PenImportResolver {
             }
         }
 
-        return resolve(document, libraries: libraries)
+        return resolve(document, libraries: libraries, intoPage: pageID)
     }
 
     /// The prefixed components, variables and theme axes a document's imports

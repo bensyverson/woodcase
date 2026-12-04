@@ -59,7 +59,9 @@ public enum PenRefExpander {
         imported: [String: PenNode] = [:],
         theme: [String: String] = [:]
     ) -> PenDocument {
-        expand(document, for: purpose, imported: imported, theme: theme) { _ in }
+        expand(document, for: purpose, imported: imported, theme: theme) {
+            GoogleFontResolver.registerLocalDeclaredFonts(of: $0, relativeTo: nil)
+        }
     }
 
     /// ``expand(_:for:imported:theme:)``, registering fonts before a variants set is

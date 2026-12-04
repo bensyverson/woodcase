@@ -260,7 +260,10 @@ their components. An override the detached instance made on a nested instance it
 baked onto that `ref`; one on a node inside it is re-rooted into the nested ref's own
 `descendants`, so `"badge/pip": {fill}` on `ok` becomes `"pip": {fill}` on the copy of
 `badge`, and `badge/gem/facet` becomes `gem/facet`. The copy draws exactly what the
-instance drew.
+instance drew. An instance of a variants set that writes no position is placed under the
+default theme unless the operation carries one (``EditOperation/DetachRef/theme``): an
+editor that draws its canvas under a theme passes it, so the copy lands where the canvas
+showed the instance.
 
 A detach's ids are derived, not drawn: ``SubtreeIDPlan/detaching(_:refID:replica:avoiding:)``
 hashes the ref's id and each expanded node's id (FNV-1a, written as five base-62

@@ -21,7 +21,7 @@ extension EditableDocument {
     ///   the detach rewrites put back.
     /// - Throws: ``EditingError/nodeNotFound(id:)`` or ``EditingError/notARefNode(id:)``.
     func prepareInverseDetachRef(_ op: EditOperation.DetachRef) throws -> [EditOperation] {
-        guard let plan = try detachPlans(for: [op.refNodeID]).first else {
+        guard let plan = try detachPlans(for: [op.refNodeID], theme: op.theme ?? [:]).first else {
             throw EditingError.notARefNode(id: op.refNodeID)
         }
         return try detachInverse(of: plan)

@@ -43,7 +43,7 @@ public extension EditableDocument {
     /// variables and theme axes of every library it imports merged in, each imported
     /// component a root beside the file's own.
     ///
-    /// ``PenImportResolver/resolve(_:libraries:)`` over ``materialize()`` and the
+    /// ``PenImportResolver/resolve(_:libraries:intoPage:)`` over ``materialize()`` and the
     /// libraries in ``readContext`` — the one merge `woodcase generate` and the viewer's
     /// code panel share, so the panel shows the code the verb writes. Unlike every canvas
     /// read (``expanded(for:)``), an imported definition *is* a root here, because

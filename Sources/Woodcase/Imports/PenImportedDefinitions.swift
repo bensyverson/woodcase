@@ -8,7 +8,7 @@ import Foundation
 /// What a document's imports contribute, prefixed and ready to use, kept apart from
 /// the document's own tree.
 ///
-/// ``PenImportResolver/resolve(_:libraries:)`` merges a library's components into the
+/// ``PenImportResolver/resolve(_:libraries:intoPage:)`` merges a library's components into the
 /// host as extra root children, which is right for `generate` — every component becomes
 /// code — and wrong for anything that shows the canvas: Pen never draws an imported
 /// definition on the importing document's canvas, so `tree`, `lint`, `shot`, `render`

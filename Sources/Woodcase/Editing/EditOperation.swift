@@ -532,11 +532,17 @@ public enum EditOperation: Friendly {
 
     /// Parameters for detaching a ref node (replacing it with expanded nodes).
     public struct DetachRef: Friendly {
-        public init(refNodeID: String) {
+        public init(refNodeID: String, theme: [String: String]? = nil) {
             self.refNodeID = refNodeID
+            self.theme = theme
         }
 
         /// The ID of the ref node to detach.
         public var refNodeID: String
+
+        /// The theme axes the document is read in, under which an instance of a variants
+        /// set that writes no position is placed before it is copied. `nil` places it
+        /// under the default theme, as a canvas that pins nothing draws it.
+        public var theme: [String: String]?
     }
 }
