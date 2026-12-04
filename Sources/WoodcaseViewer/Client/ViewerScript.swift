@@ -180,8 +180,7 @@ public enum ViewerScript {
       // outerHTML replacement: an element that carries state in its own attributes
       // (the stage's scale, a panel's id) must be replaced, never filled.
       async function swap(url, targetID) {
-        const target = document.getElementById(targetID);
-        if (!target) return false;
+        if (!document.getElementById(targetID)) return false;
         const sailed = voyage;
         const number = issue(targetID);
         let html;
@@ -197,6 +196,10 @@ public enum ViewerScript {
         holder.innerHTML = html;
         const replacement = holder.firstElementChild;
         if (!replacement) return false;
+        // Looked up again: an older response may have replaced the element asked about
+        // while this one was on the wire, and replacing the detached one shows nothing.
+        const target = document.getElementById(targetID);
+        if (!target) return false;
         markApplied(targetID, number);
         replaceKeepingScroll(target, replacement);
         armMarkers(replacement);
@@ -527,8 +530,10 @@ public enum ViewerScript {
         // a 404 for a page the viewer has left, or one a newer request has answered,
         // must not navigate away.
         if (voyage !== sailed || !isFresh("v-pages", number)) return null;
+        // A 404 says the page was gone when *that* request was answered; with a newer
+        // request still in flight the page may be back, so the newest one decides.
         if (status === 404) {
-          leaveDeletedPage(file);
+          if (issued.get("v-pages") === number) leaveDeletedPage(file);
           return null;
         }
         if (!html) return null;

@@ -76,6 +76,11 @@ public struct PenBoardSource: Friendly {
     /// Reads a source from a `.pen` file or a `.umbra` bundle, under the file's shared
     /// lock, with the libraries its `imports` name read from beside it.
     ///
+    /// Like ``init(_:documentURL:theme:)``, it places an instance of a variants set that
+    /// writes no position from the faces registered while it reads; fonts the renderer
+    /// downloads afterward are too late for it (see
+    /// ``PenBoardSource/Combinations/source(under:preparing:isolation:)``).
+    ///
     /// - Parameters:
     ///   - url: The `.pen` file, the bundle, or the `document.pen` inside one.
     ///   - theme: The theme axes the board will be drawn under; see ``init(_:documentURL:theme:)``.

@@ -304,3 +304,11 @@ Pen drops `metadata` inside a `descendants` override and on a `ref` node (natura
 
 **What would un-park it:** a report of lost edits, or a newer format that Pen writes over files people have open in Penumbra.
 
+
+## 2026-12-04: Stamp the expansion cache's font generation after the expansion, not before
+
+**What:** `ExpansionCache` compares `VariantPlacement.Tables`, whose `fontGeneration` is read before `expandRef` runs. When that expansion registers a declared font itself (`EditableDocument.registerFonts(forSettling:)`), the next `expandRef` drops what the first cached, once; then the cache settles (probe `VariantPlacementGenerationProbeTests`, review of `fd4c2ce`).
+
+**Why parked:** the cost is one extra expansion per newly registered face, once per process. Stamping after the expansion would hide a face another thread registered while it ran, which places an instance from the wrong font: a wrong drawing to save one expansion.
+
+**What would un-park it:** a measurement showing the extra expansion matters (a large document opening with many declared fonts), or a way to tell the expansion's own registrations from another thread's.

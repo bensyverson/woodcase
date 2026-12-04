@@ -384,9 +384,11 @@ public actor RenderCache {
     ) async throws -> PreparedDocument {
         let url = file.url
         let outcome = try await PenFileTransaction.read(at: url, fonts: fonts) { document in
-            (
+            // Read before the expansion, so a face another render registers meanwhile still moves it.
+            let generation = PenFontRegistry.generation
+            return (
                 document.materializeForGeneration(), document.expanded(for: .canvas, theme: theme),
-                document.documentRevision, PenFontRegistry.generation,
+                document.documentRevision, generation,
                 PenBoardSource.Combinations(of: document, documentURL: url)
             )
         }

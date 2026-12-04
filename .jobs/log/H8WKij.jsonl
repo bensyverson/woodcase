@@ -1026,3 +1026,5 @@
 {"v":1,"rep":"H8WKij","seq":1026,"ts":1796406183314,"actor":"claude","type":"done","task":"0Ot2Kj","data":{"note":"Landed: themed deletes detach slot-fill instances under the theme (planner overrides, as for stored instances).","cascade":false,"was_status":"available"}}
 {"v":1,"rep":"H8WKij","seq":1027,"ts":1796406183354,"actor":"claude","type":"done","task":"4sqVem","data":{"note":"Landed: keepingComponent keeps the ref's own reusable, so a detached variant keeps its axis values.","cascade":false,"was_status":"available"}}
 {"v":1,"rep":"H8WKij","seq":1028,"ts":1796406183377,"actor":"claude","type":"done","task":"CA4Ax2","data":{"note":"Landed: the fuzz covers keys through fills, page instances and collaborative runs; 1000 seeds pass both modes. Found YI7QKQ and lYl1tC, pinned as known issues.","cascade":false,"was_status":"available"}}
+{"v":1,"rep":"H8WKij","seq":1029,"ts":1796406562833,"actor":"claude","type":"labeled","task":"RDRmlt","data":{"names":["reviewed"],"existing":[]}}
+{"v":1,"rep":"H8WKij","seq":1030,"ts":1796406562834,"actor":"claude","type":"labeled","task":"qtRzIO","data":{"names":["reviewed"],"existing":[]}}

@@ -23,11 +23,13 @@ extension Shot {
         let pins = try ThemePinParser.parse(request.theme)
         let read = try await CommandTransaction.read(at: url, diagnostics: diagnostics, fonts: .shared) { editable in
             editable.readContext.libraries.report(into: diagnostics)
+            // Read before the expansion, so a face another render registers meanwhile still moves it.
+            let generation = PenFontRegistry.generation
             let selection = try ShotTargets.select(
                 node: request.node, outlining: request.outline, in: editable, theme: pins, editing: url
             )
             return (
-                selection: selection, revision: editable.documentRevision, generation: PenFontRegistry.generation,
+                selection: selection, revision: editable.documentRevision, generation: generation,
                 combinations: PenBoardSource.Combinations(of: editable, documentURL: url)
             )
         }.value
