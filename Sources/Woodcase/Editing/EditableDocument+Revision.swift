@@ -89,9 +89,17 @@ public extension EditableDocument {
     ///
     /// - Parameter node: The node to read.
     /// - Returns: The component ids, the authored one first, the others sorted so the
-    ///   hash never depends on dictionary order. Empty for anything but a `ref`.
+    ///   hash never depends on dictionary order, then the set of each that is a variant,
+    ///   since a `ref` to a variant asks its set. Empty for anything but a `ref`.
     func componentsRendered(by node: PenNode) -> [String] {
-        node.renderedComponentIDs
+        let named = node.renderedComponentIDs
+        var sets: [String] = []
+        for id in named {
+            if let set = variantSetID(owning: id), !named.contains(set), !sets.contains(set) {
+                sets.append(set)
+            }
+        }
+        return named + sets
     }
 
     /// A stable content hash for the whole document, as 16 lowercase hex characters.

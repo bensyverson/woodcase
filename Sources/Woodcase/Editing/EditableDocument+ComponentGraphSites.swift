@@ -17,11 +17,14 @@ extension EditableDocument {
         guard _expansionCache?.componentLoops != nil else { return nil }
         return subjects.map { nodeID in
             guard let node = nodes[nodeID] else {
-                return ComponentGraphSite(parent: nil, isComponent: false, isInsideComponent: false, rendered: [])
+                return ComponentGraphSite(
+                    parent: nil, isComponent: false, isVariantSet: false, isInsideComponent: false, rendered: []
+                )
             }
             return ComponentGraphSite(
                 parent: parents[nodeID],
                 isComponent: node.isComponentDefinition,
+                isVariantSet: node.isVariantSet,
                 isInsideComponent: ancestors(of: nodeID).contains { nodes[$0]?.isComponentDefinition == true },
                 rendered: node.renderedComponentIDs
             )
@@ -50,7 +53,7 @@ extension EditableDocument {
             if involved, _expansionCache?.componentLoops?.variants.isEmpty == false {
                 return true
             }
-            if old.isComponent != new.isComponent {
+            if old.isComponent != new.isComponent || old.isVariantSet != new.isVariantSet {
                 return true
             }
             if old.rendered != new.rendered, involved {

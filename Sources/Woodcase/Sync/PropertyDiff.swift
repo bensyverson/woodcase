@@ -71,7 +71,7 @@ public enum PropertyDiff {
 
     /// Compares two `PenNode.Kind` values and returns the set of changed property paths.
     ///
-    /// If the kind cases differ (e.g. rectangle → text), returns `"kind.type"` plus
+    /// If the types differ (e.g. rectangle → text, or frame → variants), returns `"kind.type"` plus
     /// all property paths for both kinds, since every field effectively changed.
     ///
     /// If the kind cases are the same, compares each field individually.
@@ -82,7 +82,7 @@ public enum PropertyDiff {
     /// - Returns: A set of `"kind.*"` paths for properties that differ.
     public static func diffKind(old: PenNode.Kind, new: PenNode.Kind) -> Set<String> {
         switch (old, new) {
-        case let (.frame(oldD), .frame(newD)):
+        case let (.frame(oldD), .frame(newD)) where oldD.role == newD.role:
             return diffFrame(old: oldD, new: newD)
         case let (.text(oldD), .text(newD)):
             return diffText(old: oldD, new: newD)

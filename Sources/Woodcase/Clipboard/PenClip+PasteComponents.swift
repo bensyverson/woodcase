@@ -39,7 +39,7 @@ extension PenClip {
         var mine = ComponentFingerprints(registry: Self.registry(of: document.allPageChildren)) { variables.names[$0] ?? $0 }
         var target = ComponentFingerprints(registry: theirs) { $0 }
         var reused: [String: String] = [:]
-        for definition in carried where definition.common.reusable == true {
+        for definition in carried where definition.isComponentDefinition {
             guard let text = mine.text(of: definition.id) else { continue }
             let match = (byKey[Self.key(of: definition)] ?? []).sorted().first { target.text(of: $0) == text }
             if let match {
@@ -86,7 +86,8 @@ extension PenClip {
         var pending = Array(inserted.reversed())
         while let node = pending.popLast() {
             pending.append(contentsOf: node.kind.inlineChildren.reversed())
-            guard node.common.reusable == true, let name = node.common.name else { continue }
+            // A variant is named within its set, so only the set is renamed.
+            guard node.common.reusable == true || node.isVariantSet, let name = node.common.name else { continue }
             guard taken.contains(name) else {
                 taken.insert(name)
                 continue
@@ -129,7 +130,7 @@ extension PenClip {
         var registry: [String: PenNode] = [:]
         var pending = roots
         while let node = pending.popLast() {
-            if node.common.reusable == true {
+            if node.isComponentDefinition {
                 registry[node.id] = node
             }
             pending.append(contentsOf: node.kind.inlineChildren)

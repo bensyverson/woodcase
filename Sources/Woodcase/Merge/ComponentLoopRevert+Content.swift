@@ -30,7 +30,7 @@ extension ComponentLoopRevert {
         var conflicts: [MergeConflict] = []
 
         if id == edge.source || id == edge.target,
-           combined.common.reusable == true, local.common.reusable != true, external.common.reusable == true
+           combined.common.marksComponent, !local.common.marksComponent, external.common.marksComponent
         {
             node.common.reusable = origin.common.reusable
             conflicts.append(propertyConflict("common.reusable", local: local, external: external))

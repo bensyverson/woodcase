@@ -19,6 +19,8 @@ answer with instances expanded, and with `--export <id,...>` its 1x PNGs. Pen's 
 | Variant under a plain frame in the set | A variant; a nested set's are its own |
 | Disabled variant | Still matched; the instance is disabled |
 | Ref to a variant | Becomes a ref to the set with the variant's values, replacing `ref.variant` |
+| `Copy` of a set, or of a variant | An instance of the set: the default one, or one asking the variant's values |
+| `Copy` of a variant into its own set | A new variant: an independent copy with the same values |
 | `variant` on an alias of a set, or on a nested instance override | Replaces the whole map, `{}` included (Pen's own save then drops an empty one) |
 | Variant that is a `ref` to another set | Always what it asks |
 | Axis-map `reusable` outside a set | Saved as `true` |

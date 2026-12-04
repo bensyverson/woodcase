@@ -126,13 +126,21 @@ extension EditableDocument {
         return edit
     }
 
+    /// Whether a `reusable` value could make a component: `true`, or an axis map.
+    private static func makesComponent(_ value: AnyCodable) -> Bool {
+        if case .dictionary = value {
+            return true
+        }
+        return value == .bool(true)
+    }
+
     /// Whether one property write could add a component edge: a `ref` target, `reusable`
     /// set, a retype to `ref`, or any value — overrides, slot content, a whole kind —
     /// holding an object with a string `ref`.
     private static func canAddComponentEdge(path: String, value: AnyCodable) -> Bool {
         switch path.split(separator: ".").last.map(String.init) ?? path {
         case "ref": true
-        case "reusable": value == .bool(true)
+        case "reusable": makesComponent(value)
         case "type": value == .string("ref")
         default: namesRef(value)
         }

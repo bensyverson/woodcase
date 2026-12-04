@@ -19,6 +19,9 @@ struct ComponentGraphSite: Friendly {
     /// Whether the node is a reusable component.
     var isComponent: Bool
 
+    /// Whether the node is a variants set, which a node that already is a component can become.
+    var isVariantSet: Bool
+
     /// Whether some ancestor of the node is a reusable component.
     var isInsideComponent: Bool
 

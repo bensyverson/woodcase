@@ -594,7 +594,8 @@ every ancestor above one — unmoved by the definition edit that redraws them al
 revision therefore mixes in ``EditableDocument/revision(of:)`` for the component it
 names, for any component one of its own `descendants` overrides *repoints* a nested
 ref at, and for any component an instance written in its overrides — slot content, or a
-replacement node — instantiates (``EditableDocument/componentsRendered(by:)``). The token is a **rendered**-premise
+replacement node — instantiates, and the set of any of those that is a variant
+(``EditableDocument/componentsRendered(by:)``). The token is a **rendered**-premise
 pin: one comparison on a frame answers "has anything this frame draws changed?", which is
 the question a caller who read that frame actually has.
 ``EditableDocument/revisionCoverage(of:)`` is the set that answers it.

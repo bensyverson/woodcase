@@ -142,11 +142,11 @@ extension BatchApplier {
         var taken = document.idsInUse
         var node: PenNode
         let end: (String) -> String
-        if source.common.reusable == true {
+        if let instance = instancePayload(placing: source, under: parentID, in: document) {
             node = PenNode(
                 id: PenID.generate(avoiding: document.allNodeIDs.union(document.pageIDs)),
                 common: PenNodeCommon(name: source.common.name),
-                kind: .ref(PenNode.RefData(ref: sourceID))
+                kind: .ref(instance)
             )
             taken.insert(node.id)
             end = { [instanceID = node.id] path in Self.instanceEnd(path, component: sourceID, instance: instanceID) }
@@ -197,6 +197,32 @@ extension BatchApplier {
             ),
             node.id
         )
+    }
+
+    /// The `ref` a copy of a component places, as pen CLI 0.3.22's `Copy` does: a
+    /// variant's names its set, asking for the variant's values.
+    ///
+    /// - Parameters:
+    ///   - source: The node copied.
+    ///   - parentID: Where the copy lands; `nil` for a page.
+    ///   - document: The document.
+    /// - Returns: The payload, or `nil` when the copy duplicates the node: one that is no
+    ///   component, or a variant copied into its own set, which makes a new variant.
+    private static func instancePayload(
+        placing source: PenNode, under parentID: String?, in document: EditableDocument
+    ) -> PenNode.RefData? {
+        guard source.isComponentDefinition else { return nil }
+        guard let set = document.variantSetID(owning: source.id) else {
+            return PenNode.RefData(ref: source.id)
+        }
+        if let parentID, parentID == set || document.ancestors(of: parentID).contains(set) {
+            return nil
+        }
+        var values: [String: String] = [:]
+        if case let .variantValues(written) = source.common.reusable {
+            values = written
+        }
+        return PenNode.RefData(ref: set, variant: values.isEmpty ? nil : values)
     }
 
     // MARK: - Names

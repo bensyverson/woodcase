@@ -137,6 +137,10 @@ extension EditableDocument {
             var current = start
             while visited.insert(current).inserted {
                 pending.append(contentsOf: referrers.referrers(of: current))
+                // A ref to a variant asks its set, so anything in the set reaches it.
+                for variant in variantIDs(ofSet: current) {
+                    pending.append(contentsOf: referrers.referrers(of: variant))
+                }
                 guard let parent = parents[current] else { break }
                 current = parent
             }

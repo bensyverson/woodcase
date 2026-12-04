@@ -40,7 +40,7 @@ extension PenClip {
         var brought: [String] = []
         var pending = definitions + content
         while let node = pending.popLast() {
-            if node.common.reusable == true {
+            if node.isComponentDefinition {
                 registry[node.id] = node
                 brought.append(node.id)
             }

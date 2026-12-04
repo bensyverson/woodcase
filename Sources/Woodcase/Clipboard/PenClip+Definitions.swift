@@ -33,7 +33,10 @@ extension PenClip {
         let registry = document.materializedComponents()
         var needed: Set<String> = []
         var pending = content.flatMap(ComponentLoopIndex.renderedInSubtree(of:))
-        while let id = pending.popLast() {
+        let variants = document.componentLoopIndex.variants
+        while let named = pending.popLast() {
+            // A ref to a variant asks its set, so the whole set is what it needs.
+            let id = variants.vertex(of: named)
             guard let component = registry[id], needed.insert(id).inserted else { continue }
             pending += ComponentLoopIndex.renderedInSubtree(of: component)
         }

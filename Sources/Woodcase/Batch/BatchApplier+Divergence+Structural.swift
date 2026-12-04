@@ -124,7 +124,7 @@ extension BatchApplier {
         let count = instanceIDs.count
         // A component's own instances are "of it"; a board's or a page's are of the
         // components on it.
-        let of = document.node(id: componentID)?.common.reusable == true ? "of it" : "of what it held"
+        let of = document.node(id: componentID)?.isComponentDefinition == true ? "of it" : "of what it held"
         let subject = count == 1
             ? "1 instance \(of) into a standalone copy"
             : "\(count) instances \(of) into standalone copies"

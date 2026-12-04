@@ -891,7 +891,8 @@ restoring the previous subtree exactly.
 ### `cp`
 
 Copy a node into a parent, with fresh ids. Copying a reusable component makes an
-*instance* of it, as Pen does; copying anything else deep-copies it. Properties apply
+*instance* of it, as Pen does (of the set, for a variants set or one of its variants; a
+variant copied into its own set is a new variant); copying anything else deep-copies it. Properties apply
 to the copy and never to the source, and a key written as a name path
 (`Header/Title/kind.content`) lands on that node inside the copy. The copy carries every
 connector whose two ends are both inside the source, attached to the copy — to the instance

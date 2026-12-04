@@ -166,7 +166,10 @@ be addressed by path — by the next line, or by the next agent to open the file
 
 Copying a **reusable** node makes a `ref` to it rather than duplicating it,
 which is what Pen does when you place a component. Duplicating the definition
-would leave the document with two components where the author wanted one.
+would leave the document with two components where the author wanted one. A
+variants set copies as an instance of it, and a variant as an instance of its set
+asking for the variant's values; a variant copied into its own set is duplicated,
+making a new variant.
 
 ### Placement
 

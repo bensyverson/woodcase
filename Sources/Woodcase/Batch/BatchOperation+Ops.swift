@@ -129,8 +129,9 @@ public extension BatchOperation {
     /// `{"op":"cp","source":…,"parent":…,"at":N,"tag":…,"props":{…},"each":[{…}],"rev":…}`
     /// — copy a subtree, once or once per row.
     ///
-    /// Copying a **reusable** node makes a `ref` to it rather than duplicating
-    /// it, which is what Pen does when you place a component. Any other node is
+    /// Copying a **reusable** node or a variants set makes a `ref` to it rather than
+    /// duplicating it, which is what Pen does when you place a component. A variant's
+    /// `ref` names its set, and a variant copied into its own set is duplicated. Any other node is
     /// deep-copied with fresh ids. `props` are applied to the copy, never to
     /// the source. `rev` guards `parent`, or the whole document when there is none.
     ///
