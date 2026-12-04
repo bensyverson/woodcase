@@ -19,7 +19,13 @@ extension DocumentLinter {
         guard let node = context.document.nodes[row.id] else { return [] }
         var found = memberFindings(row, node: node, in: context)
         if case let .ref(data) = node.kind {
-            found += requestFindings(row, data: data, in: context)
+            found += requestFindings(row, ref: data.ref, asked: data.variant ?? [:], explicit: data.variant != nil, verb: "asks", in: context)
+            for ask in context.document.overrideVariantAsks(of: data, ownerID: node.id) {
+                found += requestFindings(
+                    row, ref: ask.ref, asked: ask.variant, explicit: true,
+                    verb: "overrides `\(ask.nodeID)` to ask", in: context
+                )
+            }
         }
         return found
     }
@@ -61,23 +67,22 @@ extension DocumentLinter {
 
     /// What is wrong with what a `ref` asks of the set it draws.
     private static func requestFindings(
-        _ row: TreeRow, data: PenNode.RefData, in context: Context
+        _ row: TreeRow, ref: String, asked: [String: String], explicit: Bool, verb: String, in context: Context
     ) -> [LintFinding] {
-        let asked = data.variant ?? [:]
-        switch context.document.variantTarget(of: data.ref) {
+        switch context.document.variantTarget(of: ref) {
         case .unknown:
             return []
         case let .plain(id):
             guard !asked.isEmpty else { return [] }
             return [finding(
                 .variantUndeclared, row,
-                "asks for \(listed(asked)), but `\(id)` is not a variants set, so it is ignored."
+                "\(verb) for \(listed(asked)), but `\(id)` is not a variants set, so it is ignored."
             )]
         case let .variant(setID):
             guard !asked.isEmpty else { return [] }
             return [finding(
                 .variantUndeclared, row,
-                "asks for \(listed(asked)), but it names a variant, whose own values replace that. Point it "
+                "\(verb) for \(listed(asked)), but it names a variant, whose own values replace that. Point it "
                     + "at the set `\(setID)` to choose."
             )]
         case let .set(target):
@@ -86,19 +91,19 @@ extension DocumentLinter {
             if case let .undeclared(_, axis, value, declared)? = EditableDocument.undeclared(asked, by: set) {
                 found.append(finding(
                     .variantUndeclared, row,
-                    "asks for \(axis)=\(value), which \(named(set)) does not declare (it declares "
+                    "\(verb) for \(axis)=\(value), which \(named(set)) does not declare (it declares "
                         + "\(BatchErrorMessage.declaredList(declared))), so the axis takes its first value."
                 ))
             }
             // A ref through an alias that asks nothing of its own inherits the
             // alias's request, which the alias reports.
-            guard data.variant != nil || data.ref == set.id else { return found }
-            return found + matchFindings(row, asked: asked, of: set, in: context)
+            guard explicit || ref == set.id else { return found }
+            return found + matchFindings(row, asked: asked, of: set, verb: verb, in: context)
         }
     }
 
     private static func matchFindings(
-        _ row: TreeRow, asked: [String: String], of set: PenNode, in context: Context
+        _ row: TreeRow, asked: [String: String], of set: PenNode, verb: String, in context: Context
     ) -> [LintFinding] {
         let variants = ComponentVariantSet(set)
         guard let first = variants.members.first else {
@@ -108,7 +113,7 @@ extension DocumentLinter {
         let request = asked.isEmpty ? "the default of every axis" : listed(asked)
         return [finding(
             .variantNoMatch, row,
-            "asks \(named(set)) for \(request), which no variant matches, so it draws the first, "
+            "\(verb) \(named(set)) for \(request), which no variant matches, so it draws the first, "
                 + "\(context.document.namePath(of: first.id)) (\(first.id))."
         )]
     }

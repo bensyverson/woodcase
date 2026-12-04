@@ -103,6 +103,23 @@ struct VariantsCommandTests {
         #expect(loose.stderr.contains("tone: red, blue"))
     }
 
+    @Test("An override of a nested instance's variant, as `schema ref` prints it, is checked")
+    func nestedOverride() throws {
+        let scratch = try Scratch()
+        try scratch.run(["add", "FILE", "document", "-F", scratch.subtree(Self.set)])
+        try scratch.run(["add", "FILE", "document", "-F", scratch.subtree(
+            #"{"id":"card","type":"frame","name":"Card","reusable":true,"x":0,"y":300,"children":[{"id":"use","type":"ref","name":"Button","ref":"btn"}]}"#
+        )])
+        try scratch.run(["add", "FILE", "document", "-F", scratch.subtree(
+            #"{"id":"ins","type":"ref","name":"Primary","ref":"card","x":0,"y":500}"#
+        )])
+        #expect(try scratch.run(["schema", "ref"]).stdout.contains(#"override f.pen Card/Button 'variant={"size":"large"}'"#))
+        try scratch.run(["override", "FILE", "Primary/Button", #"variant={"size":"large"}"#])
+        let run = try scratch.run(["override", "FILE", "Primary/Button", #"variant={"size":"giant"}"#], expecting: 2)
+        #expect(run.stderr.contains("size=giant"))
+        #expect(run.stderr.contains("size: small, large"))
+    }
+
     @Test("lint reports a variant nothing draws")
     func lint() throws {
         let scratch = try Scratch()

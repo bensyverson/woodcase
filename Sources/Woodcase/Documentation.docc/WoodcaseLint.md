@@ -55,7 +55,7 @@ no document, so accepting any of those would be accepting an argument it ignores
 |---|---|---|
 | `pipeline` | the diagnostic's | The caller hands in a ``PenDiagnostic`` |
 | `broken-ref` | error | A `ref` names a component neither the document nor its imported libraries define |
-| `variant-undeclared` | warning | A variant or a `ref` names an axis or value its variants set does not declare, which Pen drops; or axis values or a `variant` sit where there is no set to read them |
+| `variant-undeclared` | warning | A variant, a `ref`, or a `variant` in its overrides (on a nested instance or in slot content) names an axis or value its variants set does not declare, which Pen drops; or axis values or a `variant` sit where there is no set to read them |
 | `variant-shadowed` | warning | A variant no choice of axis values draws, because earlier variants of its set match every one it would, a duplicate of an earlier one included |
 | `variant-no-match` | warning | A `ref` to a variants set that no variant matches, so it draws the first; or a set with no variants, so it draws nothing |
 | `component-loop` | error | Components contain each other — one renders an instance of itself, directly or through others; one finding per loop, at the top of the report (<doc:ComponentLoops>) |

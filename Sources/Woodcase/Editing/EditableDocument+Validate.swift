@@ -192,6 +192,7 @@ extension EditableDocument {
         try requireRef(op.refNodeID)
         try validateOverrideTarget(op)
         try validateOverrideValues(op)
+        try refuseVariantOverride(op)
         try refuseComponentLoops(closedBy: .overrideDescendant(op))
     }
 

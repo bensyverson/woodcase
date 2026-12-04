@@ -103,7 +103,12 @@ extension EditableDocument {
         {
             throw EditingError.variantWriteRefused(nodeID: node.id, reason: reason)
         }
-        guard case let .ref(data) = node.kind, let asked = data.variant, !asked.isEmpty,
+        guard case let .ref(data) = node.kind else { return }
+        try refuseOverrideVariants(
+            of: data, ownerID: nodes[node.id] == nil ? nil : node.id, exempt: holdings.overrideAsks,
+            written: written, index: index
+        )
+        guard let asked = data.variant, !asked.isEmpty,
               !holdsAsked(asked, of: data.ref, written: written, holdings: holdings),
               let reason = refusal(of: asked, on: data.ref, written: written, index: index)
         else { return }
@@ -148,7 +153,15 @@ extension EditableDocument {
         if let reusable = node.common.reusable, reusable != current?.common.reusable, let reason = Self.refusal(of: reusable, on: node, in: set) {
             throw EditingError.variantWriteRefused(nodeID: node.id, reason: reason)
         }
-        guard case let .ref(data) = node.kind, let asked = data.variant, !asked.isEmpty else { return }
+        guard case let .ref(data) = node.kind else { return }
+        var exempt: Set<CarriedHoldings.Ask> = []
+        if case let .ref(old)? = current?.kind {
+            exempt = Set(overrideVariantAsks(of: old, ownerID: node.id).map(\.held))
+        }
+        try refuseOverrideVariants(
+            of: data, ownerID: current == nil ? nil : node.id, exempt: exempt, written: written, index: index
+        )
+        guard let asked = data.variant, !asked.isEmpty else { return }
         if case let .ref(old)? = current?.kind, old.variant == data.variant {
             return
         }
@@ -202,7 +215,7 @@ extension EditableDocument {
 
     /// What is wrong with a `ref` asking for these axis values of a component. A
     /// component the document does not hold yet is not judged.
-    private func refusal(
+    func refusal(
         of asked: [String: String],
         on ref: String,
         written: [String: PenNode],

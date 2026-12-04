@@ -38,6 +38,12 @@ final class CarriedHoldings {
         return Ask(ref: data.ref, variant: variant)
     })
 
+    /// Every variant request an instance's overrides make, nested or in slot content.
+    lazy var overrideAsks: Set<Ask> = Set(document.nodes.values.flatMap { node -> [Ask] in
+        guard case let .ref(data) = node.kind else { return [] }
+        return document.overrideVariantAsks(of: data, ownerID: node.id).map(\.held)
+    })
+
     /// Every `reusable` a node of the document holds, by node type.
     lazy var reusables: Set<Held> = Set(document.nodes.values.compactMap { node in
         node.common.reusable.map { Held(type: node.kind.nodeType, reusable: $0) }

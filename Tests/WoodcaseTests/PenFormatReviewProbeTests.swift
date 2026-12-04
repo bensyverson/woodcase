@@ -36,19 +36,19 @@ struct PenFormatReviewProbeTests {
       {"type":"frame","id":"vSmal","reusable":{"size":"small"},"children":[{"type":"ref","id":"inVar","ref":"Dot01"}]}]}
     """#
 
-    @Test("An id a variants set holds is taken", .disabled("Issue iFYUs9"))
+    @Test("An id a variants set holds is taken")
     func variantChildIDTaken() throws {
         let document = try EditableDocument(from: parse(Self.withSet))
         let node = PenNode(id: "vSmal", common: PenNodeCommon(), kind: .rectangle(.init()))
-        #expect(throws: (any Error).self) {
+        #expect(throws: EditingError.duplicateNodeID(id: "vSmal")) {
             try document.apply(.insertNode(.init(node: node, pageID: nil)))
         }
     }
 
-    @Test("Deleting a component a variants set instances is refused", .disabled("Issue lBAB62"))
+    @Test("Deleting a component a variants set instances is refused")
     func variantRefStranded() throws {
         let document = try EditableDocument(from: parse(Self.withSet))
-        #expect(throws: (any Error).self) {
+        #expect(throws: EditingError.componentHasInstances(componentID: "Dot01", instanceIDs: ["inVar"])) {
             try document.apply(.deleteNode(.init(nodeID: "Dot01")))
         }
     }
