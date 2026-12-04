@@ -1,0 +1,68 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "content": "x",
+          "fontFamily": "$font-primary",
+          "fontSize": "$description",
+          "id": "t",
+          "type": "text"
+        }
+      ],
+      "fill": "$default",
+      "height": 50,
+      "id": "f",
+      "name": "Card",
+      "type": "frame",
+      "width": 100
+    }
+  ],
+  "variables": {
+    "1st": {
+      "type": "boolean",
+      "value": true
+    },
+    "Type": {
+      "type": "string",
+      "value": "Inter"
+    },
+    "default": {
+      "type": "color",
+      "value": "#ff0000"
+    },
+    "description": {
+      "type": "number",
+      "value": 14
+    },
+    "font-primary": {
+      "type": "string",
+      "value": "Inter"
+    },
+    "fontPrimary": {
+      "type": "string",
+      "value": "Inter"
+    },
+    "hashValue": {
+      "type": "number",
+      "value": 1
+    },
+    "init": {
+      "type": "color",
+      "value": "#00ff00"
+    },
+    "keyPath": {
+      "type": "color",
+      "value": "#0000ff"
+    },
+    "name": {
+      "type": "color",
+      "value": "#0000ff"
+    },
+    "self": {
+      "type": "number",
+      "value": 12
+    }
+  },
+  "version": "2.26"
+}

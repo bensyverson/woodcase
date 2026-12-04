@@ -99,6 +99,10 @@ struct SwiftUIEmitterCatalogTests {
         let type = try #require(templates["PenSupport+CatalogType.swift"])
         #expect(type.contains("struct PenCatalogReading<Value>"))
         #expect(type.contains("struct PenCatalogTypeSpecimen"))
+        // `Int(_:)` traps on a number past `Int.max`, which a number token may be; the
+        // caption only takes the integer path where that is exact (probe: `Int(CGFloat(1e30))`
+        // exits on SIGTRAP).
+        #expect(type.contains("number.magnitude < 1e15, number == number.rounded()"))
         let states = try #require(templates["PenSupport+States.swift"])
         #expect(states.contains("extension PenControlState: CustomStringConvertible"))
     }
@@ -124,8 +128,8 @@ struct SwiftUIEmitterCatalogTests {
         #expect(theme.contains("        case cardRadius = \"card-radius\"\n"))
         #expect(theme.contains("public var keyPath: KeyPath<PenTheme, Color> {"))
         #expect(theme.contains("public var keyPath: KeyPath<PenTheme, CGFloat> {"))
-        #expect(theme.contains("case .accent: \\.accent"))
-        #expect(theme.contains("case .cardRadius: \\.cardRadius"))
+        #expect(theme.contains("case .accent: \\PenTheme.accent"))
+        #expect(theme.contains("case .cardRadius: \\PenTheme.cardRadius"))
         // A document without boolean variables declares no boolean enum.
         #expect(!theme.contains("BooleanToken"))
         // The axes' enums name their axis for the catalog's pickers and columns.

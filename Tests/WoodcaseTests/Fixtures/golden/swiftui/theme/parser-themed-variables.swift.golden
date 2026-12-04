@@ -73,7 +73,7 @@ public struct PenTheme: Hashable, Sendable {
 
         public var keyPath: KeyPath<PenTheme, Color> {
             switch self {
-            case .bgColor: \.bgColor
+            case .bgColor: \PenTheme.bgColor
             }
         }
     }
@@ -84,7 +84,7 @@ public struct PenTheme: Hashable, Sendable {
 
         public var keyPath: KeyPath<PenTheme, CGFloat> {
             switch self {
-            case .textSize: \.textSize
+            case .textSize: \PenTheme.textSize
             }
         }
     }

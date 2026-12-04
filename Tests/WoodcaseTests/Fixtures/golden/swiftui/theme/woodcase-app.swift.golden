@@ -47,21 +47,21 @@ public struct PenTheme: Hashable, Sendable {
 
         public var keyPath: KeyPath<PenTheme, Color> {
             switch self {
-            case .accent: \.accent
-            case .accentSoft: \.accentSoft
-            case .bgCard: \.bgCard
-            case .bgPage: \.bgPage
-            case .bgWarm: \.bgWarm
-            case .borderDefault: \.borderDefault
-            case .borderStrong: \.borderStrong
-            case .shadow: \.shadow
-            case .statusNegative: \.statusNegative
-            case .statusPositive: \.statusPositive
-            case .tabInactive: \.tabInactive
-            case .textMuted: \.textMuted
-            case .textPrimary: \.textPrimary
-            case .textSecondary: \.textSecondary
-            case .white: \.white
+            case .accent: \PenTheme.accent
+            case .accentSoft: \PenTheme.accentSoft
+            case .bgCard: \PenTheme.bgCard
+            case .bgPage: \PenTheme.bgPage
+            case .bgWarm: \PenTheme.bgWarm
+            case .borderDefault: \PenTheme.borderDefault
+            case .borderStrong: \PenTheme.borderStrong
+            case .shadow: \PenTheme.shadow
+            case .statusNegative: \PenTheme.statusNegative
+            case .statusPositive: \PenTheme.statusPositive
+            case .tabInactive: \PenTheme.tabInactive
+            case .textMuted: \PenTheme.textMuted
+            case .textPrimary: \PenTheme.textPrimary
+            case .textSecondary: \PenTheme.textSecondary
+            case .white: \PenTheme.white
             }
         }
     }
@@ -76,11 +76,11 @@ public struct PenTheme: Hashable, Sendable {
 
         public var keyPath: KeyPath<PenTheme, CGFloat> {
             switch self {
-            case .cardRadius: \.cardRadius
-            case .fontSizeBody: \.fontSizeBody
-            case .spacingLg: \.spacingLg
-            case .spacingMd: \.spacingMd
-            case .spacingSm: \.spacingSm
+            case .cardRadius: \PenTheme.cardRadius
+            case .fontSizeBody: \PenTheme.fontSizeBody
+            case .spacingLg: \PenTheme.spacingLg
+            case .spacingMd: \PenTheme.spacingMd
+            case .spacingSm: \PenTheme.spacingSm
             }
         }
     }
@@ -91,7 +91,7 @@ public struct PenTheme: Hashable, Sendable {
 
         public var keyPath: KeyPath<PenTheme, String> {
             switch self {
-            case .fontPrimary: \.fontPrimary
+            case .fontPrimary: \PenTheme.fontPrimary
             }
         }
     }

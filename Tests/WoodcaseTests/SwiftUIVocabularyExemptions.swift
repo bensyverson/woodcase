@@ -24,7 +24,7 @@ enum SwiftUIVocabularyExemptions {
         "Array.append(_:)", "Array.reserveCapacity(_:)", "Bool.toggle()", "Collection.indices",
         "Collection.first", "Collection.firstIndex(of:)", "Optional.flatMap(_:)", "Optional.map(_:)",
         "Sequence.map(_:)", "Sequence.reduce(_:_:)", "SetAlgebra.contains(_:)", "SetAlgebra.insert(_:)",
-        "String.utf8", "String.utf16", "FloatingPoint.rounded()", "FloatingPoint.rounded(_:)", "FloatingPointRoundingRule.up", "FloatingPoint.pi", "FloatingPoint.infinity",
+        "String.utf8", "String.utf16", "FloatingPoint.rounded()", "FloatingPoint.magnitude", "FloatingPoint.rounded(_:)", "FloatingPointRoundingRule.up", "FloatingPoint.pi", "FloatingPoint.infinity",
         "RawRepresentable.rawValue", "Mutex", "Mutex.withLock(_:)", "Sequence.allSatisfy(_:)",
         "Sequence.compactMap(_:)", "Sequence.first(where:)", "Sequence.sorted(by:)", "Unmanaged",
         "Unmanaged.takeRetainedValue()", "Sequence.filter(_:)", "Collection.isEmpty", "Collection.startIndex",

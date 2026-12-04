@@ -31,7 +31,8 @@ struct PenCatalogReading<Value> {
 
     /// A number as a caption writes it: `14`, `14.5`.
     static func format(_ number: CGFloat) -> String {
-        number == number.rounded() ? String(Int(number)) : String(Double(number))
+        guard number.magnitude < 1e15, number == number.rounded() else { return String(Double(number)) }
+        return String(Int(number))
     }
 }
 

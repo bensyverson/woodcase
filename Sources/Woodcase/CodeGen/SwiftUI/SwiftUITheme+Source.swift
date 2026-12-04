@@ -80,7 +80,7 @@ extension SwiftUITheme {
                 "        public var keyPath: KeyPath<PenTheme, \(first.swiftType)> {",
                 "            switch self {",
             ]
-            lines += ofType.map { "            case .\($0.caseName): \\.\($0.caseName)" }
+            lines += ofType.map { "            case .\($0.property): \\PenTheme.\($0.property)" }
             lines += ["            }", "        }", "    }", ""]
         }
         return lines

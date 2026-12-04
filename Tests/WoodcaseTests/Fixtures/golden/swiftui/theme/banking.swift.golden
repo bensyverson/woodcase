@@ -58,22 +58,22 @@ public struct PenTheme: Hashable, Sendable {
 
         public var keyPath: KeyPath<PenTheme, Color> {
             switch self {
-            case .accent: \.accent
-            case .accentWash: \.accentWash
-            case .danger: \.danger
-            case .field: \.field
-            case .focus: \.focus
-            case .hairline: \.hairline
-            case .ink: \.ink
-            case .inkSoft: \.inkSoft
-            case .onAccent: \.onAccent
-            case .onAccentWash: \.onAccentWash
-            case .onDanger: \.onDanger
-            case .paper: \.paper
-            case .paperRaised: \.paperRaised
-            case .paperSunk: \.paperSunk
-            case .scrim: \.scrim
-            case .success: \.success
+            case .accent: \PenTheme.accent
+            case .accentWash: \PenTheme.accentWash
+            case .danger: \PenTheme.danger
+            case .field: \PenTheme.field
+            case .focus: \PenTheme.focus
+            case .hairline: \PenTheme.hairline
+            case .ink: \PenTheme.ink
+            case .inkSoft: \PenTheme.inkSoft
+            case .onAccent: \PenTheme.onAccent
+            case .onAccentWash: \PenTheme.onAccentWash
+            case .onDanger: \PenTheme.onDanger
+            case .paper: \PenTheme.paper
+            case .paperRaised: \PenTheme.paperRaised
+            case .paperSunk: \PenTheme.paperSunk
+            case .scrim: \PenTheme.scrim
+            case .success: \PenTheme.success
             }
         }
     }
@@ -92,15 +92,15 @@ public struct PenTheme: Hashable, Sendable {
 
         public var keyPath: KeyPath<PenTheme, CGFloat> {
             switch self {
-            case .radiusLg: \.radiusLg
-            case .radiusMd: \.radiusMd
-            case .radiusPill: \.radiusPill
-            case .radiusSm: \.radiusSm
-            case .spaceLg: \.spaceLg
-            case .spaceMd: \.spaceMd
-            case .spaceSm: \.spaceSm
-            case .spaceXs: \.spaceXs
-            case .strokeWeight: \.strokeWeight
+            case .radiusLg: \PenTheme.radiusLg
+            case .radiusMd: \PenTheme.radiusMd
+            case .radiusPill: \PenTheme.radiusPill
+            case .radiusSm: \PenTheme.radiusSm
+            case .spaceLg: \PenTheme.spaceLg
+            case .spaceMd: \PenTheme.spaceMd
+            case .spaceSm: \PenTheme.spaceSm
+            case .spaceXs: \PenTheme.spaceXs
+            case .strokeWeight: \PenTheme.strokeWeight
             }
         }
     }
