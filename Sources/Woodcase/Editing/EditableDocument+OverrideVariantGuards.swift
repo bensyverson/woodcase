@@ -34,11 +34,18 @@ extension EditableDocument {
     ///   - data: The instance.
     ///   - ownerID: Its id, to read keys through the instance's own injected content; `nil`
     ///     for one not yet in the document.
+    ///   - written: Nodes about to be written, by id, which a key may name when the
+    ///     document does not hold its component yet.
     /// - Returns: The requests.
-    func overrideVariantAsks(of data: PenNode.RefData, ownerID: String?) -> [OverrideVariantAsk] {
+    func overrideVariantAsks(
+        of data: PenNode.RefData, ownerID: String?, written: [String: PenNode] = [:]
+    ) -> [OverrideVariantAsk] {
         var found: [OverrideVariantAsk] = []
         for key in (data.descendants ?? [:]).keys.sorted() {
-            asks(inOverride: data.descendants?[key]?.properties ?? [:], key: key, ownerID: ownerID, into: &found)
+            asks(
+                inOverride: data.descendants?[key]?.properties ?? [:], key: key, ownerID: ownerID,
+                written: written, into: &found
+            )
         }
         return found
     }
@@ -54,10 +61,10 @@ extension EditableDocument {
     ///   - index: The variants sets among `written`.
     /// - Throws: ``EditingError/variantWriteRefused(nodeID:reason:)``.
     func refuseOverrideVariants(
-        of data: PenNode.RefData, ownerID: String?, exempt: Set<CarriedHoldings.Ask>,
+        of data: PenNode.RefData, ownerID: String?, exempt: @autoclosure () -> Set<CarriedHoldings.Ask>,
         written: [String: PenNode], index: ComponentVariantIndex
     ) throws {
-        for ask in overrideVariantAsks(of: data, ownerID: ownerID) where !exempt.contains(ask.held) {
+        for ask in overrideVariantAsks(of: data, ownerID: ownerID, written: written) where !exempt().contains(ask.held) {
             if let reason = refusal(of: ask.variant, on: ask.ref, written: written, index: index) {
                 throw EditingError.variantWriteRefused(nodeID: ask.nodeID, reason: reason)
             }
@@ -84,22 +91,25 @@ extension EditableDocument {
     // MARK: - Reading
 
     private func asks(
-        inOverride properties: [String: AnyCodable], key: String, ownerID: String?, into found: inout [OverrideVariantAsk]
+        inOverride properties: [String: AnyCodable], key: String, ownerID: String?, written: [String: PenNode],
+        into found: inout [OverrideVariantAsk]
     ) {
         let last = key.split(separator: NodeAddress.separator).last.map(String.init) ?? key
         if let variant = Self.axisValues(properties[Self.variantKey]), !variant.isEmpty,
-           let target = overrideTarget(properties, key: key, ownerID: ownerID)
+           let target = overrideTarget(properties, key: key, ownerID: ownerID, written: written)
         {
             found.append(OverrideVariantAsk(nodeID: last, ref: target, variant: variant))
         }
         if case let .array(content)? = properties[SlotJSON.childrenKey] {
             for node in content {
-                asks(inNode: node, ownerID: ownerID, into: &found)
+                asks(inNode: node, ownerID: ownerID, written: written, into: &found)
             }
         }
     }
 
-    private func asks(inNode value: AnyCodable, ownerID: String?, into found: inout [OverrideVariantAsk]) {
+    private func asks(
+        inNode value: AnyCodable, ownerID: String?, written: [String: PenNode], into found: inout [OverrideVariantAsk]
+    ) {
         guard case let .dictionary(node) = value else { return }
         if SlotJSON.isRef(node), case let .string(ref)? = node[PenNodePatcher.refKey],
            let variant = Self.axisValues(node[Self.variantKey]), !variant.isEmpty
@@ -109,22 +119,25 @@ extension EditableDocument {
         if case let .dictionary(entries)? = node[SlotJSON.descendantsKey] {
             for key in entries.keys.sorted() {
                 guard case let .dictionary(entry)? = entries[key] else { continue }
-                asks(inOverride: entry, key: key, ownerID: nil, into: &found)
+                asks(inOverride: entry, key: key, ownerID: nil, written: written, into: &found)
             }
         }
         if case let .array(content)? = node[SlotJSON.childrenKey] {
             for child in content {
-                asks(inNode: child, ownerID: ownerID, into: &found)
+                asks(inNode: child, ownerID: ownerID, written: written, into: &found)
             }
         }
     }
 
     /// The component a `variant` in an override entry is asked of.
-    private func overrideTarget(_ properties: [String: AnyCodable], key: String, ownerID: String?) -> String? {
+    private func overrideTarget(
+        _ properties: [String: AnyCodable], key: String, ownerID: String?, written: [String: PenNode]
+    ) -> String? {
         if case let .string(ref)? = properties[PenNodePatcher.refKey] {
             return ref
         }
         let patched = ownerID.flatMap { node(ofInstance: $0, descendantKey: key) } ?? definitionNode(forDescendantKey: key)
+            ?? key.split(separator: NodeAddress.separator).last.flatMap { written[String($0)] }
         guard case let .ref(data)? = patched?.kind else { return nil }
         return data.ref
     }

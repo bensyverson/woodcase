@@ -33,10 +33,12 @@ extension EditableDocument {
     ///     (``EditOperation/InsertNode/Origin/carried``).
     /// - Throws: ``EditingError/reusableNotKept(nodeID:type:)``.
     func refuseReusablePenDrops(in subtree: PenNode, origin: EditOperation.InsertNode.Origin = .authored) throws {
+        guard _writePolicy == .authored else { return }
         let holdings = CarriedHoldings(of: self)
         var pending = [subtree]
         while let node = pending.popLast() {
-            if origin == .carried, let reusable = node.common.reusable,
+            if origin == .carried, let type = node.kind.nodeType, Self.typesWithoutReusable.contains(type),
+               let reusable = node.common.reusable,
                holdings.reusables.contains(CarriedHoldings.Held(type: node.kind.nodeType, reusable: reusable))
             {
                 pending += node.kind.inlineChildren.reversed()
