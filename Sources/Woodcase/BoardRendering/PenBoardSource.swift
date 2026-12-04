@@ -52,6 +52,12 @@ public struct PenBoardSource: Friendly {
 
     /// One source per theme combination, each expanded under its own theme.
     ///
+    /// All of them are alive at once; a caller drawing many combinations holds a
+    /// ``Combinations`` and asks for each as it draws it.
+    ///
+    /// All of them are alive at once; a caller drawing many combinations holds a
+    /// ``Combinations`` and asks for each as it draws it.
+    ///
     /// - Parameters:
     ///   - document: The open document.
     ///   - documentURL: The `.pen` file or `.umbra` bundle it lives in, or `nil`.
@@ -60,9 +66,8 @@ public struct PenBoardSource: Friendly {
     public static func perCombination(
         of document: EditableDocument, documentURL: URL? = nil, pins: [String: String]
     ) -> [(theme: [String: String], source: PenBoardSource)] {
-        ThemeCombination.allCombinations(from: document.materializeWithImports().themes, pins: pins).map {
-            (theme: $0, source: PenBoardSource(document, documentURL: documentURL, theme: $0))
-        }
+        let combinations = Combinations(of: document, documentURL: documentURL, pins: pins)
+        return combinations.themes.map { (theme: $0, source: combinations.source(under: $0)) }
     }
 
     /// Reads a source from a `.pen` file or a `.umbra` bundle, under the file's shared

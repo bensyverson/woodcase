@@ -42,6 +42,11 @@ public enum PenRefExpander {
 
     /// Expands all ref nodes in the document.
     ///
+    /// A variants set is measured in the document's declared fonts, registered with no
+    /// source file (`relativeTo: nil`): a relative font path is skipped and only an
+    /// absolute or URL path registers. A caller with a file expands through
+    /// ``EditableDocument``, which resolves relative paths against it.
+    ///
     /// - Parameters:
     ///   - document: The parsed .pen document (typically after variable resolution).
     ///   - purpose: What the output is for. Defaults to ``Purpose/export``, which

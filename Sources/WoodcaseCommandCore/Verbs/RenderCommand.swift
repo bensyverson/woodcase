@@ -61,42 +61,47 @@ struct Render: AsyncParsableCommand {
             ?? location.containingDirectory
         let diagnostics = PenDiagnosticCollector()
 
-        // Read the file and the libraries it imports, and expand refs for the canvas —
-        // keeping reusable definitions: a definition placed in visible flow is an
-        // artboard like any other, exactly as it is for `shot`, `tree` and the viewer.
+        // Read the file and the libraries it imports. Each combination is expanded for the
+        // canvas as it is drawn — keeping reusable definitions: a definition placed in
+        // visible flow is an artboard like any other, exactly as it is for `shot`, `tree`
+        // and the viewer — so one expanded document is alive at a time, not one per
+        // combination.
         let pins = try ThemePinParser.parse(themePin.theme)
         let read = try await CommandTransaction.read(
             at: inputURL, diagnostics: diagnostics, fonts: .shared
         ) { editable in
             editable.readContext.libraries.report(into: diagnostics)
-            // One expansion per combination: a variants set is laid out under the theme
-            // its instance is drawn in.
             return (
-                sources: PenBoardSource.perCombination(of: editable, documentURL: inputURL, pins: pins),
+                combinations: PenBoardSource.Combinations(of: editable, documentURL: inputURL, pins: pins),
                 revision: editable.documentRevision
             )
         }.value
-        guard let document = read.sources.first?.source.document else { return }
-        // Once per document, not per theme combination: the same shaders go undrawn in each.
-        if let shaders = ShaderFills.diagnostic(under: document.allPageChildren) {
-            diagnostics.add(shaders)
-        }
-
+        let combinations = read.combinations
         let variableOverrides = try parseVariableOverrides()
-        let useSubdirectories = read.sources.count > 1
+        let useSubdirectories = combinations.themes.count > 1
         // Decided once for the document, not per combination: an artboard keeps the
         // same file name in every theme's subdirectory, even in a combination where
-        // it happens to be the only one that matches.
-        let isMultiFrame = document.allPageChildren.count { node in
-            if case .frame = node.kind {
-                return true
+        // it happens to be the only one that matches. Read, with the shaders, from the
+        // document under the default theme, dropped before the first combination draws.
+        let isMultiFrame: Bool
+        do {
+            let document = combinations.source(under: [:]).document
+            // Once per document, not per theme combination: the same shaders go undrawn in each.
+            if let shaders = ShaderFills.diagnostic(under: document.allPageChildren) {
+                diagnostics.add(shaders)
             }
-            return false
-        } > 1
+            isMultiFrame = document.allPageChildren.count { node in
+                if case .frame = node.kind {
+                    return true
+                }
+                return false
+            } > 1
+        }
 
         var totalFiles = 0
         var drawn: [String] = []
-        for (combo, source) in read.sources {
+        for combo in combinations.themes {
+            let source = combinations.source(under: combo)
             let scene = await PenBoardRenderer.prepare(
                 source, boards: .all,
                 options: PenBoardRenderOptions(
@@ -121,7 +126,7 @@ struct Render: AsyncParsableCommand {
             switch format {
             case .png:
                 let filenames = Self.pngFilenames(
-                    for: scene.boards, of: document, baseName: baseName, scale: scale,
+                    for: scene.boards, of: source.document, baseName: baseName, scale: scale,
                     isMultiFrame: isMultiFrame, activeThemeValues: themeValues
                 )
                 for (board, filename) in zip(scene.boards, filenames) {

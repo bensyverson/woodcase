@@ -183,14 +183,16 @@ extension EditableDocument {
     /// survives that names a deleted component, and the delete's inverse, which reads
     /// these same plans, puts the instance back as it was.
     ///
-    /// - Parameter op: The delete.
+    /// - Parameters:
+    ///   - op: The delete.
+    ///   - theme: Theme axes pinned over the default; see ``detachPlans(for:dropping:releasing:theme:cache:)``.
     /// - Returns: One plan per stranded instance; empty for a delete that strands none.
     /// - Throws: ``EditingError/componentHasInstances(componentID:instanceIDs:)`` for a
     ///   delete that strands instances it may not detach, as ``instancesToDetach(for:)``.
-    func detachPlans(deleting op: EditOperation.DeleteNode) throws -> [PlannedDetach] {
+    func detachPlans(deleting op: EditOperation.DeleteNode, theme: [String: String] = [:]) throws -> [PlannedDetach] {
         let stranded = try instancesToDetach(for: op)
         guard !stranded.isEmpty else { return [] }
-        return try detachPlans(stranding: stranded, removing: descendantIDs(of: op.nodeID))
+        return try detachPlans(stranding: stranded, removing: descendantIDs(of: op.nodeID), theme: theme)
     }
 
     /// The detaches of the instances a removal strands.
@@ -198,12 +200,15 @@ extension EditableDocument {
     /// - Parameters:
     ///   - stranded: The instances, from ``instancesToDetach(removing:target:_:)``.
     ///   - doomed: Every node going away.
+    ///   - theme: Theme axes pinned over the default; see ``detachPlans(for:dropping:releasing:theme:cache:)``.
     /// - Returns: One plan per instance.
     /// - Throws: ``EditingError`` if an instance cannot be detached.
-    func detachPlans(stranding stranded: [String], removing doomed: [String]) throws -> [PlannedDetach] {
+    func detachPlans(
+        stranding stranded: [String], removing doomed: [String], theme: [String: String] = [:]
+    ) throws -> [PlannedDetach] {
         guard !stranded.isEmpty else { return [] }
         let removed = Set(doomed.filter { componentRegistry[$0] != nil })
-        let plans = try detachPlans(for: stranded, dropping: removed, releasing: Set(doomed))
+        let plans = try detachPlans(for: stranded, dropping: removed, releasing: Set(doomed), theme: theme)
         // A copy is written after the fills, and may hold keys that reach into a fill
         // the same delete detaches in place.
         return rekeyingSubtrees(of: plans, by: fillDetaches(removing: doomed, besides: plans))

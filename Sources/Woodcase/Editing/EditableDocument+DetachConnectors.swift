@@ -129,18 +129,20 @@ extension EditableDocument {
     ///   - refIDs: The instances detached first, in order.
     ///   - fills: The fill detaches that run before them.
     ///   - removed: Every node the delete removes, descendants included.
+    ///   - theme: Theme axes pinned over the default, which the detaches are placed under.
     /// - Returns: The connectors the delete should leave.
     func connectorsKept(
         _ connectorIDs: [String],
         detaching refIDs: [String],
         fills: [PlannedFillDetach] = [],
-        removing removed: Set<String>
+        removing removed: Set<String>,
+        theme: [String: String] = [:]
     ) throws -> Set<String> {
         guard !refIDs.isEmpty || !fills.isEmpty, !connectorIDs.isEmpty else { return [] }
         let candidates = Set(connectorIDs)
         var kept: Set<String> = []
         let doomed = removed.filter { componentRegistry[$0] != nil }
-        let connectors = try detachedConnectors(for: detachPlans(for: refIDs, dropping: doomed, releasing: removed), fills: fills)
+        let connectors = try detachedConnectors(for: detachPlans(for: refIDs, dropping: doomed, releasing: removed, theme: theme), fills: fills)
         for connector in connectors where candidates.contains(connector.connectorID) {
             guard case let .connection(data) = connector.after else { continue }
             let touches = [data.source.path, data.target.path].contains { path in

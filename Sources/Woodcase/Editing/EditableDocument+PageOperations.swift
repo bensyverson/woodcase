@@ -56,13 +56,15 @@ public extension EditableDocument {
 extension EditableDocument {
     /// The detaches a page delete makes first: one per instance it would strand.
     ///
-    /// - Parameter op: The delete.
+    /// - Parameters:
+    ///   - op: The delete.
+    ///   - theme: Theme axes pinned over the default; see ``detachPlans(for:dropping:releasing:theme:cache:)``.
     /// - Returns: The plans.
     /// - Throws: ``EditingError/componentHasInstances(componentID:instanceIDs:)``.
-    func detachPlans(deletingPage op: EditOperation.DeletePage) throws -> [PlannedDetach] {
+    func detachPlans(deletingPage op: EditOperation.DeletePage, theme: [String: String] = [:]) throws -> [PlannedDetach] {
         let doomed = rootIDs(onPage: op.pageID).flatMap(descendantIDs(of:))
         let stranded = try instancesToDetach(removing: Set(doomed), target: nil, op.instances)
-        return try detachPlans(stranding: stranded, removing: doomed)
+        return try detachPlans(stranding: stranded, removing: doomed, theme: theme)
     }
 
     /// The slot-fill detaches a page delete makes.

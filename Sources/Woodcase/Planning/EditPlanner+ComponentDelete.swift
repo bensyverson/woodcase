@@ -26,12 +26,15 @@ public extension EditPlanner {
     ///   - components: What to do about components used elsewhere.
     ///   - document: The document, as it stands.
     ///   - layout: The layout of `document` as it stands.
+    ///   - theme: The theme axes the canvas is drawn under, which the detaches place an
+    ///     instance of a variants set under; the default theme when empty.
     /// - Returns: The plan.
     /// - Throws: ``EditRefusal`` naming why nothing should be written.
     static func planDelete(
-        nodeIDs: [String], components: ComponentDisposition, in document: EditableDocument, layout: PenLayoutState
+        nodeIDs: [String], components: ComponentDisposition, in document: EditableDocument, layout: PenLayoutState,
+        theme: [String: String] = [:]
     ) throws(EditRefusal) -> DeletionPlan {
-        try planDelete(nodeIDs: nodeIDs, components: components, in: document) { layout }
+        try planDelete(nodeIDs: nodeIDs, components: components, in: document, theme: theme) { layout }
     }
 
     /// Plans deleting a page and every board on it, with what to do about the components
@@ -47,13 +50,16 @@ public extension EditPlanner {
     ///     ``EditableDocument/strandedInstances(deletingPage:)`` whether any are.
     ///   - document: The document, as it stands.
     ///   - layout: The layout of `document` as it stands.
+    ///   - theme: The theme axes the canvas is drawn under; see
+    ///     ``planDelete(nodeIDs:components:in:layout:theme:)``.
     /// - Returns: The plan, its ``DeletionPlan/nodeIDs`` empty.
     /// - Throws: ``EditRefusal`` for the only page, a page the document does not hold,
     ///   and a page holding a locked node.
     static func planDeletePage(
-        _ pageID: String, components: ComponentDisposition, in document: EditableDocument, layout: PenLayoutState
+        _ pageID: String, components: ComponentDisposition, in document: EditableDocument, layout: PenLayoutState,
+        theme: [String: String] = [:]
     ) throws(EditRefusal) -> DeletionPlan {
-        try planDeletePage(pageID, components: components, in: document) { layout }
+        try planDeletePage(pageID, components: components, in: document, theme: theme) { layout }
     }
 }
 
@@ -62,7 +68,7 @@ extension EditPlanner {
     /// there are components to move.
     static func planDelete(
         nodeIDs: [String], components: ComponentDisposition, in document: EditableDocument,
-        measuring layout: () -> PenLayoutState
+        theme: [String: String] = [:], measuring layout: () -> PenLayoutState
     ) throws(EditRefusal) -> DeletionPlan {
         guard components != .refuse else { return try planDelete(nodeIDs: nodeIDs, in: document) }
         // The lock is asked of the finished plan: what a move takes out of the way first
@@ -73,11 +79,11 @@ extension EditPlanner {
             // Slot content holds no stored component, so there is nothing to ask about.
             guard slotted.count < plain.nodeIDs.count else { return plain }
             guard !slotted.isEmpty else {
-                return try choosing(components, for: plain, in: document, measuring: layout)
+                return try choosing(components, for: plain, in: document, theme: theme, measuring: layout)
             }
             return try deletingSlotContentFirst(
                 slotted, then: plain.nodeIDs.filter { !slotted.contains($0) }, components, in: document,
-                measuring: layout
+                theme: theme, measuring: layout
             )
         }
     }
@@ -86,7 +92,7 @@ extension EditPlanner {
     /// there are components to move.
     static func planDeletePage(
         _ pageID: String, components: ComponentDisposition, in document: EditableDocument,
-        measuring layout: () -> PenLayoutState
+        theme: [String: String] = [:], measuring layout: () -> PenLayoutState
     ) throws(EditRefusal) -> DeletionPlan {
         try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> DeletionPlan in
             _ = try requiredPage(pageID, in: document)
@@ -100,7 +106,7 @@ extension EditPlanner {
             var connectors = connectorIDs(attachedTo: gone, in: document).filter { !rescue.carried.contains($0) }
             var detached: [String] = []
             if components == .detach {
-                let effects = try detachEffects(removing: gone, taking: connectors, address: pageID, in: document)
+                let effects = try detachEffects(removing: gone, taking: connectors, address: pageID, in: document, theme: theme)
                 detached = effects.instances
                 connectors.removeAll(where: effects.kept.contains)
             }
@@ -122,13 +128,13 @@ private extension EditPlanner {
     /// What a plain delete of stored nodes becomes under a choice about components.
     static func choosing(
         _ components: ComponentDisposition, for plain: DeletionPlan, in document: EditableDocument,
-        measuring layout: () -> PenLayoutState
+        theme: [String: String] = [:], measuring layout: () -> PenLayoutState
     ) throws(EditRefusal) -> DeletionPlan {
         switch components {
         case .refuse:
             plain
         case .detach:
-            try detaching(plain, in: document)
+            try detaching(plain, in: document, theme: theme)
         case .move:
             try moving(plain, in: document, measuring: layout)
         }
@@ -139,7 +145,7 @@ private extension EditPlanner {
     /// that leaves, so an instance the slot content takes with it is none of theirs.
     static func deletingSlotContentFirst(
         _ slotted: [String], then stored: [String], _ components: ComponentDisposition,
-        in document: EditableDocument, measuring layout: () -> PenLayoutState
+        in document: EditableDocument, theme: [String: String] = [:], measuring layout: () -> PenLayoutState
     ) throws(EditRefusal) -> DeletionPlan {
         let first = try deletionPlan(nodeIDs: slotted, in: document)
         let after: EditableDocument
@@ -158,7 +164,7 @@ private extension EditPlanner {
         // A stored node keeps its id and its drawn size through a slot's rewrite, so the
         // caller's layout still measures what moves.
         var rest = try choosing(
-            components, for: deletionPlan(nodeIDs: stored, in: after), in: after, measuring: layout
+            components, for: deletionPlan(nodeIDs: stored, in: after), in: after, theme: theme, measuring: layout
         )
         rest.operations = first.operations + rest.operations
         rest.nodeIDs = first.nodeIDs + rest.nodeIDs
@@ -213,14 +219,15 @@ private extension EditPlanner {
     /// What detaching the instances a removal strands does: which they are, and which of
     /// the connectors the removal would take are kept, their ends moving to the copies.
     static func detachEffects(
-        removing removed: Set<String>, taking connectors: [String], address: String, in document: EditableDocument
+        removing removed: Set<String>, taking connectors: [String], address: String, in document: EditableDocument,
+        theme: [String: String] = [:]
     ) throws(EditRefusal) -> (instances: [String], kept: Set<String>) {
         let components = removed.filter { document.reusableComponent($0) != nil }.sorted()
         let stored = components.flatMap { document.instanceIDs(ofComponent: $0) }.filter { !removed.contains($0) }
         let inFills = document.appliedInstanceIDsInFills(of: Set(components), outside: removed)
         let fills = document.fillDetaches(of: Set(components), outside: removed, avoiding: document.idsInUse)
         do {
-            let kept = try document.connectorsKept(connectors, detaching: stored, fills: fills, removing: removed)
+            let kept = try document.connectorsKept(connectors, detaching: stored, fills: fills, removing: removed, theme: theme)
             return (stored + inFills, kept)
         } catch {
             throw EditRefusal(error, address: address, in: document)
@@ -230,7 +237,9 @@ private extension EditPlanner {
     /// A delete under ``ComponentDisposition/detach``: the instances of each node asked
     /// for detached first, one edit each, and the delete detaching whatever else it would
     /// strand — those of the components the nodes hold.
-    static func detaching(_ plain: DeletionPlan, in document: EditableDocument) throws(EditRefusal) -> DeletionPlan {
+    static func detaching(
+        _ plain: DeletionPlan, in document: EditableDocument, theme: [String: String] = [:]
+    ) throws(EditRefusal) -> DeletionPlan {
         let targets = plain.nodeIDs
         let removed = Set(targets.flatMap(document.descendantIDs(of:)))
         let own = targets.flatMap { document.instanceIDs(ofComponent: $0) }.filter { !removed.contains($0) }
@@ -238,14 +247,14 @@ private extension EditPlanner {
         // with the instance detached in place, before the stored detaches.
         let fills = document.fillDetaches(of: Set(targets), outside: removed, avoiding: document.idsInUse)
         let effects = try detachEffects(
-            removing: removed, taking: plain.connectorIDs, address: targets.first ?? "", in: document
+            removing: removed, taking: plain.connectorIDs, address: targets.first ?? "", in: document, theme: theme
         )
         // A fill detach is an override, which rewrites no connector itself: the ends into
         // the instances it detaches are rewritten after it, before the stored detaches,
         // which then read the rewritten ends.
         let first: [EditOperation] = document.fillDetachSteps(fills)
             + document.connectorRewrites(for: fills)
-            + own.map { .detachRef(EditOperation.DetachRef(refNodeID: $0)) }
+            + own.map { .detachRef(EditOperation.DetachRef(refNodeID: $0, theme: theme.isEmpty ? nil : theme)) }
         let connectors = plain.connectorIDs.filter { !effects.kept.contains($0) }
         let deletes = targets.map { target in
             EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: target, instances: .detach))

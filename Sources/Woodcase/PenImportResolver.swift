@@ -54,7 +54,11 @@ public enum PenImportResolver {
             let components = extractReusables(from: library.allPageChildren).compactMap { component in
                 definitions.components["\(alias):\(component.id)"]
             }
-            result.pages[page].children += components
+            if result.pages.isEmpty {
+                result.firstPageChildren = components
+            } else {
+                result.pages[page].children += components
+            }
         }
         result.imports = nil
         return result

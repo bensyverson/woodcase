@@ -30,11 +30,22 @@ extension EditableDocument {
     ///
     /// - Parameter resolved: The expanded, variable-resolved document about to be laid out.
     func registerFonts(forSettling resolved: PenDocument) {
-        guard let fonts = readContext.fonts else {
-            GoogleFontResolver.registerLocalDeclaredFonts(of: resolved, relativeTo: readContext.sourceURL)
+        Self.registerFonts(forSettling: resolved, fonts: readContext.fonts, sourceURL: readContext.sourceURL)
+    }
+
+    /// ``registerFonts(forSettling:)`` for a caller holding the read context's parts
+    /// rather than the document.
+    ///
+    /// - Parameters:
+    ///   - resolved: The expanded document about to be laid out.
+    ///   - fonts: The resolver, or `nil` to register only declared local files.
+    ///   - sourceURL: The file relative font paths resolve against.
+    static func registerFonts(forSettling resolved: PenDocument, fonts: GoogleFontResolver?, sourceURL: URL?) {
+        guard let fonts else {
+            GoogleFontResolver.registerLocalDeclaredFonts(of: resolved, relativeTo: sourceURL)
             return
         }
-        fonts.registerDeclaredFonts(of: resolved, relativeTo: readContext.sourceURL)
+        fonts.registerDeclaredFonts(of: resolved, relativeTo: sourceURL)
         fonts.prepareCachedFonts(for: resolved)
     }
 }
