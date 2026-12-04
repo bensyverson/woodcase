@@ -88,12 +88,14 @@ enum RepointDetachFixture {
 
     /// What each page instance whose id starts with `U` draws, ids left out, since a
     /// copy takes new ones.
-    static func drawings(_ document: EditableDocument) throws -> [String: String] {
+    static func drawings(
+        _ document: EditableDocument, rootsNamed isDrawn: (String) -> Bool = { $0.hasPrefix("U") }
+    ) throws -> [String: String] {
         let expanded = PenRefExpander.expand(document.materialize())
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         var result: [String: String] = [:]
-        for node in expanded.firstPageChildren where node.id.hasPrefix("U") {
+        for node in expanded.firstPageChildren where isDrawn(node.id) {
             let text = try String(decoding: encoder.encode(node), as: UTF8.self)
             result[String(node.id.prefix { $0 != "/" })] = text.replacing(/"id":"[^"]*",?/, with: "")
         }
@@ -113,10 +115,14 @@ enum RepointDetachFixture {
         _ document: EditableDocument, as drawn: [String: String], movedComponent: Bool = false
     ) throws {
         let now = try drawings(document)
+        // An instance of a component the edit deleted is detached into a copy under a new
+        // id: its drawing must be among those the other roots draw.
+        let copies = try drawings(document, rootsNamed: { _ in true })
         #expect(!drawn.isEmpty)
         for (id, was) in drawn {
             let unplaced = now[id]?.replacing(/,"[xy]":[0-9]+/, with: "")
-            #expect((movedComponent ? unplaced : now[id]) == was, "\(id)")
+            let drawnNow = movedComponent ? unplaced : now[id]
+            #expect(drawnNow == was || (now[id] == nil && copies.values.contains(was)), "\(id)")
         }
         let doubled = try duplicateIDs(document)
         #expect(doubled.isEmpty, "\(doubled)")

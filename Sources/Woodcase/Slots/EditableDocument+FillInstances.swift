@@ -184,10 +184,17 @@ extension EditableDocument {
         let doomed = Set(ids)
         let removed = doomed.filter { componentRegistry[$0] != nil }
         var taken = idsInUse
+        let gone = doomed.union(plans.map(\.refID))
+        var held = Set(nodes.values.filter { !gone.contains($0.id) }.flatMap(SubtreeIDPlan.writtenIDs(by:)))
         for plan in plans {
             taken.formUnion(collectInsertedIDs(in: plan.subtree))
+            var pending = [plan.subtree]
+            while let node = pending.popLast() {
+                held.formUnion(SubtreeIDPlan.writtenIDs(by: node))
+                pending.append(contentsOf: node.kind.inlineChildren)
+            }
         }
-        return fillDetaches(of: removed, outside: doomed.union(plans.map(\.refID)), avoiding: taken)
+        return fillDetaches(of: removed, outside: gone, avoiding: taken, holding: held)
     }
 
     /// The overrides that detach, in place, every instance of some components a stored
@@ -197,11 +204,14 @@ extension EditableDocument {
     ///   - components: The components whose instances to detach.
     ///   - skipped: Stored refs whose overrides are not rewritten.
     ///   - taken: The ids the detaches may not take.
+    ///   - held: The ids written in fills that stay, which a detached copy's must not repeat;
+    ///     by default those of every node not in `skipped`.
     /// - Returns: One override per stored ref and key whose entry changes.
     func fillDetaches(
         of components: Set<String>,
         outside skipped: Set<String>,
-        avoiding taken: Set<String>
+        avoiding taken: Set<String>,
+        holding held: Set<String>? = nil
     ) -> [PlannedFillDetach] {
         guard !components.isEmpty else { return [] }
         let hosts = appliedFillHosts(outside: skipped)
@@ -215,7 +225,8 @@ extension EditableDocument {
             registry: registry,
             cache: resolverCache(),
             replica: crdtDocument?.peerID,
-            taken: taken
+            taken: taken,
+            held: held ?? Set(nodes.values.filter { !skipped.contains($0.id) }.flatMap(SubtreeIDPlan.writtenIDs(by:)))
         )
         let repoints = FillInstanceDetacher.repoints(of: components, registry: { registry }, cache: detacher.cache)
         var result: [PlannedFillDetach] = []

@@ -44,6 +44,10 @@ struct FillInstanceDetacher {
     /// Every id in use, the derived ones added as they are taken.
     var taken: Set<String>
 
+    /// The ids written in fills and in place of nodes that stay, which a copy's must not
+    /// repeat (``SubtreeIDPlan/detachingFills(in:refID:replica:avoiding:holding:)``).
+    var held: Set<String> = []
+
     /// What each connector end naming a detached instance, or a node drawn inside it,
     /// names once it is detached: expanded address → the copy's address (`Card1/Btn2/Label`
     /// → `Card1/<derived>`), for the instances ``detaching(entry:key:base:found:)``
@@ -250,7 +254,12 @@ struct FillInstanceDetacher {
         rekeys = outer
         let plan = SubtreeIDPlan.detaching(expanded, refID: site.address, replica: replica, avoiding: taken)
         taken.formUnion(plan.ids)
-        var copy = plan.applied(to: expanded)
+        let fillIDs = SubtreeIDPlan.detachingFills(
+            in: expanded, refID: site.address, replica: replica, avoiding: taken, holding: &held
+        )
+        taken.formUnion(fillIDs.ids.values)
+        let idMapping = plan.replacements.merging(fillIDs.addresses) { first, _ in first }
+        var copy = SlotJSON.applyingFillRenames(fillIDs.ids, to: plan.applied(to: expanded))
         // A repoint wrote no id, so its replacement keeps the one the detach derived.
         if site.replaces, !site.repoints {
             copy = PenNode(id: site.id, common: copy.common, kind: copy.kind, extras: copy.extras)
@@ -258,14 +267,14 @@ struct FillInstanceDetacher {
         if chain.isEmpty {
             // The node a replacement stands for goes on answering to its id.
             recordEnds(
-                of: site, expanded: expanded, idMapping: plan.replacements, root: site.replaces ? site.id : copy.id
+                of: site, expanded: expanded, idMapping: idMapping, root: site.replaces ? site.id : copy.id
             )
         }
         let written = site.writtenID ?? site.id
         var rekey = DetachRekey(
             refID: written, pathID: site.id,
             rootID: site.replaces ? written : plan.replacements[expanded.id] ?? copy.id, data: data,
-            endMapping: EditableDocument.endMapping(of: expanded, refID: site.id, idMapping: plan.replacements),
+            endMapping: EditableDocument.endMapping(of: expanded, refID: site.id, idMapping: idMapping),
             resolver: PenRefExpander.resolveChain(of: data.ref, registry: registry, visited: [], loops: cache.loops)
                 .map { cache.resolver(for: data.ref, component: $0.0, registry: registry) }
         )

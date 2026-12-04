@@ -73,14 +73,19 @@ extension EditableDocument {
     ///   - refIDs: The refs to detach, in the order they will be detached.
     ///   - dropping: Components whose instances are left out of every expansion — the
     ///     ones a delete is removing (see ``detachPlans(deleting:)``).
+    ///   - doomed: Every node going away, whose fills no longer hold the ids they write.
     ///   - cache: The cache every expansion of the run shares, so a variants set many of
     ///     the refs place is laid out once; `nil` makes one for the document.
     /// - Returns: One plan per ref.
     /// - Throws: ``EditingError/nodeNotFound(id:)`` or ``EditingError/notARefNode(id:)``.
     func detachPlans(
-        for refIDs: [String], dropping: Set<String> = [], cache: PenRefExpander.ResolverCache? = nil
+        for refIDs: [String], dropping: Set<String> = [], releasing doomed: Set<String> = [],
+        cache: PenRefExpander.ResolverCache? = nil
     ) throws -> [PlannedDetach] {
         var taken = detachTakenIDs
+        // The ids the fills that stay write, which a copy's must not repeat.
+        let gone = doomed.union(refIDs)
+        var written = Set(nodes.values.filter { !gone.contains($0.id) }.flatMap(SubtreeIDPlan.writtenIDs(by:)))
         var plans: [PlannedDetach] = []
         let cache = cache ?? resolverCache()
         var fills = dropping.isEmpty ? nil : FillInstanceDetacher(
@@ -88,7 +93,8 @@ extension EditableDocument {
             registry: materializedComponents(),
             cache: cache,
             replica: crdtDocument?.peerID,
-            taken: idsInUse
+            taken: idsInUse,
+            held: written
         )
         for refID in refIDs {
             try requireRef(refID)
@@ -102,7 +108,9 @@ extension EditableDocument {
                 detacher.taken.formUnion(taken)
                 detacher.rekeys = []
                 detacher.repointed = []
+                detacher.held = written
                 expanded = detacher.detachingFills(within: expanded)
+                written = detacher.held
                 innerRekeys = detacher.rekeys
                 innerRepoints = detacher.repointed
                 taken.formUnion(detacher.taken)
@@ -116,6 +124,12 @@ extension EditableDocument {
                 ids.keepRootID(refID, of: expanded)
             }
             taken.formUnion(ids.ids)
+            // The nodes in the copy's fills take derived ids too, or the copy repeats the
+            // ones the component's own fills hold.
+            let fillIDs = SubtreeIDPlan.detachingFills(
+                in: expanded, refID: refID, replica: crdtDocument?.peerID, avoiding: taken, holding: &written
+            )
+            taken.formUnion(fillIDs.ids.values)
 
             let parentID = parents[refID]
             let index: Int? = if let parentID {
@@ -123,8 +137,9 @@ extension EditableDocument {
             } else {
                 rootPosition(of: refID)?.index
             }
-            let endMapping = Self.endMapping(of: expanded, refID: refID, idMapping: ids.replacements)
-            var subtree = ids.applied(to: expanded)
+            let idMapping = ids.replacements.merging(fillIDs.addresses) { first, _ in first }
+            let endMapping = Self.endMapping(of: expanded, refID: refID, idMapping: idMapping)
+            var subtree = SlotJSON.applyingFillRenames(fillIDs.ids, to: ids.applied(to: expanded))
             var form = PlannedDetach.Form.copy
             if keepsComponent {
                 subtree = try keepingComponent(subtree, of: refID)
@@ -140,7 +155,7 @@ extension EditableDocument {
                 index: index,
                 pageID: rootPages[refID],
                 subtree: subtree,
-                idMapping: ids.replacements,
+                idMapping: idMapping,
                 endMapping: endMapping,
                 outsideRekey: outsideRekey
             )
@@ -186,7 +201,10 @@ extension EditableDocument {
     func detachPlans(stranding stranded: [String], removing doomed: [String]) throws -> [PlannedDetach] {
         guard !stranded.isEmpty else { return [] }
         let removed = Set(doomed.filter { componentRegistry[$0] != nil })
-        return try detachPlans(for: stranded, dropping: removed)
+        let plans = try detachPlans(for: stranded, dropping: removed, releasing: Set(doomed))
+        // A copy is written after the fills, and may hold keys that reach into a fill
+        // the same delete detaches in place.
+        return rekeyingSubtrees(of: plans, by: fillDetaches(removing: doomed, besides: plans))
     }
 
     /// What a detach writes in an instance's place: the instance expanded one level.

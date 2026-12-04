@@ -83,7 +83,7 @@ public extension SubtreeIDPlan {
     ///   - namespace: The ref being detached, behind the replica when there is one.
     ///   - used: Ids already taken.
     /// - Returns: The derived id.
-    private static func derivedID(for expandedID: String, namespace: String, avoiding used: Set<String>) -> String {
+    static func derivedID(for expandedID: String, namespace: String, avoiding used: Set<String>) -> String {
         let seed = "\(namespace)/\(expandedID)"
         var salt = 0
         while true {

@@ -30,6 +30,12 @@ struct DetachRekey: Friendly {
     /// do.
     var inner: [DetachRekey]
 
+    /// What the placed component wrote in place of a node of a nested instance, which a key
+    /// spells by the instances holding it and its own id (`Hhh/Rpl`, though its address is
+    /// `Hhh/Nst`) → its id. A key addressed to the component the copy now sits in names it
+    /// by that id alone.
+    var held: [String: String] = [:]
+
     /// The components whose nested instances the detach expands in turn, being removed.
     var expandedInTurn: Set<String> = []
 
@@ -60,6 +66,7 @@ struct DetachRekey: Friendly {
         let separator = String(NodeAddress.separator)
         let prefix = pathID + separator
         var tails: [String: String] = [:]
+        var held: [String: String] = [:]
         for (expanded, id) in endMapping where expanded.hasPrefix(prefix) {
             tails[String(expanded.dropFirst(prefix.count))] = id
         }
@@ -72,11 +79,16 @@ struct DetachRekey: Friendly {
                 let id = endMapping[prefix + entry.path] ?? written
                 tails[entry.path] = id
                 tails[entry.key] = id
+                let holders = entry.path.split(separator: NodeAddress.separator).dropLast()
+                if !holders.isEmpty {
+                    held[(holders + [Substring(written)]).joined(separator: separator)] = id
+                }
             } else if let id = endMapping[prefix + entry.path] {
                 tails[entry.key] = id
             }
         }
         self.tails = tails
+        self.held = held
 
         var content: [String: String] = [:]
         for (key, override) in data.descendants ?? [:] {
@@ -112,7 +124,18 @@ struct DetachRekey: Friendly {
             return steps.map { content[$0] ?? $0 }.joined(separator: separator)
         }
         let after = steps[(start + 1)...].joined(separator: separator)
-        let tail = after.isEmpty ? rootID : StructuralEditPlan(operations: [], renamedIDs: tails).renamed(after)
+        let plan = StructuralEditPlan(operations: [], renamedIDs: tails)
+        let tail: String
+        if after.isEmpty {
+            tail = rootID
+        } else if let id = held[after] {
+            // The instances holding the node keep their steps, but for a key addressed to
+            // the component the copy now sits in, which names the node by its id alone.
+            let holders = after.split(separator: NodeAddress.separator).dropLast().joined(separator: separator)
+            tail = start == 0 ? id : plan.renamed(holders) + separator + id
+        } else {
+            tail = plan.renamed(after)
+        }
         let moved = (steps[..<start] + [tail]).joined(separator: separator)
         return inner.reduce(moved) { $1.renaming($0) }
     }

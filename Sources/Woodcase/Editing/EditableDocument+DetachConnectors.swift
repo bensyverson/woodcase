@@ -140,7 +140,7 @@ extension EditableDocument {
         let candidates = Set(connectorIDs)
         var kept: Set<String> = []
         let doomed = removed.filter { componentRegistry[$0] != nil }
-        let connectors = try detachedConnectors(for: detachPlans(for: refIDs, dropping: doomed), fills: fills)
+        let connectors = try detachedConnectors(for: detachPlans(for: refIDs, dropping: doomed, releasing: removed), fills: fills)
         for connector in connectors where candidates.contains(connector.connectorID) {
             guard case let .connection(data) = connector.after else { continue }
             let touches = [data.source.path, data.target.path].contains { path in

@@ -299,7 +299,18 @@ one. In a delete that moves keys, each `ref` whose overrides it detaches in plac
 written once, its keys read from the overrides as the detach leaves them. Only keys of
 instances that can reach the detached `ref` move: another component's instance keeps a key
 that spells the same id.
-Every key stays
+The copies a delete writes are rekeyed by the fills it detaches
+in place too, so a key through a copied instance into such a fill follows it.
+
+**A copy repeats no id.** The nodes an instance writes into a slot fill, or in place of
+another node, are inline JSON, so the copy of a component that holds some would repeat their
+ids, and Pen renames a repeated id on load, which breaks every key through it. A node
+keeps the id it was written with unless another still holds it — a surviving fill, or an
+earlier copy of the same run — and then takes a derived id
+(``SubtreeIDPlan/detachingFills(in:refID:replica:avoiding:holding:)``), the keys through
+it moving with it. A key that reaches content a detached instance's component wrote,
+through the instances holding it, becomes the bare id once the copy sits in the keyed
+instance's own component, and keeps the copy's holding instances otherwise. Every key stays
 within one document: the instances in another file that imports this one cannot be
 rewritten from here. A lock on an instance whose keys would move refuses the edit.
 

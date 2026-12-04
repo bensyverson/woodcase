@@ -166,8 +166,8 @@ extension SlotJSON {
                 return .descend(current, ())
             }
             for key in descendants.keys.sorted() {
-                guard case let .array(fill)? = descendants[key]?.properties[childrenKey] else { continue }
-                descendants[key]?.properties[childrenKey] = .array(fill.map { renaming($0, through: renames) })
+                guard let entry = descendants[key]?.properties else { continue }
+                descendants[key]?.properties = renaming(entry: entry, through: renames)
             }
             data.descendants = descendants
             return .keep(PenNode(id: current.id, common: current.common, kind: .ref(data), extras: current.extras))
@@ -185,13 +185,24 @@ extension SlotJSON {
         }
         if case var .dictionary(map)? = node[descendantsKey] {
             for key in map.keys.sorted() {
-                guard case var .dictionary(entry)? = map[key], case let .array(fill)? = entry[childrenKey] else { continue }
-                entry[childrenKey] = .array(fill.map { renaming($0, through: renames) })
-                map[key] = .dictionary(entry)
+                guard case let .dictionary(entry)? = map[key] else { continue }
+                map[key] = .dictionary(renaming(entry: entry, through: renames))
             }
             node[descendantsKey] = .dictionary(map)
         }
         return .dictionary(node)
+    }
+
+    /// One `descendants` entry with the ids it writes rewritten: a fill's nodes, or a node
+    /// written in place of another, with everything it holds.
+    private static func renaming(entry: [String: AnyCodable], through renames: [String: String]) -> [String: AnyCodable] {
+        if entry[PenDescendantOverride.typeKey] != nil, case let .dictionary(node) = renaming(.dictionary(entry), through: renames) {
+            return node
+        }
+        guard case let .array(fill)? = entry[childrenKey] else { return entry }
+        var result = entry
+        result[childrenKey] = .array(fill.map { renaming($0, through: renames) })
+        return result
     }
 
     /// The ids of the nodes in the fills a node's instances write, at every depth.

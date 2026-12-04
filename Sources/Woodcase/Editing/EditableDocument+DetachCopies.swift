@@ -57,9 +57,11 @@ extension EditableDocument {
     /// A repoint one detach writes out inside another's copy moves keys for both:
     /// whichever runs first rewrites them.
     ///
-    /// - Parameter plans: The detaches, each copy as its own expansion left it.
+    /// - Parameters:
+    ///   - plans: The detaches, each copy as its own expansion left it.
+    ///   - fills: The slot-fill detaches of the same run, which move keys on every copy too.
     /// - Returns: The detaches, their copies and moves complete.
-    func rekeyingSubtrees(of plans: [PlannedDetach]) -> [PlannedDetach] {
+    func rekeyingSubtrees(of plans: [PlannedDetach], by fills: [PlannedFillDetach] = []) -> [PlannedDetach] {
         var result = plans
         for (index, plan) in plans.enumerated() {
             guard case let .component(rekey) = plan.form else { continue }
@@ -68,7 +70,7 @@ extension EditableDocument {
                 rewrite(&result[other].subtree) { rekeying($0, by: rekey, scope: scope) }
             }
         }
-        guard plans.count > 1 else { return result }
+        guard plans.count > 1 || !fills.isEmpty else { return result }
         // Every repoint written out is found before any copy is rewritten, so that each
         // is rewritten knowing all of them.
         let copies = result.map(\.subtree)
@@ -92,7 +94,14 @@ extension EditableDocument {
                 }
             }
         }
-        let moves = result.flatMap(\.moves)
+        let moves = result.flatMap(\.moves) + fills.flatMap(\.moves)
+        let fillRekeys = fills.flatMap(\.rekeys)
+        if !fillRekeys.isEmpty || !fills.flatMap(\.moves).isEmpty {
+            let rekey = rekeying(by: fillRekeys, moves: moves)
+            for index in result.indices {
+                rewrite(&result[index].subtree, by: rekey)
+            }
+        }
         for (index, plan) in result.enumerated() where plan.outsideRekey != nil || !plan.moves.isEmpty {
             let rekey = rekeying(by: [plan.outsideRekey].compactMap(\.self), moves: moves)
             for other in result.indices where other != index {
