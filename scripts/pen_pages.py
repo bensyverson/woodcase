@@ -23,8 +23,12 @@ from collections import Counter
 BOARDS_MARK = "@boards@"
 LAYOUT_MARK = "@layout@"
 
+# Under 0.3.22 `Get` also lists an imported library's boards, with prefixed ids
+# (`V:akv05`); they are not this file's, and `Export` cannot find them.
+OWN_JS = "if(n.id.includes(':'))return;"
+
 BOARDS_JS = (
-    "boards=Get((n,c)=>{if(c.depth===0)return;c.skipChildren();"
+    "boards=Get((n,c)=>{if(c.depth===0)return;c.skipChildren();" + OWN_JS +
     "return {id:n.id,name:n.name,page:c.page}});"
     "Print('" + BOARDS_MARK + "'+JSON.stringify({pages:Pages().map(p=>({id:p.id,name:p.name})),"
     "boards:boards}))"
@@ -32,6 +36,7 @@ BOARDS_JS = (
 LAYOUT_JS = (
     "Print('" + LAYOUT_MARK + "'+JSON.stringify(Get((n,c)=>{if(c.depth===0)return;"
     "let b=c;while(b.depth>1)b=b.parentCtx;"
+    "if(b.node.id.includes(':'))return;"
     "return [b.node.id,n.id,{x:c.bounds.x,y:c.bounds.y,width:c.bounds.width,height:c.bounds.height}]})))"
 )
 # A `variants` node lays its children out as a frame does.

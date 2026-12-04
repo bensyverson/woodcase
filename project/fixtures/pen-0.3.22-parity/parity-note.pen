@@ -1,0 +1,73 @@
+{
+  "version": "2.26",
+  "variables": {
+    "tint": {
+      "type": "color",
+      "value": "#AEDEFF"
+    }
+  },
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "note",
+          "id": "plain",
+          "name": "plain",
+          "x": 0,
+          "y": 0,
+          "width": 160,
+          "height": 100,
+          "content": "Note plain"
+        },
+        {
+          "type": "note",
+          "id": "green",
+          "name": "green",
+          "x": 200,
+          "y": 0,
+          "width": 160,
+          "height": 100,
+          "content": "Note green",
+          "color": "#B4F0C0"
+        },
+        {
+          "type": "note",
+          "id": "bound",
+          "name": "bound",
+          "x": 400,
+          "y": 0,
+          "width": 160,
+          "height": 100,
+          "content": "Note bound",
+          "color": "$tint"
+        },
+        {
+          "type": "frame",
+          "id": "holder",
+          "name": "holder",
+          "x": 600,
+          "y": 0,
+          "width": 200,
+          "height": 140,
+          "fill": "#FFFFFF",
+          "children": [
+            {
+              "type": "note",
+              "id": "inner",
+              "name": "inner",
+              "x": 20,
+              "y": 0,
+              "width": 160,
+              "height": 100,
+              "content": "Note inner"
+            }
+          ],
+          "layout": "none"
+        }
+      ]
+    }
+  ]
+}

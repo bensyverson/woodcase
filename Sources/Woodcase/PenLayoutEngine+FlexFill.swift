@@ -16,10 +16,11 @@ import Foundation
 extension PenLayoutEngine.FlexLayout {
     // MARK: - Main axis
 
-    /// The least a `fill_container` child gets on the main axis: Pen gives a fill 1 pt when
-    /// its siblings and gaps leave it less, overflowing or not, and places the next child
-    /// after it (`flex-fill-squeeze.pen`, `PenFlexFillMinimumTests`).
-    static let minimumFillMain = 1.0
+    /// The least a `fill_container` child gets on either axis: Pen gives a fill 1 pt when
+    /// its siblings, gaps and padding leave it less, overflowing or not, and places the
+    /// next child after it (`flex-fill-squeeze.pen`, `PenFlexFillMinimumTests`;
+    /// `flex-hug-edges.pen` for the cross axis).
+    static let minimumFill = 1.0
 
     /// Resolves the container's main size and each `fill_container` child's share.
     mutating func beginFilling() {
@@ -38,7 +39,7 @@ extension PenLayoutEngine.FlexLayout {
 
         let fillCount = measurements.filter(\.isFlexibleMain).count
         let remainingMain = mainContentSize - totalFixedMain - totalGaps
-        fillMainSize = fillCount > 0 ? max(Self.minimumFillMain, remainingMain / Double(fillCount)) : 0
+        fillMainSize = fillCount > 0 ? max(Self.minimumFill, remainingMain / Double(fillCount)) : 0
 
         phase = .filling
         next = 0
@@ -49,13 +50,22 @@ extension PenLayoutEngine.FlexLayout {
     /// - Returns: The main extent of the children that do not fill the main axis.
     @discardableResult
     mutating func resolveOwnMain() -> Double {
-        let totalFixedMain = measurements.filter { !$0.isFlexibleMain }.reduce(0.0) { $0 + $1.mainSize }
+        let counted = measurements.filter { !$0.isFlexibleMain }.map(\.mainSize)
+        let totalFixedMain = counted.reduce(0.0, +)
         let mainPadding = isHorizontal ? props.padding.horizontal : props.padding.vertical
-        (ownMain, _, _) = PenLayoutEngine.resolveContainerSize(
-            isHorizontal ? props.widthSizing : props.heightSizing,
-            contentSize: totalFixedMain + totalGaps + mainPadding,
-            available: isHorizontal ? call.availableWidth : call.availableHeight
-        )
+        let sizing = isHorizontal ? props.widthSizing : props.heightSizing
+        if case let .fitContent(fallback) = sizing {
+            ownMain = Self.fitSize(
+                counted.isEmpty ? nil : totalFixedMain + props.gap * Double(counted.count - 1),
+                padding: mainPadding, fallback: fallback
+            )
+        } else {
+            (ownMain, _, _) = PenLayoutEngine.resolveContainerSize(
+                sizing,
+                contentSize: totalFixedMain + totalGaps + mainPadding,
+                available: isHorizontal ? call.availableWidth : call.availableHeight
+            )
+        }
         mainContentSize = ownMain - mainPadding
         return totalFixedMain
     }
@@ -89,6 +99,40 @@ extension PenLayoutEngine.FlexLayout {
         }
     }
 
+    // MARK: - fit_content
+
+    /// A `fit_content` size on one axis, as format 2.26 words it and Pen lays it out.
+    ///
+    /// Only the children that don't `fill_container` on that axis count (hidden and
+    /// absolute ones never reach the flow), with the gaps between them. When none counts,
+    /// the size is the fallback, 0 by default, and the padding is not added.
+    ///
+    /// - Parameters:
+    ///   - content: The counted children's extent, or `nil` when no child counts.
+    ///   - padding: The container's padding on the axis.
+    ///   - fallback: The declared fallback.
+    /// - Returns: The container's size.
+    static func fitSize(_ content: Double?, padding: Double, fallback: Double?) -> Double {
+        content.map { $0 + padding } ?? fallback ?? 0
+    }
+
+    /// Resolves the container's cross size from its children's cross extents.
+    mutating func resolveOwnCross() {
+        let crossPadding = isHorizontal ? props.padding.vertical : props.padding.horizontal
+        let counted = measurements.filter { !$0.isFlexibleCross }.map(\.crossSize).max()
+        let sizing = isHorizontal ? props.heightSizing : props.widthSizing
+        if case let .fitContent(fallback) = sizing {
+            ownCross = Self.fitSize(counted, padding: crossPadding, fallback: fallback)
+        } else {
+            (ownCross, _, _) = PenLayoutEngine.resolveContainerSize(
+                sizing,
+                contentSize: (counted ?? 0) + crossPadding,
+                available: isHorizontal ? call.availableHeight : call.availableWidth
+            )
+        }
+        crossContentSize = ownCross - crossPadding
+    }
+
     // MARK: - Cross axis
 
     /// Fills every cross-axis `fill_container` child with the container's inner cross
@@ -101,7 +145,7 @@ extension PenLayoutEngine.FlexLayout {
     mutating func fillCrossAxis() {
         let mainExtents = measurements.map(\.mainSize)
         for index in measurements.indices where measurements[index].isFlexibleCross {
-            fillCross(of: index, with: crossContentSize)
+            fillCross(of: index, with: max(Self.minimumFill, crossContentSize))
             measurements[index].crossSize = isHorizontal
                 ? turnedSize(of: measurements[index]).height
                 : turnedSize(of: measurements[index]).width

@@ -452,8 +452,10 @@ let rects = PenLayoutEngine.layout(expanded)
 | Mode | Behavior |
 |------|----------|
 | `fixed(n)` | Exactly `n` points |
-| `fit_content(fallback)` | Size to children; use fallback if no children. On a `layout: "none"` frame, always the fallback (0 by default) |
-| `fill_container(fallback)` | Fill remaining space in parent, at least 1 pt on the main axis (Pen's floor when siblings and gaps leave less, overflowing or not: `flex-fill-squeeze.pen`); use fallback in non-flex context |
+| `fit_content(fallback)` | Size to the children that count (below); the fallback when none does. On a `layout: "none"` frame, always the fallback (0 by default) |
+| `fill_container(fallback)` | Fill remaining space in parent, at least 1 pt on either axis (Pen's floor when siblings, gaps and padding leave less, overflowing or not: `flex-fill-squeeze.pen`, `flex-hug-edges.pen`); use fallback in non-flex context |
+
+- **What a flex container's `fit_content` counts.** Per axis, only the flow children that don't `fill_container` on that axis, with the gaps between them: hidden and absolute children never count. A fill child still takes its place — it is laid out after every gap, at least 1 pt — so it can reach past the container it didn't widen. When no child counts, an empty container included, the size is the fallback (0 by default) and the padding is *not* added; a counted child of size 0 still earns the padding. Pen 0.3.13 and 0.3.22 agree (`flex-hug-counting.pen`, `flex-hug-edges.pen`, `PenLayoutFitContentCountingTests`). One gap remains: a `fill_container`-wide text in a `fit_content` column is measured before the column's width is known, so its height is not Pen's (`project/2026-12-03-pen-0.3.22-parity.md`).
 
 - **Flex layout properties:**
   - `justifyContent` — main-axis distribution: `start`, `center`, `end`, `spaceBetween`, `spaceAround`

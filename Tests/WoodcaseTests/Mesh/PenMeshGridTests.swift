@@ -70,8 +70,16 @@ struct PenMeshGridTests {
     func missingFields() {
         #expect(invalidity(fill(columns: nil)) == .missingColumns)
         #expect(invalidity(fill(rows: nil)) == .missingRows)
-        #expect(invalidity(fill(points: nil)) == .missingPoints)
         #expect(invalidity(fill(colors: nil)) == .missingColors)
+    }
+
+    /// Pen 0.3.22 draws a mesh with no `points` on the even grid, as format 2.26 words it
+    /// ("Defaults to an even grid"; `render-mesh-default-points.pen`).
+    @Test("A mesh with no points sits on the even grid with the grid's default handles")
+    func defaultPoints() throws {
+        let grid = try PenMeshGrid(fill(points: nil))
+        #expect(grid.vertices.map(\.position) == [Vector(0, 0), Vector(1, 0), Vector(0, 1), Vector(1, 1)])
+        #expect(grid.vertices.allSatisfy { $0.handles == .defaults(columns: 2, rows: 2) })
     }
 
     @Test("A count that is not columns × rows drops the fill")

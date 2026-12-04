@@ -1,0 +1,181 @@
+{
+  "version": "2.26",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "frame",
+          "id": "A",
+          "name": "A",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 40,
+          "fill": "#E5484D",
+          "children": [],
+          "reusable": true,
+          "cornerRadius": 0
+        },
+        {
+          "type": "frame",
+          "id": "B",
+          "name": "B",
+          "x": 50,
+          "y": 0,
+          "width": 40,
+          "height": 40,
+          "fill": "#0090FF",
+          "children": [],
+          "reusable": true,
+          "cornerRadius": 20
+        },
+        {
+          "type": "frame",
+          "id": "Card",
+          "name": "Card",
+          "x": 100,
+          "y": 0,
+          "width": 60,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "children": [
+            {
+              "type": "ref",
+              "id": "slot",
+              "name": "slot",
+              "ref": "A"
+            }
+          ],
+          "reusable": true,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "bare",
+          "name": "bare",
+          "x": 0,
+          "y": 120,
+          "width": 60,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "children": [
+            {
+              "type": "ref",
+              "id": "barei",
+              "name": "barei",
+              "ref": "Card",
+              "descendants": {
+                "slot": {
+                  "ref": "B"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "typed",
+          "name": "typed",
+          "x": 100,
+          "y": 120,
+          "width": 60,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "children": [
+            {
+              "type": "ref",
+              "id": "typedi",
+              "name": "typedi",
+              "ref": "Card",
+              "descendants": {
+                "slot": {
+                  "type": "ref",
+                  "id": "slot2",
+                  "ref": "B"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "keyed",
+          "name": "keyed",
+          "x": 200,
+          "y": 120,
+          "width": 60,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "children": [
+            {
+              "type": "ref",
+              "id": "keyedi",
+              "name": "keyedi",
+              "ref": "Card",
+              "descendants": {
+                "slot": {
+                  "ref": "B",
+                  "name": "renamed"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "filled",
+          "name": "filled",
+          "x": 300,
+          "y": 120,
+          "width": 60,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "children": [
+            {
+              "type": "ref",
+              "id": "filledi",
+              "name": "filledi",
+              "ref": "Card",
+              "descendants": {
+                "slot": {
+                  "ref": "B",
+                  "fill": "#30A46C"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "frameSwap",
+          "name": "frameSwap",
+          "x": 400,
+          "y": 120,
+          "width": 60,
+          "height": 60,
+          "fill": "#FFFFFF",
+          "children": [
+            {
+              "type": "ref",
+              "id": "frameSwapi",
+              "name": "frameSwapi",
+              "ref": "Card",
+              "descendants": {
+                "slot": {
+                  "type": "frame",
+                  "id": "slot3",
+                  "width": 40,
+                  "height": 40,
+                  "fill": "#0090FF"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

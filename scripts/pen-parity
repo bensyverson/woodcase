@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""pen-parity — re-run Pen on the committed fixtures and say what moved.
+
+    scripts/pen-parity sweep <outdir> [<fixture.pen>...] [--jobs <n>] [--settle]
+    scripts/pen-parity report <outdir> --woodcase <binary> [<fixture.pen>...] [--json <file>]
+
+`sweep` runs `pen-oracle --scale 1,2 --accept-invalid` on every fixture (or those
+given), into `<outdir>/<fixture path under Fixtures, without .pen>/`, retrying with
+`--no-layout` when Pen's layout visitor fails. It writes only into <outdir>. --settle passes pen-oracle's, for references of Pen's settled layout.
+
+`report` compares, per fixture:
+  * Pen's new layout with the committed `<name>.layout.json` (reference drift, layout),
+  * Pen's new export of each board with the committed PNG of the same name, at the
+    scale whose size it has (reference drift, drawing),
+  * `woodcase tree --json` with Pen's new layout (rects that differ), and
+  * `woodcase shot --extent painted` of each board with Pen's new export and, where one
+    is committed, with the committed PNG.
+MAE is `peep compare`'s (PixelPeeper, which the snapshot suites use). A rect differs
+when any of x, y, width or height moves more than 0.01 pt.
+
+Needs `pen` (logged in) for sweep, `peep` for report, and the Bash sandbox disabled.
+Standard library only. Reproduces project/2026-12-03-pen-0.3.22-parity.md.
+"""
+import argparse
+import json
+import os
+import re
+import struct
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+SCRIPTS = os.path.dirname(os.path.abspath(__file__))
+FIXTURES = os.path.normpath(os.path.join(SCRIPTS, "..", "Tests", "WoodcaseTests", "Fixtures"))
+SCALES = (1, 2)
+TOLERANCE = 0.01
+KEYS = ("x", "y", "width", "height")
+
+
+def differs(a, b):
+    return max(abs(a[k] - b[k]) for k in KEYS) > TOLERANCE
+
+
+def rect_changes(old, new):
+    """(id, old rect, new rect) for every node that moved, appeared or vanished."""
+    return [(node, old.get(node), new.get(node))
+            for node in sorted(set(old) | set(new))
+            if node not in old or node not in new or differs(old[node], new[node])]
+
+
+def tree_changes(pen, rows):
+    """(id, Pen's rect, Woodcase's rect or None) for every node of Pen's that differs."""
+    ours = {row["id"]: row["rect"] for row in rows if "rect" in row}
+    return [(node, rect, ours.get(node)) for node, rect in sorted(pen.items())
+            if node not in ours or differs(rect, ours[node])]
+
+
+def png_size(path):
+    with open(path, "rb") as f:
+        head = f.read(24)
+    return struct.unpack(">II", head[16:24])
+
+
+def export_name(file):
+    """(stem, scale) of a `<stem>@<n>x.png` export."""
+    match = re.fullmatch(r"(.+)@(\d+)x\.png", file)
+    return (match.group(1), int(match.group(2))) if match else None
+
+
+def matching_export(reference, exports):
+    """The (scale, path) whose size is the reference's, or else the nearest in width."""
+    width, height = png_size(reference)
+
+    def distance(item):
+        w, h = png_size(item[1])
+        return (abs(w - width) + abs(h - height), item[0])
+
+    return min(exports.items(), key=distance)
+
+
+def fixtures(given):
+    if given:
+        return [os.path.abspath(path) for path in given]
+    found = []
+    for root, _, files in os.walk(FIXTURES):
+        found += [os.path.join(root, f) for f in files
+                  if f.endswith(".pen") and not f.endswith(".pen-saved.pen")]
+    return sorted(found)
+
+
+def folder(out, fixture):
+    relative = os.path.relpath(fixture, FIXTURES)
+    if relative.startswith(".."):
+        relative = os.path.basename(fixture)
+    return os.path.join(out, relative[:-len(".pen")])
+
+
+def run(command, **options):
+    return subprocess.run(command, capture_output=True, text=True, **options)
+
+
+def sweep_one(out, fixture, settle=False):
+    target = folder(out, fixture)
+    os.makedirs(target, exist_ok=True)
+    command = [os.path.join(SCRIPTS, "pen-oracle"), fixture, "--out", target,
+               "--scale", ",".join(map(str, SCALES)), "--accept-invalid", *(["--settle"] if settle else [])]
+    result, note = run(command), "ok"
+    if result.returncode != 0:
+        result, note = run(command + ["--no-layout"]), "no layout"
+    if result.returncode != 0:
+        note = "failed"
+    with open(os.path.join(target, "sweep.log"), "w") as f:
+        f.write("%s\n%s%s" % (note, result.stdout, result.stderr))
+    print("%-9s %s" % (note, os.path.relpath(fixture, FIXTURES)), flush=True)
+
+
+def mae(a, b):
+    result = run(["peep", "compare", a, b, "--format", "json", "--resize"])
+    if result.returncode != 0:
+        return None
+    answer = json.loads(result.stdout)
+    return next(value for key, value in answer.items() if key.lower() == "mae")
+
+
+def load(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def exports_in(target):
+    exports = {}
+    for file in sorted(os.listdir(target)):
+        named = export_name(file)
+        if named:
+            exports.setdefault(named[0], {})[named[1]] = os.path.join(target, file)
+    return exports
+
+
+def board_ids(name, saved):
+    """{export stem: board id}, by pen_pages' own naming of the re-saved document."""
+    sys.path.insert(0, SCRIPTS)
+    sys.dont_write_bytecode = True
+    import pen_pages
+    document = load(saved)
+    pages = [{"id": p["id"], "name": p.get("name")} for p in document["children"]]
+    boards = [{"id": b["id"], "name": b.get("name"), "page": p["id"]}
+              for p in document["children"] for b in p.get("children", [])]
+    return {stem: board for board, stem in pen_pages.board_stems(name, {"pages": pages, "boards": boards}).items()}
+
+
+def report_one(out, fixture, woodcase):
+    target = folder(out, fixture)
+    name = os.path.basename(fixture)[:-len(".pen")]
+    here = os.path.dirname(fixture)
+    entry = {"fixture": os.path.relpath(fixture, FIXTURES), "boards": []}
+    log = os.path.join(target, "sweep.log")
+    if not os.path.exists(log):
+        entry["sweep"] = "not swept"
+        return entry
+    with open(log) as f:
+        entry["sweep"] = f.readline().strip()
+    if entry["sweep"] == "failed":
+        return entry
+    layout_path = os.path.join(target, name + ".layout.json")
+    if os.path.exists(layout_path):
+        new = load(layout_path)
+        for suffix in (".layout.json", ".settled.layout.json"):
+            committed = os.path.join(here, name + suffix)
+            if os.path.exists(committed):
+                entry["layout drift " + suffix] = rect_changes(load(committed), new)
+        tree = run([woodcase, "tree", fixture, "--json", "--expand"])
+        if tree.returncode == 0:
+            entry["woodcase layout"] = tree_changes(new, json.loads(tree.stdout)["rows"])
+            entry["rects"] = len(new)
+        else:
+            entry["woodcase tree failed"] = tree.stderr.strip()[-400:]
+    exports = exports_in(target)
+    ids = board_ids(name, os.path.join(target, name + ".pen-saved.pen"))
+    for stem, by_scale in sorted(exports.items()):
+        board = {"stem": stem, "id": ids.get(stem)}
+        committed = os.path.join(here, stem + ".png")
+        scale, new = (2, by_scale[2])
+        if os.path.exists(committed):
+            scale, new = matching_export(committed, by_scale)
+            board["drift"] = mae(new, committed)
+            board["sizes"] = [png_size(committed), png_size(new)]
+        ours = os.path.join(target, stem + ".woodcase.png")
+        shot = run([woodcase, "shot", fixture, board["id"] or "", "--out", ours,
+                    "--scale", str(scale), "--extent", "painted", "--max", "100000"])
+        if shot.returncode == 0:
+            board["wc new"] = mae(ours, new)
+            board["wc sizes"] = [png_size(ours), png_size(new)]
+            if os.path.exists(committed):
+                board["wc committed"] = mae(ours, committed)
+        else:
+            board["shot failed"] = shot.stderr.strip()[-400:]
+        entry["boards"].append(board)
+    return entry
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(prog="pen-parity", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=["sweep", "report"])
+    parser.add_argument("out")
+    parser.add_argument("fixture", nargs="*")
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--woodcase")
+    parser.add_argument("--json")
+    parser.add_argument("--settle", action="store_true")
+    options = parser.parse_args(argv)
+    out = os.path.abspath(options.out)
+    chosen = fixtures(options.fixture)
+    with ThreadPoolExecutor(options.jobs) as pool:
+        if options.command == "sweep":
+            list(pool.map(lambda f: sweep_one(out, f, options.settle), chosen))
+            return 0
+        if not options.woodcase:
+            parser.error("report needs --woodcase <binary>")
+        entries = list(pool.map(lambda f: report_one(out, f, os.path.abspath(options.woodcase)), chosen))
+    with open(options.json or os.path.join(out, "report.json"), "w") as f:
+        json.dump(entries, f, indent=1)
+    print("%d fixtures reported" % len(entries))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

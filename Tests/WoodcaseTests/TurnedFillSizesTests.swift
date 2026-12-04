@@ -100,7 +100,7 @@ struct TurnedFillSizesTests {
             ##"{"type": "rectangle", "id": "c", "width": 100, "height": 40}"##,
             ##"{"type": "rectangle", "id": "b", "width": "fill_container", "height": 40, "rotation": 30}"##,
         ])
-        #expect(sizes.boxes["b"]?.width == PenLayoutEngine.FlexLayout.minimumFillMain)
+        #expect(sizes.boxes["b"]?.width == PenLayoutEngine.FlexLayout.minimumFill)
     }
 
     /// The sizes of a 300 × 120 row, padding 10, gap 10, holding `children` (JSON).

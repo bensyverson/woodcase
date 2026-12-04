@@ -18,9 +18,10 @@ let raster = PenMeshRasterizer.rasterize(mesh, width: 400, height: 400)
 Or in one call: `PenMeshRasterizer.rasterize(grid, width: 400, height: 400)`.
 
 - ``PenMeshGrid`` applies Pen's rules for whether a fill is drawn at all. A missing
-  `columns`, `rows`, `points` or `colors`, or a count that is not `columns × rows`, is a
-  ``PenMeshGrid/Invalidity`` and the fill paints nothing. Omitted handles take the grid's
-  defaults. A color string is read as Pen's mesh reads it (see "Colors" below), and a
+  `columns`, `rows` or `colors`, or a count of colors or points that is not
+  `columns × rows`, is a ``PenMeshGrid/Invalidity`` and the fill paints nothing. A mesh
+  with no `points` sits on the even grid (Pen 0.3.22,
+  `render-mesh-default-points.pen`), and omitted handles take the grid's defaults. A color string is read as Pen's mesh reads it (see "Colors" below), and a
   color that is still a variable becomes opaque black: resolve variables first with
   ``PenVariableResolver``. A malformed point is placed as
   Pen places it, or makes the fill paint nothing; see "Malformed points" below.

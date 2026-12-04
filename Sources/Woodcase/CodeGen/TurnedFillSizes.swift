@@ -147,7 +147,7 @@ struct TurnedFillSizes: Friendly {
 
     /// The main-axis share each fill child takes, as Pen's layout takes it: the container's
     /// inner main size less its gaps and its other children's main extents, split evenly,
-    /// and never under Pen's 1 pt floor (``PenLayoutEngine/FlexLayout/minimumFillMain``).
+    /// and never under Pen's 1 pt floor (``PenLayoutEngine/FlexLayout/minimumFill``).
     private static func share(
         of flow: [PenNode], axes: Axes, container: PenNode.FrameData,
         padding: PenPadding.Edges?, gap: Double?, crossInner: Double?
@@ -164,7 +164,7 @@ struct TurnedFillSizes: Friendly {
             taken += extent
         }
         let inner = size - (axes.horizontal ? padding.horizontal : padding.vertical)
-        return max(PenLayoutEngine.FlexLayout.minimumFillMain, (inner - taken) / Double(max(1, fills)))
+        return max(PenLayoutEngine.FlexLayout.minimumFill, (inner - taken) / Double(max(1, fills)))
     }
 
     /// A child's extent on the main axis: its size there, or the bounds of its turned box.

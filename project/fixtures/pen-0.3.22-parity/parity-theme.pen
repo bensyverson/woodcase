@@ -1,0 +1,288 @@
+{
+  "version": "2.26",
+  "themes": {
+    "mode": [
+      "light",
+      "dark"
+    ]
+  },
+  "variables": {
+    "bg": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#E5484D",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#0090FF",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    }
+  },
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "frame",
+          "id": "Chip",
+          "name": "Chip",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 40,
+          "fill": "$bg",
+          "children": [],
+          "reusable": true
+        },
+        {
+          "type": "frame",
+          "id": "DarkChip",
+          "name": "DarkChip",
+          "x": 60,
+          "y": 0,
+          "width": 40,
+          "height": 40,
+          "fill": "$bg",
+          "children": [],
+          "reusable": true,
+          "theme": {
+            "mode": "dark"
+          }
+        },
+        {
+          "type": "frame",
+          "id": "Inner",
+          "name": "Inner",
+          "x": 120,
+          "y": 0,
+          "width": 40,
+          "height": 40,
+          "fill": "$bg",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "InnerR",
+              "name": "InnerR",
+              "width": 20,
+              "height": 20,
+              "fill": "$bg",
+              "theme": {
+                "mode": "dark"
+              }
+            }
+          ],
+          "reusable": true
+        },
+        {
+          "type": "frame",
+          "id": "Wrap",
+          "name": "Wrap",
+          "x": 180,
+          "y": 0,
+          "width": 40,
+          "height": 40,
+          "fill": "#FFFFFF",
+          "children": [
+            {
+              "type": "ref",
+              "id": "WrapRef",
+              "name": "WrapRef",
+              "ref": "Chip"
+            }
+          ],
+          "reusable": true,
+          "layout": "none"
+        },
+        {
+          "type": "frame",
+          "id": "inDark",
+          "name": "inDark",
+          "x": 0,
+          "y": 200,
+          "width": 100,
+          "height": 60,
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "ref",
+              "id": "i1",
+              "name": "i1",
+              "ref": "Chip"
+            }
+          ],
+          "padding": 10,
+          "theme": {
+            "mode": "dark"
+          }
+        },
+        {
+          "type": "frame",
+          "id": "refDark",
+          "name": "refDark",
+          "x": 150,
+          "y": 200,
+          "width": 100,
+          "height": 60,
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "ref",
+              "id": "i2",
+              "name": "i2",
+              "ref": "Chip",
+              "theme": {
+                "mode": "dark"
+              }
+            }
+          ],
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "ownDark",
+          "name": "ownDark",
+          "x": 300,
+          "y": 200,
+          "width": 100,
+          "height": 60,
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "ref",
+              "id": "i3",
+              "name": "i3",
+              "ref": "DarkChip"
+            }
+          ],
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "ownInLight",
+          "name": "ownInLight",
+          "x": 450,
+          "y": 200,
+          "width": 100,
+          "height": 60,
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "ref",
+              "id": "i4",
+              "name": "i4",
+              "ref": "DarkChip"
+            }
+          ],
+          "padding": 10,
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "type": "frame",
+          "id": "refLight",
+          "name": "refLight",
+          "x": 600,
+          "y": 200,
+          "width": 100,
+          "height": 60,
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "ref",
+              "id": "i5",
+              "name": "i5",
+              "ref": "DarkChip",
+              "theme": {
+                "mode": "light"
+              }
+            }
+          ],
+          "padding": 10,
+          "theme": {
+            "mode": "dark"
+          }
+        },
+        {
+          "type": "frame",
+          "id": "childDark",
+          "name": "childDark",
+          "x": 750,
+          "y": 200,
+          "width": 100,
+          "height": 60,
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "ref",
+              "id": "i6",
+              "name": "i6",
+              "ref": "Inner"
+            }
+          ],
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "nested",
+          "name": "nested",
+          "x": 900,
+          "y": 200,
+          "width": 100,
+          "height": 60,
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "ref",
+              "id": "i7",
+              "name": "i7",
+              "ref": "Wrap"
+            }
+          ],
+          "padding": 10,
+          "theme": {
+            "mode": "dark"
+          }
+        },
+        {
+          "type": "frame",
+          "id": "descTheme",
+          "name": "descTheme",
+          "x": 1050,
+          "y": 200,
+          "width": 100,
+          "height": 60,
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "ref",
+              "id": "i8",
+              "name": "i8",
+              "ref": "Inner",
+              "descendants": {
+                "InnerR": {
+                  "theme": {
+                    "mode": "light"
+                  }
+                }
+              }
+            }
+          ],
+          "padding": 10,
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    }
+  ]
+}

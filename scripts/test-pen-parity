@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""test-pen-parity — regression test for scripts/pen-parity's comparisons: which rects
+differ between two layouts, which export a committed PNG is paired with, and how a
+fixture's Pen layout is checked against `woodcase tree --json`. Standard library only;
+run directly.
+"""
+import importlib.util
+import os
+import struct
+import sys
+import tempfile
+from importlib.machinery import SourceFileLoader
+
+sys.dont_write_bytecode = True
+here = os.path.dirname(os.path.abspath(__file__))
+loader = SourceFileLoader("pen_parity", os.path.join(here, "pen-parity"))
+spec = importlib.util.spec_from_loader("pen_parity", loader)
+parity = importlib.util.module_from_spec(spec)
+loader.exec_module(parity)
+
+
+def check(label, actual, expected):
+    if actual != expected:
+        print("FAIL: %s\n  expected %r\n  actual   %r" % (label, expected, actual))
+        sys.exit(1)
+
+
+def rect(x, y, w, h):
+    return {"x": x, "y": y, "width": w, "height": h}
+
+
+def png(path, width, height):
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", width, height))
+
+
+old = {"a": rect(0, 0, 10, 10), "b": rect(0, 0, 5, 5), "gone": rect(0, 0, 1, 1)}
+new = {"a": rect(0, 0, 10.005, 10), "b": rect(0, 0, 5, 6), "added": rect(0, 0, 1, 1)}
+check("rects within 0.01 pt are equal; others, added and removed ids are listed",
+      parity.rect_changes(old, new),
+      [("added", None, new["added"]), ("b", old["b"], new["b"]), ("gone", old["gone"], None)])
+
+rows = [{"id": "a", "rect": rect(0, 0, 10, 10)}, {"id": "b", "rect": rect(0, 0, 5, 9)}]
+check("a tree is compared by id; a node it lacks is listed, one only it has is not",
+      parity.tree_changes({"a": rect(0, 0, 10, 10), "b": rect(0, 0, 5, 5), "c": rect(1, 1, 1, 1)}, rows),
+      [("b", rect(0, 0, 5, 5), rect(0, 0, 5, 9)), ("c", rect(1, 1, 1, 1), None)])
+
+check("a row without a rect (a disabled node) is compared as one Woodcase lacks",
+      parity.tree_changes({"h": rect(0, 0, 1, 1)}, [{"id": "h"}]),
+      [("h", rect(0, 0, 1, 1), None)])
+
+with tempfile.TemporaryDirectory() as work:
+    png(os.path.join(work, "ref.png"), 40, 20)
+    png(os.path.join(work, "s@1x.png"), 40, 20)
+    png(os.path.join(work, "s@2x.png"), 80, 40)
+    reference = os.path.join(work, "ref.png")
+    exports = {1: os.path.join(work, "s@1x.png"), 2: os.path.join(work, "s@2x.png")}
+    check("a committed PNG pairs with the export of its own size",
+          parity.matching_export(reference, exports), (1, exports[1]))
+    png(reference, 79, 40)
+    check("with no export of its size, the nearest is taken",
+          parity.matching_export(reference, exports), (2, exports[2]))
+
+check("an export's stem and scale come from its name",
+      parity.export_name("render-text-Board@2x.png"), ("render-text-Board", 2))
+check("a file that is no export has none", parity.export_name("x.layout.json"), None)
+
+with tempfile.TemporaryDirectory() as work:
+    check("a fixture that was never swept is reported as such",
+          parity.report_one(work, os.path.join(parity.FIXTURES, "new.pen"), "woodcase")["sweep"],
+          "not swept")
+
+print("test-pen-parity: ok")

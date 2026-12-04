@@ -98,12 +98,10 @@ struct DocumentLinterMeshGradientTests {
         #expect(found.first?.message.contains("3 colors") == true)
     }
 
-    @Test("A mesh missing its points is a dropped fill")
+    @Test("A mesh with no points is drawn on the even grid, so nothing is dropped")
     func missingPoints() throws {
         let doc = try board(fill: mesh(colors: Self.fourColors, points: nil))
-        let found = try findings(doc, .meshGradientDropped)
-        #expect(found.count == 1)
-        #expect(found.first?.message.contains("points") == true)
+        #expect(try findings(doc, .meshGradientDropped).isEmpty)
     }
 
     @Test("A mesh one row high paints nothing")

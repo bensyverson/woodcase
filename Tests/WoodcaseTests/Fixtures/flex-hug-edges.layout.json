@@ -1,0 +1,122 @@
+{
+  "eEmpty": {
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0
+  },
+  "eEmptyF": {
+    "x": 200,
+    "y": 0,
+    "width": 50,
+    "height": 40
+  },
+  "eZero": {
+    "x": 400,
+    "y": 0,
+    "width": 20,
+    "height": 20
+  },
+  "z1": {
+    "x": 10,
+    "y": 10,
+    "width": 0,
+    "height": 0
+  },
+  "eMore": {
+    "x": 600,
+    "y": 0,
+    "width": 60,
+    "height": 40
+  },
+  "m1": {
+    "x": 10,
+    "y": 10,
+    "width": 40,
+    "height": 20
+  },
+  "eMiddle": {
+    "x": 800,
+    "y": 0,
+    "width": 110,
+    "height": 40
+  },
+  "i1": {
+    "x": 10,
+    "y": 10,
+    "width": 40,
+    "height": 20
+  },
+  "i2": {
+    "x": 60,
+    "y": 10,
+    "width": 1,
+    "height": 20
+  },
+  "i3": {
+    "x": 71,
+    "y": 10,
+    "width": 40,
+    "height": 20
+  },
+  "eCross": {
+    "x": 1000,
+    "y": 0,
+    "width": 60,
+    "height": 80
+  },
+  "k1": {
+    "x": 10,
+    "y": 10,
+    "width": 40,
+    "height": 60
+  },
+  "eCrossB": {
+    "x": 1200,
+    "y": 0,
+    "width": 60,
+    "height": 0
+  },
+  "k2": {
+    "x": 10,
+    "y": 10,
+    "width": 40,
+    "height": 1
+  },
+  "eOnlyCross": {
+    "x": 1600,
+    "y": 0,
+    "width": 90,
+    "height": 60
+  },
+  "q1": {
+    "x": 10,
+    "y": 10,
+    "width": 70,
+    "height": 40
+  },
+  "eNested": {
+    "x": 1800,
+    "y": 0,
+    "width": 90,
+    "height": 70
+  },
+  "inner": {
+    "x": 10,
+    "y": 10,
+    "width": 40,
+    "height": 0
+  },
+  "n1": {
+    "x": 10,
+    "y": 10,
+    "width": 20,
+    "height": 1
+  },
+  "n2": {
+    "x": 60,
+    "y": 10,
+    "width": 20,
+    "height": 50
+  }
+}

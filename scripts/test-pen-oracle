@@ -275,4 +275,21 @@ assert_ok "$WORKDIR/log10b"
 assert_file "$WORKDIR/o10/badkey.png"
 echo "Scenario 10 (--accept-invalid) OK"
 
+# --- Scenario 11: an imported library's boards are not this file's -----------
+
+cat >"$WORKDIR/imported.pen" <<'EOF'
+{"version":"2.26","children":[
+ {"type":"page","id":"page","name":"Page 1","children":[
+  {"type":"frame","id":"own","width":3,"height":4},
+  {"type":"frame","id":"V:sheet","width":5,"height":6,"children":[{"type":"frame","id":"V:inner","width":1,"height":1}]}]}]}
+EOF
+
+out="$WORKDIR/o11"
+run "$WORKDIR/log11" "$SCRIPT_DIR/pen-oracle" "$WORKDIR/imported.pen" --out "$out"
+assert_ok "$WORKDIR/log11"
+assert_file "$out/imported.png"
+assert_no_file "$out/imported-V-sheet.png"
+assert_json "$out/imported.layout.json" 'list(d) == ["own"]'
+echo "Scenario 11 (imported boards are left out) OK"
+
 echo "All pen-oracle tests passed."

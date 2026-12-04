@@ -80,7 +80,7 @@ no document, so accepting any of those would be accepting an argument it ignores
 | `codegen-prop-path` | error | A reusable node's `codegen.props` entry is not a path, names no descendant, or reads a field another entry already reads |
 | `codegen-role` | error | A `codegen.role` value is outside ``ComponentRole`` |
 | `codegen-unmapped-override` | warning | An instance overrides a descendant no declared prop reads |
-| `mesh-gradient-dropped` | error | A mesh gradient's `points` or `colors` do not number `columns × rows`, one of the four is missing, the grid is under 2×2, or a point is malformed in a way Pen cannot place: Pen paints nothing |
+| `mesh-gradient-dropped` | error | A mesh gradient's `colors`, or its `points` if any, do not number `columns × rows`, `columns`, `rows` or `colors` is missing, the grid is under 2×2, or a point is malformed in a way Pen cannot place: Pen paints nothing |
 | `mesh-gradient-distorted` | warning | A mesh gradient has a color Pen's mesh misreads (4-digit `#RGBA`, a word), a patch that folds over itself, or a malformed point Pen places its own way |
 | `text-style-stripped` | warning | A text node carries a stroke, `underline: true` or `strikethrough: true`, which Pen strips on load and never draws; a protected underline or strikethrough is a notice |
 | `shader-not-drawn` | warning | An enabled shader fill, in a node's fills or its stroke, which Pen runs and Woodcase does not draw on any target |

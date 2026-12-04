@@ -11,8 +11,9 @@ import Foundation
 /// stroke, and both describe what **Pen** does with it, observed with the headless
 /// `pen` CLI (`project/2026-09-26-what-pen-drops-from-a-file.md`):
 ///
-/// - `points` or `colors` that do not number `columns × rows`, or a mesh missing one
-///   of the four: Pen removes the whole fill when it opens the file.
+/// - `colors`, or `points` if any, that do not number `columns × rows`, or a mesh
+///   missing `columns`, `rows` or `colors`: Pen removes the whole fill when it opens
+///   the file. A mesh with no `points` is drawn on the even grid (CLI 0.3.22).
 /// - fewer than two columns or two rows: Pen keeps the fill and paints nothing, since
 ///   no patch spans a single row or column.
 /// - a color of any length but 3, 6 or 8 digits after one leading `#` — 4-digit `#RGBA`,
@@ -69,23 +70,23 @@ extension DocumentLinter {
         let missing = [
             fill.columns == nil ? "columns" : nil,
             fill.rows == nil ? "rows" : nil,
-            fill.points == nil ? "points" : nil,
             fill.colors == nil ? "colors" : nil,
         ].compactMap(\.self)
         if !missing.isEmpty {
             return "with no `\(missing.joined(separator: "`, `"))`; Pen removes the whole fill "
                 + "when it opens the file."
         }
-        guard let columns = fill.columns, let rows = fill.rows,
-              let points = fill.points, let colors = fill.colors
+        guard let columns = fill.columns, let rows = fill.rows, let colors = fill.colors
         else { return nil }
 
         let grid = "\(columns)×\(rows)"
         let vertices = columns * rows
-        if points.count != vertices || colors.count != vertices {
+        // A mesh with no points sits on the even grid, so it holds one per vertex.
+        let pointCount = fill.points?.count ?? vertices
+        if pointCount != vertices || colors.count != vertices {
             var counts: [String] = []
-            if points.count != vertices {
-                counts.append("\(points.count) points")
+            if pointCount != vertices {
+                counts.append("\(pointCount) points")
             }
             if colors.count != vertices {
                 counts.append("\(colors.count) colors")

@@ -14,9 +14,9 @@ public extension PenFill {
     /// shaped by the handles of its four corner vertices (see ``PenMeshPoint``).
     ///
     /// Every key is optional because Pen writes and tolerates a mesh without them. Pen
-    /// is expected to drop the whole fill unless `columns`, `rows`, `points` and
-    /// `colors` are all present and `points.count == colors.count == columns × rows`
-    /// (inferred, not yet measured; `project/2026-09-26-mesh-gradients.md` §1).
+    /// paints nothing unless `columns`, `rows` and `colors` are present, the colors
+    /// number `columns × rows` and so do any `points`; without `points` the vertices
+    /// sit on the even grid (`project/2026-12-03-pen-0.3.22-parity.md`).
     ///
     /// Woodcase models the fill in full and round-trips it losslessly. The CoreGraphics
     /// renderer draws it as a raster from the mesh core (<doc:PenMeshGradients>); the

@@ -1,0 +1,194 @@
+{
+  "fcRow": {
+    "x": 0,
+    "y": 0,
+    "width": 60,
+    "height": 50
+  },
+  "ra": {
+    "x": 10,
+    "y": 10,
+    "width": 40,
+    "height": 20
+  },
+  "rh": {
+    "x": 0,
+    "y": 0,
+    "width": 100,
+    "height": 100
+  },
+  "ro": {
+    "x": 0,
+    "y": 0,
+    "width": 200,
+    "height": 150
+  },
+  "rf": {
+    "x": 60,
+    "y": 10,
+    "width": 1,
+    "height": 30
+  },
+  "fcCol": {
+    "x": 300,
+    "y": 0,
+    "width": 60,
+    "height": 80
+  },
+  "ca": {
+    "x": 10,
+    "y": 10,
+    "width": 40,
+    "height": 20
+  },
+  "ch": {
+    "x": 0,
+    "y": 0,
+    "width": 100,
+    "height": 100
+  },
+  "co": {
+    "x": 0,
+    "y": 0,
+    "width": 200,
+    "height": 150
+  },
+  "cf": {
+    "x": 10,
+    "y": 40,
+    "width": 40,
+    "height": 30
+  },
+  "fcFall": {
+    "x": 600,
+    "y": 0,
+    "width": 100,
+    "height": 50
+  },
+  "f1": {
+    "x": 10,
+    "y": 10,
+    "width": 80,
+    "height": 30
+  },
+  "fcBare": {
+    "x": 900,
+    "y": 0,
+    "width": 0,
+    "height": 50
+  },
+  "f2": {
+    "x": 10,
+    "y": 10,
+    "width": 1,
+    "height": 30
+  },
+  "fcCross": {
+    "x": 1200,
+    "y": 0,
+    "width": 100,
+    "height": 40
+  },
+  "x1": {
+    "x": 10,
+    "y": 10,
+    "width": 40,
+    "height": 20
+  },
+  "x2": {
+    "x": 60,
+    "y": 10,
+    "width": 30,
+    "height": 20
+  },
+  "fcHidden": {
+    "x": 1500,
+    "y": 0,
+    "width": 80,
+    "height": 70
+  },
+  "h1": {
+    "x": 0,
+    "y": 0,
+    "width": 40,
+    "height": 20
+  },
+  "fcAbs": {
+    "x": 1800,
+    "y": 0,
+    "width": 90,
+    "height": 60
+  },
+  "o1": {
+    "x": 5,
+    "y": 5,
+    "width": 40,
+    "height": 20
+  },
+  "fcTwoF": {
+    "x": 2100,
+    "y": 0,
+    "width": 60,
+    "height": 40
+  },
+  "t1": {
+    "x": 10,
+    "y": 10,
+    "width": 40,
+    "height": 20
+  },
+  "t2": {
+    "x": 60,
+    "y": 10,
+    "width": 1,
+    "height": 20
+  },
+  "t3": {
+    "x": 71,
+    "y": 10,
+    "width": 1,
+    "height": 20
+  },
+  "fcFbF": {
+    "x": 2400,
+    "y": 0,
+    "width": 60,
+    "height": 40
+  },
+  "u1": {
+    "x": 10,
+    "y": 10,
+    "width": 1,
+    "height": 20
+  },
+  "u2": {
+    "x": 21,
+    "y": 10,
+    "width": 40,
+    "height": 20
+  },
+  "fcFree": {
+    "x": 2700,
+    "y": 0,
+    "width": 0,
+    "height": 0
+  },
+  "n1": {
+    "x": 10,
+    "y": 10,
+    "width": 40,
+    "height": 20
+  },
+  "n2": {
+    "x": 60,
+    "y": 40,
+    "width": 0,
+    "height": 30
+  },
+  "n3": {
+    "x": 0,
+    "y": 0,
+    "width": 90,
+    "height": 90
+  }
+}

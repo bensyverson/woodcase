@@ -1,0 +1,351 @@
+{
+  "version": "2.26",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "frame",
+          "id": "fcRow",
+          "name": "fcRow",
+          "x": 0,
+          "y": 0,
+          "width": "fit_content",
+          "height": "fit_content",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "ra",
+              "name": "ra",
+              "width": 40,
+              "height": 20,
+              "fill": "#E5484D"
+            },
+            {
+              "type": "rectangle",
+              "id": "rh",
+              "name": "rh",
+              "width": 100,
+              "height": 100,
+              "fill": "#E5484D",
+              "enabled": false
+            },
+            {
+              "type": "rectangle",
+              "id": "ro",
+              "name": "ro",
+              "width": 200,
+              "height": 150,
+              "fill": "#0090FF",
+              "layoutPosition": "absolute",
+              "x": 0,
+              "y": 0,
+              "opacity": 0.3
+            },
+            {
+              "type": "rectangle",
+              "id": "rf",
+              "name": "rf",
+              "width": "fill_container",
+              "height": 30,
+              "fill": "#30A46C"
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "fcCol",
+          "name": "fcCol",
+          "x": 300,
+          "y": 0,
+          "width": "fit_content",
+          "height": "fit_content",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "ca",
+              "name": "ca",
+              "width": 40,
+              "height": 20,
+              "fill": "#E5484D"
+            },
+            {
+              "type": "rectangle",
+              "id": "ch",
+              "name": "ch",
+              "width": 100,
+              "height": 100,
+              "fill": "#E5484D",
+              "enabled": false
+            },
+            {
+              "type": "rectangle",
+              "id": "co",
+              "name": "co",
+              "width": 200,
+              "height": 150,
+              "fill": "#0090FF",
+              "layoutPosition": "absolute",
+              "x": 0,
+              "y": 0,
+              "opacity": 0.3
+            },
+            {
+              "type": "rectangle",
+              "id": "cf",
+              "name": "cf",
+              "width": "fill_container",
+              "height": 30,
+              "fill": "#30A46C"
+            }
+          ],
+          "layout": "vertical",
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "fcFall",
+          "name": "fcFall",
+          "x": 600,
+          "y": 0,
+          "width": "fit_content(100)",
+          "height": 50,
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "f1",
+              "name": "f1",
+              "width": "fill_container",
+              "height": 30,
+              "fill": "#E5484D"
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "fcBare",
+          "name": "fcBare",
+          "x": 900,
+          "y": 0,
+          "width": "fit_content",
+          "height": 50,
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "f2",
+              "name": "f2",
+              "width": "fill_container",
+              "height": 30,
+              "fill": "#E5484D"
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "fcCross",
+          "name": "fcCross",
+          "x": 1200,
+          "y": 0,
+          "width": "fit_content",
+          "height": "fit_content",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "x1",
+              "name": "x1",
+              "width": 40,
+              "height": 20,
+              "fill": "#E5484D"
+            },
+            {
+              "type": "rectangle",
+              "id": "x2",
+              "name": "x2",
+              "width": 30,
+              "height": "fill_container",
+              "fill": "#30A46C"
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "fcHidden",
+          "name": "fcHidden",
+          "x": 1500,
+          "y": 0,
+          "width": "fit_content(80)",
+          "height": "fit_content(70)",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "h1",
+              "name": "h1",
+              "width": 40,
+              "height": 20,
+              "fill": "#E5484D",
+              "enabled": false
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "fcAbs",
+          "name": "fcAbs",
+          "x": 1800,
+          "y": 0,
+          "width": "fit_content(90)",
+          "height": "fit_content(60)",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "o1",
+              "name": "o1",
+              "width": 40,
+              "height": 20,
+              "fill": "#E5484D",
+              "layoutPosition": "absolute",
+              "x": 5,
+              "y": 5
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "fcTwoF",
+          "name": "fcTwoF",
+          "x": 2100,
+          "y": 0,
+          "width": "fit_content",
+          "height": "fit_content",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "t1",
+              "name": "t1",
+              "width": 40,
+              "height": 20,
+              "fill": "#E5484D"
+            },
+            {
+              "type": "rectangle",
+              "id": "t2",
+              "name": "t2",
+              "width": "fill_container",
+              "height": 20,
+              "fill": "#30A46C"
+            },
+            {
+              "type": "rectangle",
+              "id": "t3",
+              "name": "t3",
+              "width": "fill_container",
+              "height": 20,
+              "fill": "#0090FF"
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "fcFbF",
+          "name": "fcFbF",
+          "x": 2400,
+          "y": 0,
+          "width": "fit_content",
+          "height": "fit_content",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "u1",
+              "name": "u1",
+              "width": "fill_container(70)",
+              "height": 20,
+              "fill": "#E5484D"
+            },
+            {
+              "type": "rectangle",
+              "id": "u2",
+              "name": "u2",
+              "width": 40,
+              "height": 20,
+              "fill": "#30A46C"
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "fcFree",
+          "name": "fcFree",
+          "x": 2700,
+          "y": 0,
+          "width": "fit_content",
+          "height": "fit_content",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "n1",
+              "name": "n1",
+              "width": 40,
+              "height": 20,
+              "fill": "#E5484D",
+              "x": 10,
+              "y": 10
+            },
+            {
+              "type": "rectangle",
+              "id": "n2",
+              "name": "n2",
+              "width": "fill_container",
+              "height": 30,
+              "fill": "#30A46C",
+              "x": 60,
+              "y": 40
+            },
+            {
+              "type": "rectangle",
+              "id": "n3",
+              "name": "n3",
+              "width": 90,
+              "height": 90,
+              "fill": "#0090FF",
+              "x": 0,
+              "y": 0,
+              "enabled": false
+            }
+          ],
+          "layout": "none",
+          "padding": 0,
+          "gap": 10
+        }
+      ]
+    }
+  ]
+}

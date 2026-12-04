@@ -18,9 +18,6 @@ public extension PenMeshGrid {
         /// The fill has no `rows`.
         case missingRows
 
-        /// The fill has no `points`.
-        case missingPoints
-
         /// The fill has no `colors`.
         case missingColors
 

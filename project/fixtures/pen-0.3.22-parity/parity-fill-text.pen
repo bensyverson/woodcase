@@ -1,0 +1,46 @@
+{
+  "version": "2.26",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "frame",
+          "id": "eText",
+          "name": "eText",
+          "x": 0,
+          "y": 0,
+          "width": "fit_content",
+          "height": "fit_content",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "text",
+              "id": "tx",
+              "name": "tx",
+              "content": "hello there world",
+              "width": "fill_container",
+              "textGrowth": "fixed-width",
+              "fill": "#111111",
+              "fontFamily": "Inter",
+              "fontSize": 14
+            },
+            {
+              "type": "rectangle",
+              "id": "tr",
+              "name": "tr",
+              "width": 40,
+              "height": 20,
+              "fill": "#E5484D"
+            }
+          ],
+          "layout": "vertical",
+          "gap": 10,
+          "padding": 10
+        }
+      ]
+    }
+  ]
+}

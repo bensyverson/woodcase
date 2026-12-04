@@ -1,0 +1,230 @@
+{
+  "version": "2.26",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "frame",
+          "id": "eEmpty",
+          "name": "eEmpty",
+          "x": 0,
+          "y": 0,
+          "width": "fit_content",
+          "height": "fit_content",
+          "fill": "#DDDDDD",
+          "children": [],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "eEmptyF",
+          "name": "eEmptyF",
+          "x": 200,
+          "y": 0,
+          "width": "fit_content(50)",
+          "height": "fit_content(40)",
+          "fill": "#DDDDDD",
+          "children": [],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "eZero",
+          "name": "eZero",
+          "x": 400,
+          "y": 0,
+          "width": "fit_content(80)",
+          "height": "fit_content(70)",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "z1",
+              "name": "z1",
+              "width": 0,
+              "height": 0,
+              "fill": "#E5484D"
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "eMore",
+          "name": "eMore",
+          "x": 600,
+          "y": 0,
+          "width": "fit_content(100)",
+          "height": "fit_content(100)",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "m1",
+              "name": "m1",
+              "width": 40,
+              "height": 20,
+              "fill": "#E5484D"
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "eMiddle",
+          "name": "eMiddle",
+          "x": 800,
+          "y": 0,
+          "width": "fit_content",
+          "height": "fit_content",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "i1",
+              "name": "i1",
+              "width": 40,
+              "height": 20,
+              "fill": "#E5484D"
+            },
+            {
+              "type": "rectangle",
+              "id": "i2",
+              "name": "i2",
+              "width": "fill_container",
+              "height": 20,
+              "fill": "#30A46C"
+            },
+            {
+              "type": "rectangle",
+              "id": "i3",
+              "name": "i3",
+              "width": 40,
+              "height": 20,
+              "fill": "#0090FF"
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "eCross",
+          "name": "eCross",
+          "x": 1000,
+          "y": 0,
+          "width": "fit_content",
+          "height": "fit_content(80)",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "k1",
+              "name": "k1",
+              "width": 40,
+              "height": "fill_container(30)",
+              "fill": "#E5484D"
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "eCrossB",
+          "name": "eCrossB",
+          "x": 1200,
+          "y": 0,
+          "width": "fit_content",
+          "height": "fit_content",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "k2",
+              "name": "k2",
+              "width": 40,
+              "height": "fill_container",
+              "fill": "#E5484D"
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "eOnlyCross",
+          "name": "eOnlyCross",
+          "x": 1600,
+          "y": 0,
+          "width": "fit_content(90)",
+          "height": "fit_content(60)",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "q1",
+              "name": "q1",
+              "width": "fill_container",
+              "height": "fill_container",
+              "fill": "#E5484D"
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        },
+        {
+          "type": "frame",
+          "id": "eNested",
+          "name": "eNested",
+          "x": 1800,
+          "y": 0,
+          "width": "fit_content",
+          "height": "fit_content",
+          "fill": "#DDDDDD",
+          "children": [
+            {
+              "type": "frame",
+              "id": "inner",
+              "name": "inner",
+              "x": 0,
+              "y": 0,
+              "width": "fit_content",
+              "height": "fit_content",
+              "fill": "#DDDDDD",
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "n1",
+                  "name": "n1",
+                  "width": 20,
+                  "height": "fill_container",
+                  "fill": "#E5484D"
+                }
+              ],
+              "gap": 10,
+              "padding": 10
+            },
+            {
+              "type": "rectangle",
+              "id": "n2",
+              "name": "n2",
+              "width": 20,
+              "height": 50,
+              "fill": "#E5484D"
+            }
+          ],
+          "gap": 10,
+          "padding": 10
+        }
+      ]
+    }
+  ]
+}

@@ -14,7 +14,8 @@ public extension PenMeshGrid {
     /// color that is still a variable becomes opaque black. A point that omits a handle takes
     /// the grid's default for it (``PenMeshPoint/Handles/defaults(columns:rows:)``). A
     /// malformed point sits where Pen places it
-    /// (``PenMeshPoint/placement(gridPosition:defaults:)``).
+    /// (``PenMeshPoint/placement(gridPosition:defaults:)``). A fill with no `points` at
+    /// all sits on the even grid, as Pen draws it.
     ///
     /// - Parameter fill: The fill, with resolved colors.
     /// - Throws: An ``Invalidity`` naming the first missing field, mismatched count or
@@ -22,10 +23,14 @@ public extension PenMeshGrid {
     init(_ fill: PenFill.PenMeshGradientFill) throws(Invalidity) {
         guard let columns = fill.columns else { throw .missingColumns }
         guard let rows = fill.rows else { throw .missingRows }
-        guard let points = fill.points else { throw .missingPoints }
         guard let colors = fill.colors else { throw .missingColors }
         guard columns > 0, rows > 0 else {
             throw .nonPositiveDimension(columns: columns, rows: rows)
+        }
+        let points = fill.points ?? (0 ..< columns * rows).map { index in
+            PenMeshPoint.bare(PenMeshPoint.gridPosition(
+                column: index % columns, row: index / columns, columns: columns, rows: rows
+            ))
         }
         guard points.count == columns * rows, colors.count == columns * rows else {
             throw .countMismatch(expected: columns * rows, points: points.count, colors: colors.count)

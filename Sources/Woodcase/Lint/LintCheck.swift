@@ -123,8 +123,8 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// writing a tag for it.
     case codegenUnmappedOverride = "codegen-unmapped-override"
 
-    /// A `mesh_gradient` paint Pen paints nothing for: its `points` or `colors` do not
-    /// number `columns × rows` (or one of the four is missing), the grid is under
+    /// A `mesh_gradient` paint Pen paints nothing for: its `colors`, or its `points` if
+    /// any, do not number `columns × rows` (or `columns`, `rows` or `colors` is missing), the grid is under
     /// two vertices on an axis, or a point is malformed in a way Pen cannot place.
     case meshGradientDropped = "mesh-gradient-dropped"
 
@@ -331,7 +331,7 @@ public enum LintCheck: String, Friendly, CaseIterable {
         case .codegenUnmappedOverride:
             "An instance overrides a descendant no declared prop reads, so codegen inlines the component."
         case .meshGradientDropped:
-            "A mesh gradient whose points or colors do not fill its grid, whose grid is under 2×2, or with a point Pen cannot read: Pen paints nothing."
+            "A mesh gradient whose colors or points do not fill its grid, whose grid is under 2×2, or with a point Pen cannot read: Pen paints nothing."
         case .meshGradientDistorted:
             "A mesh gradient with a color Pen misreads (such as #RGBA), a patch that folds over itself, or a malformed point Pen repairs: Pen paints it wrong."
         case .textStyleStripped:

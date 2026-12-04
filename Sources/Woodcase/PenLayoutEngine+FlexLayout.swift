@@ -287,14 +287,7 @@ extension PenLayoutEngine {
 
         /// Resolves the cross size and the main-axis start and spacing.
         private mutating func beginArranging() {
-            let crossPadding = isHorizontal ? props.padding.vertical : props.padding.horizontal
-            let maxChildCross = measurements.map(\.crossSize).max() ?? 0
-            (ownCross, _, _) = PenLayoutEngine.resolveContainerSize(
-                isHorizontal ? props.heightSizing : props.widthSizing,
-                contentSize: maxChildCross + crossPadding,
-                available: isHorizontal ? call.availableHeight : call.availableWidth
-            )
-            crossContentSize = ownCross - crossPadding
+            resolveOwnCross()
             fillCrossAxis()
 
             let totalChildrenMain = measurements.reduce(0.0) { $0 + $1.mainSize }

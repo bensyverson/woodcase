@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""gen-parity-probe — write the Pen 2.0 parity probes of fit_content, theme inheritance,
+per-side stroke defaults, mesh grid defaults, note color and a bare `ref` repoint.
+
+    scripts/gen-parity-probe [--check]
+
+Writes `flex-hug-{counting,edges}.pen` and `render-mesh-default-points.pen`
+into Tests/WoodcaseTests/Fixtures/ and
+`parity-*.pen` into project/fixtures/pen-0.3.22-parity/. --check exits 1 when a file on
+disk differs. Pen's answers come from `pen-oracle`; see
+project/2026-12-03-pen-0.3.22-parity.md. Standard library only; runs sandboxed.
+"""
+import json
+import os
+import sys
+
+RED, GREEN, BLUE, GRAY = "#E5484D", "#30A46C", "#0090FF", "#DDDDDD"
+
+
+def frame(node, x, y, width="fit_content", height="fit_content", children=(), **more):
+    return {"type": "frame", "id": node, "name": node, "x": x, "y": y, "width": width,
+            "height": height, "fill": GRAY, "children": list(children), **more}
+
+
+def rect(node, width, height, fill=RED, **more):
+    return {"type": "rectangle", "id": node, "name": node, "width": width, "height": height,
+            "fill": fill, **more}
+
+
+def ref(node, target, **more):
+    return {"type": "ref", "id": node, "name": node, "ref": target, **more}
+
+
+def fit_content():
+    def board(node, x, children, width="fit_content", height="fit_content", **more):
+        more.setdefault("gap", 10)
+        more.setdefault("padding", 10)
+        return frame(node, x, 0, width, height, children, **more)
+
+    def mixed(p):
+        return [rect(p + "a", 40, 20),
+                rect(p + "h", 100, 100, enabled=False),
+                rect(p + "o", 200, 150, BLUE, layoutPosition="absolute", x=0, y=0, opacity=0.3),
+                rect(p + "f", "fill_container", 30, GREEN)]
+
+    return {"children": [
+        board("fcRow", 0, mixed("r")),
+        board("fcCol", 300, mixed("c"), layout="vertical"),
+        board("fcFall", 600, [rect("f1", "fill_container", 30)], "fit_content(100)", 50),
+        board("fcBare", 900, [rect("f2", "fill_container", 30)], height=50),
+        board("fcCross", 1200, [rect("x1", 40, 20), rect("x2", 30, "fill_container", GREEN)]),
+        board("fcHidden", 1500, [rect("h1", 40, 20, enabled=False)], "fit_content(80)",
+              "fit_content(70)"),
+        board("fcAbs", 1800, [rect("o1", 40, 20, layoutPosition="absolute", x=5, y=5)],
+              "fit_content(90)", "fit_content(60)"),
+        board("fcTwoF", 2100, [rect("t1", 40, 20), rect("t2", "fill_container", 20, GREEN),
+                               rect("t3", "fill_container", 20, BLUE)]),
+        board("fcFbF", 2400, [rect("u1", "fill_container(70)", 20), rect("u2", 40, 20, GREEN)]),
+        board("fcFree", 2700, [rect("n1", 40, 20, x=10, y=10),
+                               rect("n2", "fill_container", 30, GREEN, x=60, y=40),
+                               rect("n3", 90, 90, BLUE, x=0, y=0, enabled=False)],
+              layout="none", padding=0),
+    ]}
+
+
+def fit_edges():
+    def board(node, x, children, width="fit_content", height="fit_content", **more):
+        more.setdefault("gap", 10)
+        more.setdefault("padding", 10)
+        return frame(node, x, 0, width, height, children, **more)
+
+    return {"children": [
+        board("eEmpty", 0, []),
+        board("eEmptyF", 200, [], "fit_content(50)", "fit_content(40)"),
+        board("eZero", 400, [rect("z1", 0, 0)], "fit_content(80)", "fit_content(70)"),
+        board("eMore", 600, [rect("m1", 40, 20)], "fit_content(100)", "fit_content(100)"),
+        board("eMiddle", 800, [rect("i1", 40, 20), rect("i2", "fill_container", 20, GREEN),
+                               rect("i3", 40, 20, BLUE)]),
+        board("eCross", 1000, [rect("k1", 40, "fill_container(30)")], height="fit_content(80)"),
+        board("eCrossB", 1200, [rect("k2", 40, "fill_container")]),
+        board("eOnlyCross", 1600, [rect("q1", "fill_container", "fill_container")],
+              "fit_content(90)", "fit_content(60)"),
+        board("eNested", 1800, [board("inner", 0, [rect("n1", 20, "fill_container")]),
+                                rect("n2", 20, 50)]),
+    ]}
+
+
+def fill_text():
+    words = {"type": "text", "id": "tx", "name": "tx", "content": "hello there world",
+             "width": "fill_container", "textGrowth": "fixed-width", "fill": "#111111",
+             "fontFamily": "Inter", "fontSize": 14}
+    return {"children": [frame("eText", 0, 0, children=[words, rect("tr", 40, 20)],
+                               layout="vertical", gap=10, padding=10)]}
+
+
+def theme():
+    def chip(node, **more):
+        return frame(node, 0, 0, 40, 40, **{"fill": "$bg", "reusable": True, **more})
+
+    def board(node, x, children, **more):
+        return frame(node, x, 200, 100, 60, children, padding=10, **more)
+
+    dark, light = {"mode": "dark"}, {"mode": "light"}
+    plain = chip("Chip")
+    own = chip("DarkChip", theme=dark)
+    own["x"] = 60
+    child = frame("Inner", 120, 0, 40, 40, [rect("InnerR", 20, 20, "$bg", theme=dark)],
+                  fill="$bg", reusable=True)
+    wrap = frame("Wrap", 180, 0, 40, 40, [ref("WrapRef", "Chip")], fill="#FFFFFF", reusable=True,
+                 layout="none")
+    return {"themes": {"mode": ["light", "dark"]},
+            "variables": {"bg": {"type": "color", "value": [
+                {"value": RED, "theme": light}, {"value": BLUE, "theme": dark}]}},
+            "children": [
+                plain, own, child, wrap,
+                board("inDark", 0, [ref("i1", "Chip")], theme=dark),
+                board("refDark", 150, [ref("i2", "Chip", theme=dark)]),
+                board("ownDark", 300, [ref("i3", "DarkChip")]),
+                board("ownInLight", 450, [ref("i4", "DarkChip")], theme=light),
+                board("refLight", 600, [ref("i5", "DarkChip", theme=light)], theme=dark),
+                board("childDark", 750, [ref("i6", "Inner")]),
+                board("nested", 900, [ref("i7", "Wrap")], theme=dark),
+                board("descTheme", 1050, [ref("i8", "Inner", descendants={
+                    "InnerR": {"theme": light}})], theme=dark),
+            ]}
+
+
+def strokes():
+    def stroked(node, x, **more):
+        return rect(node, 60, 60, GRAY, x=x, y=0, stroke=RED, **more)
+
+    shapes = [
+        stroked("noWidth", 0),
+        stroked("top", 100, strokeWidth={"top": 8}),
+        stroked("empty", 200, strokeWidth={}),
+        stroked("two", 300, strokeWidth={"top": 8, "left": 4}),
+        stroked("twoIn", 400, strokeWidth={"top": 8, "left": 4}, strokeAlignment="inner"),
+        stroked("twoOut", 500, strokeWidth={"top": 8, "left": 4}, strokeAlignment="outer"),
+        stroked("varSide", 600, strokeWidth={"bottom": "$w"}),
+        stroked("round", 700, strokeWidth={"right": 10}, cornerRadius=16),
+        {"type": "ellipse", "id": "oval", "name": "oval", "x": 800, "y": 0, "width": 60,
+         "height": 60, "fill": GRAY, "stroke": RED, "strokeWidth": {"top": 8}},
+    ]
+    flow = frame("flow", 0, 120, "fit_content", "fit_content", [rect("kid", 40, 20, GREEN)],
+                 stroke=BLUE, strokeWidth={"left": 20, "top": 6}, strokeAlignment="inner")
+    boards = [frame("s_" + s["id"], s["x"], 0, 80, 80, [{**s, "x": 10, "y": 10}], layout="none",
+                    fill="#FFFFFF") for s in shapes]
+    return {"variables": {"w": {"type": "number", "value": 12}}, "children": boards + [flow]}
+
+
+def mesh():
+    colors = [RED, GREEN, BLUE, "#FFC53D", "#8E4EC6", "#111111", "#FFFFFF", "#F76808", "#12A594"]
+
+    def board(node, x, **fill):
+        return frame(node, x, 0, 100, 100, fill={"type": "mesh_gradient", **fill})
+
+    even = [[0, 0], [1, 0], [0, 1], [1, 1]]
+    return {"children": [
+        board("mFull", 0, columns=2, rows=2, colors=colors[:4], points=even),
+        board("mNoPts", 150, columns=2, rows=2, colors=colors[:4]),
+        board("mNoGrid", 300, colors=colors[:4]),
+        board("mOnlyCol", 450, columns=3, colors=colors[:6]),
+        board("mOnlyRow", 600, rows=3, colors=colors[:6]),
+        board("m3x3", 750, columns=3, rows=3, colors=colors),
+        board("mBare", 900),
+        board("mShort", 1050, columns=2, rows=2, colors=colors[:2]),
+        board("mPtsOnly", 1200, colors=colors[:4], points=even),
+    ]}
+
+
+def mesh_default_points():
+    boards = {board["id"]: board for board in mesh()["children"]}
+    return {"children": [{**boards["mNoPts"], "x": 0}, {**boards["m3x3"], "x": 150}]}
+
+
+def note():
+    def sticky(node, x, **more):
+        return {"type": "note", "id": node, "name": node, "x": x, "y": 0, "width": 160,
+                "height": 100, "content": "Note " + node, **more}
+
+    return {"variables": {"tint": {"type": "color", "value": "#AEDEFF"}},
+            "children": [sticky("plain", 0), sticky("green", 200, color="#B4F0C0"),
+                         sticky("bound", 400, color="$tint"),
+                         frame("holder", 600, 0, 200, 140, [sticky("inner", 20)],
+                               layout="none", fill="#FFFFFF")]}
+
+
+def repoint():
+    def swatch(node, x, fill):
+        return frame(node, x, 0, 40, 40, fill=fill, reusable=True,
+                     cornerRadius=20 if node == "B" else 0)
+
+    card = frame("Card", 100, 0, 60, 60, [ref("slot", "A")], reusable=True, padding=10,
+                 fill="#FFFFFF")
+
+    def use(node, x, override):
+        return frame(node, x, 120, 60, 60, [ref(node + "i", "Card", descendants={"slot": override})],
+                     fill="#FFFFFF")
+
+    return {"children": [
+        swatch("A", 0, RED), swatch("B", 50, BLUE), card,
+        use("bare", 0, {"ref": "B"}),
+        use("typed", 100, {"type": "ref", "id": "slot2", "ref": "B"}),
+        use("keyed", 200, {"ref": "B", "name": "renamed"}),
+        use("filled", 300, {"ref": "B", "fill": GREEN}),
+        use("frameSwap", 400, {"type": "frame", "id": "slot3", "width": 40, "height": 40,
+                               "fill": BLUE}),
+    ]}
+
+
+# The first are test fixtures (`PenLayoutFitContentCountingTests`,
+# `PenMeshDefaultPointsTests`); the rest only reproduce the parity doc.
+FIXTURES = {"flex-hug-counting": fit_content, "flex-hug-edges": fit_edges,
+            "render-mesh-default-points": mesh_default_points}
+PROBES = {"parity-fill-text": fill_text, "parity-theme": theme, "parity-strokes": strokes,
+          "parity-mesh": mesh, "parity-note": note, "parity-repoint": repoint}
+
+
+def text(document):
+    children = document.pop("children")
+    whole = {"version": "2.26", **document,
+             "children": [{"type": "page", "id": "page", "name": "Page 1", "children": children}]}
+    return json.dumps(whole, indent=2) + "\n"
+
+
+def main(argv):
+    check = "--check" in argv
+    unknown = [a for a in argv if a != "--check"]
+    if unknown:
+        print("usage: gen-parity-probe [--check]", file=sys.stderr)
+        return 2
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    folders = [(os.path.join(root, "Tests", "WoodcaseTests", "Fixtures"), FIXTURES),
+               (os.path.join(root, "project", "fixtures", "pen-0.3.22-parity"), PROBES)]
+    stale = []
+    for out, probes in folders:
+        os.makedirs(out, exist_ok=True)
+        for name, build in probes.items():
+            path = os.path.join(out, name + ".pen")
+            content = text(build())
+            if check:
+                if not os.path.exists(path) or open(path).read() != content:
+                    stale.append(path)
+                continue
+            with open(path, "w") as f:
+                f.write(content)
+            print(path)
+    for path in stale:
+        print("differs: " + path)
+    return 1 if stale else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
