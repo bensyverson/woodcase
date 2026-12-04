@@ -160,4 +160,17 @@ struct PagesCommandTests {
         let stale = try scratch.run(["pages", "rename", "FILE", "Parts", "A", "--rev", "0000000000000000"])
         #expect(stale.status == 3, "\(stale.stderr)")
     }
+
+    @Test("A stale page revision says where a page's revision is read", arguments: [
+        ["pages", "rm", "FILE", "Quiet", "--rev", "0000000000000000"],
+        ["pages", "rm", "FILE", "Quiet", "--guard", "0000000000000000"],
+        ["pages", "rm", "FILE", "Quiet", "--guard", "pgThr=0000000000000000"],
+    ])
+    func staleRemedy(command: [String]) throws {
+        let scratch = try Scratch()
+        let run = try scratch.run(command)
+        #expect(run.status == 3, "\(run.stderr)")
+        #expect(run.stderr.contains("woodcase pages") && run.stderr.contains("--json"), "\(run.stderr)")
+        #expect(!run.stderr.contains("woodcase get"), "\(run.stderr)")
+    }
 }

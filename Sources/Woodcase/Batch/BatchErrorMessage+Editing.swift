@@ -450,6 +450,17 @@ extension BatchErrorMessage {
         // MARK: Revisions
 
         case let .revisionConflict(nodeID, expected, actual):
+            if let page = document.page(id: nodeID) {
+                return sentence(
+                    """
+                    the page \(page.name ?? page.id) has changed: rev was \(expected), the page is now \
+                    \(actual)
+                    """,
+                    batch: "re-read the page and rebuild this line with the current `rev`",
+                    command: "re-read it with `woodcase pages \(file) --json` and retry with the revision its row prints",
+                    in: dialect
+                )
+            }
             return sentence(
                 """
                 \(name(nodeID, in: document)) has changed: rev was \(expected), the node is now \(actual)

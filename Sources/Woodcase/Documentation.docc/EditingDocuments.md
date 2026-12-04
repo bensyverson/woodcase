@@ -271,6 +271,17 @@ detach replicates the rewrites with the delete and insert it decomposes into, so
 keep the connector attached. Keeping the root's own id instead would split the
 collaborative detach, whose delete tombstones the ref's id.
 
+**A `ref` inside a component moves its instances' keys.** Instances of a component reach a
+node inside a nested instance through it (`Nested/Label` in their `descendants`), and
+detaching that nested `ref` gives the node a new id. The same edit rewrites every key that
+went through the detached `ref` to the copy's id: on instances of the component, on
+instances of components that hold one, and on instances written inside slot fills. The
+same holds for an instance written in a fill inside a component, when a delete detaches it
+in place. An entry that repointed the detached `ref` at another component becomes a
+replacement of the copy, so the instance keeps showing that component. Every key stays
+within one document: the instances in another file that imports this one cannot be
+rewritten from here. A lock on an instance whose keys would move refuses the edit.
+
 **A reusable `ref` stays a component.** Detaching a component that is an alias — a plain
 detach, or a delete of what it names — leaves it under its own id and still reusable, so
 its instances go on placing it. What its chain cloned becomes its own, under derived ids,

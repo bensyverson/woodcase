@@ -41,26 +41,34 @@ public extension EditPlanner {
     /// - Throws: ``EditRefusal`` naming why nothing should be written.
     static func planDelete(nodeIDs: [String], in document: EditableDocument) throws(EditRefusal) -> DeletionPlan {
         try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> DeletionPlan in
-            if let slotted = try planSlotDelete(nodeIDs: nodeIDs, in: document) {
-                return slotted
-            }
-            var stored: [String] = []
-            for id in nodeIDs {
-                let node = try restructuredID(id, in: document)
-                if !stored.contains(node) {
-                    stored.append(node)
-                }
-            }
-            let asked = Set(stored)
-            let topMost = stored.filter { id in
-                !document.ancestors(of: id).contains(where: asked.contains)
-            }
-            let removed = Set(topMost.flatMap { document.descendantIDs(of: $0) })
-            let connectors = connectorIDs(attachedTo: removed, in: document)
-            let deletes = (connectors + topMost).map { id in
-                EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: id))
-            }
-            return DeletionPlan(operations: deletes, nodeIDs: topMost, connectorIDs: connectors)
+            try deletionPlan(nodeIDs: nodeIDs, in: document)
         }
+    }
+}
+
+extension EditPlanner {
+    /// ``planDelete(nodeIDs:in:)`` before the lock is asked, for a plan that moves some of
+    /// what it was asked to delete out of the way first, and so is judged whole.
+    static func deletionPlan(nodeIDs: [String], in document: EditableDocument) throws(EditRefusal) -> DeletionPlan {
+        if let slotted = try planSlotDelete(nodeIDs: nodeIDs, in: document) {
+            return slotted
+        }
+        var stored: [String] = []
+        for id in nodeIDs {
+            let node = try restructuredID(id, in: document)
+            if !stored.contains(node) {
+                stored.append(node)
+            }
+        }
+        let asked = Set(stored)
+        let topMost = stored.filter { id in
+            !document.ancestors(of: id).contains(where: asked.contains)
+        }
+        let removed = Set(topMost.flatMap { document.descendantIDs(of: $0) })
+        let connectors = connectorIDs(attachedTo: removed, in: document)
+        let deletes = (connectors + topMost).map { id in
+            EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: id))
+        }
+        return DeletionPlan(operations: deletes, nodeIDs: topMost, connectorIDs: connectors)
     }
 }

@@ -104,6 +104,10 @@ extension EditableDocument {
         /// names once the override has run: expanded address → the copy's
         /// (``FillInstanceDetacher/endMapping``).
         var endMapping: [String: String]
+
+        /// How the keys that reach the instances from outside move, for a fill written
+        /// inside a component.
+        var rekeys: [DetachRekey] = []
     }
 
     /// The overrides that detach, in place, every instance of the components a delete
@@ -186,6 +190,7 @@ extension EditableDocument {
             for fill in host.fills {
                 var found: [String] = []
                 detacher.endMapping = [:]
+                detacher.rekeys = []
                 // The ids inside the entry follow the node's expansion path, which Pen's
                 // key may start part way along.
                 let path = descendantPath(forPenKey: fill.key, ofInstance: host.refID) ?? fill.key
@@ -198,7 +203,8 @@ extension EditableDocument {
                         properties: rewritten.filter { fill.entry[$0.key] != $0.value },
                         unset: fill.entry.keys.filter { rewritten[$0] == nil }.sorted()
                     ),
-                    endMapping: detacher.endMapping
+                    endMapping: detacher.endMapping,
+                    rekeys: componentRegistry[host.refID] != nil || isInsideComponent(host.refID) ? detacher.rekeys : []
                 ))
             }
         }

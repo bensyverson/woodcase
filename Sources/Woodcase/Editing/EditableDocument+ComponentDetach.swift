@@ -95,6 +95,15 @@ extension EditableDocument {
     func rekeyingSubtrees(of plans: [PlannedDetach]) -> [PlannedDetach] {
         var result = plans
         for (index, plan) in plans.enumerated() {
+            guard let outside = plan.outsideRekey else { continue }
+            for other in result.indices where other != index {
+                guard let written = try? SlotJSON.json(of: result[other].subtree) else { continue }
+                let moved = rekeying(written, by: [outside])
+                guard moved != written, let decoded = SlotJSON.node(from: moved) else { continue }
+                result[other].subtree = decoded
+            }
+        }
+        for (index, plan) in plans.enumerated() {
             guard case let .component(rekey) = plan.form else { continue }
             let scope = rekeyScope(of: rekey.componentID, including: plans.map(\.subtree))
             for other in result.indices where other != index {
@@ -161,7 +170,12 @@ extension EditableDocument {
         steps += copy.kind.inlineChildren.enumerated().map { index, child in
             .insertNode(.init(node: child, parentID: plan.refID, index: index, pageID: nil))
         }
-        return steps + rekeyedRefs(by: rekey, besides: [plan.refID]).map { ref in
+        // Moved together with the keys that reach a ref inside another component, where
+        // this one is.
+        let moved = plan.outsideRekey == nil
+            ? rekeyedRefs(by: rekey, besides: [plan.refID])
+            : refsRekeyedFromOutside(by: [plan])
+        return steps + moved.map { ref in
             .updateKind(.init(nodeID: ref.refID, kind: ref.after))
         }
     }

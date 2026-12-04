@@ -53,6 +53,10 @@ struct FillInstanceDetacher {
     /// does not reach them either.
     var endMapping: [String: String] = [:]
 
+    /// How the keys that reach each detached instance from outside move; one detached
+    /// inside another's expansion is that one's ``DetachRekey/inner``.
+    var rekeys: [DetachRekey] = []
+
     /// The JSON key naming the component an instance places.
     private static let refKey = "ref"
 
@@ -70,6 +74,9 @@ struct FillInstanceDetacher {
         /// Whether it is a `descendants` entry replacing a node outright, rather than a
         /// node of a fill.
         var replaces: Bool
+
+        /// For a replacement, the id its entry writes, which keys name it by.
+        var writtenID: String?
 
         /// Its expanded address.
         var address: String {
@@ -180,7 +187,11 @@ struct FillInstanceDetacher {
                 refNode: refNode, registry: registry, cache: cache, expandingNestedInstancesOf: components
             )
         )
+        let outer = rekeys
+        rekeys = []
         expanded = detachingFills(within: expanded, chain: chain.union([data.ref]))
+        let inner = rekeys
+        rekeys = outer
         let plan = SubtreeIDPlan.detaching(expanded, refID: site.address, replica: replica, avoiding: taken)
         taken.formUnion(plan.ids)
         var copy = plan.applied(to: expanded)
@@ -190,6 +201,16 @@ struct FillInstanceDetacher {
         if chain.isEmpty {
             recordEnds(of: site, expanded: expanded, idMapping: plan.replacements, root: copy.id)
         }
+        let written = site.writtenID ?? site.id
+        var rekey = DetachRekey(
+            refID: written, pathID: site.id,
+            rootID: site.replaces ? written : plan.replacements[expanded.id] ?? copy.id, data: data,
+            endMapping: EditableDocument.endMapping(of: expanded, refID: site.id, idMapping: plan.replacements),
+            resolver: PenRefExpander.resolveChain(of: data.ref, registry: registry, visited: [], loops: cache.loops)
+                .map { cache.resolver(for: data.ref, component: $0.0, registry: registry) }
+        )
+        rekey.inner = inner
+        rekeys.append(rekey)
         // Encoding a node the model holds never fails.
         guard let replacement = try? SlotJSON.json(of: copy) else { return .keep }
         return .replace(replacement)
@@ -282,7 +303,11 @@ struct FillInstanceDetacher {
         node[SlotJSON.idKey] = .string(last)
         let result: [String: AnyCodable]
         if case let .string(ref)? = entry[refKey], components.contains(ref) {
-            switch outcome(Site(node: node, base: entryBase, id: last, replaces: true)) {
+            var written: String?
+            if case let .string(id)? = entry[SlotJSON.idKey] {
+                written = id
+            }
+            switch outcome(Site(node: node, base: entryBase, id: last, replaces: true, writtenID: written)) {
             case .keep: return entry
             case let .replace(.dictionary(replacement)): result = replacement
             case .replace: return entry

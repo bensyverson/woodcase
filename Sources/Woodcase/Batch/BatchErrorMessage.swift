@@ -47,6 +47,21 @@ public enum BatchErrorMessage {
             return describe(editing, in: document, dialect: dialect)
         }
         if let batch = error as? BatchError {
+            // `get` reads no page, so a stale pin on one names the verb that does.
+            if case let .guardConflict(node, address?, expected, actual, writer) = batch,
+               (try? document.resolve(address)) == nil, (try? document.resolvePage(address)) != nil
+            {
+                return sentence(
+                    """
+                    \(node) has changed since you read it\(moved(by: writer)): --guard pinned \
+                    \(expected), and it is now \(actual)
+                    """,
+                    batch: "re-read the page, re-derive this line from what it says now, and pin the new `guard`",
+                    command: "re-read it with `woodcase pages \(dialect.file) --json` and re-derive the write "
+                        + "from what its row says now",
+                    in: dialect
+                )
+            }
             return describe(batch, dialect: dialect)
         }
         if let refusal = error as? EditRefusal {

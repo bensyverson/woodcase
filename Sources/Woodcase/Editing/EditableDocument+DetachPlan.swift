@@ -43,6 +43,8 @@ extension EditableDocument {
         /// path (`ref`, `ref/row`) → the derived id of the root it expands to, the
         /// spelling a connector end uses for an instance (``connectorRewrites(for:)``).
         var endMapping: [String: String]
+        /// How the keys that reach the ref from outside move, for one inside a component.
+        var outsideRekey: DetachRekey?
     }
 
     /// The ids no detach may mint: every id the document holds, and in a collaborative
@@ -84,11 +86,14 @@ extension EditableDocument {
             try requireRef(refID)
             try refuseWritingThroughVariantSet(refID)
             var expanded = try Self.removingInstances(of: dropping, from: detachExpansion(of: refID, expanding: dropping))
+            var innerRekeys: [DetachRekey] = []
             if var detacher = fills {
                 // An instance of a dropped component in a fill one of the expansion's own
                 // instances writes would be stranded too: it is detached in that fill.
                 detacher.taken.formUnion(taken)
+                detacher.rekeys = []
                 expanded = detacher.detachingFills(within: expanded)
+                innerRekeys = detacher.rekeys
                 taken.formUnion(detacher.taken)
                 fills = detacher
             }
@@ -114,6 +119,8 @@ extension EditableDocument {
                 subtree = try keepingComponent(subtree, of: refID)
                 form = .component(ComponentRekey(componentID: refID, endMapping: endMapping))
             }
+            var outsideRekey = detachRekey(of: refID, endMapping: endMapping)
+            outsideRekey?.inner = innerRekeys
             plans.append(PlannedDetach(
                 form: form,
                 refID: refID,
@@ -122,7 +129,8 @@ extension EditableDocument {
                 pageID: rootPages[refID],
                 subtree: subtree,
                 idMapping: ids.replacements,
-                endMapping: endMapping
+                endMapping: endMapping,
+                outsideRekey: outsideRekey
             ))
         }
         return rekeyingSubtrees(of: plans)

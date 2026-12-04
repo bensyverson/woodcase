@@ -64,18 +64,21 @@ extension EditPlanner {
         nodeIDs: [String], components: ComponentDisposition, in document: EditableDocument,
         measuring layout: () -> PenLayoutState
     ) throws(EditRefusal) -> DeletionPlan {
-        let plain = try planDelete(nodeIDs: nodeIDs, in: document)
-        // Slot content holds no stored component, so there is nothing to ask about.
-        guard components != .refuse, plain.nodeIDs.allSatisfy({ document.node(id: $0) != nil }) else { return plain }
+        guard components != .refuse else { return try planDelete(nodeIDs: nodeIDs, in: document) }
+        // The lock is asked of the finished plan: what a move takes out of the way first
+        // is not removed.
         return try lockChecked(in: document, operations: \.operations) { () throws(EditRefusal) -> DeletionPlan in
-            switch components {
-            case .refuse:
-                plain
-            case .detach:
-                try detaching(plain, in: document)
-            case .move:
-                try moving(plain, in: document, measuring: layout)
+            let plain = try deletionPlan(nodeIDs: nodeIDs, in: document)
+            let slotted = plain.nodeIDs.filter { document.node(id: $0) == nil }
+            // Slot content holds no stored component, so there is nothing to ask about.
+            guard slotted.count < plain.nodeIDs.count else { return plain }
+            guard !slotted.isEmpty else {
+                return try choosing(components, for: plain, in: document, measuring: layout)
             }
+            return try deletingSlotContentFirst(
+                slotted, then: plain.nodeIDs.filter { !slotted.contains($0) }, components, in: document,
+                measuring: layout
+            )
         }
     }
 
@@ -116,6 +119,53 @@ extension EditPlanner {
 }
 
 private extension EditPlanner {
+    /// What a plain delete of stored nodes becomes under a choice about components.
+    static func choosing(
+        _ components: ComponentDisposition, for plain: DeletionPlan, in document: EditableDocument,
+        measuring layout: () -> PenLayoutState
+    ) throws(EditRefusal) -> DeletionPlan {
+        switch components {
+        case .refuse:
+            plain
+        case .detach:
+            try detaching(plain, in: document)
+        case .move:
+            try moving(plain, in: document, measuring: layout)
+        }
+    }
+
+    /// A delete of slot content and stored nodes together: the slot content first, as
+    /// nothing in it is asked about, then the stored nodes, planned against the document
+    /// that leaves, so an instance the slot content takes with it is none of theirs.
+    static func deletingSlotContentFirst(
+        _ slotted: [String], then stored: [String], _ components: ComponentDisposition,
+        in document: EditableDocument, measuring layout: () -> PenLayoutState
+    ) throws(EditRefusal) -> DeletionPlan {
+        let first = try deletionPlan(nodeIDs: slotted, in: document)
+        let after: EditableDocument
+        do {
+            after = if let peer = document.crdtDocument?.peerID {
+                EditableDocument(from: document.materialize(), peerID: peer)
+            } else {
+                EditableDocument(from: document.materialize())
+            }
+            for operation in first.operations {
+                try after.apply(operation)
+            }
+        } catch {
+            throw EditRefusal(error, address: slotted.first ?? "", in: document)
+        }
+        // A stored node keeps its id and its drawn size through a slot's rewrite, so the
+        // caller's layout still measures what moves.
+        var rest = try choosing(
+            components, for: deletionPlan(nodeIDs: stored, in: after), in: after, measuring: layout
+        )
+        rest.operations = first.operations + rest.operations
+        rest.nodeIDs = first.nodeIDs + rest.nodeIDs
+        rest.connectorIDs = first.connectorIDs + rest.connectorIDs
+        return rest
+    }
+
     /// The components moved out of a delete's way.
     struct Rescue {
         /// The moves, any kept sizes, the connectors that follow and the new places.
@@ -193,7 +243,8 @@ private extension EditPlanner {
         // A fill detach is an override, which rewrites no connector itself: the ends into
         // the instances it detaches are rewritten after it, before the stored detaches,
         // which then read the rewritten ends.
-        let first: [EditOperation] = fills.map { .overrideDescendant($0.override) }
+        let first: [EditOperation] = document.keyRewrites(for: [], fills: fills)
+            + fills.map { .overrideDescendant($0.override) }
             + document.connectorRewrites(for: fills)
             + own.map { .detachRef(EditOperation.DetachRef(refNodeID: $0)) }
         let connectors = plain.connectorIDs.filter { !effects.kept.contains($0) }

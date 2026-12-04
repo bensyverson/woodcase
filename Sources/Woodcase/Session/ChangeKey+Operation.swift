@@ -189,6 +189,8 @@ public extension ChangeKey {
                 + componentKeys(of: plan, among: plans, in: document)
         } + document.detachedConnectors(for: plans, fills: fills).flatMap { connector in
             kindKeys(nodeID: connector.connectorID, old: connector.before, new: connector.after)
+        } + document.refsRekeyedFromOutside(by: plans, fills: fills).flatMap { ref in
+            kindKeys(nodeID: ref.refID, old: ref.before, new: ref.after)
         }
     }
 

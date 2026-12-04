@@ -78,6 +78,16 @@ extension EditableDocument {
         }
     }
 
+    /// Everything one detach rewrites elsewhere: the connector ends, and for a ref inside
+    /// a component the keys instances reach it by. A detach that keeps its component
+    /// writes those keys among its own steps.
+    func referenceRewrites(for plan: PlannedDetach) -> [EditOperation] {
+        if case .component = plan.form {
+            return connectorRewrites(for: plan)
+        }
+        return connectorRewrites(for: plan) + keyRewrites(for: [plan])
+    }
+
     /// The edits that rewrite the connector ends a run of fill detaches leaves naming
     /// the instances they detach, to run once their overrides have.
     ///
@@ -90,17 +100,18 @@ extension EditableDocument {
         }
     }
 
-    /// The edits that put back the connector ends a run of detaches rewrites, for its
-    /// inverse.
+    /// The edits that put back the connector ends a run of detaches rewrites, and the keys
+    /// it moves on other instances, for its inverse.
     ///
     /// - Parameters:
     ///   - plans: The stored detaches, in the order they run.
     ///   - fills: The fill detaches that run before them.
-    /// - Returns: One ``EditOperation/updateKind(_:)`` per connector, restoring its kind.
+    /// - Returns: One ``EditOperation/updateKind(_:)`` per connector and rekeyed `ref`,
+    ///   restoring its kind.
     func connectorRestores(for plans: [PlannedDetach], fills: [PlannedFillDetach] = []) -> [EditOperation] {
         detachedConnectors(for: plans, fills: fills).map { connector in
             .updateKind(EditOperation.UpdateKind(nodeID: connector.connectorID, kind: connector.before))
-        }
+        } + keyRestores(for: plans, fills: fills)
     }
 
     /// The connectors among some a delete would take that detaching some instances first
@@ -110,7 +121,8 @@ extension EditableDocument {
     /// node an instance shows among them (`Label` in `Chip/Label`). Detaching the
     /// instance first rewrites that end to the detached copy, which the delete leaves be,
     /// so the connector stays — unless an end still names a removed node after the
-    /// rewrite.
+    /// rewrite. An instance of a removed component nested in a detached one is detached
+    /// by the delete too, so an end through it is judged by where that leaves it.
     ///
     /// - Parameters:
     ///   - connectorIDs: The connectors the delete, planned before the detaches, takes.
@@ -127,7 +139,8 @@ extension EditableDocument {
         guard !refIDs.isEmpty || !fills.isEmpty, !connectorIDs.isEmpty else { return [] }
         let candidates = Set(connectorIDs)
         var kept: Set<String> = []
-        let connectors = try detachedConnectors(for: detachPlans(for: refIDs), fills: fills)
+        let doomed = removed.filter { componentRegistry[$0] != nil }
+        let connectors = try detachedConnectors(for: detachPlans(for: refIDs, dropping: doomed), fills: fills)
         for connector in connectors where candidates.contains(connector.connectorID) {
             guard case let .connection(data) = connector.after else { continue }
             let touches = [data.source.path, data.target.path].contains { path in

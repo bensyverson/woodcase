@@ -122,7 +122,13 @@ extension EditableDocument {
     func detachingBeforeRemoval(plans: [PlannedDetach], fills: [PlannedFillDetach]) throws -> [DetachResult] {
         guard !plans.isEmpty || !fills.isEmpty else { return [] }
         let rewrites = connectorRewrites(for: fills)
+        // Read while the fills still name the instances they write, and applied first, so
+        // that a fill's own override lands on top.
+        let rekeys = keyRewrites(for: [], fills: fills)
         return try allOrNothing {
+            for rekey in rekeys {
+                try apply(rekey)
+            }
             for fill in fills {
                 try apply(.overrideDescendant(fill.override))
             }
@@ -141,7 +147,7 @@ extension EditableDocument {
     /// - Throws: ``EditingError/nodeNotFound(id:)`` or ``EditingError/notARefNode(id:)``.
     func detachRef(_ plan: PlannedDetach) throws -> DetachResult {
         try requireRef(plan.refID)
-        let rewrites = connectorRewrites(for: plan)
+        let rewrites = referenceRewrites(for: plan)
         return try allOrNothing {
             if case let .component(rekey) = plan.form {
                 for step in try componentDetachSteps(of: plan, rekey: rekey) + rewrites {

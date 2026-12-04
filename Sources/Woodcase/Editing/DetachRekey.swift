@@ -1,0 +1,116 @@
+//
+//  DetachRekey.swift
+//  Woodcase
+//
+
+import Foundation
+
+/// How detaching a `ref` that sits inside a component moves the keys that reached it, or
+/// what it drew, from outside: the keys of the component's instances, and of every
+/// instance that reaches them.
+///
+/// A key spells each instance it steps into (`Nested/Label`). The detach turns the `ref`
+/// into a copy under new ids, so that step goes and the node after it takes its new id.
+struct DetachRekey: Friendly {
+    /// The detached instance, as a key's steps name it.
+    var refID: String
+
+    /// The id of the copy's root, which a key naming the instance itself takes.
+    var rootID: String
+
+    /// What follows the instance's step in a key, by expansion path and by Pen's key,
+    /// → the new id of the node it reached.
+    var tails: [String: String]
+
+    /// The content the instance wrote itself that took a new id: written id → new id. A
+    /// key names such a node without the instance's step.
+    var content: [String: String]
+
+    /// The detaches made in place inside the copy, whose keys move only where this one's
+    /// do.
+    var inner: [DetachRekey]
+
+    /// Reads what one detach does.
+    ///
+    /// - Parameters:
+    ///   - refID: The instance, as keys name it.
+    ///   - pathID: The instance's id as `endMapping` spells it; a replacement answers to
+    ///     the id of the node it replaced.
+    ///   - rootID: The copy's root, as keys name it.
+    ///   - data: The instance's payload.
+    ///   - endMapping: Expanded id or instance path → new id.
+    ///   - resolver: The keys of the component the instance places, or `nil` when it
+    ///     cannot be read.
+    init(
+        refID: String, pathID: String, rootID: String, data: PenNode.RefData,
+        endMapping: [String: String], resolver: PenOverrideKeyResolver?
+    ) {
+        self.refID = refID
+        self.rootID = rootID
+        inner = []
+
+        let separator = String(NodeAddress.separator)
+        let prefix = pathID + separator
+        var tails: [String: String] = [:]
+        for (expanded, id) in endMapping where expanded.hasPrefix(prefix) {
+            tails[String(expanded.dropFirst(prefix.count))] = id
+        }
+        for entry in (resolver?.entries ?? [:]).values {
+            // What the placed component wrote itself, however deep, the copy now writes,
+            // so it is keyed by its bare id: a new one, or for content of a nested
+            // instance's slot the one it was written with.
+            if entry.writer == PenOverrideKeyResolver.componentScope {
+                let written = entry.key.split(separator: NodeAddress.separator).last.map(String.init) ?? entry.key
+                let id = endMapping[prefix + entry.path] ?? written
+                tails[entry.path] = id
+                tails[entry.key] = id
+            } else if let id = endMapping[prefix + entry.path] {
+                tails[entry.key] = id
+            }
+        }
+        self.tails = tails
+
+        var content: [String: String] = [:]
+        for (key, override) in data.descendants ?? [:] {
+            if override.properties["type"] != nil, case let .string(written)? = override.properties[SlotJSON.idKey],
+               let id = tails[resolver?.path(forKey: key) ?? key]
+            {
+                content[written] = id
+            }
+            for written in Self.ids(in: .dictionary(override.properties)) {
+                let ends = endMapping.filter { $0.key.hasPrefix(prefix) && $0.key.hasSuffix(separator + written) }
+                if let id = ends.min(by: { $0.key < $1.key })?.value {
+                    content[written] = id
+                }
+            }
+        }
+        self.content = content
+    }
+
+    /// A key, or the path a key spells, after the detach.
+    ///
+    /// - Parameter path: The steps, joined by `/`.
+    /// - Returns: The path naming the same node, or `path` when the detach moves nothing
+    ///   it names.
+    func renaming(_ path: String) -> String {
+        let separator = String(NodeAddress.separator)
+        let steps = path.split(separator: NodeAddress.separator, omittingEmptySubsequences: false).map(String.init)
+        guard let start = steps.firstIndex(of: refID) else {
+            return steps.map { content[$0] ?? $0 }.joined(separator: separator)
+        }
+        let after = steps[(start + 1)...].joined(separator: separator)
+        let tail = after.isEmpty ? rootID : StructuralEditPlan(operations: [], renamedIDs: tails).renamed(after)
+        let moved = (steps[..<start] + [tail]).joined(separator: separator)
+        return inner.reduce(moved) { $1.renaming($0) }
+    }
+
+    /// The ids of the nodes an entry writes into a slot, at any depth of its `children`.
+    private static func ids(in entry: AnyCodable) -> [String] {
+        guard case let .dictionary(object) = entry, case let .array(children)? = object[SlotJSON.childrenKey] else {
+            return []
+        }
+        return children.flatMap { child in
+            (SlotJSON.id(of: child).map { [$0] } ?? []) + ids(in: child)
+        }
+    }
+}

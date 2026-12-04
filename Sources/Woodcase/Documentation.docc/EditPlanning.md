@@ -200,7 +200,8 @@ replicas converge whatever each one's lock said when the other wrote.
 |---|---|
 | a set, bind, unbind or routed gesture write on a locked node, or a node inside one — anything but its lock, default text style mark, visibility or name | it changes the locked node's storage |
 | an override or a detach of a locked instance, or one inside a locked node | it changes what the instance stores |
-| a delete or a replace of a locked node, of a node inside one, or of a node that **holds** one | it removes the locked node |
+| a detach, or a detaching delete, of a `ref` inside a component whose keys a locked instance holds | the keys on that instance would move (see <doc:EditingDocuments>) |
+| a delete or a replace of a locked node, of a node inside one, or of a node that **holds** one | it removes the locked node; one the same edit first moves out of what it deletes is not removed |
 | a move of a locked node or a node inside one, and a move or an add **into** one | it changes the locked node's children |
 | a group, ungroup or scale that moves or writes any of those | the same edits, made by another planner |
 
@@ -297,9 +298,12 @@ with ``EditPlanner/planDelete(nodeIDs:components:in:layout:)`` or
 ``EditPlanner/planDeletePage(_:components:in:layout:)``. Under ``ComponentDisposition/move``
 each component still used outside what goes is moved to the top level of the first page
 left, with any component it then uses from there, placed by its drawn size clear of the
-boards on that page. The plan is one edit, so one undo takes it all back. A page delete is
-refused for the only page and for one holding a locked node, and a detaching delete for a
-locked instance it would rewrite.
+boards on that page. The plan is one edit, so one undo takes it all back. Moving is not
+removing: a component that moves may hold a locked node, as in any move, while a locked
+node the delete would remove still refuses it. A selection may mix slot content with stored
+nodes; the slot content goes first, and the choice is weighed over what that leaves. A page
+delete is refused for the only page and for one holding a locked node, and a detaching
+delete for a locked instance it would rewrite.
 
 ### Pages
 

@@ -20,10 +20,11 @@ public extension EditPlanner {
     /// | Edit | Refused when |
     /// |---|---|
     /// | `setProperties`, `updateCommon`, `updateKind` | the node is locked or inside a locked node, and the edit changes more than its ``LockExemptProperty`` values |
-    /// | `deleteNode`, `replaceSubtree` | the node is locked, inside a locked node, or holds one |
+    /// | `deleteNode`, `replaceSubtree` | the node is locked, inside a locked node, or holds one; for a delete, one the same edit has not moved out of it first |
     /// | `moveNode` | the node is locked or inside a locked node, or its new parent is |
     /// | `insertNode` | the parent is locked or inside a locked node |
     /// | `overrideDescendant`, `overrideRoot`, `detachRef` | the instance is locked or inside a locked node |
+    /// | `detachRef`, and a delete that detaches | it would move a key on a locked instance, one that reaches a `ref` detached inside a component |
     ///
     /// **Lock-exempt properties are always writable.** A write that changes only
     /// ``LockExemptProperty`` values — the lock itself, the default text style mark,
@@ -77,9 +78,14 @@ extension EditPlanner {
     ///   - document: The document, as it stands.
     /// - Throws: ``BatchError/nodeLocked(_:)`` for the first edit the lock refuses.
     static func checkLocks(_ operations: [EditOperation], in document: EditableDocument) throws(BatchError) {
+        // Where each node the edit has moved so far went, for a later delete.
+        var moved: [String: String?] = [:]
         for operation in operations {
-            if let write = lockedWrite(operation, in: document) {
+            if let write = lockedWrite(operation, in: document, after: moved) {
                 throw .nodeLocked(write)
+            }
+            if case let .moveNode(move) = operation {
+                moved.updateValue(move.newParentID, forKey: move.nodeID)
             }
         }
     }
@@ -106,13 +112,18 @@ extension EditPlanner {
 
 private extension EditPlanner {
     /// The write the lock refuses in one edit, or `nil` when it allows it.
-    static func lockedWrite(_ operation: EditOperation, in document: EditableDocument) -> LockedWrite? {
+    static func lockedWrite(
+        _ operation: EditOperation, in document: EditableDocument, after moved: [String: String?]
+    ) -> LockedWrite? {
         switch operation {
         case let .insertNode(insert):
             insert.parentID.flatMap { written($0, in: document) }
         case let .deleteNode(delete):
-            written(delete.nodeID, in: document) ?? removed(delete.nodeID, in: document)
+            written(delete.nodeID, in: document) ?? removed(delete.nodeID, in: document, after: moved)
                 ?? (delete.instances == .detach ? detached(removing: [delete.nodeID], in: document) : nil)
+                ?? (delete.instances == .detach
+                    ? rekeyed(removing: [delete.nodeID], in: document) { try document.detachPlans(deleting: delete) }
+                    : nil)
         case let .deletePage(delete):
             lockedPageDelete(delete, in: document)
         case let .replaceSubtree(replace):
@@ -139,6 +150,7 @@ private extension EditPlanner {
             written(override.refNodeID, in: document)
         case let .detachRef(detach):
             written(detach.refNodeID, in: document)
+                ?? rekeyed(removing: [], in: document) { try document.detachPlans(for: [detach.refNodeID]) }
         case .addVariable, .updateVariable, .removeVariable, .addImport, .updateImport, .removeImport,
              .addThemeAxis, .updateThemeAxis, .removeThemeAxis, .setDocumentProperties,
              .insertPage, .movePage, .updatePage:
@@ -173,8 +185,22 @@ private extension EditPlanner {
     }
 
     /// The refusal of a removal of `id`, when a locked node is inside it.
-    static func removed(_ id: String, in document: EditableDocument) -> LockedWrite? {
-        guard let lockedID = document.firstLockedDescendantID(of: id) else { return nil }
+    ///
+    /// - Parameters:
+    ///   - id: The node removed.
+    ///   - document: The document, as it stands.
+    ///   - moved: Where the edit has moved nodes before this removal. One it took out of
+    ///     `id` is not removed, nor is anything it holds.
+    static func removed(
+        _ id: String, in document: EditableDocument, after moved: [String: String?] = [:]
+    ) -> LockedWrite? {
+        let held = document.descendantIDs(of: id)
+        let within = Set(held)
+        let gone = Set(moved.compactMap { node, parent in
+            node != id && within.contains(node) && !(parent.map(within.contains) ?? false) ? node : nil
+        }.flatMap(document.descendantIDs(of:)))
+        guard let lockedID = held.dropFirst().first(where: { !gone.contains($0) && document.node(id: $0)?.isLocked == true })
+        else { return nil }
         return LockedWrite(
             nodeID: id, path: document.namePath(of: id),
             lockedNodeID: lockedID, lockedPath: document.namePath(of: lockedID),
@@ -191,7 +217,33 @@ private extension EditPlanner {
                 return write
             }
         }
-        return delete.instances == .detach ? detached(removing: roots, in: document) : nil
+        guard delete.instances == .detach else { return nil }
+        return detached(removing: roots, in: document)
+            ?? rekeyed(removing: roots, in: document) { try document.detachPlans(deletingPage: delete) }
+    }
+
+    /// The write the lock refuses among the keys detaches move on other instances: those
+    /// of refs inside components, and of fills written in them.
+    ///
+    /// - Parameters:
+    ///   - roots: The nodes a delete removes, whose own keys go with them.
+    ///   - document: The document, as it stands.
+    ///   - planning: The stored detaches. One that cannot be planned writes nothing, and
+    ///     applying it is refused for its own reason.
+    static func rekeyed(
+        removing roots: [String], in document: EditableDocument,
+        planning: () throws -> [EditableDocument.PlannedDetach]
+    ) -> LockedWrite? {
+        // A document with nothing locked is spared planning its detaches.
+        guard document.nodes.values.contains(where: \.isLocked), let plans = try? planning() else { return nil }
+        let ids = roots.flatMap(document.descendantIDs(of:))
+        let fills = ids.isEmpty ? [] : document.fillDetaches(removing: ids, besides: plans)
+        for ref in document.refsRekeyedFromOutside(by: plans, fills: fills, besides: Set(ids)) {
+            if let write = written(ref.refID, in: document) {
+                return write
+            }
+        }
+        return nil
     }
 
     /// The write the lock refuses among the detaches a detaching delete makes: of each

@@ -131,7 +131,7 @@ public extension EditableDocument {
 
         // Process both through the normal applyLocal path, then the connector ends the
         // detach renames, so a peer receives them as part of the same change.
-        let rewrites = connectorRewrites(for: plan)
+        let rewrites = referenceRewrites(for: plan)
         if case let .component(rekey) = plan.form {
             return try (componentDetachSteps(of: plan, rekey: rekey) + rewrites).flatMap { try applyLocal($0) }
         }
@@ -203,6 +203,9 @@ public extension EditableDocument {
     ) throws -> [CRDTOperation] {
         var ops: [CRDTOperation] = []
         let rewrites = connectorRewrites(for: fills)
+        for rekey in keyRewrites(for: [], fills: fills) {
+            try ops.append(contentsOf: applyLocal(rekey))
+        }
         for fill in fills {
             try ops.append(contentsOf: applyLocal(.overrideDescendant(fill.override)))
         }
