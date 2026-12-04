@@ -169,7 +169,7 @@ struct DetachDeleteFuzzTests {
               let findings = try? DocumentLinter.findings(in: document)
         else { return "unreadable after \(deleted)" }
         var reasons: [String] = []
-        for (id, was) in drawn where now[id] != was && !now.values.contains(was) {
+        for (id, was) in drawn where now[id] != was && (now[id] != nil || !now.values.contains(was)) {
             reasons.append("\(id) draws differently")
         }
         if !doubled.isEmpty {
