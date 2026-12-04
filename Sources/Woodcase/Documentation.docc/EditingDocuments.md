@@ -286,8 +286,12 @@ repointed node moves to Pen's key for it: that id on an instance of the componen
 the repointing `ref`, and further out the path to the `ref`, then that id. The same holds
 when a delete removes the component repointed *at* and detaches the entry into a copy; a
 repoint of the node written further out then has no `ref` left to repoint, so it is
-written out as a replacement too. Only keys of instances that can reach
-the detached `ref` move: another component's instance keeps a key that spells the same id.
+written out as a replacement too. It moves keys wherever the replacement ends up: in a
+slot fill's copy, in another detach's copy, or in the copy a component keeps when it stays
+one. A `ref` whose overrides a delete both detaches in place and moves keys in is written
+once, its keys read from the overrides as the detach leaves them. Only keys of instances
+that can reach the detached `ref` move: another component's instance keeps a key that
+spells the same id.
 Every key stays
 within one document: the instances in another file that imports this one cannot be
 rewritten from here. A lock on an instance whose keys would move refuses the edit.

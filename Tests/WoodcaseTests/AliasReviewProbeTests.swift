@@ -56,7 +56,7 @@ struct AliasReviewProbeTests {
     }
 
     /// Pen (CLI 0.3.22, `Delete("Kay")`) re-saves `Ali/Dot` as the copy's bare id.
-    @Test("An alias inside a component moves the outer instances' keys", .disabled("Issue NKiVWw (revalias 2)"))
+    @Test("An alias inside a component moves the outer instances' keys")
     func aliasInsideComponent() throws {
         let doc = try EditableDocument(from: parsed("""
         \(Self.kay),
@@ -122,7 +122,7 @@ struct AliasReviewProbeTests {
 
     /// Pen (CLI 0.3.22, `Delete("Oth")`) keeps the id `Wr` for the copy in the alias's
     /// fill and moves `Wr/Pip` to the copied node's bare id.
-    @Test("A detach inside an alias's fill keeps its instances' overrides", .disabled("Issue MeSr49 (revalias 5)"))
+    @Test("A detach inside an alias's fill keeps its instances' overrides")
     func detachInsideAliasFill() throws {
         let doc = try EditableDocument(from: parsed("""
         {"id": "Kay", "type": "frame", "reusable": true, "width": 40, "height": 40, "children": [

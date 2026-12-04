@@ -130,18 +130,11 @@ extension EditableDocument {
     func detachingBeforeRemoval(plans: [PlannedDetach], fills: [PlannedFillDetach]) throws -> [DetachResult] {
         guard !plans.isEmpty || !fills.isEmpty else { return [] }
         let rewrites = connectorRewrites(for: fills)
-        // Read while the fills still name the instances they write, and applied first, so
-        // that a fill's own override lands on top.
-        let rekeys = keyRewrites(for: [], fills: fills)
+        // Read while the fills still name the instances they write.
+        let steps = fillDetachSteps(fills) + rewrites
         return try allOrNothing {
-            for rekey in rekeys {
-                try apply(rekey)
-            }
-            for fill in fills {
-                try apply(.overrideDescendant(fill.override))
-            }
-            for rewrite in rewrites {
-                try apply(rewrite)
+            for step in steps {
+                try apply(step)
             }
             return try plans.map { try detachRef($0) }
         }

@@ -163,7 +163,8 @@ extension EditableDocument {
         }
         // The fills were rewritten first, so they are put back last. The connectors go
         // back to their kind before the whole run, which no step of it depends on.
-        let restored = try fills.reversed().map { fill in
+        // Those a key rewrite carries go back with its restore.
+        let restored = try fills.reversed().filter { !$0.isRewrittenWhole }.map { fill in
             try prepareInverseOverrideDescendant(fill.override)
         }
         return inverse + connectorRestores(for: plans, fills: fills) + restored

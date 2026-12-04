@@ -45,6 +45,9 @@ extension EditableDocument {
         var endMapping: [String: String]
         /// How the keys that reach the ref from outside move, for one inside a component.
         var outsideRekey: DetachRekey?
+        /// How the keys naming the nodes move that repoints written out inside the copy
+        /// were written over (``copyMoves(of:replacementID:in:detachedInto:)``).
+        var moves: [RepointMove] = []
     }
 
     /// The ids no detach may mint: every id the document holds, and in a collaborative
@@ -124,15 +127,7 @@ extension EditableDocument {
             var outsideRekey = detachRekey(of: refID, endMapping: endMapping)
             outsideRekey?.inner = innerRekeys
             outsideRekey?.expandedInTurn = dropping
-            let reach = outsideRekey?.reach ?? []
-            outsideRekey?.moves = innerRepoints.map { repoint in
-                // The expansion's ids spell the path a key from outside takes.
-                RepointMove(
-                    position: repoint.position.flatMap { $0.split(separator: NodeAddress.separator).map(String.init) },
-                    replacementID: repoint.replacementID, reach: reach, detachedInto: dropping
-                )
-            }
-            plans.append(PlannedDetach(
+            var plan = PlannedDetach(
                 form: form,
                 refID: refID,
                 parentID: parentID,
@@ -142,7 +137,11 @@ extension EditableDocument {
                 idMapping: ids.replacements,
                 endMapping: endMapping,
                 outsideRekey: outsideRekey
-            ))
+            )
+            plan.moves = innerRepoints.flatMap { repoint in
+                copyMoves(of: repoint.position, replacementID: repoint.replacementID, in: plan, detachedInto: dropping)
+            }
+            plans.append(plan)
         }
         return rekeyingSubtrees(of: plans)
     }

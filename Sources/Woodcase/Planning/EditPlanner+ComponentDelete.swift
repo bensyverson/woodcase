@@ -243,8 +243,7 @@ private extension EditPlanner {
         // A fill detach is an override, which rewrites no connector itself: the ends into
         // the instances it detaches are rewritten after it, before the stored detaches,
         // which then read the rewritten ends.
-        let first: [EditOperation] = document.keyRewrites(for: [], fills: fills)
-            + fills.map { .overrideDescendant($0.override) }
+        let first: [EditOperation] = document.fillDetachSteps(fills)
             + document.connectorRewrites(for: fills)
             + own.map { .detachRef(EditOperation.DetachRef(refNodeID: $0)) }
         let connectors = plain.connectorIDs.filter { !effects.kept.contains($0) }

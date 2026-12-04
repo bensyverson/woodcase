@@ -145,26 +145,6 @@ extension EditableDocument {
         }
     }
 
-    /// One override that detaches, in place, the instances of the components a delete
-    /// removes that a stored ref's `descendants` entry writes, and what the connector
-    /// ends naming them name afterward.
-    struct PlannedFillDetach: Friendly {
-        /// The override: the entry's keys the detach changes, and the ones it removes.
-        var override: EditOperation.OverrideDescendant
-
-        /// What a connector end naming one of the instances, or a node drawn inside one,
-        /// names once the override has run: expanded address → the copy's
-        /// (``FillInstanceDetacher/endMapping``).
-        var endMapping: [String: String]
-
-        /// How the keys that reach the instances from outside move, for a fill written
-        /// inside a component.
-        var rekeys: [DetachRekey] = []
-
-        /// How the keys naming the nodes the detached repoints were written over move.
-        var moves: [RepointMove] = []
-    }
-
     /// The overrides that detach, in place, every instance of the components a delete
     /// removes that a surviving ref's overrides write: one per stored ref and
     /// `descendants` key.
@@ -271,25 +251,7 @@ extension EditableDocument {
                 ))
             }
         }
-        return keyedAfterMoves(result)
-    }
-
-    /// Fill detaches with each override keyed as its ref's map is once the keys have
-    /// moved, which happens first: an entry over a repoint another of them detaches
-    /// moves to that copy. Those moved run last, a repoint under another before it.
-    private func keyedAfterMoves(_ fills: [PlannedFillDetach]) -> [PlannedFillDetach] {
-        let moves = fills.flatMap(\.moves)
-        guard !moves.isEmpty else { return fills }
-        let keyed = fills.map { fill -> (depth: Int, fill: PlannedFillDetach) in
-            guard case let .ref(data)? = nodes[fill.override.refNodeID]?.kind else { return (0, fill) }
-            let key = fill.override.descendantID
-            var result = fill
-            result.override.descendantID = RepointMove.moving(key, ofInstanceOf: data.ref, by: moves) { $0 } ?? key
-            return (RepointMove.depth(of: key, ofInstanceOf: data.ref, in: moves), result)
-        }
-        return keyed.enumerated()
-            .sorted { ($0.element.depth, $0.offset) < ($1.element.depth, $1.offset) }
-            .map(\.element.fill)
+        return markingRewrittenWhole(result)
     }
 
     /// The overrides that remove the entries a repoint's replacement took into itself.

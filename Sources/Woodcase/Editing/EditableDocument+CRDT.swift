@@ -221,15 +221,8 @@ extension EditableDocument {
     /// - Throws: Whatever a step throws.
     func applyLocalDetaches(plans: [PlannedDetach], fills: [PlannedFillDetach]) throws -> [CRDTOperation] {
         var ops: [CRDTOperation] = []
-        let rewrites = connectorRewrites(for: fills)
-        for rekey in keyRewrites(for: [], fills: fills) {
-            try ops.append(contentsOf: applyLocal(rekey))
-        }
-        for fill in fills {
-            try ops.append(contentsOf: applyLocal(.overrideDescendant(fill.override)))
-        }
-        for rewrite in rewrites {
-            try ops.append(contentsOf: applyLocal(rewrite))
+        for step in fillDetachSteps(fills) + connectorRewrites(for: fills) {
+            try ops.append(contentsOf: applyLocal(step))
         }
         for plan in plans {
             try ops.append(contentsOf: applyLocalDetachRef(plan))

@@ -244,10 +244,8 @@ struct FillInstanceDetacher {
             )
         )
         let outer = rekeys
-        let moved = repointed
         rekeys = []
         expanded = detachingFills(within: expanded, chain: chain.union([data.ref]))
-        repointed = moved
         let inner = rekeys
         rekeys = outer
         let plan = SubtreeIDPlan.detaching(expanded, refID: site.address, replica: replica, avoiding: taken)

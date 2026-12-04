@@ -90,34 +90,6 @@ extension EditableDocument {
         }
     }
 
-    /// The copies of a run of detaches, with the keys their instances hold moved by every
-    /// component-keeping detach of the run, whichever of them runs first.
-    func rekeyingSubtrees(of plans: [PlannedDetach]) -> [PlannedDetach] {
-        var result = plans
-        for (index, plan) in plans.enumerated() {
-            guard let outside = plan.outsideRekey, plans.count > 1 else { continue }
-            let rekey = rekeying(by: [outside])
-            for other in result.indices where other != index {
-                guard let written = try? SlotJSON.json(of: result[other].subtree) else { continue }
-                let moved = rekey(written)
-                guard moved != written, let decoded = SlotJSON.node(from: moved) else { continue }
-                result[other].subtree = decoded
-            }
-        }
-        for (index, plan) in plans.enumerated() {
-            guard case let .component(rekey) = plan.form else { continue }
-            let scope = rekeyScope(of: rekey.componentID, including: plans.map(\.subtree))
-            for other in result.indices where other != index {
-                let subtree = result[other].subtree
-                guard let written = try? SlotJSON.json(of: subtree) else { continue }
-                let moved = rekeying(written, by: rekey, scope: scope)
-                guard moved != written, let decoded = SlotJSON.node(from: moved) else { continue }
-                result[other].subtree = decoded
-            }
-        }
-        return result
-    }
-
     /// The stored `ref`s a rekey changes, in document order.
     ///
     /// - Parameters:
@@ -173,7 +145,7 @@ extension EditableDocument {
         }
         // Moved together with the keys that reach a ref inside another component, where
         // this one is.
-        let moved = plan.outsideRekey == nil
+        let moved = plan.outsideRekey == nil && plan.moves.isEmpty
             ? rekeyedRefs(by: rekey, besides: [plan.refID])
             : refsRekeyedFromOutside(by: [plan])
         return steps + moved.map { ref in
@@ -220,7 +192,7 @@ extension EditableDocument {
     }
 
     /// A raw .pen value with the keys of every `ref` written inside it moved.
-    private func rekeying(_ value: AnyCodable, by rekey: ComponentRekey, scope: ComponentRekeyScope) -> AnyCodable {
+    func rekeying(_ value: AnyCodable, by rekey: ComponentRekey, scope: ComponentRekeyScope) -> AnyCodable {
         switch value {
         case let .array(items):
             return .array(items.map { rekeying($0, by: rekey, scope: scope) })
