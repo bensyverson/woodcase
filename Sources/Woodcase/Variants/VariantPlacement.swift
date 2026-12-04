@@ -13,7 +13,8 @@ import Foundation
 /// the variant's position read back. A set inside a frame is laid out in place: the
 /// top-level node it sits in is what is laid out, so an ancestor's `theme`, size and
 /// alignment reach the position, as they do where Pen draws the set. Every set in
-/// that node is measured from the one layout. The instances inside that set which write no
+/// that node is measured from one layout, or a few when its uses of those sets inside
+/// groups feed back into it. The instances inside that set which write no
 /// position are placed too, so the sets it renders are measured before it. See
 /// `project/2026-12-03-pen-variants.md`.
 ///
@@ -41,8 +42,9 @@ final class VariantPlacement {
     /// Set id → variant id → the variant's anchor in its parent, for the flowed ones.
     private var anchors: [String: [String: PenPoint]] = [:]
 
-    /// How many layouts this placement has run, one per top-level node holding sets (and
-    /// one per top-level set), however many sets a node holds.
+    /// How many layouts this placement has run: one per top-level node holding sets (and
+    /// one per top-level set), however many sets a node holds, plus the passes a node
+    /// needs while its own uses inside groups settle. Internal, for tests.
     private(set) var layoutCount = 0
 
     /// Creates a placement for one expansion.
@@ -166,9 +168,13 @@ final class VariantPlacement {
     /// from one layout of that node, so a board of many sets is laid out once, not once
     /// per set.
     ///
-    /// The group's sets are held empty while the node is expanded, so an instance of one
-    /// of them inside the node is placed as if unmeasured, whichever set was asked for
-    /// first: the answer does not depend on the order of the sets.
+    /// The group's sets are held empty for the first layout. When the node draws a use of
+    /// one of them inside a group, which sizes to its children, the node is laid out
+    /// again with the anchors the pass found in place, until they stop changing, in at
+    /// most one more pass than the group has sets: the answer is that of a full layout and
+    /// does not depend on which set was asked for first. A mutual dependency among the
+    /// sets never settles and keeps the last pass's answer. A node that draws no such use
+    /// stays at one layout.
     private func measureGroup(of setID: String, registry: [String: PenNode], loops: ComponentLoopIndex) {
         let context = contexts(setID)
         var members: [PenNode] = []
@@ -199,6 +205,33 @@ final class VariantPlacement {
             }
         }
         guard !flowed.isEmpty, let source = context ?? members.first else { return }
+        let isSensitive = context.map {
+            Self.drawsMemberInGroup($0, members: Set(members.map(\.id)), registry: registry, loops: loops)
+        } ?? false
+
+        // A use of a member inside a group can size the node, so it is drawn at the
+        // anchors the last pass found, until they stop changing. Each pass fixes at least
+        // one more level of dependency, so a chain of n members settles within n + 1
+        // passes; a cycle among them never does, and keeps the last pass's answer.
+        var passes = 0
+        while true {
+            let found = layoutPass(of: source, flowed: flowed, registry: registry, loops: loops)
+            passes += 1
+            let changed = found.contains { anchors[$0.key] != $0.value }
+            for (id, result) in found {
+                anchors[id] = result
+            }
+            if !isSensitive || !changed || passes > members.count {
+                break
+            }
+        }
+    }
+
+    /// Expands and lays out a node once, with whatever anchors are stored, and reads each
+    /// flowed variant's anchor back.
+    private func layoutPass(
+        of source: PenNode, flowed: [String: [Flowed]], registry: [String: PenNode], loops: ComponentLoopIndex
+    ) -> [String: [String: PenPoint]] {
         let expanded = PenRefExpander.expand(source, registry: registry, loops: loops, placement: self)
         let document = PenDocument(
             themes: tables.themes,
@@ -210,8 +243,9 @@ final class VariantPlacement {
         prepareFonts(resolved)
         layoutCount += 1
         let rects = PenLayoutEngine.layout(resolved)
-        guard let root = resolved.firstPageChildren.first else { return }
+        guard let root = resolved.firstPageChildren.first else { return [:] }
 
+        var found: [String: [String: PenPoint]] = [:]
         for (id, list) in flowed {
             var result: [String: PenPoint] = [:]
             for variant in list {
@@ -224,8 +258,40 @@ final class VariantPlacement {
                 guard let rect = rects[node.id] else { continue }
                 result[variant.id] = Self.anchor(of: node, at: rect, in: rects)
             }
-            anchors[id] = result
+            found[id] = result
         }
+        return found
+    }
+
+    /// Whether a node's tree, with the components it draws, holds a use of one of the
+    /// sets inside a group.
+    ///
+    /// A group sizes to the union of its children, so only there does a use's position
+    /// feed the layout; a use elsewhere is placed by its parent, and the node needs no
+    /// second pass. Conservative: a component is followed whether or not it is drawn.
+    private static func drawsMemberInGroup(
+        _ root: PenNode, members: Set<String>, registry: [String: PenNode], loops: ComponentLoopIndex
+    ) -> Bool {
+        var seen: Set<String> = []
+        var pending: [(node: PenNode, inGroup: Bool)] = [(root, false)]
+        while let (node, inGroup) = pending.popLast() {
+            for name in node.renderedComponentIDs {
+                if inGroup, members.contains(loops.variants.setOfMember[name] ?? name) {
+                    return true
+                }
+                if let component = registry[loops.variants.setOfMember[name] ?? name],
+                   seen.insert("\(name)|\(inGroup)").inserted
+                {
+                    pending.append((component, inGroup))
+                }
+            }
+            var below = inGroup
+            if case .group = node.kind {
+                below = true
+            }
+            pending.append(contentsOf: node.kind.inlineChildren.map { ($0, below) })
+        }
+        return false
     }
 
     /// A variant a flex parent lays out, and the child indexes leading to it from its set.
