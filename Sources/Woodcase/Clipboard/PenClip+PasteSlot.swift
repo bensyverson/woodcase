@@ -85,7 +85,7 @@ extension PenClip {
         let planned: (plan: StructuralEditPlan, contentBase: String?)
         do {
             planned = try EditPlanner.planInsert(
-                roots, into: site.parentID, at: site.index, reserving: reserving, in: document
+                roots, into: site.parentID, at: site.index, reserving: reserving, origin: .carried, in: document
             )
         } catch {
             if case let .componentLoop(loop)? = error.detail {

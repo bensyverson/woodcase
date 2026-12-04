@@ -12,7 +12,7 @@ import Testing
 struct FigmaPagesPasteProbeTests {
     private typealias Fixtures = FigmaImportFixtures
 
-    @Test("a later page's instance resolves to the definition an earlier page's paste carried", .disabled("to file: F1 paste re-ids the carried definition, so a later page's instance dangles"))
+    @Test("a later page's instance resolves to the definition an earlier page's paste carried")
     func laterPageResolves() throws {
         func instance(_ name: String, id: UInt32, parent: KiwiValue) -> KiwiRecord {
             Fixtures.nodeChange("INSTANCE", name: name, id: id, parent: parent, extra: [

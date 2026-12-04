@@ -54,7 +54,8 @@ extension EditableDocument {
                 refNodeID: op.refNodeID,
                 descendantID: penKey(forDescendantPath: rewritten.key, ofInstance: op.refNodeID),
                 properties: rewritten.properties,
-                unset: rewritten.unset
+                unset: rewritten.unset,
+                origin: op.origin
             ),
             slotPath: namePath(ofDescendant: rewritten.key, in: op.refNodeID)
         )

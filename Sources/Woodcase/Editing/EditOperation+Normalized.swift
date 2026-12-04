@@ -108,7 +108,8 @@ public extension EditOperation {
             )
             guard properties != op.properties || unset != op.unset else { return self }
             return .overrideDescendant(OverrideDescendant(
-                refNodeID: op.refNodeID, descendantID: op.descendantID, properties: properties, unset: unset
+                refNodeID: op.refNodeID, descendantID: op.descendantID, properties: properties, unset: unset,
+                origin: op.origin
             ))
         default:
             return self

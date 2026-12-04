@@ -176,10 +176,13 @@ final class SlotEditSession {
     /// The connectors the plan deletes, whose ends are not rewritten.
     var deletedConnectorIDs: Set<String> = []
 
-    /// Every edit the session's rewrites make: ``overrideOperations()``, then
+    /// Every edit the session's rewrites make: ``overrideOperations(origin:)``, then
     /// ``connectorOperations()``.
-    func writeOperations() -> [EditOperation] {
-        overrideOperations() + connectorOperations()
+    ///
+    /// - Parameter origin: Where the slot content the overrides write comes from;
+    ///   ``EditOperation/InsertNode/Origin/carried`` for a paste or a duplicate.
+    func writeOperations(origin: EditOperation.InsertNode.Origin = .authored) -> [EditOperation] {
+        overrideOperations(origin: origin) + connectorOperations()
     }
 
     /// The connector ends that named default content this session copied into a fill,
@@ -200,8 +203,9 @@ final class SlotEditSession {
         }
     }
 
-    /// The overrides that write every rewrite: one per changed key, in key order.
-    func overrideOperations() -> [EditOperation] {
+    /// The overrides that write every rewrite: one per changed key, in key order, each of
+    /// the given origin.
+    func overrideOperations(origin: EditOperation.InsertNode.Origin = .authored) -> [EditOperation] {
         var operations: [EditOperation] = []
         for refID in entries.keys.sorted() {
             let before = original[refID] ?? Self.storedEntries(of: refID, in: document)
@@ -213,7 +217,7 @@ final class SlotEditSession {
                 let properties = new.filter { old[$0.key] != $0.value }
                 let unset = old.keys.filter { new[$0] == nil }.sorted()
                 operations.append(.overrideDescendant(EditOperation.OverrideDescendant(
-                    refNodeID: refID, descendantID: key, properties: properties, unset: unset
+                    refNodeID: refID, descendantID: key, properties: properties, unset: unset, origin: origin
                 )))
             }
         }

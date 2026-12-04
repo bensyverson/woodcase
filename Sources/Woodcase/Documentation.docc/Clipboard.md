@@ -196,6 +196,9 @@ after it. The copies are placed as anywhere else — in the flow of a stack slot
 offsets or beside the node in a free one — then written by
 ``EditPlanner/planInsert(_:into:at:onPage:in:)`` as **one `children` override of the slot**, the
 default content copied into a fill first when the slot shows it (<doc:SlotEditing>).
+The override is ``EditOperation/InsertNode/Origin/carried`` (``EditOperation/OverrideDescendant/origin``),
+so it is judged as a carried insert is: a variant value the file already holds passes, and a
+value newly typed is refused. Duplicate writes its slot copies the same way.
 ``PastePlan/insertedRootIDs`` names the copies by their expanded ids (`Filled/k3Fq9`).
 Carried components still land as roots, before the fill that places them; connectors still
 land at the top level, their ends naming the copies in the fill (`Filled/k3Fq9`). A loop

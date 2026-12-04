@@ -464,16 +464,20 @@ public enum EditOperation: Friendly {
         ///   - descendantID: The key inside that map.
         ///   - properties: Raw .pen keys to merge into the entry.
         ///   - unset: Raw .pen keys to remove from the entry, applied after the merge.
+        ///   - origin: Where the written values come from; ``InsertNode/Origin/authored``
+        ///     unless the caller says it is a copy of slot content the file already holds.
         public init(
             refNodeID: String,
             descendantID: String,
             properties: [String: AnyCodable],
-            unset: [String] = []
+            unset: [String] = [],
+            origin: InsertNode.Origin = .authored
         ) {
             self.refNodeID = refNodeID
             self.descendantID = descendantID
             self.properties = properties
             self.unset = unset
+            self.origin = origin
         }
 
         /// The ID of the ref node to apply the override to.
@@ -489,6 +493,9 @@ public enum EditOperation: Friendly {
         /// key leaves the definition showing through. An entry left with no keys at all
         /// goes away, so a removal reads back as the absence it is.
         public var unset: [String] = []
+        /// Where the written values come from, which decides whether the variant guard
+        /// judges what a copy already carries (``InsertNode/Origin``).
+        public var origin: InsertNode.Origin
     }
 
     /// Parameters for creating or updating the root overrides on a ref node.

@@ -9,12 +9,25 @@ import Foundation
 /// insert and only when a carried node asks, so judging a large clip stays linear in the
 /// document rather than multiplying by the clip.
 final class CarriedHoldings {
-    /// A ref's request: the component and the axis values asked of it.
+    /// A ref's request: the component and the axis values asked of it, and for an entry
+    /// in an instance's `descendants`, the key of the nested instance it patches.
     struct Ask: Hashable {
+        /// The key of the nested instance an override entry patches; `nil` for a ref's own
+        /// request and for one in slot content, whose filling node a duplicate re-ids.
+        var nested: String?
+
         /// The component or set the ref names.
         var ref: String
         /// The axis values it asks.
         var variant: [String: String]
+
+        /// A request of `ref`, as a ref's own or one in slot content unless `nested` says
+        /// otherwise.
+        init(nested: String? = nil, ref: String, variant: [String: String]) {
+            self.nested = nested
+            self.ref = ref
+            self.variant = variant
+        }
     }
 
     /// A node type and the `reusable` a node of it holds.

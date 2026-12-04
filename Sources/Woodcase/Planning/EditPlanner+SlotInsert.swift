@@ -64,6 +64,8 @@ extension EditPlanner {
     ///   - index: Where the first goes among the parent's children; `nil` puts them last.
     ///   - pageID: The page, when `parentID` is `nil`; the first for `nil`.
     ///   - reserving: Ids no copy of default content may take.
+    ///   - origin: Where the nodes' values come from; a paste says
+    ///     ``EditOperation/InsertNode/Origin/carried``.
     ///   - document: The document, as it stands.
     /// - Returns: The plan, and for a slot the expanded-id prefix of its content after the
     ///   plan (`Filled/`); `nil` outside slots.
@@ -74,6 +76,7 @@ extension EditPlanner {
         at index: Int?,
         onPage pageID: String? = nil,
         reserving: Set<String>,
+        origin: EditOperation.InsertNode.Origin = .authored,
         in document: EditableDocument
     ) throws(EditRefusal) -> (plan: StructuralEditPlan, contentBase: String?) {
         let session = SlotEditSession(document: document)
@@ -87,7 +90,7 @@ extension EditPlanner {
                 let settled = SlotJSON.settlingIDs(of: node, taken: &session.taken)
                 operations.append(.insertNode(EditOperation.InsertNode(
                     node: settled, parentID: parent, index: index.map { $0 + step },
-                    pageID: parent == nil ? pageID : nil
+                    pageID: parent == nil ? pageID : nil, origin: origin
                 )))
                 placed.append(settled.id)
             }
@@ -111,7 +114,7 @@ extension EditPlanner {
                 ) else { throw SlotMove.unreadable(parentID ?? slotKey) }
                 localIDs.append(SlotJSON.id(of: kept) ?? node.id)
             }
-            let plan = try finishing(session, placing: localIDs, in: slotKey, of: refID, address: parentID ?? "")
+            let plan = try finishing(session, placing: localIDs, in: slotKey, of: refID, address: parentID ?? "", origin: origin)
             return (plan, session.contentBase(refID: refID, slotKey: slotKey))
         }
     }
@@ -147,9 +150,10 @@ extension EditPlanner {
         placing localIDs: [String],
         in slotKey: String,
         of refID: String,
-        address: String
+        address: String,
+        origin: EditOperation.InsertNode.Origin = .authored
     ) throws(EditRefusal) -> StructuralEditPlan {
-        let operations = session.writeOperations()
+        let operations = session.writeOperations(origin: origin)
         try validating(operations, address: address, in: session.document)
         return StructuralEditPlan(
             operations: operations,

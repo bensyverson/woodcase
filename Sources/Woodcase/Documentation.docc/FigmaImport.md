@@ -53,9 +53,13 @@ the internal page holds the masters, styles and variables a selection depends on
 Each visible page is a page of the import (``FigmaImport/pages``): a ``PenClip`` of its own
 layers, named as Figma names the page, which an app pastes onto the Pen page that stands
 for it with ``PenClip/plan(into:at:onPage:)``. ``FigmaImport/clip`` holds every page's layers
-together, for a paste onto one page. An unselected component is carried by the first page whose layers use it only, so
-pasting the pages in order never duplicates it; a component selected on one page and drawn
-on another is carried only with the page it is selected on.
+together, for a paste onto one page. A page's clip is self-contained: it carries every
+component its layers draw that the page does not select itself, so a paste of any one page
+resolves. A paste reuses a component the document already holds by fingerprint, so pasting
+the pages in order holds each unselected component once. A component selected on a later
+page than an instance of it is the exception: the earlier page carries a copy, and the later
+page pastes its own selected master as content, which a paste never reuses, so the
+document holds both (the second renamed).
 
 `FigmaImportGeometryTests` lays out the imported V1, T1 and G1 fixtures with
 ``PenLayoutEngine`` and holds every node's corners to Figma's own transforms, composed up

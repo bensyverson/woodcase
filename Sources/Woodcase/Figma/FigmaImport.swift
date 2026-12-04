@@ -27,10 +27,13 @@ public struct FigmaImport: Friendly {
     public struct Page: Friendly {
         /// The page's name as Figma shows it.
         public var name: String
-        /// The page's layers at their canvas positions, then the components the import
-        /// carried that were not selected and that no earlier page uses: each is carried by
-        /// the first page whose layers use it, so pasting the pages in order meets it once. Paste it with
-        /// ``PenClip/plan(into:at:onPage:)``, `onPage` the Pen page that stands for it.
+        /// The page's layers at their canvas positions, then every component those layers
+        /// draw that the page does not itself select, so the clip is self-contained: a paste
+        /// reuses a component the document already holds by fingerprint, so pasting the
+        /// pages in order holds each once. A component selected on a later page than an
+        /// instance of it is carried by the earlier page and also pasted with its own page,
+        /// where a paste renames it. Paste it with ``PenClip/plan(into:at:onPage:)``,
+        /// `onPage` the Pen page that stands for it.
         public var clip: PenClip
 
         /// A page named `name` whose layers are `clip`.

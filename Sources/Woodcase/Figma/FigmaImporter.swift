@@ -64,13 +64,24 @@ public struct FigmaImporter: Friendly {
             try carried.append(session.node(definition))
         }
         let document = PenDocument(children: content + carried)
-        // A definition travels with the first page whose layers use it, so a paste of each
-        // page in turn never meets one twice, and a later page's instances find it.
-        var placed: Set<String> = []
+        // A page clip is self-contained: it carries every component its layers draw that it
+        // does not hold itself, and a paste reuses one the document already holds by
+        // fingerprint, so pasting the pages in order meets each definition once.
+        var mappedDefinitions: [FigmaGUID: PenNode] = [:]
+        for (guid, node) in zip(definitions, carried) {
+            mappedDefinitions[guid] = node
+        }
         var pages: [FigmaImport.Page] = []
         for (page, mapped) in zip(tree.pages, pageContent) {
-            let used = Set(Self.components(for: page.roots, in: tree).definitions.map(\.penID))
-            let own = carried.filter { used.contains($0.id) && placed.insert($0.id).inserted }
+            var own: [PenNode] = []
+            for guid in Self.components(for: page.roots, in: tree).definitions {
+                if mappedDefinitions[guid] == nil {
+                    mappedDefinitions[guid] = try session.node(guid)
+                }
+                if let node = mappedDefinitions[guid] {
+                    own.append(node)
+                }
+            }
             pages.append(FigmaImport.Page(name: mapped.name, clip: PenClip(
                 document: PenDocument(children: mapped.nodes + own), contentIDs: mapped.nodes.map(\.id)
             )))

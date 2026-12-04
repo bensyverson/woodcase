@@ -70,7 +70,12 @@ and stored for undo/redo.
   subtree). A `variant` an instance writes below its own counts: in a `descendants` entry
   that patches a nested instance, or on an instance inside slot content (`children` of an
   entry). It is judged against the component that entry draws, and a request the instance
-  already holds passes
+  already holds passes: for a `descendants` entry, the same request on the same nested
+  instance (a stale value held on one nested instance does not license it on another); for
+  slot content, the same request of the same component, wherever in the slot. An
+  ``EditOperation/OverrideDescendant`` writing a copy of slot content says
+  ``EditOperation/InsertNode/Origin/carried`` too (``EditOperation/OverrideDescendant/origin``),
+  and then a value any ref of the file already asks passes as it does in a carried insert
 - ``EditOperation/deleteNode(_:)`` — remove a node and all descendants
 - ``EditOperation/moveNode(_:)`` — reparent or reorder a node
 - ``EditOperation/replaceSubtree(_:)`` — swap everything a node is and holds for a new

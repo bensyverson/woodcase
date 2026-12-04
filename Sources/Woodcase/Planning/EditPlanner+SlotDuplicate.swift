@@ -80,7 +80,7 @@ public extension EditPlanner {
             let connectors = zip(carried, copies).map { original, copy in
                 EditOperation.insertNode(EditOperation.InsertNode(node: copy, pageID: document.pageID(containing: original)))
             }
-            let overrides = session.writeOperations()
+            let overrides = session.writeOperations(origin: .carried)
             let operations = followingCopies(stored, ends: end) + overrides + connectors
             // Each copy's index counts the copies before it, which the document as it stands
             // does not hold yet; the index was planned here, so the rest is what is checked.

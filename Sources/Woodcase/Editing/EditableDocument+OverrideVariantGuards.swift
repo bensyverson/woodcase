@@ -11,6 +11,10 @@ struct OverrideVariantAsk: Hashable {
     /// The node the request is on: the nested instance's id, or the filling node's.
     var nodeID: String
 
+    /// The key of the nested instance it patches, for a `descendants` entry; `nil` in slot
+    /// content, whose filling node a duplicate re-ids.
+    var nested: String?
+
     /// The component it names.
     var ref: String
 
@@ -19,7 +23,7 @@ struct OverrideVariantAsk: Hashable {
 
     /// The request as a ``CarriedHoldings/Ask``.
     var held: CarriedHoldings.Ask {
-        CarriedHoldings.Ask(ref: ref, variant: variant)
+        CarriedHoldings.Ask(nested: nested, ref: ref, variant: variant)
     }
 }
 
@@ -81,10 +85,16 @@ extension EditableDocument {
         let said = PenNode.RefData(
             ref: current.ref, descendants: [op.descendantID: PenDescendantOverride(properties: op.properties)]
         )
+        var exempt = Set(overrideVariantAsks(of: current, ownerID: op.refNodeID).map(\.held))
+        if op.origin == .carried {
+            // A copy of slot content types nothing new: what the file already asks passes,
+            // judged as a carried insert judges it.
+            let holdings = CarriedHoldings(of: self)
+            exempt.formUnion(holdings.overrideAsks)
+            exempt.formUnion(holdings.askedVariants)
+        }
         try refuseOverrideVariants(
-            of: said, ownerID: op.refNodeID,
-            exempt: Set(overrideVariantAsks(of: current, ownerID: op.refNodeID).map(\.held)),
-            written: [:], index: .empty
+            of: said, ownerID: op.refNodeID, exempt: exempt, written: [:], index: .empty
         )
     }
 
@@ -98,7 +108,7 @@ extension EditableDocument {
         if let variant = Self.axisValues(properties[Self.variantKey]), !variant.isEmpty,
            let target = overrideTarget(properties, key: key, ownerID: ownerID, written: written)
         {
-            found.append(OverrideVariantAsk(nodeID: last, ref: target, variant: variant))
+            found.append(OverrideVariantAsk(nodeID: last, nested: key, ref: target, variant: variant))
         }
         if case let .array(content)? = properties[SlotJSON.childrenKey] {
             for node in content {
@@ -114,7 +124,7 @@ extension EditableDocument {
         if SlotJSON.isRef(node), case let .string(ref)? = node[PenNodePatcher.refKey],
            let variant = Self.axisValues(node[Self.variantKey]), !variant.isEmpty
         {
-            found.append(OverrideVariantAsk(nodeID: SlotJSON.id(of: value) ?? ref, ref: ref, variant: variant))
+            found.append(OverrideVariantAsk(nodeID: SlotJSON.id(of: value) ?? ref, nested: nil, ref: ref, variant: variant))
         }
         if case let .dictionary(entries)? = node[SlotJSON.descendantsKey] {
             for key in entries.keys.sorted() {

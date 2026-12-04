@@ -28,7 +28,7 @@ struct VariantOverrideReviewProbeTests {
         try JSONDecoder().decode(AnyCodable.self, from: Data(text.utf8))
     }
 
-    @Test("a stale value held on one nested instance does not license the same value on another", .disabled("to file: F2 override exemption keys on (target, variant), not on the nested instance"))
+    @Test("a stale value held on one nested instance does not license the same value on another")
     func exemptionIsPerTarget() throws {
         let document = try document(#"{"type":"ref","id":"Inst1","name":"I","ref":"Card1","descendants":{"Btn01":{"variant":{"size":"gone"}}}}"#)
         let operation = try EditOperation.overrideDescendant(.init(
@@ -37,7 +37,7 @@ struct VariantOverrideReviewProbeTests {
         #expect(throws: EditingError.self) { try document.apply(operation) }
     }
 
-    @Test("a paste into a slot of a ref the file already holds with a stale variant is carried, not refused", .disabled("to file: F3 paste/duplicate into a slot is an authored override and refuses a stale value the file holds"))
+    @Test("a paste into a slot of a ref the file already holds with a stale variant is carried, not refused")
     func pasteStaleRefIntoSlot() throws {
         let document = try document(#"""
         {"type":"ref","id":"Inst1","name":"I","ref":"Card1"},
