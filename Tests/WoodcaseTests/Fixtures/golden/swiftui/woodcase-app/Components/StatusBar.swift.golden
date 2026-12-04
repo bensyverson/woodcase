@@ -6,9 +6,11 @@
 import SwiftUI
 
 public struct StatusBar: View {
+    public let background: Color?
     public let time: String
 
-    public init(time: String = "9:41") {
+    public init(background: Color? = nil, time: String = "9:41") {
+        self.background = background
         self.time = time
     }
 
@@ -23,6 +25,7 @@ public struct StatusBar: View {
         }
         .padding(.horizontal, 24)
         .frame(minWidth: 0, idealWidth: 402, maxWidth: .infinity, minHeight: 0, idealHeight: 62, maxHeight: .infinity)
+        .background(background ?? Color.clear)
     }
 }
 

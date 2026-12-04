@@ -30,7 +30,7 @@ import Foundation
 /// prop name and the rest are declared in the interface and never receive anything. This
 /// is not the same as two props merely sharing a node — a `label` reading a text node's
 /// content and a `tint` reading its fill are two readings of one node and both work — so
-/// the check compares the type ``ComponentAnalyzer/inferPropType(from:)`` gives each,
+/// the check compares the type ``ComponentAnalyzer/inferPropType(from:field:)`` gives each,
 /// not the node alone.
 ///
 /// The path is resolved with ``ComponentAnalyzer/resolveDescendantPath(_:from:)``
@@ -113,10 +113,10 @@ extension DocumentLinter {
     ) -> [LintFinding] {
         var groups: [Ambiguity: [String]] = [:]
         for propName in props.keys.sorted() {
-            guard case let .string(path) = props[propName],
-                  let target = ComponentAnalyzer.resolveDescendantPath(path, from: definition)
-            else { continue }
-            let type = ComponentAnalyzer.inferPropType(from: target).type
+            guard case let .string(path) = props[propName] else { continue }
+            let (resolved, field) = ComponentAnalyzer.resolveProp(path, from: definition)
+            guard let target = resolved else { continue }
+            let type = ComponentAnalyzer.inferPropType(from: target, field: field).type
             let key = Ambiguity(
                 nodeID: target.id,
                 nodeName: target.common.name ?? NodeAddress.marker(forID: target.id),

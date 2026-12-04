@@ -3521,10 +3521,13 @@
       "id": "CTtGi",
       "metadata": {
         "_props": {
+          "icon": "Trailing/piStar",
+          "iconTint": "Trailing/piStar@fill",
           "image": "Thumbnail",
           "meta": "Info/Meta",
           "name": "Info/Name",
-          "score": "Trailing/Score"
+          "score": "Trailing/Score",
+          "scoreTint": "Trailing/Score@fill"
         },
         "type": "component"
       },
@@ -5808,6 +5811,7 @@
       "justifyContent": "center",
       "metadata": {
         "_props": {
+          "background": "",
           "time": "Time Label"
         },
         "type": "component"
@@ -6184,6 +6188,7 @@
       "justifyContent": "center",
       "metadata": {
         "_props": {
+          "background": "",
           "label": "Label"
         },
         "_role": "button",

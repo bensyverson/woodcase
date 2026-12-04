@@ -117,7 +117,7 @@ struct SwiftUIEmitterInstanceSizeTests {
 
     // MARK: - woodcase-app
 
-    @Test("woodcase-app's screens call their rows, status and tab bars; only overrides no prop carries copy")
+    @Test("woodcase-app's screens call their rows, status and tab bars; only a resized, rounded thumbnail copies")
     func woodcaseAppCalls() throws {
         let result = try SwiftUIFixtures.emit("woodcase-app")
         let files = Dictionary(result.files.map { ($0.path, $0.content) }) { first, _ in first }
@@ -130,12 +130,18 @@ struct SwiftUIEmitterInstanceSizeTests {
         #expect(try component("UsageLog").contains("TabBar(selected: .log)\n"))
         let settings = try component("ScreenSettings")
         #expect(settings.contains("StatusBar()\n                .frame(height: 62)"))
+        #expect(home.contains("StatusBar(background: theme.bgPage)\n                .frame(height: 62)"))
         #expect(settings.contains("ToggleRow(label: \"Dark Mode\")\n"))
         #expect(settings.contains("ActionButton(label: \"Export Data\")\n"))
-        // The status bars' page fill and the Delete button's red are root fills no prop carries.
-        for name in ["HomeCollection", "UsageLog", "ScreenSettings"] {
-            #expect(try component(name).components(separatedBy: "// woodcase: inlined from").count == 2, "\(name)")
+        // The status bars' page fill and the Delete button's red are root fills a prop carries.
+        #expect(settings.contains("ActionButton(background: theme.statusNegative, label: \"Delete Account\")\n"))
+        // The ratings' thumbnails are an image prop, and their star and score are an icon and
+        // colors; the wish list's thumbnails are also resized and rounded, which no prop carries.
+        #expect(try component("ScreenRatings").contains("PencilListItem(image: Image(penResource:"))
+        for name in ["HomeCollection", "UsageLog", "ScreenSettings", "ScreenRatings"] {
+            #expect(try !(component(name).contains("// woodcase: inlined from")), "\(name)")
         }
+        #expect(try component("ScreenWishlist").components(separatedBy: "// woodcase: inlined from").count == 5)
     }
 
     // MARK: - Helpers

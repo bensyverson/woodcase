@@ -13,7 +13,8 @@ extension SwiftUINodeEmitter {
     /// the library's own question mark, as Pen does; a library with no bundled font, or one
     /// named by a variable, is a placeholder with a warning.
     func icon(_ node: PenNode, data: PenNode.IconData, in container: Container) -> SwiftUIViewCode {
-        guard let shape = iconOutline(data) else {
+        let bound = scope.prop(.icon, at: node.id)
+        guard let shape = bound.map({ Outline(view: $0.name, argument: $0.name) }) ?? iconOutline(data) else {
             let library = data.library.map { value in
                 value.literalValue.map { "the icon library \(SwiftUILiteral.string($0))" } ?? "icon library variables"
             } ?? "an icon with no library"
@@ -33,19 +34,25 @@ extension SwiftUINodeEmitter {
     /// library or name is a variable.
     func iconOutline(_ data: PenNode.IconData) -> Outline? {
         guard let library = data.library?.literalValue, let name = data.icon?.literalValue,
-              let file = SwiftUIEmitter.iconFontFiles(for: library).first?.lastPathComponent
+              let view = Self.iconShape(library: library, name: name, weight: data.weight?.literalValue)
         else { return nil }
+        return Outline(view: view, argument: view)
+    }
+
+    /// The `PenIconShape` that draws glyph `name` of `library` — at `weight` where the
+    /// library's font has the axis, else Pen's default — or `nil` when no font of the
+    /// library is bundled.
+    static func iconShape(library: String, name: String, weight: Double?) -> String? {
+        guard let file = SwiftUIEmitter.iconFontFiles(for: library).first?.lastPathComponent else { return nil }
         let registry = PenIconFontRegistry.shared
         guard let glyph = (registry.resolve(family: library, name: name) ?? registry.placeholder(family: library))?.codepoint else {
             return nil
         }
         var arguments = ["file: \(SwiftUILiteral.string(file))", "glyph: 0x\(String(glyph, radix: 16, uppercase: true))"]
         if library.hasPrefix(Self.variableWeightPrefix) {
-            let weight = data.weight?.literalValue ?? Self.defaultIconWeight
-            arguments.append("weight: \(SwiftUILiteral.number(weight))")
+            arguments.append("weight: \(SwiftUILiteral.number(weight ?? Self.defaultIconWeight))")
         }
-        let view = "PenIconShape(\(arguments.joined(separator: ", ")))"
-        return Outline(view: view, argument: view)
+        return "PenIconShape(\(arguments.joined(separator: ", ")))"
     }
 
     /// The libraries whose font has a weight axis the node's `weight` sets.

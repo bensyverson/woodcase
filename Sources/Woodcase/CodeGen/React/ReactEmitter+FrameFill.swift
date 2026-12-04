@@ -36,27 +36,47 @@ extension ReactEmitter {
     ) -> FrameFill {
         let box = FillBox(width: data.width, height: data.height)
         let imageProp = component.props.first { $0.type == .imageURL && $0.targetNodeID == node.id }
+        if let imageProp, let fill = data.fills?.all.first, case .image = fill {
+            return imageFill(fill, prop: imageProp, box: box, beneathChildren: beneathChildren, ctx: ctx)
+        }
+        let split = PaintSplit(data.fills)
         var styles: [(String, String)] = []
-        var layers: [FillLayer] = []
+        if let background = split.backgroundFills {
+            styles = emitFillStyles(background, box: box, ctx: ctx)
+        }
+        let layers = fillLayers(split.layered, box: box, beneathChildren: beneathChildren, ctx: ctx)
         if let imageProp {
-            if let fill = data.fills?.all.first, isCroppedImage(fill) {
-                layers = fillLayers([fill], box: box, beneathChildren: beneathChildren, imageHref: "{\(imageProp.name)}", ctx: ctx)
-            } else {
-                styles.append(("backgroundImage", "`url('${\(imageProp.name)}')`"))
-                // Sizing and position from the original fill's mode
-                if let fills = data.fills, let fill = fills.all.first, case let .image(img) = fill {
-                    styles.append(("backgroundSize", "\"\(cssImageSize(img.placement))\""))
-                    styles.append(("backgroundPosition", "\"center\""))
-                    styles.append(("backgroundRepeat", "\"no-repeat\""))
-                }
-            }
-        } else {
-            let split = PaintSplit(data.fills)
-            if let background = split.backgroundFills {
-                styles = emitFillStyles(background, box: box, ctx: ctx)
-            }
-            layers = fillLayers(split.layered, box: box, beneathChildren: beneathChildren, ctx: ctx)
+            styles += imageOverStyles(imageProp)
         }
         return FrameFill(background: FillLayer(styles).declarations, layers: layers)
+    }
+
+    /// The frame's paint when an image prop replaces its image fill: the prop's image, in the
+    /// fill's mode and crop.
+    private static func imageFill(
+        _ fill: PenFill, prop: PropDefinition, box: FillBox, beneathChildren: Bool, ctx: EmitContext
+    ) -> FrameFill {
+        guard !isCroppedImage(fill) else {
+            let layers = fillLayers([fill], box: box, beneathChildren: beneathChildren, imageHref: "{\(prop.name)}", ctx: ctx)
+            return FrameFill(background: [], layers: layers)
+        }
+        var styles = [("backgroundImage", "`url('${\(prop.name)}')`")]
+        if case let .image(img) = fill {
+            styles.append(("backgroundSize", "\"\(cssImageSize(img.placement))\""))
+            styles.append(("backgroundPosition", "\"center\""))
+            styles.append(("backgroundRepeat", "\"no-repeat\""))
+        }
+        return FrameFill(background: FillLayer(styles).declarations, layers: [])
+    }
+
+    /// The declarations that lay an image prop over a frame's own paint: nothing is drawn
+    /// over it until the prop is set, and the image then covers the frame.
+    private static func imageOverStyles(_ prop: PropDefinition) -> [(String, String)] {
+        [
+            ("backgroundImage", "\(prop.name) ? `url('${\(prop.name)}')` : undefined"),
+            ("backgroundSize", "\"cover\""),
+            ("backgroundPosition", "\"center\""),
+            ("backgroundRepeat", "\"no-repeat\""),
+        ]
     }
 }

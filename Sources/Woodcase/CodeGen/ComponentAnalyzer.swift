@@ -156,6 +156,7 @@ public enum ComponentAnalyzer {
         let claimedVariantIDs: Set<String> = Set(results.flatMap(\.variantIDs.values))
         results = results.filter { !claimedVariantIDs.contains($0.id) }
 
+        typeImageProps(of: &results, from: allNodes)
         return disambiguated(results).sorted { $0.name < $1.name }
     }
 
@@ -242,8 +243,8 @@ public enum ComponentAnalyzer {
         var props: [PropDefinition] = []
         for (propName, pathValue) in propsDict {
             guard case let .string(path) = pathValue else { continue }
-            let targetNode = resolveDescendantPath(path, from: node)
-            let (propType, defaultValue) = inferPropType(from: targetNode)
+            let (targetNode, field) = resolveProp(path, from: node)
+            let (propType, defaultValue) = inferPropType(from: targetNode, field: field)
             props.append(PropDefinition(
                 name: propName,
                 path: path,
@@ -266,25 +267,45 @@ public enum ComponentAnalyzer {
     /// - Parameter node: The descendant a `codegen.props` entry names, or `nil` when the path
     ///   resolves to nothing.
     /// - Returns: The inferred type and the target's current value, where it has one.
-    static func inferPropType(from node: PenNode?) -> (type: PropType, defaultValue: AnyCodable?) {
+    static func inferPropType(from node: PenNode?, field: PropPath.Field? = nil) -> (type: PropType, defaultValue: AnyCodable?) {
         guard let node else { return (.string, nil) }
 
-        switch node.kind {
-        case let .text(data):
-            let defaultValue = extractTextDefault(from: data)
-            return (.string, defaultValue)
+        switch (field, node.kind) {
+        case let (nil, .text(data)), let (.content?, .text(data)):
+            return (.string, extractTextDefault(from: data))
 
-        case let .rectangle(data):
-            return inferFromFills(data.fills)
+        case let (nil, .icon(data)), let (.icon?, .icon(data)):
+            return (.icon, data.icon?.literalValue.map(AnyCodable.string))
 
-        case let .frame(data):
-            return inferFromFills(data.fills)
-
-        case let .ellipse(data):
-            return inferFromFills(data.fills)
+        case (nil, .rectangle), (nil, .frame), (nil, .ellipse), (.fill?, _):
+            let inferred = inferFromFills(fills(of: node))
+            // A node that draws no paint of its own has only a fill to name: a color the
+            // instances give it, drawn clear until they do.
+            let paintless = fills(of: node)?.all.isEmpty ?? true
+            return inferred.0 == .string && paintless && hasFills(node) ? (.color, nil) : inferred
 
         default:
             return (.string, nil)
+        }
+    }
+
+    /// Whether a node's kind can have fills at all.
+    private static func hasFills(_ node: PenNode) -> Bool {
+        switch node.kind {
+        case .frame, .rectangle, .ellipse, .text, .icon: true
+        default: false
+        }
+    }
+
+    /// The paints of a node that has some: a shape, a frame, a text or an icon.
+    static func fills(of node: PenNode) -> PenFills? {
+        switch node.kind {
+        case let .frame(data): data.fills
+        case let .rectangle(data): data.fills
+        case let .ellipse(data): data.fills
+        case let .text(data): data.fills
+        case let .icon(data): data.fills
+        default: nil
         }
     }
 

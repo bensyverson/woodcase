@@ -10,9 +10,9 @@ import Foundation
 ///
 /// An instance is a call to its component exactly when every override is one of the
 /// first two. A property an override sets is **carried** when a prop reads it — a text
-/// prop the node's `content`, a color or image prop its `fill` (a node of one fill: the
+/// prop the node's `content`, an icon prop its glyph (`icon`), a color or image prop its `fill` (a node of one fill: the
 /// override replaces them all, the prop only the one it reads), a boolean prop its
-/// `enabled` — and ``PropMapper`` finds a value in it. It **changes nothing** when patching
+/// `enabled`; a prop of the root reads the instance's own properties — and ``PropMapper`` finds a value in it. It **changes nothing** when patching
 /// it onto the node leaves the node as it was, when it sizes the node the way it was
 /// already sized (`fit_content` over an unset height), or when it is an `x` or `y` on a
 /// node its parent lays out, which Pen ignores. The instance's own `width` and `height`,
@@ -57,23 +57,29 @@ struct InstanceOverrides: Friendly {
         slots: Set<String> = []
     ) {
         let root = component.sourceNode
-        var unmapped = Set(Self.drawnRootKeys(of: metadata, on: root).map(\.rawValue))
-        for (key, value) in data.rootOverrides ?? [:] where !Self.isNoOp(key, value, on: root, inFlow: false) {
-            let resized = PenNodePatcher.patchNode(root, with: [key: value])
-            switch key {
-            case PropertyKey.width: rootWidth = PenLayoutEngine.widthSizing(of: resized)
-            case PropertyKey.height: rootHeight = PenLayoutEngine.heightSizing(of: resized)
-            default: unmapped.insert(key)
-            }
-        }
-
         let descendants = data.descendants ?? [:]
-        let mapped = PropMapper.map(overrides: descendants, to: component)
+        let rootOverrides = data.rootOverrides ?? [:]
+        let mapped = PropMapper.map(overrides: descendants, rootOverrides: rootOverrides, to: component)
         let props = Dictionary(component.props.map { ($0.name, $0) }) { first, _ in first }
         var carried: Set<Field> = []
         for argument in mapped {
             guard let prop = props[argument.name], let nodeID = prop.targetNodeID else { continue }
-            carried.insert(Field(nodeID: nodeID, key: Self.key(for: prop.type)))
+            for key in Self.keys(for: prop.type) {
+                carried.insert(Field(nodeID: nodeID, key: key))
+            }
+        }
+
+        var unmapped = Set(Self.drawnRootKeys(of: metadata, on: root).map(\.rawValue))
+        for (key, value) in rootOverrides where !Self.isNoOp(key, value, on: root, inFlow: false) {
+            let resized = PenNodePatcher.patchNode(root, with: [key: value])
+            switch key {
+            case PropertyKey.width: rootWidth = PenLayoutEngine.widthSizing(of: resized)
+            case PropertyKey.height: rootHeight = PenLayoutEngine.heightSizing(of: resized)
+            default:
+                if !Self.isCarried(key, on: root, in: carried) {
+                    unmapped.insert(key)
+                }
+            }
         }
 
         let placed = Self.placedNodes(in: root)
@@ -116,6 +122,10 @@ struct InstanceOverrides: Friendly {
         static let content = "content"
         /// A node's paints, which a color or image prop reads.
         static let fill = "fill"
+        /// An icon's glyph, which an icon prop reads.
+        static let icon = "icon"
+        /// An older icon_font node's glyph, which an icon prop reads as `icon`.
+        static let iconFontName = "iconFontName"
         /// A node's switch, which a boolean prop reads.
         static let enabled = "enabled"
         /// The horizontal position, which a laid-out node ignores.
@@ -128,13 +138,21 @@ struct InstanceOverrides: Friendly {
         static let height = "height"
     }
 
-    /// The property a prop of `type` reads.
-    private static func key(for type: PropType) -> String {
+    /// The properties an override can write a prop of `type`'s value in.
+    private static func keys(for type: PropType) -> [String] {
         switch type {
-        case .string: PropertyKey.content
-        case .color, .imageURL: PropertyKey.fill
-        case .boolean: PropertyKey.enabled
+        case .string: [PropertyKey.content]
+        case .color, .imageURL: [PropertyKey.fill]
+        case .boolean: [PropertyKey.enabled]
+        case .icon: [PropertyKey.icon, PropertyKey.iconFontName]
         }
+    }
+
+    /// Whether a prop carries the root's `key`: a prop of the root read it, and the root has
+    /// one paint for it to replace.
+    private static func isCarried(_ key: String, on root: PenNode, in carried: Set<Field>) -> Bool {
+        guard carried.contains(Field(nodeID: root.id, key: key)) else { return false }
+        return key != PropertyKey.fill || (fillCount(of: root) ?? 0) <= 1
     }
 
     /// Whether setting `key` to `value` on `node` changes nothing Pen draws.
@@ -178,6 +196,7 @@ struct InstanceOverrides: Friendly {
         case let .rectangle(data): data.fills?.all.count
         case let .ellipse(data): data.fills?.all.count
         case let .text(data): data.fills?.all.count
+        case let .icon(data): data.fills?.all.count
         default: nil
         }
     }

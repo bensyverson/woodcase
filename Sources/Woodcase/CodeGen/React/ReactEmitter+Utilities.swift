@@ -25,6 +25,7 @@ extension ReactEmitter {
         case .color: "string"
         case .boolean: "boolean"
         case .imageURL: "string"
+        case .icon: "string"
         }
     }
 

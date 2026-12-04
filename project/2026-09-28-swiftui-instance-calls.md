@@ -16,6 +16,9 @@ nests another. In `woodcase-app` it mostly did not: 10 instances were calls and 
    from the component's own fill), its icon and score; the status bars' page fill and the Delete button's red, both
    root `fill`s. Out of scope here: the fix is the document's or the analyzer's.
 
+   > Update 2026-12-04: the analyzer now carries these (icons, root fills, `Path@fill`, images typed from the
+   > instances); 10 copies became 4. See [prop fields](2026-12-04-prop-fields.md).
+
 ## Ruling
 
 Ben agreed to reverse choice 5 (the original was an unattended two-way decision). A component's fixed root size is

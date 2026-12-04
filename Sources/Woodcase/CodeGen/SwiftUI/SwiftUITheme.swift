@@ -102,6 +102,11 @@ struct SwiftUITheme: Friendly {
 
         /// The nested enum that lists the tokens of this type: `ColorToken`.
         var enumName: String {
+            Token.enumName(for: type)
+        }
+
+        /// The nested enum that lists the tokens of `type`.
+        static func enumName(for type: PenVariableType) -> String {
             switch type {
             case .color: "ColorToken"
             case .number: "NumberToken"
@@ -149,6 +154,8 @@ extension SwiftUITheme {
         guard !manifest.axes.isEmpty || !manifest.variables.isEmpty else { return nil }
         // `Hashable`'s own property; a variable named `hash-value` must not redeclare it.
         var taken: Set = ["hashValue"]
+        // The axis enums and the token enums are siblings inside `PenTheme`.
+        var takenTypes: Set<String> = Set(PenVariableType.allCases.map { Token.enumName(for: $0) })
         axes = manifest.axes.map { axis in
             let property = SwiftUITheme.unique(SwiftUIProp.identifier(axis.name), in: &taken)
             var caseNames: Set<String> = []
@@ -159,7 +166,7 @@ extension SwiftUITheme {
             return Axis(
                 name: axis.name,
                 property: property,
-                typeName: SwiftUITheme.typeName(property),
+                typeName: SwiftUITheme.unique(SwiftUITheme.typeName(property), in: &takenTypes),
                 options: options,
                 bridgesColorScheme: lowered == ["light", "dark"] && axis.values.count == 2
             )

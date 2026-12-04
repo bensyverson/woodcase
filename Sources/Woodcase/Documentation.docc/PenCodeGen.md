@@ -56,7 +56,9 @@ let source = code.map(\.file.content).joined(separator: "\n")
 
 ### Prop Mapping
 
-When a ref node overrides descendant properties, ``PropMapper`` bridges between ref override keys (node IDs) and component prop names. It reads override values from ``PenDescendantOverride`` and returns them typed, as ``PropMapper/Value`` — a string, a color (a literal or a variable), a boolean or an image URL — so each emitter formats them in its own syntax: React writes `"Custom Title"`, `"var(--primary)"` or `{false}`.
+When a ref node overrides descendant properties, ``PropMapper`` bridges between ref override keys (node IDs) and component prop names. It reads override values from ``PenDescendantOverride`` and returns them typed, as ``PropMapper/Value`` — a string, a color (a literal or a variable), a boolean, an image URL or an icon's name — so each emitter formats them in its own syntax: React writes `"Custom Title"`, `"var(--primary)"` or `{false}`.
+
+**What a prop names.** A `codegen.props` path (``PropPath``) is a run of child names, and the prop reads what the node offers first: a text's content, a shape's paint, an icon's glyph (``PropType/icon``; an older icon_font node's `iconFontName` override is the same). A trailing `@field` (`content`, `fill`, `icon`) reads another field of the node, so `Trailing/Score` and `Trailing/Score@fill` are a text's copy and its color, two props of one node — the way to publish a text that instances also recolor, or an icon and its color; a node whose name is the whole path wins over a selector. An **empty path is the component's root**: a prop of type color reads the instance's own `fill`, which ``PropMapper`` files under the root's id (`rootOverrides:`). A color prop on a node that draws no paint of its own is a color drawn clear until an instance passes one. An image prop is typed by the document's instances: a color-filled node that any instance gives an image fill is an ``PropType/imageURL`` prop with no default (``ComponentAnalyzer`` reads this from the instances; the editing verbs and the lint, which see none, still report the node's own paint). React does not yet read icon, `@field` or root props — its bodies read a text's content and a frame's image — so it leaves them out of the interface (`ReactEmitter.readableComponents`), and an instance that sets one is inlined.
 
 The bridge is ``ComponentDefinition/propsByNodeID``, and it is **one-to-many**: several props may name one descendant, because a node has several fields to read — a `label` taking a text node's content and a `tint` taking its fill are two props of one node, and one override of that node feeds both. Two props of the same *type* on one node read the same field and are ambiguous; the mapper emits the first by prop name, and `lint` reports the pair under `codegen-prop-path` with the edit that separates them.
 
@@ -466,6 +468,10 @@ public struct Card: View {
 | text (a `text` node's content) | `String` | the node's `Text(label)`, verbatim |
 | color (a node whose first paint is a solid color) | `Color`; `Color? = nil` when the paint is a variable | that paint layer; `tint ?? theme.accent` when optional |
 | image (a node whose first paint is a local image) | `Image` | that layer, resizable and placed by the fill's mode |
+| image over a color (a node whose own paint is a color the instances replace with a picture) | `Image?` | a layer over the node's own color, drawn only when passed, scaled to cover |
+| icon (an icon node's glyph) | `PenIconShape` | the icon's shape, in the node's own library; an instance passes the glyph by name, written as the `PenIconShape(file:glyph:)` it draws |
+| root (an empty path) or a node with no paint | `Color?` | the root's background (`background ?? theme.accent` when the root has a paint of its own), clear when it has none |
+| text or icon color (`@fill`) | `Color`, or `Color?` for a theme variable | the node's `foregroundStyle` or `fill` |
 
 An image prop's parameter is `Image? = nil`, its default (`Image(penResource: "photo.png", bundle: .module)`) applied in the init's body, because SwiftPM's `Bundle.module` is internal and a public init's default argument may not name it; `Color(hex:)` and `Image(penResource:bundle:)` are public in the support files so a caller can pass either. A prop the body cannot read (a text prop on a frame, a path that names nothing) is left out with a warning. A component's root is sized as its instances are placed: `fill_container` takes whatever the caller offers. A component with a role or states is written as the control its role becomes (*Roles and states*, below).
 
@@ -558,6 +564,7 @@ Measured 2026-09-27 (`swift test --filter SwiftUIScreenRenderTests`, Xcode 27.0,
 - ``ComponentDefinition``
 - ``PropDefinition``
 - ``PropType``
+- ``PropPath``
 - ``ActionDefinition``
 - ``BindingDefinition``
 - ``ComponentRole``

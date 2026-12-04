@@ -11,7 +11,7 @@ interface PencilListItemProps {
 }
 
 export function PencilListItem({
-  image = "$bg-warm",
+  image,
   meta = "Brand · Grade",
   name = "Pencil Name",
   score = "5.0",
@@ -37,6 +37,10 @@ export function PencilListItem({
           width: 44,
           height: 44,
           backgroundColor: "var(--bg-warm)",
+          backgroundImage: image ? `url('${image}')` : undefined,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
           borderRadius: 8,
           flexShrink: 0,
         }}

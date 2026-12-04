@@ -128,6 +128,7 @@ public enum ReactEmitter {
         options: Options = Options(),
         diagnostics: PenDiagnosticCollector? = nil
     ) -> EmitResult {
+        let components = readableComponents(components)
         let registry = Dictionary(
             uniqueKeysWithValues: components.map { ($0.id, $0) }
         )

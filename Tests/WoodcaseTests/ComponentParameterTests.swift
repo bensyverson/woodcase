@@ -24,6 +24,26 @@ struct ComponentParameterTests {
 
     private enum FixtureMissing: Error { case notFound }
 
+    // MARK: - Fields and the root
+
+    @Test("An icon, a second field of one node and the root are parameters with their own properties")
+    func fieldsAndRoot() throws {
+        let url = SwiftUIFixtures.directory.appendingPathComponent("codegen-prop-fields.pen")
+        let editable = try EditableDocument(from: PenParser.parse(contentsOf: url))
+        let parameters = editable.parameters(ofComponent: "Row01")
+        func parameter(_ name: String) throws -> ComponentParameter {
+            try #require(parameters.first { $0.name == name })
+        }
+        #expect(try parameter("icon").property == "kind.icon")
+        #expect(try parameter("icon").type == .icon)
+        #expect(try parameter("iconTint").property == "kind.fills")
+        #expect(try parameter("iconTint").type == .color)
+        #expect(try parameter("scoreTint").nodeID == parameter("score").nodeID)
+        #expect(try parameter("scoreTint").type == .color)
+        #expect(try parameter("background").nodeID == "Row01")
+        #expect(try parameter("background").property == "kind.fills")
+    }
+
     // MARK: - Reading the declaration
 
     @Test("Every declared parameter is read, sorted by name")

@@ -12,7 +12,7 @@
 
     /// `swiftui-token-names.pen`'s emitted SwiftUI type-checks: its variables are named for
     /// Swift keywords (`$init`, `$self`, `$default`), for members the token enums and the
-    /// theme already have (`$name`, `$keyPath`, `$description`, `$hashValue`) and for each
+    /// theme already have (`$name`, `$keyPath`, `$description`, `$hashValue`), for theme axes named like a token enum ("Color Token") and for each
     /// other once sanitized (`$font-primary`, `$fontPrimary`).
     @Suite("SwiftUI token names", .tags(.swiftUIRegression), .enabled(if: SwiftUIRenderBatch.toolchainAvailable))
     struct SwiftUITokenNamesTypecheckTests {

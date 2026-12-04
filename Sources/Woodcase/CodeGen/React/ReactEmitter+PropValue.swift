@@ -14,6 +14,7 @@ extension ReactEmitter {
         case let .color(color): emitPenValue(color)
         case let .boolean(flag): "{\(flag)}"
         case let .imageURL(url): jsxString(url)
+        case let .icon(name): jsxString(name)
         }
     }
 

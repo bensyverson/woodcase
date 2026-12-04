@@ -1,0 +1,85 @@
+{
+  "version": "2.26",
+  "children": [
+    {
+      "id": "Scr01",
+      "name": "Screen",
+      "type": "frame",
+      "x": 0,
+      "y": 0,
+      "width": 400,
+      "height": 300,
+      "layout": "vertical",
+      "children": [
+        {
+          "id": "Plain1",
+          "name": "Plain",
+          "type": "ref",
+          "ref": "Row01"
+        },
+        {
+          "id": "Pass1",
+          "name": "Passed",
+          "type": "ref",
+          "ref": "Row01",
+          "fill": "#FF0000",
+          "descendants": {
+            "Ico01": { "icon": "heart", "fill": "#00FF00" },
+            "Scr02": { "content": "Med", "fill": "#0000FF" },
+            "Thb01": { "fill": { "type": "image", "mode": "fill", "url": "./images/pic.png" } }
+          }
+        }
+      ]
+    },
+    {
+      "id": "Row01",
+      "name": "Row",
+      "type": "frame",
+      "x": 0,
+      "y": 400,
+      "reusable": true,
+      "width": 200,
+      "height": 40,
+      "layout": "horizontal",
+      "fill": "#FFFFFF",
+      "metadata": {
+        "type": "component",
+        "_props": {
+          "background": "",
+          "icon": "Star",
+          "iconTint": "Star@fill",
+          "score": "Score",
+          "scoreTint": "Score@fill",
+          "thumbnail": "Thumb"
+        }
+      },
+      "children": [
+        {
+          "id": "Thb01",
+          "name": "Thumb",
+          "type": "frame",
+          "width": 24,
+          "height": 24,
+          "fill": "#CCCCCC"
+        },
+        {
+          "id": "Ico01",
+          "name": "Star",
+          "type": "icon",
+          "library": "lucide",
+          "icon": "star",
+          "width": 14,
+          "height": 14,
+          "fill": "#FFAA00"
+        },
+        {
+          "id": "Scr02",
+          "name": "Score",
+          "type": "text",
+          "content": "5.0",
+          "fill": "#222222"
+        }
+      ]
+    }
+  ]
+}

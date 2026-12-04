@@ -85,7 +85,7 @@ extension SwiftUIEmitter {
     /// The props', the control's and the slots' declarations, and the init that sets them.
     private static func memberLines(_ props: [SwiftUIProp], control: SwiftUIControl, slots: [SwiftUISlot]) -> [String] {
         let members = control.members
-        var lines = props.map { "    public let \($0.name): \($0.kind.swiftType)" }
+        var lines = props.map { "    public let \($0.name): \($0.swiftType)" }
         lines += members.map { "    \($0.declaration)" } + slots.map(\.declaration)
         let parameters = props.map(\.parameter) + members.compactMap(\.parameter) + slots.map(\.parameter)
         let assignments = props.map(\.assignment) + members.compactMap(\.assignment).map { "        \($0)" }

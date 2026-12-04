@@ -66,16 +66,7 @@ public struct ScreenSettings: View {
                         .foregroundStyle(theme.textSecondary)
                         .fixedSize()
                     ActionButton(label: "Export Data")
-                    // woodcase: inlined from ActionButton
-                    HStack(spacing: 0) {
-                        Text("Delete Account")
-                            .penFont(theme.fontPrimary, size: 14, weight: 600)
-                            .foregroundStyle(theme.white)
-                            .fixedSize()
-                    }
-                    .padding(.vertical, 14)
-                    .frame(minWidth: 0, maxWidth: .infinity)
-                    .background(theme.statusNegative, in: .rect(cornerRadius: 12, style: .circular))
+                    ActionButton(background: theme.statusNegative, label: "Delete Account")
                 }
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
                 VStack(spacing: 4) {

@@ -89,8 +89,26 @@ extension SwiftUINodeEmitter {
                 layers.removeAll()
             }
             layers.append(layer)
+            if index == boundIndex, let image, image.overlaysColor, let overlay = imageOverlay(image) {
+                layers.append(overlay)
+            }
+        }
+        if boundIndex == nil, nodeID != nil, let color, color.paintsNothing {
+            layers.append(SwiftUIPaintLayer(content: .style(color.themedRead)))
         }
         return layers
+    }
+
+    /// The layer that draws an image prop over the node's own color, covering it when a
+    /// caller passes an image and drawing nothing when it does not. The image is placed as
+    /// an image fill with no mode is: scaled to cover the box.
+    private func imageOverlay(_ prop: SwiftUIProp) -> SwiftUIPaintLayer? {
+        var unemitted: [String] = []
+        guard case let .view(placed)? = imageContent(PenFill.PenImageFill(), head: prop.name, unemitted: &unemitted) else {
+            return nil
+        }
+        let present = SwiftUIViewCode(head: "if let \(prop.name)", body: [placed])
+        return SwiftUIPaintLayer(content: .view(SwiftUIViewCode(head: "Group", body: [present])))
     }
 
     /// The box a node's paints are laid out over, from its frame's two dimensions.

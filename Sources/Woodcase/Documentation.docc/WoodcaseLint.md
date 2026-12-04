@@ -648,7 +648,7 @@ error codegen-prop-path  StatCard (Stc01)  declares the props `label` and `width
 Sharing a descendant is not itself the fault: a `label` reading a text node's content and
 a `tint` reading its fill are two readings of one node, and ``PropMapper`` emits both.
 What collides is the *field*, so the check compares the type
-``ComponentAnalyzer/inferPropType(from:)`` gives each prop, not the node alone. Before
+``ComponentAnalyzer/inferPropType(from:field:)`` gives each prop, not the node alone. Before
 this check existed the emitter did not merely mis-emit here — it trapped, because the
 node-id lookup was built with `Dictionary(uniqueKeysWithValues:)`.
 

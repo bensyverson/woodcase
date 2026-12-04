@@ -65,7 +65,7 @@ struct SwiftUIEmitterComponentTests {
     func unbindableProp() throws {
         let box = ##"""
         {"type": "frame", "id": "B", "name": "Box", "reusable": true, "metadata": {"_props": {"stars": "Stars"}},
-         "children": [{"type": "frame", "id": "S", "name": "Stars", "width": 10, "height": 10}]}
+         "children": [{"type": "line", "id": "S", "name": "Stars", "width": 10}]}
         """##
         let emitted = try emit([box])
         let file = try #require(emitted.files["Sources/PenUI/Components/Box.swift"])

@@ -64,6 +64,7 @@ extension ReactEmitter {
         theme: ThemeManifest,
         diagnostics: PenDiagnosticCollector?
     ) -> [DefinitionCode] {
+        let selection = readable(selection)
         let registry = Dictionary(selection.components.map { ($0.id, $0) }) { first, _ in first }
         let variantToState = variantStates(selection.components)
         let refTargets = ReactRefTargets(document)
@@ -88,5 +89,17 @@ extension ReactEmitter {
                 )
             }
         }
+    }
+
+    /// `selection` with only the props React's bodies read (``readableComponents(_:)``), in its
+    /// components and in the components it asks for.
+    private static func readable(_ selection: DefinitionSelection) -> DefinitionSelection {
+        let components = readableComponents(selection.components)
+        let byID = Dictionary(components.map { ($0.id, $0) }) { first, _ in first }
+        let entries: [DefinitionSelection.Entry] = selection.entries.map { entry in
+            guard case let .component(component) = entry, let readable = byID[component.id] else { return entry }
+            return .component(readable)
+        }
+        return DefinitionSelection(components: components, entries: entries)
     }
 }

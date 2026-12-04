@@ -54,7 +54,7 @@ struct PenOutsetShape<S: Shape>: Shape {
 ///
 /// A shape rather than `Text`, so the icon is painted like any shape: a color, a gradient
 /// laid out over the node's box, a stack.
-struct PenIconShape: Shape {
+public struct PenIconShape: Shape {
     /// The font file, one of the package's bundled fonts (`PenFonts`).
     var file: String
 
@@ -68,13 +68,13 @@ struct PenIconShape: Shape {
     static let metricsSize: CGFloat = 14
 
     /// Glyph `glyph` of the bundled font `file`, at `weight` when the font has the axis.
-    init(file: String, glyph: UInt32, weight: CGFloat? = nil) {
+    public init(file: String, glyph: UInt32, weight: CGFloat? = nil) {
         self.file = file
         self.glyph = glyph
         self.weight = weight
     }
 
-    func path(in rect: CGRect) -> Path {
+    public func path(in rect: CGRect) -> Path {
         let size = min(rect.width, rect.height)
         guard size > 0, let scalar = Unicode.Scalar(glyph),
               let font = PenFonts.font(file: file, size: size, weight: weight)

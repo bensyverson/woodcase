@@ -16,14 +16,36 @@ import Foundation
 /// codegen wires, and the two cannot drift apart — the reason it lives here rather than
 /// being re-derived on the lint side.
 public extension ComponentAnalyzer {
-    /// The descendant a `codegen.props` path names.
+    /// The node a `codegen.props` path names.
     ///
     /// - Parameters:
-    ///   - path: The `/`-separated run of child names, relative to `node`'s own children.
+    ///   - path: The path as written: `/`-separated child names relative to `node`'s own
+    ///     children, optionally ending in an `@field` (``PropPath``).
     ///   - node: The component's root, materialized with its children.
-    /// - Returns: The node the last segment names, or `nil` when any segment names no
-    ///   child of the one before it. An empty path names nothing.
+    /// - Returns: The node the last segment names; `node` itself for an empty path or a
+    ///   bare `@field`; `nil` when any segment names no child of the one before it.
     static func resolveDescendantPath(_ path: String, from node: PenNode) -> PenNode? {
+        resolveProp(path, from: node).node
+    }
+
+    /// The node a `codegen.props` path names, and the field it picks.
+    ///
+    /// A node whose name is the path whole wins over a trailing `@field`, so a node called
+    /// `Odd@fill` stays reachable; the field is `nil` then, and for a path with none.
+    static func resolveProp(_ path: String, from node: PenNode) -> (node: PenNode?, field: PropPath.Field?) {
+        if path.isEmpty {
+            return (node, nil)
+        }
+        if let found = resolveNames(path, from: node) {
+            return (found, nil)
+        }
+        let parsed = PropPath(path)
+        guard let field = parsed.field else { return (nil, nil) }
+        return (parsed.nodePath.isEmpty ? node : resolveNames(parsed.nodePath, from: node), field)
+    }
+
+    /// The descendant a run of child names reaches, `nil` for none or an empty run.
+    private static func resolveNames(_ path: String, from node: PenNode) -> PenNode? {
         let segments = path.split(separator: "/").map(String.init)
         var current: PenNode?
         var searchChildren: [PenNode] = childNodes(of: node)

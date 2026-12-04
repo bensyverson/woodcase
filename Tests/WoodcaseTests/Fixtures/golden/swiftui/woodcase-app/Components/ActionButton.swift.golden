@@ -6,10 +6,12 @@
 import SwiftUI
 
 public struct ActionButton: View {
+    public let background: Color?
     public let label: String
     public let action: () -> Void
 
-    public init(label: String = "Button", action: @escaping () -> Void = {}) {
+    public init(background: Color? = nil, label: String = "Button", action: @escaping () -> Void = {}) {
+        self.background = background
         self.label = label
         self.action = action
     }
@@ -33,7 +35,7 @@ public struct ActionButton: View {
         }
         .padding(.vertical, 14)
         .frame(minWidth: 0, idealWidth: 354, maxWidth: .infinity)
-        .background(theme.accent, in: .rect(cornerRadius: 12, style: .circular))
+        .background(background ?? theme.accent, in: .rect(cornerRadius: 12, style: .circular))
     }
 
     /// Draws the button in each state: the designer's frame where there is one, the

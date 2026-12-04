@@ -106,7 +106,8 @@ public struct PropDefinition: Friendly {
     /// Prop name (e.g., "title").
     public var name: String
 
-    /// Descendant path (e.g., "Header/Title").
+    /// The path as `codegen.props` writes it (e.g., "Header/Title", "Header/Title@fill", or
+    /// "" for the component's root); read it with ``PropPath``.
     public var path: String
 
     /// Inferred type from the target node.
@@ -129,6 +130,8 @@ public enum PropType: String, Friendly {
     case boolean
     /// Image fill URL.
     case imageURL
+    /// An icon node's glyph, by name within the node's own library.
+    case icon
 }
 
 /// An interactive action declared on a component descendant.

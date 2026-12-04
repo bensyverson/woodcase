@@ -124,6 +124,14 @@ struct DocumentLinterCodegenTests {
         #expect(tripped.first?.message.contains("`tag`") == false)
     }
 
+    @Test("A node's content and its @fill, and the root's empty path, are not ambiguous or broken")
+    func fieldSelectorsAreClean() throws {
+        let url = SwiftUIFixtures.directory.appendingPathComponent("codegen-prop-fields.pen")
+        let document = try EditableDocument(from: PenParser.parse(contentsOf: url))
+        let tripped = try DocumentLinter.findings(in: document).filter { $0.check.rawValue == "codegen-prop-path" }
+        #expect(tripped.isEmpty, "\(tripped.map(\.message))")
+    }
+
     @Test("Two _props entries on one descendant are not a broken path")
     func ambiguousPropPathsStillResolve() throws {
         let doc = try document("codegen-prop-path-ambiguous.pen")

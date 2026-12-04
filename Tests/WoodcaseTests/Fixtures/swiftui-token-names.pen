@@ -18,6 +18,16 @@
       "width": 100
     }
   ],
+  "themes": {
+    "Color Token": [
+      "x",
+      "y"
+    ],
+    "Number Token": [
+      "a",
+      "b"
+    ]
+  },
   "variables": {
     "1st": {
       "type": "boolean",

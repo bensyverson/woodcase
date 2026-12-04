@@ -30,6 +30,9 @@ public enum PropMapper {
 
         /// An image fill's URL, as written in the document.
         case imageURL(String)
+
+        /// An icon's name within its node's own library: `heart`.
+        case icon(String)
     }
 
     /// A mapped prop, ready for an emitter to format.
@@ -45,17 +48,26 @@ public enum PropMapper {
     ///
     /// - Parameters:
     ///   - overrides: The instance's `descendants` map, keyed by descendant node id.
+    ///   - rootOverrides: The instance's own properties, which override the component's
+    ///     root: what a prop that names the root (an empty path) reads.
     ///   - component: The definition the instance names.
     /// - Returns: One value per prop that both names an overridden descendant and
     ///   finds its own field in that override, in prop-name order. Where several props
     ///   of one node share a type, only the first by name is here.
     public static func map(
         overrides: [String: PenDescendantOverride],
+        rootOverrides: [String: AnyCodable] = [:],
         to component: ComponentDefinition
     ) -> [MappedProp] {
         let lookup = component.propsByNodeID
         var results: [MappedProp] = []
 
+        var overrides = overrides
+        if !rootOverrides.isEmpty {
+            // The root is a node of the component like any other, so its override joins the
+            // descendants' under its id; a descendant's own entry cannot share it.
+            overrides[component.sourceNode.id] = PenDescendantOverride(properties: rootOverrides)
+        }
         for (nodeID, override) in overrides {
             guard let props = lookup[nodeID] else { continue }
             var claimed: Set<PropType> = []
@@ -86,6 +98,8 @@ public enum PropMapper {
             extractBoolean(from: override)
         case .imageURL:
             extractImageURL(from: override)
+        case .icon:
+            extractIcon(from: override)
         }
     }
 
@@ -119,6 +133,17 @@ public enum PropMapper {
     private static func extractBoolean(from override: PenDescendantOverride) -> Value? {
         guard case let .bool(value) = override.properties["enabled"] else { return nil }
         return .boolean(value)
+    }
+
+    /// An icon's name: `icon`, or `iconFontName` as an older icon_font node's override
+    /// spells it.
+    private static func extractIcon(from override: PenDescendantOverride) -> Value? {
+        for key in ["icon", "iconFontName"] {
+            if case let .string(name) = override.properties[key] {
+                return .icon(name)
+            }
+        }
+        return nil
     }
 
     private static func extractImageURL(from override: PenDescendantOverride) -> Value? {

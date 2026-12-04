@@ -537,9 +537,9 @@ struct ComponentAnalyzerTests {
         #expect(textInput != nil)
         #expect(textInput?.bindings.contains { $0.role == "textInput" } == true)
 
-        // Pencil List Item has 4 props
+        // Pencil List Item has 7 props: its four, plus the star's glyph and color and the score's color
         let listItem = components.first { $0.name == "PencilListItem" }
         #expect(listItem != nil)
-        #expect(listItem?.props.count == 4)
+        #expect(listItem?.props.count == 7)
     }
 }

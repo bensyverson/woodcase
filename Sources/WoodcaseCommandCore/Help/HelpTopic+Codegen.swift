@@ -68,11 +68,12 @@ extension HelpTopic {
       property and the TypeScript type are inferred from what that descendant IS — a text node
       gives a string prop over its content, with its current content as the default; a
       rectangle, frame or ellipse gives a color prop over its fill, or an imageURL prop when
-      that fill is an image. Read the answer back, never guess it: `woodcase get design.pen
+      that fill is an image; an icon, an icon prop over its glyph; an empty path is the root
+      (its fill); a trailing "@fill" reads a node's color, so "Score" and "Score@fill" are two
+      parameters of one node. Read the answer back, never guess it: `woodcase get design.pen
       Button` prints a props block of name, resolved path and type, and says so in the row
-      when a declared path resolves to no node. Give each parameter its own descendant: an
-      override is keyed by node id, so two parameters naming one node cannot be told apart.
-      `codegen.props.spare=null` drops one.
+      when a declared path resolves to no node. Two parameters reading one field of a node
+      cannot be told apart. `codegen.props.spare=null` drops one.
 
     INSTANCES: AN OVERRIDE BECOMES A PROP, OR INLINES THE COMPONENT
       `cp` of a reusable node makes an instance — a ref — and `override` writes one property

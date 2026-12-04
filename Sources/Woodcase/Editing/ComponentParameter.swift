@@ -86,18 +86,22 @@ public struct ComponentParameter: Friendly {
 
     /// The property path a parameter's value is written to on a node of this kind.
     ///
-    /// The mirror of ``ComponentAnalyzer``'s own type inference: it reads a text node's
-    /// content and a shape's fills, and nothing else, so those are the two properties a
-    /// declared name can mean. A kind with neither has no property a bare parameter
-    /// name could write, and the parameter is reported unresolved rather than guessed
-    /// at.
+    /// The mirror of ``ComponentAnalyzer``'s own type inference: a text node's content, an
+    /// icon's glyph, and the fills of a shape, a text or an icon (named with `@fill` where
+    /// the node offers something else first). A kind with none of these has no property a
+    /// bare parameter name could write, and the parameter is reported unresolved rather
+    /// than guessed at.
     ///
-    /// - Parameter kind: The target node's kind.
+    /// - Parameters:
+    ///   - kind: The target node's kind.
+    ///   - field: The field the declared path picks, or `nil` for the node's first offer.
     /// - Returns: The property path, or `nil` for a kind codegen reads nothing from.
-    public static func property(of kind: PenNode.Kind) -> String? {
-        switch kind {
-        case .text: "kind.content"
-        case .rectangle, .frame, .ellipse: "kind.fills"
+    public static func property(of kind: PenNode.Kind, field: PropPath.Field? = nil) -> String? {
+        switch (field, kind) {
+        case (nil, .text), (.content?, .text): "kind.content"
+        case (nil, .icon), (.icon?, .icon): "kind.icon"
+        case (nil, .rectangle), (nil, .frame), (nil, .ellipse): "kind.fills"
+        case (.fill?, .rectangle), (.fill?, .frame), (.fill?, .ellipse), (.fill?, .text), (.fill?, .icon): "kind.fills"
         default: nil
         }
     }

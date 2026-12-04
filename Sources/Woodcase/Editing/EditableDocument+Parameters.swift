@@ -65,6 +65,22 @@ public extension EditableDocument {
 
     // MARK: - Private
 
+    /// The node a declared path names and the field it picks, by the rule
+    /// ``ComponentAnalyzer/resolveProp(_:from:)`` follows on a nested tree: the whole path as
+    /// names first, then a trailing `@field`; an empty path, or a bare `@field`, is the
+    /// component's root.
+    private func parameterTarget(of path: String, under id: String) -> (id: String?, field: PropPath.Field?) {
+        if path.isEmpty {
+            return (id, nil)
+        }
+        if let found = descendantID(atNamePath: path, under: id) {
+            return (found, nil)
+        }
+        let parsed = PropPath(path)
+        guard let field = parsed.field else { return (nil, nil) }
+        return (parsed.nodePath.isEmpty ? id : descendantID(atNamePath: parsed.nodePath, under: id), field)
+    }
+
     /// One declaration, resolved as far as the document allows.
     private func parameter(
         named name: String,
@@ -72,9 +88,9 @@ public extension EditableDocument {
         under id: String,
         claimed: Bool
     ) -> ComponentParameter {
-        guard let targetID = descendantID(atNamePath: path, under: id),
-              let target = node(id: targetID),
-              let property = ComponentParameter.property(of: target.kind)
+        let (targetID, field) = parameterTarget(of: path, under: id)
+        guard let targetID, let target = node(id: targetID),
+              let property = ComponentParameter.property(of: target.kind, field: field)
         else {
             return ComponentParameter(
                 name: name, path: path, collidesWithProperty: claimed
@@ -85,7 +101,7 @@ public extension EditableDocument {
             path: path,
             nodeID: targetID,
             property: property,
-            type: ComponentAnalyzer.inferPropType(from: target).type,
+            type: ComponentAnalyzer.inferPropType(from: target, field: field).type,
             collidesWithProperty: claimed
         )
     }
