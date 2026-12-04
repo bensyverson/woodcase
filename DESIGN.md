@@ -424,6 +424,12 @@ and the file-wide unread dot), live badge, presence stack, follow picker,
 file-theme picker, keyboard-hint popover, presentation button. Every control
 in it is 11px mono.
 
+**Page tabs.** A file of several pages lists them in the top bar, after the
+breadcrumb: one tab pill per page (the right pane's tab, 11px mono) with a faint
+artboard count, the current one outlined on `panel`. They are links to each
+page's map; a file of one page draws none. Overflow scrolls sideways inside a
+40%-wide strip rather than pushing the controls off the bar.
+
 **Live badge.** A dot plus a word — `live` in accent, `connecting…` muted,
 `disconnected` in warn. Every label is server-rendered and the state picks
 one, so the badge can never go amber while still reading "live."

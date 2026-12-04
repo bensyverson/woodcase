@@ -27,7 +27,7 @@ public struct MapPage: HTML {
     ///
     /// - Parameters:
     ///   - file: The file being shown.
-    ///   - artboards: Every artboard of the file, in document order.
+    ///   - artboards: Every artboard of the page on show, in document order.
     ///   - revision: The document revision the page was read at.
     ///   - variables: The document's variables.
     ///   - axes: The document's theme axes.
@@ -37,7 +37,7 @@ public struct MapPage: HTML {
     ///     recency window.
     ///   - state: The current view state.
     ///   - clock: The moment the page is rendered for.
-    ///   - skippedPages: What to say about the file's pages past the first, or `nil`.
+    ///   - pages: The file's page tabs, or `nil` for a file of one page.
     public init(
         file: ViewerFile,
         artboards: [Artboard],
@@ -49,9 +49,9 @@ public struct MapPage: HTML {
         editors: [String: [String]] = [:],
         state: ViewState,
         clock: ViewerClock,
-        skippedPages: String? = nil
+        pages: PageSwitcher? = nil
     ) {
-        self.skippedPages = skippedPages
+        self.pages = pages
         self.file = file
         self.artboards = artboards
         self.revision = revision
@@ -64,12 +64,12 @@ public struct MapPage: HTML {
         self.clock = clock
     }
 
-    /// What to say about the file's pages past the first, or `nil`.
-    public let skippedPages: String?
+    /// The file's page tabs, or `nil` for a file of one page.
+    public let pages: PageSwitcher?
 
     /// The file being shown.
     public let file: ViewerFile
-    /// Every artboard of the file, in document order.
+    /// Every artboard of the page on show, in document order.
     public let artboards: [Artboard]
     /// The document revision the page was read at.
     public let revision: String
@@ -103,7 +103,7 @@ public struct MapPage: HTML {
                 state: state,
                 action: path,
                 subject: .map,
-                skippedPages: skippedPages
+                pages: pages
             )
             main(.class("v-main"), .id("v-main")) {
                 aside(.class("v-side v-side-left"), .id("v-left")) {

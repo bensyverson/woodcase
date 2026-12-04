@@ -29,6 +29,8 @@ public enum ViewerError: Error, Friendly, CustomStringConvertible {
     /// string, so the error read `'' cannot be rendered`. A message that can quote
     /// nothing means the branch above it picked the wrong response.
     case noArtboards(file: String)
+    /// The file has no document page with this id, and here are the ones it does have.
+    case unknownPage(id: String, file: String, available: [String])
     /// A `?node=` address named no single node in the file.
     case unknownNode(address: String, file: String, reason: String)
     /// A `?theme=` pin was not `axis:value`.
@@ -57,6 +59,8 @@ public enum ViewerError: Error, Friendly, CustomStringConvertible {
         switch self {
         case let .unknownFile(id):
             "No file has id '\(id)'."
+        case let .unknownPage(id, file, available):
+            "File '\(file)' has no page '\(id)'; its pages are \(available.joined(separator: ", "))."
         case let .unknownArtboard(id, file, available):
             "File '\(file)' has no artboard '\(id)'. It has: \(available.joined(separator: ", "))."
         case let .noArtboards(file):
@@ -91,6 +95,8 @@ public enum ViewerError: Error, Friendly, CustomStringConvertible {
         switch self {
         case .unknownFile:
             "GET /files lists the id of every file this server is watching."
+        case let .unknownPage(_, file, _):
+            "GET /files/\(file)/ lists this file's pages; open one with ?page=<id>."
         case let .unknownArtboard(_, file, _):
             "GET /files/\(file) lists this file's artboards and their ids."
         case let .noArtboards(file):
@@ -124,7 +130,7 @@ public enum ViewerError: Error, Friendly, CustomStringConvertible {
     /// The status this failure is served with.
     public var status: HTTPResponse.Status {
         switch self {
-        case .unknownFile, .unknownArtboard, .noArtboards, .unknownNode: .notFound
+        case .unknownFile, .unknownPage, .unknownArtboard, .noArtboards, .unknownNode: .notFound
         case .unknownPreviewComponent, .unknownPreviewState: .notFound
         case .malformedTheme, .malformedNumber, .malformedChoice, .unknownFormat: .badRequest
         case .noGeneratedFile: .notFound

@@ -27,7 +27,7 @@ public struct PreparedDocument: Sendable {
     ///   - artboards: The top-level frames, in document order.
     ///   - revision: The source document's revision, before expansion.
     ///   - directory: The .pen file's directory, which relative image URLs resolve against.
-    ///   - skippedPages: What to say about pages past the first, or `nil` for one page.
+    ///   - canvasPages: The document's pages, in order.
     public init(
         document: PenDocument,
         generationSource: PenDocument,
@@ -36,9 +36,9 @@ public struct PreparedDocument: Sendable {
         artboards: [Artboard],
         revision: String,
         directory: URL,
-        skippedPages: String? = nil
+        canvasPages: [CanvasPage]
     ) {
-        self.skippedPages = skippedPages
+        self.canvasPages = canvasPages
         self.document = document
         self.generationSource = generationSource
         self.expanded = expanded
@@ -72,7 +72,10 @@ public struct PreparedDocument: Sendable {
     /// Settled layout rects by node id.
     public let rects: [String: PenRect]
 
-    /// The top-level frames, in document order.
+    /// The document's pages, in order. Never empty for a document that was read.
+    public let canvasPages: [CanvasPage]
+
+    /// The top-level frames of every page, page by page.
     public let artboards: [Artboard]
 
     /// The source document's revision — ``EditableDocument/documentRevision``, taken
@@ -82,6 +85,22 @@ public struct PreparedDocument: Sendable {
 
     /// The .pen file's directory, which relative image URLs resolve against.
     public let directory: URL
+
+    /// The top-level frames of one page, in document order.
+    ///
+    /// - Parameter pageID: The page's id.
+    /// - Returns: Its artboards, empty for a page with none or a page the document lacks.
+    public func artboards(onPage pageID: String) -> [Artboard] {
+        artboards.filter { $0.canvasPageID == pageID }
+    }
+
+    /// The page with an id.
+    ///
+    /// - Parameter id: The page's id.
+    /// - Returns: The page, or `nil` if the document has none with that id.
+    public func canvasPage(id: String) -> CanvasPage? {
+        canvasPages.first { $0.id == id }
+    }
 
     /// The artboard with an id.
     ///
@@ -117,6 +136,16 @@ public struct PreparedDocument: Sendable {
         )
     }
 
+    /// Which pages a set of edited nodes sits on.
+    ///
+    /// - Parameter nodes: The node ids a write touched.
+    /// - Returns: The ids of the pages holding them, in page order, once each.
+    public func canvasPageIDs(containing nodes: [String]) -> [String] {
+        let touched = Set(artboardIDs(containing: nodes))
+        let pages = Set(artboards.filter { touched.contains($0.id) }.map(\.canvasPageID))
+        return canvasPages.map(\.id).filter(pages.contains)
+    }
+
     /// Which artboards a set of edited nodes sits in.
     ///
     /// The activity log records the ids a write touched, and a page that follows an
@@ -142,7 +171,7 @@ public struct PreparedDocument: Sendable {
         guard !nodes.isEmpty else { return [] }
         let wanted = Set(nodes)
         return artboards.filter { artboard in
-            guard let root = document.firstPageChildren.first(where: { $0.id == artboard.id }) else {
+            guard let root = document.allPageChildren.first(where: { $0.id == artboard.id }) else {
                 return false
             }
             return Self.subtree(root, contains: wanted)
@@ -169,8 +198,4 @@ public struct PreparedDocument: Sendable {
         guard id.contains("/") else { return false }
         return id.split(separator: "/").contains { wanted.contains(String($0)) }
     }
-
-    /// What to say about the pages past the first, which nothing here holds, or `nil`
-    /// for a document of one page.
-    public let skippedPages: String?
 }

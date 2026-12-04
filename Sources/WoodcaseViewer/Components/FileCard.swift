@@ -43,10 +43,13 @@ public struct FileCard: HTML {
     /// The moment the page is rendered for.
     public let clock: ViewerClock
 
-    /// How many artboards the file has, as text.
+    /// How many artboards the file has, as text — and how many pages they are spread
+    /// over, for a file of several.
     var artboardsText: String {
         let count = summary.artboards.count
-        return "\(count) \(count == 1 ? "artboard" : "artboards")"
+        let boards = "\(count) \(count == 1 ? "artboard" : "artboards")"
+        guard summary.pages.count > 1 else { return boards }
+        return "\(boards) · \(summary.pages.count) pages"
     }
 
     public var body: some HTML {
@@ -62,7 +65,6 @@ public struct FileCard: HTML {
             }
             span(.class("v-row v-file-foot")) {
                 span(.class("v-file-count")) { artboardsText }
-                SkippedPagesNote(summary.skippedPages)
                 span(.class("v-file-change")) { change }
             }
         }

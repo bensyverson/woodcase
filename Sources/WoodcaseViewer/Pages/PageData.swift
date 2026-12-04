@@ -39,7 +39,7 @@ public enum PageData {
                     artboards: prepared.artboards,
                     lastChange: lastChange,
                     error: nil,
-                    skippedPages: prepared.skippedPages
+                    pages: prepared.canvasPages
                 ))
             } catch {
                 summaries.append(FileListReport.Summary(

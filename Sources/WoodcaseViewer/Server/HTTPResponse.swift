@@ -29,6 +29,8 @@ public struct HTTPResponse: Sendable {
     public enum Status: Int, Friendly {
         /// The request was served.
         case ok = 200
+        /// The thing asked for is at another address, which a `GET` should now ask for.
+        case seeOther = 303
         /// The request itself was wrong — a bad query parameter, a malformed head.
         case badRequest = 400
         /// Nothing is served at this path.
@@ -42,6 +44,7 @@ public struct HTTPResponse: Sendable {
         public var reason: String {
             switch self {
             case .ok: "OK"
+            case .seeOther: "See Other"
             case .badRequest: "Bad Request"
             case .notFound: "Not Found"
             case .methodNotAllowed: "Method Not Allowed"
@@ -110,6 +113,18 @@ public struct HTTPResponse: Sendable {
             status: status,
             headers: ["Content-Type": "application/json; charset=utf-8"],
             body: .data(ViewerJSON.encoder.encode(value))
+        )
+    }
+
+    /// A `303 See Other` to another address.
+    ///
+    /// - Parameter location: Where to go: a path with its query.
+    /// - Returns: The response.
+    public static func redirect(to location: String) -> HTTPResponse {
+        HTTPResponse(
+            status: .seeOther,
+            headers: ["Location": location, "Cache-Control": "no-store"],
+            body: .data(Data())
         )
     }
 

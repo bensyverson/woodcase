@@ -28,6 +28,8 @@ public struct ViewerChange: Friendly {
     ///   - revision: The document's revision after the change.
     ///   - artboards: The ids of the artboards the viewer re-rendered.
     ///   - changedArtboards: The ids of the artboards the edit actually touched.
+    ///   - pages: The ids of the document's pages after the change.
+    ///   - changedPages: The ids of the pages the edit touched.
     ///   - time: When the change was published.
     ///   - identity: Who made the edit, when the log says.
     ///   - op: The verb the log recorded, when it says.
@@ -40,6 +42,8 @@ public struct ViewerChange: Friendly {
         revision: String,
         artboards: [String],
         changedArtboards: [String] = [],
+        pages: [String] = [],
+        changedPages: [String] = [],
         time: Date,
         identity: String? = nil,
         op: ActivityEvent.Kind? = nil,
@@ -52,6 +56,8 @@ public struct ViewerChange: Friendly {
         self.revision = revision
         self.artboards = artboards
         self.changedArtboards = changedArtboards
+        self.pages = pages
+        self.changedPages = changedPages
         self.time = time
         self.identity = identity
         self.op = op
@@ -87,6 +93,14 @@ public struct ViewerChange: Friendly {
     /// no nodes and so points at no artboard in particular.
     public let changedArtboards: [String]
 
+    /// The ids of the document's pages after the change, in order, so a switcher can be
+    /// refreshed when a page was added, renamed away or removed.
+    public let pages: [String]
+
+    /// The ids of the pages that hold ``changedArtboards``, in page order, once each:
+    /// where the news is, one level above an artboard. Empty for an unattributed write.
+    public let changedPages: [String]
+
     /// When the change was published.
     public let time: Date
 
@@ -109,6 +123,8 @@ public struct ViewerChange: Friendly {
     ///   - revision: Its revision after the change.
     ///   - artboards: The artboards re-rendered.
     ///   - changedArtboards: The artboards the edit touched, from the settled tree.
+    ///   - pages: The ids of the document's pages.
+    ///   - changedPages: The ids of the pages the edit touched.
     ///   - events: The log events that explain the write, oldest first. Their node ids
     ///     and paths are unioned, keeping order and dropping repeats; the identity and
     ///     verb come from the newest, because that is the edit that left the file in
@@ -120,6 +136,8 @@ public struct ViewerChange: Friendly {
         revision: String,
         artboards: [String],
         changedArtboards: [String] = [],
+        pages: [String] = [],
+        changedPages: [String] = [],
         events: [ActivityEvent],
         time: Date = Date()
     ) -> ViewerChange {
@@ -138,6 +156,8 @@ public struct ViewerChange: Friendly {
             revision: revision,
             artboards: artboards,
             changedArtboards: changedArtboards,
+            pages: pages,
+            changedPages: changedPages,
             time: time,
             identity: events.last?.identity,
             op: events.last?.op,

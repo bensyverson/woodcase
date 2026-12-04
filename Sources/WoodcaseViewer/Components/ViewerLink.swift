@@ -130,10 +130,10 @@ public enum ViewerLink {
     /// - Parameters:
     ///   - file: The file's id.
     ///   - artboard: The artboard's node id, slash and all.
-    ///   - state: The view state to carry.
+    ///   - state: The view state to carry, less its page: the artboard's id says that.
     /// - Returns: The path with its query.
     public static func artboard(file: String, artboard: String, state: ViewState = ViewState()) -> String {
-        "/files/\(escape(file))/artboards/\(escape(artboard))\(state.query)"
+        "/files/\(escape(file))/artboards/\(escape(artboard))\(state.withoutCanvasPage.query)"
     }
 
     /// One artboard's rendered image.
@@ -196,7 +196,7 @@ public enum ViewerLink {
     ///   - state: The view state the fragment must render under.
     /// - Returns: The path with its query.
     public static func outline(file: String, artboard: String, state: ViewState = ViewState()) -> String {
-        "/files/\(escape(file))/artboards/\(escape(artboard))/outline\(state.query)"
+        "/files/\(escape(file))/artboards/\(escape(artboard))/outline\(state.withoutCanvasPage.query)"
     }
 
     /// The Follow control fragment: the dropdown and, when follow is paused, the
@@ -216,7 +216,7 @@ public enum ViewerLink {
         guard let artboard else {
             return "/files/\(escape(file))/follow\(state.query)"
         }
-        return "/files/\(escape(file))/artboards/\(escape(artboard))/follow\(state.query)"
+        return "/files/\(escape(file))/artboards/\(escape(artboard))/follow\(state.withoutCanvasPage.query)"
     }
 
     /// The render fragment: the image, its overlay and the selection footer.
@@ -227,7 +227,7 @@ public enum ViewerLink {
     ///   - state: The view state the fragment must render under.
     /// - Returns: The path with its query.
     public static func render(file: String, artboard: String, state: ViewState = ViewState()) -> String {
-        "/files/\(escape(file))/artboards/\(escape(artboard))/render\(state.query)"
+        "/files/\(escape(file))/artboards/\(escape(artboard))/render\(state.withoutCanvasPage.query)"
     }
 
     /// The code fragment: one generated file for this artboard, with its language picker.
@@ -238,7 +238,7 @@ public enum ViewerLink {
     ///   - state: The view state; its `lang` chooses which generated file.
     /// - Returns: The path with its query.
     public static func code(file: String, artboard: String, state: ViewState = ViewState()) -> String {
-        "/files/\(escape(file))/artboards/\(escape(artboard))/code\(state.query)"
+        "/files/\(escape(file))/artboards/\(escape(artboard))/code\(state.withoutCanvasPage.query)"
     }
 
     /// One artboard as a downloadable file.

@@ -31,10 +31,10 @@ public struct FileListReport: Friendly {
         ///   - path: Its absolute, canonical path.
         ///   - name: Its name without the extension.
         ///   - revision: The document's revision, or `nil` if it could not be read.
-        ///   - artboards: Its top-level frames, with settled sizes.
+        ///   - artboards: Its top-level frames on every page, with settled sizes.
         ///   - lastChange: The most recent activity-log event for it, if any.
         ///   - error: Why it could not be read, when it could not.
-        ///   - skippedPages: What to say about pages past the first, or `nil`.
+        ///   - pages: The file's document pages, in order.
         public init(
             id: String,
             path: String,
@@ -43,7 +43,7 @@ public struct FileListReport: Friendly {
             artboards: [Artboard],
             lastChange: LastChange?,
             error: String?,
-            skippedPages: String? = nil
+            pages: [CanvasPage] = []
         ) {
             self.id = id
             self.path = path
@@ -52,7 +52,7 @@ public struct FileListReport: Friendly {
             self.artboards = artboards
             self.lastChange = lastChange
             self.error = error
-            self.skippedPages = skippedPages
+            self.pages = pages
         }
 
         /// The file's id, as it appears in every URL.
@@ -69,9 +69,9 @@ public struct FileListReport: Friendly {
         public let lastChange: LastChange?
         /// Why the file could not be read, when it could not.
         public let error: String?
-        /// What to say about the pages past the first, which ``artboards`` leaves out, or
-        /// `nil` for a file of one page.
-        public let skippedPages: String?
+        /// The file's document pages, in order; ``artboards`` holds those of every page,
+        /// each naming its own (``Artboard/canvasPageID``). Empty when it could not be read.
+        public let pages: [CanvasPage]
 
         /// The artboard that stands for this file — the one a dashboard card renders as
         /// its thumbnail. `nil` when the file has no artboards, which includes every

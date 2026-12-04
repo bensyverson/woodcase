@@ -89,6 +89,9 @@ public struct ThemePicker: HTML {
 
         var body: some HTML {
             form(.class("v-theme-axis"), .method(.get), .action(action)) {
+                if let page = state.canvasPage {
+                    input(.type(.hidden), .name("page"), .value(page))
+                }
                 if let node = state.node {
                     input(.type(.hidden), .name("node"), .value(node))
                 }

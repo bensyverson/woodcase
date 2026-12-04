@@ -84,6 +84,9 @@ public struct FollowPicker: HTML {
     public var body: some HTML {
         div(.class("v-follow"), .id(ViewerLink.Fragment.follow.target)) {
             form(.class("v-follow-form"), .method(.get), .action(action)) {
+                if let page = state.canvasPage {
+                    input(.type(.hidden), .name("page"), .value(page))
+                }
                 if let node = state.node {
                     input(.type(.hidden), .name("node"), .value(node))
                 }

@@ -124,8 +124,19 @@ public enum ViewerPages {
 
     /// `GET /files/{file}` — the map, or the artboard — and
     /// `GET /files/{file}/artboards/{artboard}`, which is always the artboard.
+    ///
+    /// A `?page=` naming a page the file no longer has — one deleted while the viewer was
+    /// open — answers `303` to the same address without it, so the link a person holds
+    /// lands on the first page's map rather than on an error. Only this whole page does:
+    /// a fragment swapped into a page cannot follow a redirect to another page.
     static func artboard(_ request: ViewerRequest) async throws -> HTTPResponse {
-        try await .html(ArtboardPageBuilder.page(request))
+        do {
+            return try await .html(ArtboardPageBuilder.page(request))
+        } catch let ViewerError.unknownPage(_, file, _) {
+            var state = try ViewState.of(request)
+            state.canvasPage = nil
+            return .redirect(to: ViewerLink.file(file, state: state))
+        }
     }
 
     /// `GET /preview` — the catalog's index.

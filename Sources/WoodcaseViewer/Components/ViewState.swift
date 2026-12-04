@@ -32,7 +32,10 @@ public struct ViewState: Friendly {
     ///     without opens on Activity.
     ///   - lang: Which generated file the code pane is showing, or `nil` for its
     ///     default.
+    ///   - canvasPage: The id of the document page the map shows, or `nil` for the
+    ///     first. An artboard's own page is the artboard's, so only the map reads this.
     public init(
+        canvasPage: String? = nil,
         node: String? = nil,
         theme: [String: String] = [:],
         depth: Int? = nil,
@@ -40,6 +43,7 @@ public struct ViewState: Friendly {
         tab: ViewerTab? = nil,
         lang: ViewerCodeTarget? = nil
     ) {
+        self.canvasPage = canvasPage
         self.node = node
         self.theme = theme
         self.depth = depth
@@ -47,6 +51,12 @@ public struct ViewState: Friendly {
         self.tab = tab ?? Self.tab(forSelection: node)
         self.lang = lang
     }
+
+    /// The id of the document page the map shows, or `nil` for the first.
+    ///
+    /// `?page=` in the query. Only a file's own address and its fragments carry it: an
+    /// artboard's id is unique across pages, so the artboard's URL needs none.
+    public var canvasPage: String?
 
     /// The selected node's id or address, or `nil` for no selection.
     ///
@@ -129,13 +139,16 @@ public struct ViewState: Friendly {
 
     /// The query string, leading `?` included, or empty when nothing is set.
     ///
-    /// The order is fixed — selection, theme, depth, follow, tab, language —
+    /// The order is fixed — page, selection, theme, depth, follow, tab, language —
     /// so two URLs describing the same view are the same string, which is what makes a
     /// golden fixture and a browser's history both behave. A parameter at its default is
     /// left out, so the tab a selection implies is written and the tab it does not is
     /// silent.
     public var query: String {
         var parts: [String] = []
+        if let canvasPage, !canvasPage.isEmpty {
+            parts.append("page=\(ViewerLink.escape(canvasPage))")
+        }
         if let node, !node.isEmpty {
             parts.append("node=\(ViewerLink.escape(node))")
         }
@@ -161,6 +174,24 @@ public struct ViewState: Friendly {
         return parts.isEmpty ? "" : "?" + parts.joined(separator: "&")
     }
 
+    /// This state showing a document page's map.
+    ///
+    /// - Parameter canvasPage: The page's id.
+    /// - Returns: A copy.
+    func on(canvasPage: String) -> ViewState {
+        var copy = self
+        copy.canvasPage = canvasPage
+        return copy
+    }
+
+    /// This state with no page: what an address that names an artboard carries, because the
+    /// artboard's id is unique across pages and already says which one it is on.
+    var withoutCanvasPage: ViewState {
+        var copy = self
+        copy.canvasPage = nil
+        return copy
+    }
+
     /// Just the theme, as a query — what an image URL carries and a selection does not.
     var themeQuery: String {
         theme.isEmpty ? "" : "?theme=\(ViewerLink.escape(ThemeQuery.canonical(theme)))"
@@ -175,6 +206,7 @@ public struct ViewState: Friendly {
     ///   is an error naming the parameter, never a silently ignored one.
     public static func of(_ request: ViewerRequest) throws -> ViewState {
         try ViewState(
+            canvasPage: request.http.query["page"].flatMap { $0.isEmpty ? nil : $0 },
             node: request.http.query["node"].flatMap { $0.isEmpty ? nil : $0 },
             theme: request.theme(),
             depth: request.integer("depth"),

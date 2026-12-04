@@ -15,11 +15,13 @@ import Woodcase
 public enum ArtboardPageBuilder {
     /// The whole page — the map, or one artboard.
     ///
-    /// `/files/{file}` lands on the bird's-eye map, because the first question about a
-    /// file you have not seen is what is in it. Two cases skip the map: a file with a
-    /// single artboard, where a map of one box is a page you would only click through,
-    /// and a `?node=` that names a node, because a link to a node is a link to wherever
-    /// that node is. `/files/{file}/artboards/{artboard}` is always the artboard.
+    /// `/files/{file}` lands on the bird's-eye map of one document page: `?page=` names
+    /// it, and none means the first. The first question about a file you have not seen is
+    /// what is in it. Two cases skip the map: a document page with a single artboard,
+    /// where a map of one box is a page you would only click through, and a `?node=` that
+    /// names a node, because a link to a node is a link to wherever that node is — on
+    /// whichever document page. `/files/{file}/artboards/{artboard}` is always the
+    /// artboard, on the page the artboard is on.
     ///
     /// - Parameter request: The request to render for.
     /// - Returns: The page's HTML.
@@ -33,12 +35,17 @@ public enum ArtboardPageBuilder {
 
         let events = PageData.events(request.context, file: file.url)
         let requested = request.parameters["artboard"]
+        // The page on show: the requested artboard's, else the one `?page=` names.
+        let onShow = try requested.map { try artboard(named: $0, in: prepared, file: file).canvasPageID }
+            ?? canvasPage(of: state, in: prepared, file: file).id
+        let here = prepared.artboards(onPage: onShow)
+        let pages = PageSwitcher.of(prepared, file: file.id, current: onShow, state: state)
 
-        // A file with no top-level frames yet — every `woodcase new` starts here. There
-        // is nothing to showcase and nothing to map, so the page says so and waits;
-        // asking the render endpoint for the artboard that does not exist is how this
-        // used to answer a raw JSON 404 on a perfectly healthy file.
-        guard !prepared.artboards.isEmpty || requested != nil else {
+        // A document page with no top-level frames yet — every `woodcase new` starts
+        // here. There is nothing to showcase and nothing to map, so the page says so and
+        // waits; asking the render endpoint for the artboard that does not exist is how
+        // this used to answer a raw JSON 404 on a perfectly healthy file.
+        guard !here.isEmpty || requested != nil else {
             return await FileEmptyPage(
                 file: file,
                 variables: ViewerVariable.rows(of: prepared.document, theme: state.theme, events: events),
@@ -46,23 +53,23 @@ public enum ArtboardPageBuilder {
                 presence: PageData.presence(request.context),
                 state: state,
                 clock: clock,
-                skippedPages: prepared.skippedPages
+                pages: pages
             ).render()
         }
 
-        guard let named = requested ?? landing(in: prepared, state: state) else {
+        guard let named = requested ?? landing(on: here, in: prepared, state: state) else {
             return await MapPage(
                 file: file,
-                artboards: prepared.artboards,
+                artboards: here,
                 revision: prepared.revision,
                 variables: ViewerVariable.rows(of: prepared.document, theme: state.theme, events: events),
                 axes: prepared.document.themes ?? [:],
                 events: events,
                 presence: PageData.presence(request.context),
                 editors: artboardEditors(in: prepared, events: events, clock: clock),
-                state: state,
+                state: pages == nil ? state : state.on(canvasPage: onShow),
                 clock: clock,
-                skippedPages: prepared.skippedPages
+                pages: pages
             ).render()
         }
         let artboard = try artboard(named: named, in: prepared, file: file)
@@ -85,7 +92,7 @@ public enum ArtboardPageBuilder {
         return await ArtboardPage(
             file: file,
             artboard: artboard,
-            artboards: prepared.artboards,
+            artboards: here,
             layout: layout,
             layoutJSON: json(layout),
             rows: outline,
@@ -104,35 +111,59 @@ public enum ArtboardPageBuilder {
             code: ArtboardCode.of(artboard: artboard.id, in: emission, target: state.lang ?? .react),
             state: state,
             clock: clock,
-            skippedPages: prepared.skippedPages
+            pages: pages
         ).render()
     }
 
     // MARK: - Pieces
 
-    /// Which artboard `GET /files/{file}` should open, or `nil` for the map.
-    ///
-    /// Two things beat the map. A file with a single artboard goes straight to it: a map
-    /// of one box is a page you would only ever click through. And a `?node=` that names
-    /// a node opens the artboard that holds it, because a link to a node is a link to
-    /// wherever that node is — `/files/{file}?node=Vr7Kd` is a URL an agent pastes, and
-    /// landing it on a map that cannot show the selection would be a worse answer than
-    /// the one it used to get.
-    ///
-    /// A file with *no* artboards never reaches this: ``page(_:)`` answers it with
-    /// ``FileEmptyPage`` before asking which one to open. It used to answer `""` here,
-    /// which is how a healthy new file 404'd with an error quoting an empty id.
+    /// The document page a request shows: the one `?page=` names, or the first.
     ///
     /// - Parameters:
+    ///   - state: The view state, whose `canvasPage` is the `?page=` value.
     ///   - prepared: The prepared document.
-    ///   - state: The view state, whose `?node=` decides the second case.
-    /// - Returns: The artboard id to open, or `nil` to draw the map.
-    static func landing(in prepared: PreparedDocument, state: ViewState) -> String? {
-        guard prepared.artboards.count > 1 else {
-            return prepared.artboards.first?.id
+    ///   - file: The file, for the error.
+    /// - Returns: The page.
+    /// - Throws: ``ViewerError/unknownPage(id:file:available:)`` listing the pages there
+    ///   are, or ``ViewerError/noArtboards(file:)`` for a document with no pages at all.
+    static func canvasPage(
+        of state: ViewState, in prepared: PreparedDocument, file: ViewerFile
+    ) throws -> CanvasPage {
+        guard let first = prepared.canvasPages.first else {
+            throw ViewerError.noArtboards(file: file.id)
         }
-        guard let node = state.node, !node.isEmpty else { return nil }
-        return prepared.artboardIDs(containing: [node]).first
+        guard let id = state.canvasPage else { return first }
+        guard let page = prepared.canvasPage(id: id) else {
+            throw ViewerError.unknownPage(id: id, file: file.id, available: prepared.canvasPages.map(\.id))
+        }
+        return page
+    }
+
+    /// Which artboard `GET /files/{file}` should open, or `nil` for the map.
+    ///
+    /// Two things beat the map. A `?node=` that names a node opens the artboard that holds
+    /// it, because a link to a node is a link to wherever that node is —
+    /// `/files/{file}?node=Vr7Kd` is a URL an agent pastes, and landing it on a map that
+    /// cannot show the selection would be a worse answer than the one it used to get. The
+    /// node may be on another document page than the one `?page=` names; the node wins.
+    /// And a document page with a single artboard goes straight to it: a map of one box
+    /// is a page you would only ever click through.
+    ///
+    /// A page with *no* artboards never reaches this: ``page(_:)`` answers it with
+    /// ``FileEmptyPage`` before asking which one to open.
+    ///
+    /// - Parameters:
+    ///   - artboards: The artboards of the page on show.
+    ///   - prepared: The prepared document.
+    ///   - state: The view state, whose `?node=` decides the first case.
+    /// - Returns: The artboard id to open, or `nil` to draw the map.
+    static func landing(on artboards: [Artboard], in prepared: PreparedDocument, state: ViewState) -> String? {
+        if let node = state.node, !node.isEmpty,
+           let holder = prepared.artboardIDs(containing: [node]).first
+        {
+            return holder
+        }
+        return artboards.count == 1 ? artboards.first?.id : nil
     }
 
     /// Which identities touched something inside which artboard, keyed by artboard id.

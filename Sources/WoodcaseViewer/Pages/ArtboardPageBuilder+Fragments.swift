@@ -81,7 +81,7 @@ public extension ArtboardPageBuilder {
         return RenderRegion(
             file: file.id,
             artboard: artboard,
-            artboards: prepared.artboards,
+            artboards: prepared.artboards(onPage: artboard.canvasPageID),
             layout: layout,
             layoutJSON: json(layout),
             state: state,
@@ -90,12 +90,12 @@ public extension ArtboardPageBuilder {
         ).render()
     }
 
-    /// The bird's-eye map — `GET /files/{file}/map`.
+    /// The bird's-eye map — `GET /files/{file}/map`, of the document page `?page=` names.
     ///
     /// Its own fragment because the list of artboards changes when the file does: an
     /// agent adding a top-level frame is a new box on a page nobody reloaded, and it
-    /// arrives at the canvas position the write gave it. Whole-file, because nothing on
-    /// the map is current.
+    /// arrives at the canvas position the write gave it. One document page's, because
+    /// the boxes of two pages share coordinates; nothing on the map is current.
     ///
     /// - Parameter request: The request to render for.
     /// - Returns: The map's HTML.
@@ -106,15 +106,17 @@ public extension ArtboardPageBuilder {
         let clock = ViewerClock()
         let prepared = try await request.context.renders.prepared(file, theme: state.theme)
         let events = PageData.events(request.context, file: file.url)
+        let page = try canvasPage(of: state, in: prepared, file: file)
         return ArtboardMap(
             file: file.id,
-            artboards: prepared.artboards,
+            artboards: prepared.artboards(onPage: page.id),
             state: state,
             editors: artboardEditors(in: prepared, events: events, clock: clock)
         ).render()
     }
 
-    /// The map page's outline — `GET /files/{file}/artboards`.
+    /// The map page's outline — `GET /files/{file}/artboards`, of the document page
+    /// `?page=` names.
     ///
     /// One row per artboard rather than one per node. It answers with the outline's own
     /// element id, so it swaps into the same slot the node outline occupies on the
@@ -129,8 +131,9 @@ public extension ArtboardPageBuilder {
         let clock = ViewerClock()
         let prepared = try await request.context.renders.prepared(file, theme: state.theme)
         let events = PageData.events(request.context, file: file.url)
+        let page = try canvasPage(of: state, in: prepared, file: file)
         return ArtboardOutline(
-            artboards: prepared.artboards,
+            artboards: prepared.artboards(onPage: page.id),
             revision: prepared.revision,
             file: file.id,
             state: state,

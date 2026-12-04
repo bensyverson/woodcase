@@ -189,6 +189,8 @@ public actor ChangeCoordinator {
             revision: prepared?.revision ?? "",
             artboards: prepared?.artboards.map(\.id) ?? [],
             changedArtboards: prepared?.artboardIDs(containing: events.flatMap(\.nodes)) ?? [],
+            pages: prepared?.canvasPages.map(\.id) ?? [],
+            changedPages: prepared?.canvasPageIDs(containing: events.flatMap(\.nodes)) ?? [],
             events: events
         )
         try? await context.events.broadcast(.change, payload: change)

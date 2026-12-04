@@ -133,7 +133,16 @@ public enum ViewerStylesheet {
 
     .v-crumbs { display: flex; align-items: center; gap: 0.35rem; flex: 1; min-width: 0; }
     .v-crumb { color: var(--v-muted); text-decoration: none; }
-    .v-pages-note { font-size: 11px; font-family: var(--v-mono); color: var(--v-muted); white-space: nowrap; }
+    /* The page switcher: the tab pill of the right pane, on the chrome bar, so the
+       current tab sits on a panel rather than on its own color. */
+    .v-pagetabs { display: flex; gap: 0.25rem; flex: none; max-width: 40%; overflow-x: auto; }
+    .v-pagetab {
+      font: 11px var(--v-mono); padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+      color: var(--v-muted); text-decoration: none; border: 1px solid transparent;
+    }
+    .v-pagetab:hover { color: var(--v-text); }
+    .v-pagetab.is-current { color: var(--v-text); border-color: var(--v-line); background: var(--v-panel); }
+    .v-pagetab-count { margin-left: 0.4em; color: var(--v-faint); }
     .v-crumb:hover { color: var(--v-text); }
     .v-crumb.is-current { color: var(--v-text); font-weight: 600; }
     .v-crumb-sep { color: var(--v-faint); }

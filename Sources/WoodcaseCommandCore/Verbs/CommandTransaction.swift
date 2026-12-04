@@ -20,8 +20,6 @@ enum CommandTransaction {
     ///   - url: The .pen file to read.
     ///   - diagnostics: A collector for the parse's own warnings, or `nil`.
     ///   - fonts: The font resolver the document settles through.
-    ///   - firstPageOnly: Whether the verb covers only the first page, and so says so of a
-    ///     document with more.
     ///   - isolation: The caller's actor, filled in by `#isolation`.
     ///   - body: The read.
     /// - Returns: The transaction's outcome.
@@ -31,15 +29,11 @@ enum CommandTransaction {
         at url: URL,
         diagnostics: PenDiagnosticCollector? = nil,
         fonts: GoogleFontResolver? = nil,
-        firstPageOnly: Bool = false,
         isolation: isolated (any Actor)? = #isolation,
         _ body: (EditableDocument) throws -> Value
     ) async throws -> PenFileTransaction.Outcome<Value> {
         try await PenFileTransaction.read(at: url, diagnostics: diagnostics, fonts: fonts, isolation: isolation) { document in
             ComponentLoopNote.say(document.readContext)
-            if firstPageOnly, let notice = document.skippedPagesNotice {
-                StandardErrorLine.write("notice: \(notice)")
-            }
             return try body(document)
         }
     }

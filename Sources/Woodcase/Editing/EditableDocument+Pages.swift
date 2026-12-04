@@ -47,12 +47,6 @@ public extension EditableDocument {
 }
 
 extension EditableDocument {
-    /// What to tell a reader of a document with pages it will not see, or `nil` for a
-    /// document of one page.
-    package var skippedPagesNotice: String? {
-        PenDocument(pages: pages.map(\.header)).skippedPagesMessage
-    }
-
     /// The position of a page in ``pages``.
     func pageIndex(of pageID: String) -> Int? {
         pages.firstIndex { $0.id == pageID }

@@ -111,10 +111,10 @@ public struct NodeDetails: Friendly, Identifiable {
     ) throws -> NodeDetails {
         let target = try document.resolve(address)
         let id = document.expandedID(of: target)
-        guard let node = first(in: expanded.firstPageChildren, id: id) else {
+        guard let node = first(in: expanded.allPageChildren, id: id) else {
             throw EditingError.addressNotFound(address: id, nearMisses: [])
         }
-        let rendered = first(in: resolved.firstPageChildren, id: id) ?? node
+        let rendered = first(in: resolved.allPageChildren, id: id) ?? node
         let definition = definition(of: id, in: document)
         let instance = instance(of: target, in: document)
 

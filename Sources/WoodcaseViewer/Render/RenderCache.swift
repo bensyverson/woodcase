@@ -386,25 +386,28 @@ public actor RenderCache {
         let outcome = try await PenFileTransaction.read(at: url, fonts: fonts) { document in
             (
                 document.materializeForGeneration(), document.expanded(for: .canvas),
-                document.documentRevision, document.skippedPagesNotice
+                document.documentRevision
             )
         }
-        let (source, expanded, revision, skippedPages) = outcome.value
+        let (source, expanded, revision) = outcome.value
 
         let resolved = PenVariableResolver.resolve(expanded, theme: theme)
         await fonts.prepareFonts(for: resolved, relativeTo: url)
         await images.prepareImages(for: resolved)
         let rects = PenLayoutEngine.layout(resolved)
 
-        let artboards: [Artboard] = resolved.firstPageChildren.compactMap { node in
-            guard case let .frame(data) = node.kind, let rect = rects[node.id] else { return nil }
-            return Artboard(
-                id: node.id, name: node.common.name,
-                x: rect.x, y: rect.y, width: rect.width, height: rect.height,
-                isReusable: node.isComponentDefinition,
-                isInstance: node.id.contains("/"),
-                isSlot: data.slot != nil
-            )
+        let artboards: [Artboard] = resolved.pages.flatMap { page in
+            page.children.compactMap { node in
+                guard case let .frame(data) = node.kind, let rect = rects[node.id] else { return nil }
+                return Artboard(
+                    id: node.id, name: node.common.name,
+                    x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+                    isReusable: node.isComponentDefinition,
+                    isInstance: node.id.contains("/"),
+                    isSlot: data.slot != nil,
+                    canvasPageID: page.id
+                )
+            }
         }
 
         return PreparedDocument(
@@ -415,7 +418,7 @@ public actor RenderCache {
             artboards: artboards,
             revision: revision,
             directory: url.deletingLastPathComponent(),
-            skippedPages: skippedPages
+            canvasPages: resolved.pages.map { CanvasPage(id: $0.id, name: $0.name) }
         )
     }
 

@@ -6,8 +6,8 @@
 import Foundation
 import Testing
 
-/// A verb that covers only the first page of a document of several says so, once; a verb
-/// that covers them all says nothing.
+/// Every verb covers every page of a document of several, so none of them says anything
+/// about pages.
 struct PageNoticeCommandTests {
     private static let twoPages = #"""
     {"version":"2.26","children":[
@@ -32,14 +32,15 @@ struct PageNoticeCommandTests {
         #expect(!run.stderr.contains("has 2 pages"), "stderr: \(run.stderr)")
     }
 
-    @Test("A verb that skips pages says so, exactly once", arguments: [["react"], ["swiftui"]])
-    func says(verb: [String]) throws {
+    @Test("Code generation covers every page, so it says nothing about pages", arguments: [["react"], ["swiftui"]])
+    func generationSaysNothing(verb: [String]) throws {
         let fixture = try fixture()
         let output = fixture.root.appendingPathComponent("out").path
         let file = fixture.file.path
         let run = try fixture.run("generate", verb[0], file, "--output", output)
 
         #expect(run.status == 0, "\(run.stderr)")
-        #expect(run.stderr.components(separatedBy: "has 2 pages").count == 2, "stderr: \(run.stderr)")
+        #expect(!run.stderr.contains("has 2 pages"), "stderr: \(run.stderr)")
+        #expect(!run.stderr.contains("notice:"), "stderr: \(run.stderr)")
     }
 }

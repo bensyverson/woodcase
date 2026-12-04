@@ -34,6 +34,7 @@ public struct Artboard: Friendly, Identifiable {
     ///   - isInstance: Whether this artboard is a placed component instance — a
     ///     top-level `ref`, expanded to the id-path (`YGJ0d/nSNTs`) that marks it.
     ///   - isSlot: Whether this artboard is itself a slot frame.
+    ///   - canvasPageID: The id of the document page the frame is on.
     public init(
         id: String,
         name: String?,
@@ -43,7 +44,8 @@ public struct Artboard: Friendly, Identifiable {
         height: Double,
         isReusable: Bool = false,
         isInstance: Bool = false,
-        isSlot: Bool = false
+        isSlot: Bool = false,
+        canvasPageID: String = ""
     ) {
         self.id = id
         self.name = name
@@ -54,6 +56,7 @@ public struct Artboard: Friendly, Identifiable {
         self.isReusable = isReusable
         self.isInstance = isInstance
         self.isSlot = isSlot
+        self.canvasPageID = canvasPageID
     }
 
     /// The node id, which is also the `{artboard}` in its URL.
@@ -94,6 +97,13 @@ public struct Artboard: Friendly, Identifiable {
 
     /// Whether this artboard is itself a slot frame.
     public let isSlot: Bool
+
+    /// The id of the document page (``CanvasPage``) this artboard is on.
+    ///
+    /// ``x`` and ``y`` are positions on *that* page's canvas: two artboards of different
+    /// pages share coordinates, so nothing compares them unless this matches. Empty for
+    /// an artboard built without one, as a preview fixture is.
+    public let canvasPageID: String
 
     /// The longer of the two sides, which is what a size cap applies to.
     public var longestSide: Double {

@@ -200,15 +200,11 @@ struct PenPageParsingTests {
         #expect(document.firstPageChildren.map(\.id) == ["x1", "x1"])
     }
 
-    @Test("Parsing says nothing about pages; only what covers the first page alone does")
-    func multiPageNotice() throws {
+    @Test("Parsing a document of several pages says nothing")
+    func multiPageParsesQuietly() throws {
         let diagnostics = PenDiagnosticCollector()
-        let two = try parse([page("pgA", [rect("a")]), page("pgB", [rect("b")])], diagnostics: diagnostics)
+        _ = try parse([page("pgA", [rect("a")]), page("pgB", [rect("b")])], diagnostics: diagnostics)
         #expect(diagnostics.diagnostics.isEmpty)
-        let notice = try #require(two.skippedPagesMessage)
-        #expect(notice.contains("2 pages"))
-        #expect(notice.contains("PGA"))
-        #expect(try parse([page("pgA", [rect("a")])]).skippedPagesMessage == nil)
     }
 
     // MARK: - Whole-document passes

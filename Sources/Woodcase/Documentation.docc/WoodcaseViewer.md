@@ -111,10 +111,10 @@ file, and a path containing a slash never has to survive being a path segment.
 | Route | Answers |
 | --- | --- |
 | `GET /` | The dashboard page — or the empty page, when nothing is being served |
-| `GET /files/{file}` | The map page — or the artboard page, for a single-artboard file |
+| `GET /files/{file}` | The map page of one document page (`?page=`, the first by default) — or the artboard page, for a page with one artboard |
 | `GET /files/{file}/artboards/{artboard}` | The artboard page, showing that one |
-| `GET /files/{file}/map` | The bird's-eye map, as a fragment |
-| `GET /files/{file}/artboards` | The map page's outline — one row per artboard — as a fragment |
+| `GET /files/{file}/map` | The bird's-eye map of the page `?page=` names, as a fragment |
+| `GET /files/{file}/artboards` | The map page's outline — one row per artboard of the page `?page=` names — as a fragment |
 | `GET /files/{file}/activity` | The activity feed, as a fragment |
 | `GET /files/{file}/variables` | The variables section, as a fragment |
 | `GET /files/{file}/details` | The selected node's attributes, as a fragment |
@@ -163,7 +163,7 @@ let report = try ViewerJSON.decoder.decode(FileListReport.self, from: data)
       "artboards" : [
         {
           "height" : 300, "id" : "Cnv01", "isInstance" : false, "isReusable" : false,
-          "isSlot" : false, "name" : "Canvas", "width" : 400, "x" : 0, "y" : 0
+          "canvasPageID" : "page", "isSlot" : false, "name" : "Canvas", "width" : 400, "x" : 0, "y" : 0
         }
       ],
       "id" : "a1b2c3d4e5f6",
@@ -172,6 +172,7 @@ let report = try ViewerJSON.decoder.decode(FileListReport.self, from: data)
         "paths" : ["Canvas/Title"], "time" : "2026-08-29T16:31:04.123Z"
       },
       "name" : "batch",
+      "pages" : [{ "id" : "page", "name" : "Page 1" }],
       "path" : "/Users/ana/Designs/batch.pen",
       "revision" : "3f2a91c0d4e5b678"
     }
@@ -191,7 +192,13 @@ listed the ref-placed copies and gave no way to open what those copies are of. A
 that cannot be parsed is listed with an `error` and no artboards rather than being left
 out.
 
-`x` and `y` are where the frame sits **on the canvas**, in layout points — the one piece
+`pages` lists the document's pages in order (format 2.26), and `artboards` holds those of
+**every** page, page by page, each naming its own in `canvasPageID`. A file of one page has
+one entry in `pages`. In this module "page" also means a route's HTML, so the document's
+pages are *canvas pages* in code (``CanvasPage``, ``ViewState/canvasPage``,
+``Artboard/canvasPageID``); in a URL it is `?page=`, carrying the page's id.
+
+`x` and `y` are where the frame sits **on its page's canvas**, in layout points — the one piece
 of geometry no single artboard's own view needs, and what the bird's-eye map is drawn
 from. Every box *inside* an artboard is measured from that artboard's corner instead; this
 is the corner.
@@ -309,10 +316,15 @@ page needs no others — everything else it shows it fetches after a `change`.
 id: 12
 event: change
 data: {"artboards":["Cnv01","Brd01"],"changedArtboards":["Cnv01"],
+data: "changedPages":["page"],"pages":["page"],
 data: "file":"a1b2c3d4e5f6","identity":"ana","name":"batch","nodes":["Cnv01"],
 data: "op":"set","path":"/Users/ana/batch.pen","paths":["Canvas"],
 data: "revision":"3f2a91c0d4e5b678","time":"2026-08-29T16:31:04.123Z"}
 ```
+
+`pages` is the ids of the document's pages after the write, and `changedPages` the pages
+holding `changedArtboards` — where the news is, one level up. Both follow the same rules as
+the artboard lists, and `changedPages` is empty for a write nobody logged.
 
 `artboards` is what to re-request; `revision` is the document's revision after the write.
 `identity`, `op`, `nodes` and `paths` come from the activity log.
@@ -488,11 +500,27 @@ The canvas pane shows **either** the bird's-eye map **or** one artboard, never b
 map is the landing view, because the first question about a file you have not seen is
 what is in it; drilling into a box gives the render the whole pane.
 
-`/files/{file}` lands on the map, with two exceptions. A file with a single artboard goes
-straight to it — a map of one box is a page you would only ever click through. And a
-`?node=` that names a node opens the artboard that holds it, because a link to a node is a
-link to wherever that node is, and `/files/{file}?node=Vr7Kd` is a URL an agent pastes.
-`/files/{file}/artboards/{artboard}` is always the artboard.
+`/files/{file}` lands on the map of one document page, with two exceptions. A page with a
+single artboard goes straight to it — a map of one box is a page you would only ever click
+through. And a `?node=` that names a node opens the artboard that holds it, on whichever
+page that is, because a link to a node is a link to wherever that node is, and
+`/files/{file}?node=Vr7Kd` is a URL an agent pastes. `/files/{file}/artboards/{artboard}`
+is always the artboard.
+
+### Pages
+
+A file of several pages (format 2.26) shows a row of tabs in the top bar
+(``PageSwitcher``), one per page with its artboard count, each a link to
+`/files/{file}?page={id}`. The map and its artboard list show one page at a time, because
+the boxes of two pages share coordinates; `?page=` omitted means the first page. An
+artboard's id is unique across pages, so its own address (`/files/{file}/artboards/{id}`)
+names no page and opens on the page it is on, with the map crumb leading back to that
+page's map. A `?page=` the file no longer has (deleted while the page was open) redirects `303` to
+the file's map without it; a fragment asking for one is a `404` listing the pages it does have. The
+fragments the script re-requests carry the page's `?page=` with the rest of the query, so
+a live update stays on the page being looked at, and the theme and follow forms submit it
+as a hidden field. A file of one page draws no tabs and carries no `?page=`: it looks as it
+always did.
 
 Which mode a page is in is one element: `#v-stage` for an artboard, `#v-map` for the map.
 Both carry `data-file`, and the script reads the mode off them rather than off the path.

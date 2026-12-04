@@ -26,7 +26,8 @@ public struct TopBar: HTML {
     ///   - action: Where the theme and follow forms submit — the page you are on.
     ///   - subject: What the bar sits over, which is what decides which controls it can
     ///     offer at all.
-    ///   - skippedPages: What to say about the file's pages past the first, or `nil`.
+    ///   - pages: The file's page tabs, or `nil` for a file of one page and for a bar
+    ///     over no file.
     public init(
         crumbs: [Crumb],
         presence: [ViewerPresence.Identity],
@@ -35,9 +36,9 @@ public struct TopBar: HTML {
         state: ViewState = ViewState(),
         action: String = ViewerLink.dashboard,
         subject: Subject = .files,
-        skippedPages: String? = nil
+        pages: PageSwitcher? = nil
     ) {
-        self.skippedPages = skippedPages
+        self.pages = pages
         self.crumbs = crumbs
         self.presence = presence
         self.clock = clock
@@ -179,8 +180,8 @@ public struct TopBar: HTML {
     /// What the bar sits over.
     public let subject: Subject
 
-    /// What to say about the file's pages past the first, or `nil`.
-    public let skippedPages: String?
+    /// The file's page tabs, or `nil` for a file of one page.
+    public let pages: PageSwitcher?
 
     public var body: some HTML {
         header(.class("v-topbar")) {
@@ -211,7 +212,9 @@ public struct TopBar: HTML {
                     }
                 }
             }
-            SkippedPagesNote(skippedPages)
+            if let pages {
+                pages
+            }
             if subject.isLive {
                 div(.class("v-topbar-controls")) {
                     if subject.canFollow {

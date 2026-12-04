@@ -28,7 +28,7 @@ public struct ArtboardPage: HTML {
     /// - Parameters:
     ///   - file: The file being shown.
     ///   - artboard: The artboard being shown.
-    ///   - artboards: Every artboard of the file, for the bird's-eye map.
+    ///   - artboards: Every artboard of this artboard's page, for the steps beside the render.
     ///   - layout: Where every node inside the artboard sits.
     ///   - layoutJSON: That layout, already encoded.
     ///   - rows: The settled tree rows for the outline.
@@ -47,7 +47,7 @@ public struct ArtboardPage: HTML {
     ///     emitter writes none for this artboard.
     ///   - state: The current view state.
     ///   - clock: The moment the page is rendered for.
-    ///   - skippedPages: What to say about the file's pages past the first, or `nil`.
+    ///   - pages: The file's page tabs, or `nil` for a file of one page.
     public init(
         file: ViewerFile,
         artboard: Artboard,
@@ -67,9 +67,9 @@ public struct ArtboardPage: HTML {
         code: ArtboardCode? = nil,
         state: ViewState,
         clock: ViewerClock,
-        skippedPages: String? = nil
+        pages: PageSwitcher? = nil
     ) {
-        self.skippedPages = skippedPages
+        self.pages = pages
         self.file = file
         self.artboard = artboard
         self.artboards = artboards
@@ -90,14 +90,14 @@ public struct ArtboardPage: HTML {
         self.clock = clock
     }
 
-    /// What to say about the file's pages past the first, or `nil`.
-    public let skippedPages: String?
+    /// The file's page tabs, or `nil` for a file of one page.
+    public let pages: PageSwitcher?
 
     /// The file being shown.
     public let file: ViewerFile
     /// The artboard being shown.
     public let artboard: Artboard
-    /// Every artboard of the file.
+    /// Every artboard of this artboard's page.
     public let artboards: [Artboard]
     /// Where every node inside the artboard sits.
     public let layout: ArtboardLayout
@@ -148,7 +148,8 @@ public struct ArtboardPage: HTML {
         [
             TopBar.Crumb(
                 label: file.name,
-                href: ViewerLink.file(file.id),
+                // A file of several pages leads back to the map of *this* page, not the first.
+                href: ViewerLink.file(file.id, state: ViewState(canvasPage: pages == nil ? nil : artboard.canvasPageID)),
                 leads: artboards.count > 1 ? .map : nil
             ),
             TopBar.Crumb(label: artboard.name ?? artboard.id),
@@ -165,7 +166,7 @@ public struct ArtboardPage: HTML {
                 state: state,
                 action: path,
                 subject: .artboard,
-                skippedPages: skippedPages
+                pages: pages
             )
             main(.class("v-main"), .id("v-main")) {
                 aside(.class("v-side v-side-left"), .id("v-left")) {
