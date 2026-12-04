@@ -54,7 +54,7 @@ public extension PenNode.Kind {
     /// The .pen type name string for this kind (e.g. "frame", "text", "rectangle").
     var typeName: String {
         switch self {
-        case .frame: "frame"
+        case let .frame(data): data.role.rawValue
         case .text: "text"
         case .rectangle: "rectangle"
         case .ellipse: "ellipse"

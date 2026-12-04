@@ -33,7 +33,7 @@ extension EditableDocument {
                 false
             }
         case let .updateCommon(op):
-            op.common.reusable == true && nodes[op.nodeID]?.common.reusable != true
+            op.common.marksComponent && nodes[op.nodeID]?.common.reusable != true
         case let .overrideDescendant(op):
             Self.namesRef(.dictionary(op.properties))
         case let .overrideRoot(op):
@@ -102,7 +102,7 @@ extension EditableDocument {
     /// The overlay of a node rewritten in place, or `nil` when the rewrite renders
     /// nothing new and makes no component.
     private func patchEdit(of nodeID: String, from old: PenNode, to new: PenNode) -> ComponentGraphEdit? {
-        let becomesComponent = new.common.reusable == true && old.common.reusable != true
+        let becomesComponent = new.isComponentDefinition && !old.isComponentDefinition
         let rendersMore = !Set(new.renderedComponentIDs).isSubset(of: old.renderedComponentIDs)
         guard becomesComponent || rendersMore else { return nil }
         var edit = ComponentGraphEdit()
@@ -142,7 +142,7 @@ extension EditableDocument {
     func holdsInstanceOrComponent(_ nodeID: String) -> Bool {
         descendantIDs(of: nodeID).contains { id in
             guard let node = nodes[id] else { return false }
-            if node.common.reusable == true {
+            if node.isComponentDefinition {
                 return true
             }
             if case .ref = node.kind {

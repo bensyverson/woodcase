@@ -53,7 +53,7 @@ struct PageProofTests {
         Case(
             testDescription: "delete a page, detaching the instance elsewhere",
             operation: .deletePage(EditOperation.DeletePage(pageID: "pgTwo", instances: .detach)),
-            changed: wholePage("pgTwo", nodes: ["comp1", "lbl01", "set01", "inst2", "vref1"])
+            changed: wholePage("pgTwo", nodes: ["comp1", "lbl01", "set01", "vSmal", "vLarg", "inst2", "vref1"])
                 .union(page("pgOne")).union(["node.inst1"]),
             detaches: true
         ),

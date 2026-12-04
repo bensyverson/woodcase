@@ -119,7 +119,7 @@ extension NodePropertyCodec {
     /// - Throws: The `DecodingError` the payload raises for a new value.
     private static func overlayingKind(_ kind: PenNode.Kind, patch: [String: AnyCodable]) throws -> PenNode.Kind? {
         switch kind {
-        case let .frame(data): try overlaying(data, patch: patch).map(PenNode.Kind.frame)
+        case let .frame(data): try overlaying(data, patch: patch).map { .frame($0.inRole(data.role)) }
         case let .text(data): try overlaying(data, patch: patch).map(PenNode.Kind.text)
         case let .rectangle(data): try overlaying(data, patch: patch).map(PenNode.Kind.rectangle)
         case let .ellipse(data): try overlaying(data, patch: patch).map(PenNode.Kind.ellipse)

@@ -24,6 +24,9 @@ extension PenOverrideKeyResolver {
         /// Pen's key for each expansion path placed.
         private(set) var keys: [String: String] = [:]
 
+        /// The keys of the instances that draw a variant, or hold one that does.
+        private(set) var variantHolders: Set<String> = []
+
         /// Every instance the walk has entered, by index.
         private var holders: [Holder] = []
 
@@ -48,6 +51,9 @@ extension PenOverrideKeyResolver {
 
         /// An instance the walk has entered.
         private struct Holder: Friendly {
+            /// Pen's key for it, or `nil` for one no key names.
+            var key: String?
+
             /// Its own id, which keys spell.
             var id: String
 
@@ -149,21 +155,24 @@ extension PenOverrideKeyResolver {
             let placed = applying(placement.anchors, to: work.node, under: placement)
             let parentPath = placement.holder.map { holders[$0].path + String(NodeAddress.separator) } ?? ""
             let path = parentPath + work.node.id
-            record(placed, at: path, in: placement)
+            let recorded = record(placed, at: path, in: placement)
 
             guard case let .ref(data) = placed.node.kind else {
                 var inner = placement
                 inner.writer = placed.fill?.writer ?? placed.writer
                 return (placed.fill?.children ?? placed.node.kind.inlineChildren).map { Work(node: $0, placement: inner) }
             }
-            guard let (component, chain) = component(named: data.ref, visited: placement.visited, lookup: lookup)
+            guard let (component, chain) = component(placing: data, visited: placement.visited, lookup: lookup)
             else { return [] }
             let scope = nextScope
             nextScope += 1
             holders.append(Holder(
-                id: placed.node.id, path: path, writer: placed.writer, scope: scope, parent: placement.holder
+                key: recorded, id: placed.node.id, path: path, writer: placed.writer, scope: scope, parent: placement.holder
             ))
             let holder = holders.count - 1
+            if loops.variants.sets.keys.contains(where: { chain.contains($0) && !placement.visited.contains($0) }) {
+                markVariantHolders(from: holder)
+            }
 
             var anchors = placement.anchors
             if let descendants = data.descendants, !descendants.isEmpty {
@@ -214,11 +223,22 @@ extension PenOverrideKeyResolver {
             return placed
         }
 
+        /// Marks an instance, and every instance around it, as holding a variant.
+        private mutating func markVariantHolders(from holder: Int) {
+            var current: Int? = holder
+            while let index = current {
+                if let key = holders[index].key {
+                    variantHolders.insert(key)
+                }
+                current = holders[index].parent
+            }
+        }
+
         /// Records a placed node under its key and its path, the first of each winning.
-        private mutating func record(_ placed: Placed, at path: String, in placement: Placement) {
+        private mutating func record(_ placed: Placed, at path: String, in placement: Placement) -> String? {
             let id = placed.node.id
             guard let found = key(of: id, writtenBy: placed.writer, under: placement.holder, from: nil)
-            else { return }
+            else { return nil }
             var handOff: HandOff?
             if let top = found.top,
                let inner = key(of: id, writtenBy: placed.writer, under: placement.holder, from: top)
@@ -231,9 +251,10 @@ extension PenOverrideKeyResolver {
             if entries[found.key] == nil {
                 entries[found.key] = Entry(
                     key: found.key, path: path, handOff: handOff,
-                    writer: placed.writer, placement: placement.placement
+                    writer: placed.writer, placement: placement.placement, name: placed.node.common.name
                 )
             }
+            return found.key
         }
 
         /// The key Pen keeps for a node in the map of one instance — or of the component
@@ -268,10 +289,12 @@ extension PenOverrideKeyResolver {
         /// are placed — and the chain below it. `nil` for a missing one or one whose
         /// loop is already on this chain (``ComponentLoopIndex/closesLoop(entering:onChain:)``).
         private func component(
-            named ref: String, visited: Set<String>, lookup: (String) -> PenNode?
+            placing data: PenNode.RefData, visited: Set<String>, lookup: (String) -> PenNode?
         ) -> (PenNode, Set<String>)? {
-            guard !loops.closesLoop(entering: ref, onChain: visited),
-                  let found = PenRefExpander.resolveChain(of: ref, visited: visited, loops: loops, lookup: lookup)
+            guard !loops.closesLoop(entering: data.ref, onChain: visited),
+                  let found = PenRefExpander.resolveChain(
+                      of: data.ref, variant: data.variant, visited: visited, loops: loops, lookup: lookup
+                  )
             else { return nil }
             if case .ref = found.0.kind {
                 return nil

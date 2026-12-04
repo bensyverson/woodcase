@@ -23,8 +23,8 @@ public extension PenNode {
 
         public var ref: String
         public var descendants: [String: PenDescendantOverride]?
-        /// The axis values this instance asks of a variants set (format 2.25). Kept as
-        /// written; Woodcase does not resolve variants yet.
+        /// The axis values this instance asks of a variants set (format 2.25). `nil` leaves
+        /// the choice to the component it names; a map, even an empty one, replaces it.
         public var variant: [String: String]?
         /// Properties on the ref node that override the component root's
         /// kind-specific properties (width, height, fill, cornerRadius, etc.).

@@ -250,7 +250,6 @@ public enum DocumentLinter {
         guard let node = context.resolved(row) else { return [] }
         var found: [LintFinding] = []
         found += brokenRef(row, node: node, in: context)
-        found += variantRefUnresolved(row, node: node, in: context)
         found += unresolvedVariables(row, node: node)
         found += overrideFindings(row, node: node, in: context)
         found += textWithoutFill(row, node: node)
@@ -285,7 +284,7 @@ public enum DocumentLinter {
     /// A `ref` whose component id is in no registry entry — the document's own, or the
     /// one its imports contribute.
     private static func brokenRef(_ row: TreeRow, node: PenNode, in context: Context) -> [LintFinding] {
-        guard case let .ref(data) = node.kind, !context.document.isVariantSet(data.ref),
+        guard case let .ref(data) = node.kind,
               context.document.reusableComponent(data.ref) == nil
         else { return [] }
         return [finding(.brokenRef, row, brokenRefMessage(for: data.ref, in: context.document))]

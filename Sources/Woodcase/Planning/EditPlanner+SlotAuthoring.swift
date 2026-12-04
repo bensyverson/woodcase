@@ -23,8 +23,8 @@ public extension EditPlanner {
     static func planMakeSlot(frameID: String, in document: EditableDocument) throws(EditRefusal) -> [EditOperation] {
         try lockChecked(in: document, operations: { $0 }) { () throws(EditRefusal) -> [EditOperation] in
             guard let node = document.node(id: frameID), case let .frame(data) = node.kind,
-                  node.common.reusable != true,
-                  document.ancestors(of: frameID).contains(where: { document.node(id: $0)?.common.reusable == true })
+                  !node.isComponentDefinition,
+                  document.ancestors(of: frameID).contains(where: { document.node(id: $0)?.isComponentDefinition == true })
             else {
                 throw EditRefusal(
                     code: .slotNotAllowed, address: frameID,

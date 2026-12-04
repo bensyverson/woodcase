@@ -40,6 +40,40 @@ extension EditableDocument {
         }
     }
 
+    /// A payload with its `descendants` keys as the variant it draws takes them
+    /// (``PenVariantKeyCarrier``), so a reader keying overrides by the drawn tree finds
+    /// them.
+    ///
+    /// - Parameter refData: The payload.
+    /// - Returns: The payload; unchanged when it draws no variant.
+    func carryingVariantKeys(_ refData: PenNode.RefData) -> PenNode.RefData {
+        let loops = componentLoopIndex
+        guard !loops.variants.isEmpty, let descendants = refData.descendants,
+              let placed = componentPlacement(of: refData, onChain: []),
+              loops.variants.setOfMember[placed.rootID] != nil,
+              let variant = materializedComponent(placed.rootID)
+        else { return refData }
+        var result = refData
+        result.descendants = PenVariantKeyCarrier(variant: variant, loops: loops)
+            .carrying(descendants) { materializedComponent($0) }
+        return result
+    }
+
+    /// Whether a path key of an instance goes below a nested instance that draws or
+    /// holds a variant, which decides at expansion whether the rest names a node.
+    ///
+    /// - Parameters:
+    ///   - key: The `descendants` key.
+    ///   - refID: The instance's stored id.
+    /// - Returns: `true` when the key cannot be judged from the component as authored.
+    func isJudgedByAVariant(_ key: String, ofInstance refID: String) -> Bool {
+        let steps = key.split(separator: NodeAddress.separator, maxSplits: 1).map(String.init)
+        guard steps.count == 2, let component = componentRootID(placedBy: refID, insideInstances: []),
+              let resolver = overrideKeyResolver(ofComponent: component)
+        else { return false }
+        return resolver.reachesVariants(below: steps[0])
+    }
+
     /// One component with its children, from the store or an import.
     private func materializedComponent(_ componentID: String) -> PenNode? {
         _overrideKeys.component(componentID) {

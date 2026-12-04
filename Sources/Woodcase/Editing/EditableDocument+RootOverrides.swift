@@ -41,7 +41,6 @@ extension EditableDocument {
     /// - Throws: What ``applyOverrideRoot(_:)`` throws.
     func overriddenNode(for op: EditOperation.OverrideRoot, onto base: PenNode? = nil) throws -> PenNode {
         var (node, refData) = try requireRef(op.refNodeID, onto: base)
-        try refuseWritingThroughVariantSet(op.refNodeID)
         try validateRootOverrideKeys(op)
         try validateRootOverrideValues(op)
         try refuseComponentLoops(closedBy: .overrideRoot(op))

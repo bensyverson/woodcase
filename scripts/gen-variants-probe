@@ -1,0 +1,460 @@
+#!/usr/bin/env python3
+"""Write the component-variant probes into Tests/WoodcaseTests/Fixtures/.
+
+Paged 2.26 files (and one library), one per question asked of Pen: which variant a
+ref picks (selection), how overrides reach it (overrides), imports (imports and
+variants-lib), themes and same-name parts (paths), and what carries over a switch
+(carry). Their Pen answers come from `scripts/pen-resolved <file>` (every node,
+instances expanded), with `--export <id,...>` for the board PNGs
+`VariantRenderParityTests` names. See project/2026-12-03-pen-variants.md. `--check` exits 1 when a fixture differs.
+Standard library only; runs sandboxed.
+"""
+import json
+import os
+import sys
+
+
+def rect(id, w, h, fill="#FF0000", reusable=None, **kw):
+    d = {"type": "rectangle", "id": id, "width": w, "height": h, "fill": fill}
+    if reusable is not None:
+        d["reusable"] = reusable
+    d.update(kw)
+    return d
+
+
+def frame(id, children=None, reusable=None, **kw):
+    d = {"type": "frame", "id": id}
+    if reusable is not None:
+        d["reusable"] = reusable
+    d.update(kw)
+    if children is not None:
+        d["children"] = children
+    return d
+
+
+def boxed(id, children=None, reusable=None, **kw):
+    """A frame of a fixed size that places its children freely."""
+    return frame(id, children, reusable, **{"layout": "none", "width": 100, "height": 40, **kw})
+
+
+def vset(id, axes, children, **kw):
+    d = {"type": "variants", "id": id, "name": id}
+    if axes is not None:
+        d["reusable"] = axes
+    d.update(kw)
+    d["children"] = children
+    return d
+
+
+def ref(id, target, variant=None, **kw):
+    # Pen places an instance with no position at its variant's place in the set.
+    d = {"type": "ref", "id": id, "ref": target, "x": 0, "y": 0}
+    if variant is not None:
+        d["variant"] = variant
+    d.update(kw)
+    return d
+
+
+def document(cases, sets, row, gap, **extra):
+    """Two pages: the cases, a ref per row, and the definitions they name."""
+    for i, case in enumerate(cases):
+        case["x"] = 0
+        case["y"] = i * row
+    return {"version": "2.26", **extra, "children": [
+        {"type": "page", "id": "pCase", "name": "Cases", "children": cases},
+        {"type": "page", "id": "pSets", "name": "Sets",
+         "children": [dict(s, x=0, y=i * gap) for i, s in enumerate(sets)]},
+    ]}
+
+
+def themed(a, b):
+    """A color variable that differs between light and dark."""
+    return {"type": "color", "value": [{"value": a, "theme": {"m": "light"}},
+                                       {"value": b, "theme": {"m": "dark"}}]}
+
+
+S = {"size": "s"}
+L = {"size": "l"}
+AX = {"size": ["s", "l"]}
+
+
+def selection():
+    """Which variant a ref picks."""
+    sets = [
+        vset("chip", {"size": ["small", "large"], "tone": ["red", "blue"]}, [
+            rect("vSR", 40, 20, "#FF0000", {"size": "small", "tone": "red"}),
+            rect("vSB", 41, 21, "#0000FF", {"size": "small", "tone": "blue"}),
+            rect("vLR", 120, 40, "#880000", {"size": "large", "tone": "red"}),
+            rect("vLB", 121, 41, "#000088", {"size": "large", "tone": "blue"})], gap=10),
+        vset("partl", {"size": ["s", "l"], "state": ["off", "on"]}, [
+            rect("p1", 50, 10, "#111111", {"size": "l"}),
+            rect("p2", 60, 11, "#222222", {"state": "on"}),
+            rect("p3", 70, 12, "#333333", {"size": "s", "state": "off"})]),
+        vset("nomat", {"size": ["s", "l"], "tone": ["r", "b"]}, [
+            rect("n1", 80, 13, "#444444", {"size": "s", "tone": "r"}),
+            rect("n2", 81, 14, "#555555", {"size": "l", "tone": "r"})]),
+        vset("nodef", {"size": ["s", "l"]}, [rect("d1", 90, 15, "#666666", {"size": "l"})]),
+        vset("flagd", {"size": ["s", "l"]}, [
+            rect("junk", 33, 33, "#00FFFF"),
+            rect("e1", 91, 16, "#777777", True),
+            rect("e2", 92, 17, "#888888", {"size": "l"})]),
+        vset("deep", {"size": ["s", "l"]}, [
+            frame("wrap", children=[rect("w1", 93, 18, "#999999", {"size": "s"})]),
+            rect("w2", 94, 19, "#AAAAAA", {"size": "l"})]),
+        vset("outer", {"kind": ["a", "b"]}, [
+            vset("inner", {"size": ["s", "l"]}, [
+                rect("i1", 61, 22, "#101010", {"size": "s"}),
+                rect("i2", 62, 23, "#202020", {"size": "l"})]),
+            rect("o2", 63, 24, "#303030", {"kind": "b"})]),
+        rect("base", 44, 25, "#FF00FF", True),
+        vset("refv", {"size": ["s", "l", "x"]}, [
+            ref("r1", "base", reusable={"size": "s"}, width=55),
+            ref("r3", "chip", reusable={"size": "x"}, variant={"size": "large"})]),
+        ref("alias", "chip", variant={"size": "large"}, reusable=True),
+        rect("loose", 45, 26, "#00AA00", {"size": "s"}),
+    ]
+
+    cases = [
+        ref("c01", "chip"),
+        ref("c02", "chip", {"size": "large"}),
+        ref("c03", "chip", {"tone": "blue"}),
+        ref("c04", "chip", {"size": "large", "tone": "blue"}),
+        ref("c05", "chip", {}),
+        ref("c06", "chip", {"size": "huge"}),
+        ref("c07", "chip", {"foo": "bar"}),
+        ref("c08", "chip", {"size": "large", "foo": "bar"}),
+        ref("c09", "partl"),
+        ref("c10", "partl", {"state": "on"}),
+        ref("c11", "partl", {"size": "l"}),
+        ref("c12", "partl", {"size": "l", "state": "on"}),
+        ref("c13", "nomat", {"tone": "b"}),
+        ref("c14", "nomat", {"size": "l", "tone": "b"}),
+        ref("c15", "nodef"),
+        ref("c16", "nodef", {"size": "l"}),
+        ref("c17", "flagd"),
+        ref("c18", "flagd", {"size": "l"}),
+        ref("c19", "deep"),
+        ref("c20", "deep", {"size": "l"}),
+        ref("c23", "outer"),
+        ref("c24", "outer", {"kind": "b"}),
+        ref("c25", "outer", {"size": "l"}),
+        ref("c26", "inner", {"size": "l"}),
+        ref("c27", "vLB"),
+        ref("c28", "vSR", {"size": "large"}),
+        ref("c29", "refv"),
+        ref("c30", "refv", {"size": "l"}),
+        ref("c31", "refv", {"size": "x"}),
+        ref("c32", "r3"),
+        ref("c33", "alias"),
+        ref("c34", "alias", {"tone": "blue"}),
+        ref("c35", "alias", {"size": "small"}),
+        ref("c36", "loose"),
+        ref("c37", "loose", {"size": "l"}),
+        ref("c39", "chip", {"size": "large"}, width=200, fill="#00FF00"),
+        ref("c40", "e1"),
+        ref("c41", "w1"),
+    ]
+    return document(cases, sets, 60, 100)
+
+
+def overrides():
+    """Overrides on a switched variant."""
+    sets = [
+        # first component is not the default one
+        vset("order", {"size": ["s", "l"], "tone": ["r", "b"]}, [
+            rect("o1", 31, 10, reusable={"size": "l", "tone": "r"}),
+            rect("o2", 32, 10, reusable={"size": "s", "tone": "r"}),
+            rect("o3", 33, 10, reusable={"size": "s", "tone": "b"})]),
+        # shadowed
+        vset("dup", {"size": ["s", "l"]}, [
+            rect("q1", 41, 10, reusable={"size": "s"}),
+            rect("q2", 42, 10, reusable={"size": "s"}),
+            rect("q3", 43, 10, reusable={})]),
+        # parts carried over between variants
+        vset("btn", {"size": ["s", "l"]}, [
+            frame("bS", reusable={"size": "s"}, width=100, height=30, layout="none", children=[
+                rect("sDot", 10, 10, "#111111", name="Dot"),
+                rect("sTwin1", 5, 5, "#222222", name="Twin", x=20),
+                rect("sOnly", 6, 6, "#333333", name="OnlyS", x=40),
+                frame("sBox", name="Box", x=60, width=20, height=20, layout="none",
+                      children=[rect("sIn", 4, 4, "#444444", name="Inner")])]),
+            frame("bL", reusable={"size": "l"}, width=200, height=60, layout="none", children=[
+                rect("lDot", 20, 20, "#555555", name="Dot"),
+                rect("lTwin1", 7, 7, "#666666", name="Twin", x=40),
+                rect("lTwin2", 8, 8, "#777777", name="Twin", x=60),
+                frame("lWrap", name="Wrap", x=80, width=50, height=50, layout="none", children=[
+                    rect("lIn", 9, 9, "#888888", name="Inner")])])]),
+        # a component holding an instance of a set
+        frame("card", reusable=True, width=300, height=100, layout="none", children=[
+            ref("cta", "btn", {"size": "l"}, descendants={"lDot": {"fill": "#00FF00"}}, name="CTA")]),
+        ref("alias2", "btn", {"size": "l"}, reusable=True, descendants={"lDot": {"width": 25}}),
+        # a component holding an instance of alias2
+        frame("card2", reusable=True, width=300, height=100, layout="none", children=[
+            ref("cta2", "alias2")]),
+        # variant that wraps an instance, and variant that is an instance
+        vset("wrapper", {"k": ["a", "b"]}, [
+            frame("wA", reusable={"k": "a"}, width=250, height=80, layout="none", children=[
+                ref("inA", "btn", name="Btn")]),
+            ref("wB", "btn", {"size": "l"}, reusable={"k": "b"}, name="IsBtn")]),
+        # slots
+        vset("slots", {"size": ["s", "l"]}, [
+            frame("zS", reusable={"size": "s"}, width=100, height=40, children=[
+                frame("zSslot", name="Content", slot=[], width=50, height=30)]),
+            frame("zL", reusable={"size": "l"}, width=200, height=60, children=[
+                frame("zLslot", name="Content", slot=[], width=90, height=50)])]),
+    ]
+
+    cases = [
+        ref("d01", "order"),
+        ref("d02", "order", {"size": "huge"}),
+        ref("d03", "order", {"size": "huge", "tone": "b"}),
+        ref("d04", "order", {"nope": "x", "tone": "b"}),
+        ref("d05", "order", {"size": "l", "tone": "b"}),
+        ref("d06", "dup", {"size": "l"}),
+        ref("d07", "q2"),
+        ref("d08", "q3"),
+        ref("d09", "o3"),
+        # stale and carried keys, authored in the file
+        ref("e01", "btn", {"size": "l"}, descendants={"sDot": {"fill": "#00FFFF"}}),
+        ref("e02", "btn", {"size": "l"}, descendants={"sTwin1": {"fill": "#00FFFF"}}),
+        ref("e03", "btn", {"size": "l"}, descendants={"sOnly": {"fill": "#00FFFF"}}),
+        ref("e04", "btn", {"size": "l"}, descendants={"sIn": {"fill": "#00FFFF"}}),
+        ref("e06", "btn", descendants={"lDot": {"fill": "#00FFFF"}}),
+        ref("e07", "btn", {"size": "l"}, descendants={"Dot": {"fill": "#00FFFF"}}),
+        ref("e08", "bL", descendants={"lDot": {"fill": "#00FFFF"}}),
+        # nested instance switched by an outer override
+        ref("f01", "card"),
+        ref("f02", "card", descendants={"cta": {"variant": {"size": "s"}}}),
+        ref("f03", "card", descendants={"cta": {"variant": {}}}),
+        ref("f04", "card", descendants={"cta": {"variant": {"size": "s"}}, "cta/sDot": {"fill": "#FFFF00"}}),
+        ref("f05", "card", descendants={"cta": {"variant": {"size": "s"}}, "cta/lDot": {"fill": "#FFFF00"}}),
+        ref("f06", "card", descendants={"cta/lDot": {"fill": "#FFFF00"}}),
+        ref("f07", "card", descendants={"cta": {"width": 150}}),
+        ref("f08", "card", descendants={"cta": {"variant": {"size": "s"}, "width": 150}}),
+        ref("f09", "card", descendants={"cta/sDot": {"fill": "#FFFF00"}}),
+        ref("f10", "card2"),
+        ref("f11", "card2", descendants={"cta2": {"variant": {"size": "s"}}}),
+        ref("f12", "alias2", {"size": "s"}),
+        ref("f13", "alias2", {"size": "l"}),
+        ref("f14", "alias2"),
+        ref("f15", "alias2", {"size": "s"}, descendants={"sDot": {"fill": "#FFFF00"}}),
+        ref("g01", "wrapper"),
+        ref("g02", "wrapper", descendants={"inA": {"variant": {"size": "l"}}}),
+        ref("g03", "wrapper", descendants={"inA/sDot": {"fill": "#FFFF00"}}),
+        ref("g04", "wrapper", {"k": "b"}),
+        ref("g05", "wrapper", {"k": "b"}, descendants={"lDot": {"fill": "#FFFF00"}}),
+        ref("g06", "wrapper", {"k": "b"}, descendants={"wB": {"variant": {"size": "s"}}}),
+        ref("g07", "wrapper", {"k": "b"}, width=333),
+        ref("h01", "slots", descendants={"zSslot": {"children": [rect("n1", 11, 11)]}}),
+        ref("h02", "slots", {"size": "l"}, descendants={"zLslot": {"children": [rect("n2", 12, 12)]}}),
+        ref("h03", "slots", {"size": "l"}, descendants={"zSslot": {"children": [rect("n3", 13, 13)]}}),
+        ref("i02", "btn", {"size": "l"}, name="Named", enabled=True, opacity=0.5),
+    ]
+    return document(cases, sets, 120, 200)
+
+
+def library():
+    """The library variants-imports names."""
+    lib = {"version": "2.26", "themes": {"mode": ["light", "dark"]},
+           "variables": {"c": {"type": "color", "value": [{"value": "#AA0000", "theme": {"mode": "light"}},
+                                                         {"value": "#0000AA", "theme": {"mode": "dark"}}]}},
+           "children": [{"type": "page", "id": "lp", "name": "L", "children": [
+               vset("lset", {"size": ["s", "l"]}, [
+                   frame("lS", reusable={"size": "s"}, width=50, height=20, fill="$c", layout="none",
+                         children=[rect("lsd", 5, 5, name="D")]),
+                   frame("lL", reusable={"size": "l"}, width=90, height=40, fill="$c", layout="none",
+                         children=[rect("lld", 8, 8, name="D")])]),
+               frame("lcard", reusable=True, width=100, height=50, layout="none",
+                     children=[ref("lin", "lset", {"size": "l"})]),
+               ref("lalias", "lL", reusable=True),
+           ]}]}
+    return lib
+
+
+def imports():
+    """Imports, undeclared values, aliases and nested instances."""
+    sets = [
+        vset("noaxes", None, [rect("na1", 21, 10, reusable={"size": "s"}), rect("na2", 22, 10, reusable=True)]),
+        vset("undecl", {"size": ["s", "l"]}, [
+            rect("u1", 31, 10, reusable={"size": "xl"}),
+            rect("u2", 32, 10, reusable={"size": "s", "foo": "a"}),
+            rect("u3", 33, 10, reusable={"size": "s"})]),
+        vset("emptyvals", {"size": [], "tone": ["r"]}, [rect("ev1", 41, 10, reusable={"tone": "r"})]),
+        vset("chip", {"size": ["s", "l"]}, [rect("cS", 50, 10, reusable={"size": "s"}), rect("cL", 51, 10, reusable={"size": "l"})]),
+        ref("alias", "chip", {"size": "l"}, reusable=True),
+        ref("alias3", "cL", reusable=True),
+        vset("themed", {"size": ["s", "l"]}, [
+            rect("tS", 60, 10, "$k", reusable={"size": "s"}),
+            rect("tL", 61, 10, "$k", reusable={"size": "l"})], theme={"m": "dark"}),
+        frame("mid", reusable=True, width=100, height=40, layout="none", children=[ref("cta", "chipf", {"size": "l"})]),
+        vset("chipf", {"size": ["s", "l"]}, [
+            frame("fS", reusable={"size": "s"}, width=40, height=20, layout="none", children=[rect("fsd", 3, 3, name="D")]),
+            frame("fL", reusable={"size": "l"}, width=70, height=30, layout="none", children=[rect("fld", 4, 4, name="D")])]),
+        frame("top", reusable=True, width=100, height=40, layout="none", children=[ref("m", "mid")]),
+        # variants that instance one component: the same path in both
+        frame("base", reusable=True, width=40, height=20, layout="none", children=[rect("bk", 3, 3, name="K")]),
+        vset("same", {"size": ["s", "l"]}, [
+            frame("sS", reusable={"size": "s"}, width=100, height=40, layout="none", children=[ref("pS", "base", name="Part")]),
+            frame("sL", reusable={"size": "l"}, width=140, height=40, layout="none", children=[ref("pL", "base", name="Part")])]),
+        vset("both", {"size": ["s", "l"]}, [
+            ref("rS", "base", reusable={"size": "s"}),
+            ref("rL", "base", reusable={"size": "l"}, width=90)]),
+    ]
+
+    cases = [
+        ref("j01", "noaxes"),
+        ref("j02", "noaxes", {"size": "s"}),
+        ref("j03", "undecl"),
+        ref("j04", "u1"),
+        ref("j05", "u2"),
+        ref("j06", "undecl", {"size": "xl"}),
+        ref("j07", "emptyvals"),
+        ref("k01", "alias", {}),
+        ref("k02", "alias3"),
+        ref("k03", "alias3", {"size": "s"}),
+        ref("k04", "cS", {}),
+        ref("l01", "themed"),
+        ref("l02", "tL"),
+        ref("l03", "themed", theme={"m": "light"}),
+        ref("m01", "top", descendants={"m/cta": {"variant": {"size": "s"}}}),
+        ref("m02", "top", descendants={"m/cta": {"variant": {"size": "s"}}, "m/cta/fsd": {"fill": "#00FF00"}}),
+        ref("m03", "top", descendants={"m/cta/fsd": {"fill": "#00FF00"}}),
+        ref("n01", "same", descendants={"pS/bk": {"fill": "#00FF00"}}),
+        ref("n02", "same", {"size": "l"}, descendants={"pS/bk": {"fill": "#00FF00"}}),
+        ref("n03", "same", {"size": "l"}, descendants={"pS": {"width": 77}}),
+        ref("n04", "both", {"size": "l"}, descendants={"bk": {"fill": "#00FF00"}}),
+        ref("o01", "L:lset"),
+        ref("o02", "L:lset", {"size": "l"}),
+        ref("o03", "L:lL"),
+        ref("o04", "L:lcard"),
+        ref("o05", "L:lcard", descendants={"L:lin": {"variant": {"size": "s"}}}),
+        ref("o06", "L:lalias"),
+        ref("o07", "L:lset", {"size": "l"}, descendants={"L:lsd": {"fill": "#00FF00"}}),
+    ]
+    return document(cases, sets, 60, 100, imports={"L": "variants-lib.lib.pen"},
+                    themes={"m": ["light", "dark"]},
+                    variables={"k": themed("#11AA11", "#AA11AA")})
+
+
+def paths():
+    """Same-named parts, and themes."""
+    sets = [
+        vset("paths", AX, [
+            boxed("pS", reusable=S, children=[
+                boxed("pSb", name="Box", children=[rect("a1", 5, 5, name="Inner")]),
+                boxed("pSo", name="Other", children=[rect("a2", 5, 5, name="Inner")]),
+                rect("a3", 5, 5, name="Twin"), rect("a4", 5, 5, name="Twin"),
+                rect("a5", 5, 5),
+                rect("a6", 5, 5, name="Kind"),
+                boxed("pSd", name="Deep", children=[rect("a7", 5, 5, name="Leaf")])]),
+            boxed("pL", reusable=L, children=[
+                boxed("pLb", name="Box", children=[rect("b1", 6, 6, name="Inner")]),
+                boxed("pLo", name="Other", children=[rect("b2", 6, 6, name="Inner")]),
+                rect("b3", 6, 6, name="Twin"), rect("b4", 6, 6, name="Twin"),
+                rect("b5", 6, 6),
+                {"type": "ellipse", "id": "b6", "width": 6, "height": 6, "name": "Kind", "fill": "#FF0000"},
+                boxed("pLx", name="Elsewhere", children=[rect("b7", 6, 6, name="Leaf")])])]),
+        vset("wrapper", {"k": ["a", "b"]}, [
+            boxed("wA", reusable={"k": "a"}, children=[ref("inA", "btn", name="Btn")]),
+            ref("wB", "btn", {"size": "l"}, reusable={"k": "b"})]),
+        vset("btn", AX, [
+            boxed("bS", reusable=S, children=[rect("sDot", 5, 5, name="Dot")]),
+            boxed("bL", reusable=L, children=[rect("lDot", 6, 6, name="Dot")])]),
+        vset("themed", AX, [rect("tS", 60, 10, "$k", reusable=S), rect("tL", 61, 10, "$k", reusable=L)],
+             theme={"m": "dark"}),
+        {"type": "frame", "id": "holder", "theme": {"m": "dark"}, "width": 100, "height": 20,
+         "children": [rect("plain", 62, 10, "$k", reusable=True)]},
+        vset("vth", AX, [rect("vS", 63, 10, "$k", reusable=S, theme={"m": "dark"}),
+                         rect("vL", 64, 10, "$k", reusable=L)]),
+    ]
+
+    cases = [
+        ref("p01", "paths", L, descendants={"a2": {"fill": "#00FF00"}}),
+        ref("p02", "paths", L, descendants={"a4": {"fill": "#00FF00"}}),
+        ref("p03", "paths", L, descendants={"a5": {"fill": "#00FF00"}}),
+        ref("p04", "paths", L, descendants={"a6": {"fill": "#00FF00"}}),
+        ref("p05", "paths", L, descendants={"a7": {"fill": "#00FF00"}}),
+        ref("p06", "paths", L, descendants={"pSb": {"fill": "#00FF00"}}),
+        ref("q01", "wrapper", descendants={"lDot": {"fill": "#00FF00"}}),
+        ref("q02", "wrapper", {"k": "b"}, descendants={"inA/sDot": {"fill": "#00FF00"}}),
+        ref("r01", "themed"),
+        ref("r02", "themed", L, theme={"m": "light"}),
+        ref("r03", "plain"),
+        ref("r04", "tL"),
+        ref("r05", "vth"),
+        ref("r06", "vth", L),
+    ]
+    return document(cases, sets, 60, 100,
+                    themes={"m": ["light", "dark"]},
+                    variables={"k": themed("#11AA11", "#AA11AA")})
+
+
+def carry():
+    """Which keys carry over a switch."""
+    sets = [
+        boxed("baseA", reusable=True, children=[rect("kA", 5, 5, name="K")]),
+        boxed("baseB", reusable=True, children=[rect("kB", 6, 6, name="K")]),
+        # different components at the same name
+        vset("diff", AX, [
+            boxed("dS", reusable=S, children=[ref("iA", "baseA", name="Part")]),
+            boxed("dL", reusable=L, children=[ref("iB", "baseB", name="Part")])]),
+        # source in own tree, target only inside a nested instance
+        vset("into", AX, [
+            boxed("nS", reusable=S, children=[rect("own", 5, 5, name="K")]),
+            boxed("nL", reusable=L, children=[ref("nb", "baseB", name="Holder")])]),
+        # source inside a nested instance, target in the own tree
+        vset("outof", AX, [
+            boxed("mS", reusable=S, children=[ref("ma", "baseA", name="Holder")]),
+            boxed("mL", reusable=L, children=[rect("mown", 6, 6, name="K")])]),
+        # three variants: the key names a node of one neither default nor selected
+        vset("three", {"size": ["s", "m", "l"]}, [
+            frame("t1", reusable=S, children=[rect("t1k", 5, 5, name="K")]),
+            frame("t2", reusable={"size": "m"}, children=[rect("t2k", 6, 6, name="K")]),
+            frame("t3", reusable=L, children=[rect("t3k", 7, 7, name="K")])]),
+        # names in the source repeat, unique in the target
+        vset("srcdup", AX, [
+            boxed("uS", reusable=S, children=[rect("x1", 5, 5, name="K"), rect("x2", 5, 5, name="K")]),
+            boxed("uL", reusable=L, children=[rect("y1", 6, 6, name="K")])]),
+    ]
+
+    cases = [
+        ref("s01", "diff", L, descendants={"iA/kA": {"fill": "#00FF00"}}),
+        ref("s02", "diff", L, descendants={"iA": {"width": 70}}),
+        ref("s03", "into", L, descendants={"own": {"fill": "#00FF00"}}),
+        ref("s04", "outof", L, descendants={"ma/kA": {"fill": "#00FF00"}}),
+        ref("s05", "three", L, descendants={"t2k": {"fill": "#00FF00"}}),
+        ref("s06", "srcdup", L, descendants={"x2": {"fill": "#00FF00"}}),
+    ]
+    return document(cases, sets, 60, 100)
+
+
+FIXTURES = {
+    "variants-selection.pen": selection,
+    "variants-overrides.pen": overrides,
+    "variants-imports.pen": imports,
+    "variants-lib.lib.pen": library,
+    "variants-paths.pen": paths,
+    "variants-carry.pen": carry,
+}
+
+
+def main():
+    check = "--check" in sys.argv[1:]
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Tests", "WoodcaseTests", "Fixtures")
+    stale = []
+    for name, build in FIXTURES.items():
+        path = os.path.join(root, name)
+        text = json.dumps(build(), indent=1) + "\n"
+        if check:
+            if not os.path.exists(path) or open(path).read() != text:
+                stale.append(name)
+        else:
+            with open(path, "w") as handle:
+                handle.write(text)
+    if stale:
+        print("stale: " + ", ".join(stale))
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

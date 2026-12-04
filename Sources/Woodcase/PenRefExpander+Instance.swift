@@ -36,9 +36,13 @@ extension PenRefExpander {
         cache: ResolverCache
     ) -> PreparedInstance? {
         guard !cache.loops.closesLoop(entering: refData.ref, onChain: visited),
-              let resolved = resolveChain(of: refData.ref, registry: registry, visited: visited, loops: cache.loops)
+              let resolved = resolveChain(
+                  of: refData.ref, variant: refData.variant, registry: registry,
+                  visited: visited, loops: cache.loops
+              )
         else { return nil }
-        let (component, chainVisited) = resolved
+        let (resolvedComponent, chainVisited) = resolved
+        let component = cache.loops.variants.canonicalizing(resolvedComponent)
 
         var expanded = component
         let rootOverrides = refData.rootOverrides ?? [:]
@@ -46,31 +50,61 @@ extension PenRefExpander {
             expanded = PenNodePatcher.patchNode(expanded, with: rootOverrides)
         }
 
+        let descendants = PenVariantKeyCarrier(variant: component, loops: cache.loops)
+            .carrying(refData.descendants ?? [:]) { registry[$0] }
+        // Children the instance writes on its own `ref` node are its own slot
+        // content, which Pen does not let its keys reach.
+        expanded = applying(
+            descendants, to: expanded,
+            enteringRoot: rootOverrides[PenNodePatcher.childrenKey] == nil,
+            loops: cache.loops, lookup: { registry[$0] }
+        ) {
+            cache.resolver(for: refData, component: component, registry: registry)
+        }
+
+        expanded = prefixIDs(in: expanded, prefix: refNode.id)
+        expanded.common = transferCommonProperties(from: refNode.common, to: expanded.common)
+        return PreparedInstance(node: expanded, chainVisited: chainVisited)
+    }
+
+    /// An instance's `descendants` applied to a clone of its component, each when the
+    /// expansion needs it (``OverridePlan``).
+    private static func applying(
+        _ overrides: [String: PenDescendantOverride],
+        to component: PenNode,
+        enteringRoot: Bool,
+        loops: ComponentLoopIndex,
+        lookup: (String) -> PenNode?,
+        resolver: () -> PenOverrideKeyResolver
+    ) -> PenNode {
         // Overrides on nodes the component wrote apply before expansion, by their
         // original ids — slot content included, inside the fill that writes it. Those
         // on nodes other components wrote are handed to the nested instance their key
         // starts at, which applies them as its own.
-        let plan = OverridePlan(overrides: refData.descendants ?? [:]) {
-            cache.resolver(for: refData.ref, component: component, registry: registry)
-        }
+        var expanded = component
+        let plan = OverridePlan(overrides: overrides, resolver: resolver)
         if !plan.component.isEmpty {
-            // Children the instance writes on its own `ref` node are its own slot
-            // content, which Pen does not let its keys reach.
             expanded = PenNodePatcher.applyOverrides(
-                to: expanded, overrides: plan.component,
-                enteringRoot: rootOverrides[PenNodePatcher.childrenKey] == nil
+                to: expanded, overrides: plan.component, enteringRoot: enteringRoot
             )
         }
         if !plan.slotContent.isEmpty {
             expanded = PenNodePatcher.applySlotContentOverrides(to: expanded, overrides: plan.slotContent)
         }
         if !plan.nested.isEmpty {
-            expanded = handDown(plan.nested, into: expanded)
+            // A key handed to an instance of a variant is carried before it is merged,
+            // so that it wins over what that instance already writes on the same node.
+            expanded = handDown(plan.nested, into: expanded) { nested, handed in
+                guard !loops.variants.isEmpty,
+                      let (drawn, _) = resolveChain(
+                          of: nested.ref, variant: nested.variant, visited: [], loops: loops, lookup: lookup
+                      )
+                else { return handed }
+                return PenVariantKeyCarrier(variant: loops.variants.canonicalizing(drawn), loops: loops)
+                    .carrying(handed, lookup: lookup)
+            }
         }
-
-        expanded = prefixIDs(in: expanded, prefix: refNode.id)
-        expanded.common = transferCommonProperties(from: refNode.common, to: expanded.common)
-        return PreparedInstance(node: expanded, chainVisited: chainVisited)
+        return expanded
     }
 
     /// The component a `ref` names, following alias chains, with every link's
@@ -83,62 +117,129 @@ extension PenRefExpander {
     /// the walk goes would put an outer link's descendant overrides on the next link —
     /// a ref with no children — where they are silently lost.
     ///
+    /// A variants set along the chain is entered by picking a variant
+    /// (``ComponentVariantSet/variant(asking:)``).
+    ///
     /// - Parameters:
     ///   - ref: The component id the instance names.
+    ///   - variant: The instance's `variant`.
     ///   - registry: Component id → component.
     ///   - visited: The component ids already on this expansion chain.
     ///   - loops: The registry's component loops: a link into a loop already on the
     ///     chain is not followed, as an instance of it would not be expanded.
     /// - Returns: The resolved component and the chain's visited ids, or `nil` when the
-    ///   registry holds no such component.
+    ///   registry holds no such component, or it is a set with no variants.
     static func resolveChain(
         of ref: String,
+        variant: [String: String]? = nil,
         registry: [String: PenNode],
         visited: Set<String>,
         loops: ComponentLoopIndex
     ) -> (PenNode, Set<String>)? {
-        resolveChain(of: ref, visited: visited, loops: loops) { registry[$0] }
+        resolveChain(of: ref, variant: variant, visited: visited, loops: loops) { registry[$0] }
     }
 
-    /// ``resolveChain(of:registry:visited:loops:)``, reading components only as the
-    /// chain reaches them.
+    /// ``resolveChain(of:variant:registry:visited:loops:)``, reading components only as
+    /// the chain reaches them.
     ///
     /// - Parameters:
     ///   - ref: The component id the instance names.
+    ///   - variant: The instance's `variant`.
     ///   - visited: The component ids already on this expansion chain.
     ///   - loops: The registry's component loops.
     ///   - lookup: The component an id names, with its children, or `nil`.
-    /// - Returns: As ``resolveChain(of:registry:visited:loops:)``.
+    /// - Returns: As ``resolveChain(of:variant:registry:visited:loops:)``.
     static func resolveChain(
         of ref: String,
+        variant: [String: String]? = nil,
         visited: Set<String>,
         loops: ComponentLoopIndex,
         lookup: (String) -> PenNode?
     ) -> (PenNode, Set<String>)? {
-        guard var component = lookup(ref) else { return nil }
-
-        var chainVisited = visited
-        chainVisited.insert(ref)
-        var links: [PenNode] = []
-        while case let .ref(innerRef) = component.kind {
-            guard !loops.closesLoop(entering: innerRef.ref, onChain: chainVisited),
-                  let next = lookup(innerRef.ref)
-            else { break }
-            links.append(component)
-            chainVisited.insert(innerRef.ref)
-            component = next
-        }
-        for link in links.reversed() {
+        guard let chain = followChain(
+            of: PenNode.RefData(ref: ref, variant: variant), visited: visited, loops: loops, lookup: lookup
+        ) else { return nil }
+        var component = chain.component
+        for link in chain.links.reversed() {
             guard case let .ref(linkRef) = link.kind else { continue }
             if let rootOverrides = linkRef.rootOverrides, !rootOverrides.isEmpty {
                 component = PenNodePatcher.patchNode(component, with: rootOverrides)
             }
             if let overrides = linkRef.descendants {
-                component = PenNodePatcher.applyOverrides(to: component, overrides: overrides)
+                if loops.variants.setOfMember[component.id] == nil {
+                    component = PenNodePatcher.applyOverrides(to: component, overrides: overrides)
+                } else {
+                    let target = loops.variants.canonicalizing(component)
+                    let carried = PenVariantKeyCarrier(variant: target, loops: loops)
+                        .carrying(overrides, lookup: lookup)
+                    component = applying(carried, to: target, enteringRoot: true, loops: loops, lookup: lookup) {
+                        PenOverrideKeyResolver(component: target, loops: loops, lookup: lookup)
+                    }
+                }
             }
             component.common = transferCommonProperties(from: link.common, to: component.common)
         }
-        return (component, chainVisited)
+        return (component, chain.visited)
+    }
+
+    /// Walks a `ref`'s alias chain to the node the expansion clones, picking a variant
+    /// wherever the chain enters a set.
+    ///
+    /// An instance's `variant` replaces that of every alias it goes through, until a set
+    /// uses it; a variant that is itself a `ref` then asks what it writes.
+    ///
+    /// - Parameters:
+    ///   - refData: The instance's payload.
+    ///   - visited: The component ids already on the expansion chain.
+    ///   - loops: The registry's component loops and variants sets.
+    ///   - lookup: The component an id names, or `nil`.
+    /// - Returns: The chain, or `nil` when the first component is missing or is a set
+    ///   with no variants.
+    static func followChain(
+        of refData: PenNode.RefData,
+        visited: Set<String>,
+        loops: ComponentLoopIndex,
+        lookup: (String) -> PenNode?
+    ) -> ComponentChain? {
+        var passed = visited
+        func enter(_ id: String, asking requested: inout [String: String]?) -> PenNode? {
+            var target = id
+            if loops.variants.sets[id] != nil {
+                guard let member = loops.variants.variant(of: id, asking: requested) else { return nil }
+                target = member
+                requested = nil
+            }
+            guard let node = lookup(target) else { return nil }
+            passed.insert(loops.variants.vertex(of: id))
+            return node
+        }
+        let first = loops.variants.canonical(refData)
+        var requested = first.variant
+        guard var component = enter(first.ref, asking: &requested) else { return nil }
+        var links: [PenNode] = []
+        while case let .ref(inner) = component.kind {
+            let next = loops.variants.canonical(inner)
+            var asked = requested ?? next.variant
+            guard !loops.closesLoop(entering: next.ref, onChain: passed),
+                  let found = enter(next.ref, asking: &asked)
+            else { break }
+            links.append(component)
+            component = found
+            requested = asked
+        }
+        return ComponentChain(component: component, links: links, visited: passed)
+    }
+
+    /// Where an alias chain ends, and what it went through.
+    struct ComponentChain: Friendly {
+        /// The node the expansion clones, before the links' overrides.
+        var component: PenNode
+
+        /// The alias `ref`s passed through, outermost first.
+        var links: [PenNode]
+
+        /// The component ids on the expansion chain, those passed included.
+        var visited: Set<String>
     }
 
     /// Hands overrides on nodes other components wrote to the nested instances that
@@ -159,24 +260,29 @@ extension PenRefExpander {
     /// - Returns: The clone with the overrides written into its nested `ref` nodes.
     static func handDown(
         _ overrides: [String: [String: PenDescendantOverride]],
-        into node: PenNode
+        into node: PenNode,
+        keyedBy translate: HandedKeys = { _, handed in handed }
     ) -> PenNode {
         var pending = overrides
-        return handDown(&pending, into: node)
+        return handDown(&pending, into: node, keyedBy: translate)
     }
 
-    /// ``handDown(_:into:)``, taking what it places out of `pending`.
+    /// What a nested instance takes handed overrides under, given its payload.
+    typealias HandedKeys = (PenNode.RefData, [String: PenDescendantOverride]) -> [String: PenDescendantOverride]
+
+    /// ``handDown(_:into:keyedBy:)``, taking what it places out of `pending`.
     private static func handDown(
         _ pending: inout [String: [String: PenDescendantOverride]],
-        into node: PenNode
+        into node: PenNode,
+        keyedBy translate: HandedKeys
     ) -> PenNode {
         PenTreeRewrite.rewrite(node, context: ()) { current, _ in
             guard !pending.isEmpty else { return .keep(current) }
             guard case var .ref(data) = current.kind else { return .descend(current, ()) }
-            var changed = PenNodePatcher.rewritingSlotContent(of: &data) { handDown(&pending, into: $0) }
+            var changed = PenNodePatcher.rewritingSlotContent(of: &data) { handDown(&pending, into: $0, keyedBy: translate) }
             if let handed = pending.removeValue(forKey: current.id) {
                 var descendants = data.descendants ?? [:]
-                for (key, outer) in handed {
+                for (key, outer) in translate(data, handed) {
                     descendants[key] = merging(outer, over: descendants[key])
                 }
                 data.descendants = descendants
@@ -188,7 +294,7 @@ extension PenRefExpander {
     }
 
     /// An outer instance's override laid over a nested instance's own for the same key.
-    private static func merging(
+    static func merging(
         _ outer: PenDescendantOverride,
         over inner: PenDescendantOverride?
     ) -> PenDescendantOverride {

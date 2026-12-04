@@ -92,7 +92,6 @@ no document, so accepting any of those would be accepting an argument it ignores
 | `connection-across-pages` | error | A connection with an end on a page other than its own, so it draws nothing |
 | `page-key-stripped` | warning | A page holding keys beyond `id`, `name` and `children` (`metadata` among them), which Pen strips when it saves the file |
 | `page-name-blank` | warning | A page with no name, or a blank one, which Pen renames `Page N` when it saves the file; `woodcase pages rename` names it |
-| `variant-ref-unresolved` | warning | A `ref` to a `variants` set, which Woodcase does not resolve yet, so it draws nothing |
 | `connection-style-ignored` | warning | A connection whose `metadata.woodcase` routing or arrowhead is not a spelling Woodcase draws, so it draws straight or with no arrowhead there |
 | `shadow-spread-stale` | warning | A `metadata.woodcase.shadowSpread` entry made for a shadow the node no longer has at its place — Pen changed, moved or removed it — so the shadow casts without its spread |
 | `paint-blend-lowest` | warning | A node's lowest drawn paint — its first enabled fill, or its first stroke paint when it has no fill — has a blend mode. A paint blends only with the paints beneath it on its node, so this one blends with nothing and draws as normal; Pen blends it with what lies behind the node. The fix moves the blend to the node |

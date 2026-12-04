@@ -106,7 +106,7 @@ extension NodePropertyCodec {
     /// - Throws: The `DecodingError` the payload raises for the new value.
     static func patchingKind(_ kind: PenNode.Kind, field: String, value: AnyCodable) throws -> PenNode.Kind {
         switch kind {
-        case let .frame(data): try .frame(patchingPayload(data, field: field, value: value))
+        case let .frame(data): try .frame(patchingPayload(data, field: field, value: value).inRole(data.role))
         case let .text(data): try .text(patchingPayload(data, field: field, value: value))
         case let .rectangle(data): try .rectangle(patchingPayload(data, field: field, value: value))
         case let .ellipse(data): try .ellipse(patchingPayload(data, field: field, value: value))

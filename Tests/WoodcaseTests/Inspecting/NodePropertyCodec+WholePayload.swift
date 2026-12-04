@@ -46,7 +46,8 @@ extension NodePropertyCodec {
     /// - Throws: `DecodingError` if the dictionary does not describe this payload.
     static func makeKind(like kind: PenNode.Kind, from dictionary: [String: AnyCodable]) throws -> PenNode.Kind {
         switch kind {
-        case .frame: try .frame(decode(PenNode.FrameData.self, from: dictionary))
+        // The payload does not say whether it is a frame or a variants set; the kind does.
+        case let .frame(data): try .frame(decode(PenNode.FrameData.self, from: dictionary).inRole(data.role))
         case .text: try .text(decode(PenNode.TextData.self, from: dictionary))
         case .rectangle: try .rectangle(decode(PenNode.RectangleData.self, from: dictionary))
         case .ellipse: try .ellipse(decode(PenNode.EllipseData.self, from: dictionary))

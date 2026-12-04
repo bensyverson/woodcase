@@ -42,7 +42,9 @@ extension DocumentLinter {
     /// - Returns: The findings, one per faulty key across every `descendants` entry, in
     ///   key order.
     static func overrideFindings(_ row: TreeRow, node: PenNode, in context: Context) -> [LintFinding] {
-        guard case let .ref(refData) = node.kind, let descendants = refData.descendants else { return [] }
+        guard case let .ref(written) = node.kind,
+              let descendants = context.document.carryingVariantKeys(written).descendants
+        else { return [] }
 
         var found: [LintFinding] = []
         for descendantKey in descendants.keys.sorted() {
@@ -123,6 +125,9 @@ extension DocumentLinter {
             try context.document.validateOverrideTarget(op)
             return []
         } catch let EditingError.overrideTargetNotFound(_, _, candidates) {
+            if context.document.isJudgedByAVariant(descendantKey, ofInstance: refID) {
+                return []
+            }
             if let spelled = context.document.penSpelling(ofDroppedKey: descendantKey, ofInstance: refID) {
                 let assignments = override.properties.keys.sorted().map { "\($0)=<value>" }.joined(separator: " ")
                 return [LintFinding(

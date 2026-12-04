@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Ask headless Pen for every node of a .pen file with its instances expanded.
+
+    scripts/pen-resolved <file.pen> [--out <dir>] [--export <id,...>]
+
+Writes <name>.resolved.json: a list, in Pen's own visiting order, of every node on
+every page, `{id, type, width, height, x, y, fill?}`. `x` and `y` are parent-relative,
+a node inside an instance has the slash path Pen addresses it by, and `fill` is kept
+only when it is one string. `pen-oracle` cannot say this: its layout holds no node
+inside an instance. Pen reports invalid overrides on the file it loads; the script
+prints those lines and carries on, since such a file is a probe of what Pen drops.
+`--export` also writes <name>-<id>.png at 1x for the nodes named: `pen-oracle` exports
+every board, which Pen refuses for a file with invalid properties or imports.
+
+A fixture generator, run by hand: the test suite never calls `pen`. Needs the `pen`
+CLI, logged in, and the Bash sandbox disabled. Standard library only.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+MARK = "@resolved@"
+SCRIPT = (
+    "Print('" + MARK + "'+JSON.stringify(Get((n,c)=>{if(c.depth===0)return;"
+    "const b=c.bounds;return {id:n.id,type:n.type,width:b.width,height:b.height,x:b.x,y:b.y,"
+    "fill:typeof n.fill==='string'?n.fill:undefined}},{resolveInstances:true})))"
+)
+
+
+def main():
+    arguments = sys.argv[1:]
+    out = None
+    if "--out" in arguments:
+        index = arguments.index("--out")
+        out = arguments[index + 1]
+        del arguments[index:index + 2]
+    boards = []
+    if "--export" in arguments:
+        index = arguments.index("--export")
+        boards = arguments[index + 1].split(",")
+        del arguments[index:index + 2]
+    if len(arguments) != 1 or arguments[0].startswith("-"):
+        print(__doc__, file=sys.stderr)
+        return 2
+    source = os.path.abspath(arguments[0])
+    out = out or os.path.dirname(source)
+    name = os.path.basename(source)[: -len(".pen")]
+    with tempfile.TemporaryDirectory() as work:
+        lines = ['execute({input: "%s"})' % SCRIPT]
+        if boards:
+            export = "Export(%s,'png','%s',{scale:1})" % (str(boards), work)
+            lines.append('execute({input: "%s"})' % export)
+        run = subprocess.run(
+            ["pen", "interactive", "--in", source, "--out", os.path.join(work, "saved.pen")],
+            input="\n".join(lines + ["exit()"]) + "\n",
+            capture_output=True, text=True, timeout=300,
+        )
+        for board in boards:
+            image = os.path.join(work, board + ".png")
+            if not os.path.exists(image):
+                print("pen-resolved: no export of " + board, file=sys.stderr)
+                return 5
+            shutil.copy(image, os.path.join(out, "%s-%s.png" % (name, board)))
+    rows = None
+    for line in run.stdout.split("\n"):
+        if line.startswith(MARK):
+            rows = json.loads(line[len(MARK):])
+    for line in (run.stdout + run.stderr).split("\n"):
+        if "[ERROR]" in line:
+            print(line)
+    if rows is None:
+        print("pen-resolved: Pen answered nothing\n" + run.stdout, file=sys.stderr)
+        return 5
+    path = os.path.join(out, name + ".resolved.json")
+    with open(path, "w") as handle:
+        handle.write("[\n" + ",\n".join(json.dumps(row, separators=(",", ":")) for row in rows) + "\n]\n")
+    print("wrote %s (%d nodes)" % (path, len(rows)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

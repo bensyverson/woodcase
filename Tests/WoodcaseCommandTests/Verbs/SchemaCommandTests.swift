@@ -21,7 +21,7 @@ struct SchemaCommandTests {
 
     /// One node of every type, addressed by id.
     private static let nodeIDs: [PenNode.NodeType: String] = [
-        .frame: "NFrme", .group: "NGrup", .rectangle: "NRect", .ellipse: "NElps",
+        .frame: "NFrme", .variants: "chip", .group: "NGrup", .rectangle: "NRect", .ellipse: "NElps",
         .path: "NPath", .polygon: "NPoly", .text: "NText", .note: "NNote",
         .icon: "NIcon", .script: "NScpt",
         .ref: "NRefr", .line: "NLine", .browser: "NBrws", .connection: "NConn",
@@ -74,7 +74,9 @@ struct SchemaCommandTests {
 
     @Test("Every type's table lists every path `set` accepts", arguments: PenNode.NodeType.allCases)
     func tableMatchesWhatSetAccepts(type: PenNode.NodeType) throws {
-        let fixture = try CommandFixture(fixture: "every-node-type.pen")
+        // `every-node-type.pen` holds no variants set.
+        let name = type == .variants ? "variants-selection.pen" : "every-node-type.pen"
+        let fixture = try CommandFixture(fixture: name)
         let id = try #require(Self.nodeIDs[type])
         let accepted = try acceptedPaths(fixture, id)
         let run = try fixture.run("schema", type.rawValue)

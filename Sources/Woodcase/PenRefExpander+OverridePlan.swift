@@ -57,7 +57,23 @@ extension PenRefExpander {
             // away from reach one entry, the path names what is drawn.
             for (key, override) in unresolved {
                 fileRepointed(override, under: key, among: overrides)
+                fileSwitchable(override, under: key, resolver: resolver)
             }
+        }
+
+        /// Files a path below a nested instance that draws or holds a variant, which
+        /// judges it once it knows the variant: an override may switch it, or the key
+        /// may carry over to another variant.
+        private mutating func fileSwitchable(
+            _ override: PenDescendantOverride,
+            under key: String,
+            resolver: PenOverrideKeyResolver
+        ) {
+            let steps = key.split(separator: NodeAddress.separator, maxSplits: 1).map(String.init)
+            guard steps.count == 2, resolver.reachesVariants(below: steps[0]),
+                  nested[steps[0]]?[steps[1]] == nil
+            else { return }
+            nested[steps[0], default: [:]][steps[1]] = override
         }
 
         /// Files a path into a nested `ref` the instance repoints, and nothing else.
@@ -79,8 +95,8 @@ extension PenRefExpander {
     /// Every instance of a component resolves its keys against the same placement, so
     /// it is built once per expansion rather than once per instance.
     final class ResolverCache {
-        /// Component id → its resolver.
-        private var resolvers: [String: PenOverrideKeyResolver] = [:]
+        /// What a `ref` asks for → the resolver of what it draws.
+        private var resolvers: [Request: PenOverrideKeyResolver] = [:]
 
         /// The component loops of the registry this expansion reads, which decide
         /// where it stops.
@@ -93,11 +109,11 @@ extension PenRefExpander {
             self.loops = loops
         }
 
-        /// The resolver for a component, built on first use.
+        /// The resolver for the component an id names, asked for with no `variant`.
         ///
         /// - Parameters:
-        ///   - ref: The component id the instance's `ref` names.
-        ///   - component: The component root the instance clones.
+        ///   - ref: The component id.
+        ///   - component: The component root.
         ///   - registry: Component id → component.
         /// - Returns: The resolver.
         func resolver(
@@ -105,11 +121,36 @@ extension PenRefExpander {
             component: PenNode,
             registry: [String: PenNode]
         ) -> PenOverrideKeyResolver {
-            if let cached = resolvers[ref] {
+            resolver(for: PenNode.RefData(ref: ref), component: component, registry: registry)
+        }
+
+        /// What decides the component a `ref` clones.
+        private struct Request: Friendly {
+            /// The component id it names.
+            var ref: String
+
+            /// Its `variant`.
+            var variant: [String: String]?
+        }
+
+        /// The resolver for the component a `ref` clones, built on first use.
+        ///
+        /// - Parameters:
+        ///   - refData: The instance's payload.
+        ///   - component: The component root the instance clones.
+        ///   - registry: Component id → component.
+        /// - Returns: The resolver.
+        func resolver(
+            for refData: PenNode.RefData,
+            component: PenNode,
+            registry: [String: PenNode]
+        ) -> PenOverrideKeyResolver {
+            let request = Request(ref: refData.ref, variant: refData.variant)
+            if let cached = resolvers[request] {
                 return cached
             }
             let built = PenOverrideKeyResolver(component: component, registry: registry, loops: loops)
-            resolvers[ref] = built
+            resolvers[request] = built
             return built
         }
     }

@@ -35,6 +35,8 @@ struct KindEnvelope: Friendly {
             switch nodeType {
             case .frame:
                 kind = try .frame(PenNode.FrameData(from: decoder))
+            case .variants:
+                kind = try PenNode.Kind.decoding(.variants, from: decoder)
             case .text:
                 kind = try .text(PenNode.TextData(from: decoder))
             case .rectangle:
@@ -77,7 +79,7 @@ struct KindEnvelope: Friendly {
 
         switch kind {
         case let .frame(data):
-            try container.encode(PenNode.NodeType.frame, forKey: .type)
+            try container.encode(kind.typeName, forKey: .type)
             try data.encode(to: encoder)
         case let .text(data):
             try container.encode(PenNode.NodeType.text, forKey: .type)

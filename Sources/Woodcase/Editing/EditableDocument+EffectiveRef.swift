@@ -69,12 +69,15 @@ public extension EditableDocument {
     /// - Returns: The ref payload as the expansion will see it, or `nil` when the node
     ///   is missing or is not a `ref` there.
     func effectiveRefData(of nodeID: String, enclosedBy enclosing: PenNode.RefData?) -> PenNode.RefData? {
-        guard let node = componentNode(nodeID), case let .ref(authored) = node.kind else { return nil }
-        guard let override = enclosing?.descendants?[nodeID],
-              Self.canRewriteRefPayload(override),
-              case let .ref(patched) = PenNodePatcher.applyOverride(to: node, override: override).kind
-        else { return authored }
-        return patched
+        guard var node = componentNode(nodeID), case let .ref(written) = node.kind else { return nil }
+        let authored = componentLoopIndex.variants.canonical(written)
+        guard let override = enclosing?.descendants?[nodeID], Self.canRewriteRefPayload(override) else {
+            return carryingVariantKeys(authored)
+        }
+        node.kind = .ref(authored)
+        guard case let .ref(patched) = PenNodePatcher.applyOverride(to: node, override: override).kind
+        else { return carryingVariantKeys(authored) }
+        return carryingVariantKeys(patched)
     }
 
     /// Where an instance lands once its alias chain is followed: the component root it
@@ -115,30 +118,23 @@ public extension EditableDocument {
     ///   reusable component — the two cases the expansion leaves as written.
     func componentPlacement(of refData: PenNode.RefData, onChain chain: Set<String>) -> ComponentPlacement? {
         guard !closesComponentLoop(entering: refData.ref, onChain: chain),
-              var component = reusableComponent(refData.ref)
+              let followed = PenRefExpander.followChain(
+                  of: refData, visited: chain, loops: componentLoopIndex, lookup: { reusableComponent($0) }
+              )
         else { return nil }
-
-        var passed = chain
-        passed.insert(refData.ref)
-        while case let .ref(inner) = component.kind {
-            guard !closesComponentLoop(entering: inner.ref, onChain: passed),
-                  let next = reusableComponent(inner.ref)
-            else { break }
-            passed.insert(inner.ref)
-            component = next
-        }
-        return ComponentPlacement(rootID: component.id, chain: passed)
+        return ComponentPlacement(rootID: followed.component.id, chain: followed.visited)
     }
 
     /// Whether an override could change what a `ref` node places, or how.
     ///
-    /// Only two of a ref's keys are read here — `ref` and `descendants` — so an
-    /// override that names neither leaves the payload as authored, and the patch (a
+    /// Three of a ref's keys are read here — `ref`, `variant` and `descendants` — so an
+    /// override that names none leaves the payload as authored, and the patch (a
     /// JSON round trip of the node) is skipped. A whole-node replacement names `type`
     /// and can rewrite either.
     private static func canRewriteRefPayload(_ override: PenDescendantOverride) -> Bool {
         override.isObjectReplacement
             || override.properties["ref"] != nil
+            || override.properties["variant"] != nil
             || override.properties["descendants"] != nil
     }
 

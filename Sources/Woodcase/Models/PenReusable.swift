@@ -8,10 +8,8 @@ import Foundation
 /// What a node's `reusable` key holds (format 2.25).
 ///
 /// Usually a flag. On a variants set it is the axes and their values, and on a
-/// component inside one the values that select it. Woodcase keeps both axis forms as
-/// written and does not resolve them yet, so only ``flag(_:)`` `true` makes a
-/// component. A boolean literal is that flag, so `common.reusable == true` asks
-/// exactly that.
+/// variant the values that select it, which also makes it a component
+/// (``PenNodeCommon/marksComponent``). A boolean literal is the flag form.
 public enum PenReusable: Friendly, ExpressibleByBooleanLiteral {
     /// Whether the node is a component.
     case flag(Bool)

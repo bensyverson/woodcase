@@ -27,7 +27,6 @@ public extension EditingError {
         case .lastPage: "lastPage"
         case .pageWithParent: "pageWithParent"
         case .pageCollaborationUnsupported: "pageCollaborationUnsupported"
-        case .variantSetUnsupported: "variantSetUnsupported"
         case .reusableNotKept: "reusableNotKept"
         case .noteTintRetired: "noteTintRetired"
         case .invalidNodeID: "invalidNodeID"

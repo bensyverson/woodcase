@@ -27,7 +27,8 @@ public extension PenNode {
             justifyContent: PenJustifyContent? = nil,
             alignItems: PenAlignItems? = nil,
             slot: [String]? = nil,
-            children: [PenNode]? = nil
+            children: [PenNode]? = nil,
+            role: Role = .frame
         ) {
             self.width = width
             self.height = height
@@ -47,6 +48,7 @@ public extension PenNode {
             self.alignItems = alignItems
             self.slot = slot
             self.children = children
+            self.role = role
         }
 
         public var width: PenSizing?
@@ -71,6 +73,8 @@ public extension PenNode {
         /// restriction — Pen accepts any node in a slot. See ``ComponentSlotInfo``.
         public var slot: [String]?
         public var children: [PenNode]?
+        /// The node's `type`: a frame, or a variants set, which shares its properties.
+        public var role: Role = .frame
 
         public enum CodingKeys: String, CodingKey {
             case width, height, cornerRadius, clip

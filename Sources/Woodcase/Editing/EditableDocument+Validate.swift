@@ -41,7 +41,6 @@ extension EditableDocument {
             try validateRootOverride(op)
         case let .detachRef(op):
             try requireRef(op.refNodeID)
-            try refuseWritingThroughVariantSet(op.refNodeID)
         case let .addVariable(op):
             try requireNoVariable(op.name)
         case let .updateVariable(op):
@@ -183,7 +182,6 @@ extension EditableDocument {
     ///   ``EditingError/overrideValueRejected(refID:descendantKey:key:expected:actual:)``.
     func validateOverride(_ op: EditOperation.OverrideDescendant) throws {
         try requireRef(op.refNodeID)
-        try refuseWritingThroughVariantSet(op.refNodeID)
         try validateOverrideTarget(op)
         try validateOverrideValues(op)
         try refuseComponentLoops(closedBy: .overrideDescendant(op))
@@ -198,7 +196,6 @@ extension EditableDocument {
     ///   ``EditingError/rootOverrideValueRejected(refID:key:expected:actual:)``.
     func validateRootOverride(_ op: EditOperation.OverrideRoot) throws {
         try requireRef(op.refNodeID)
-        try refuseWritingThroughVariantSet(op.refNodeID)
         try validateRootOverrideKeys(op)
         try validateRootOverrideValues(op)
         try refuseComponentLoops(closedBy: .overrideRoot(op))

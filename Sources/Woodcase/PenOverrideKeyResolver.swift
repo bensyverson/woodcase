@@ -80,6 +80,9 @@ struct PenOverrideKeyResolver: Friendly {
 
         /// The scope whose expansion the node sits in: 0 for the component's own tree.
         var placement: Int
+
+        /// The node's name.
+        var name: String?
     }
 
     /// The scope the component itself writes.
@@ -91,6 +94,9 @@ struct PenOverrideKeyResolver: Friendly {
 
     /// Pen's key for each expansion path.
     private var keys: [String: String] = [:]
+
+    /// The keys of the instances that draw a variant, or hold one that does.
+    private(set) var variantHolders: Set<String> = []
 
     /// Places a component's expansion so keys can be resolved against it.
     ///
@@ -115,6 +121,7 @@ struct PenOverrideKeyResolver: Friendly {
         builder.placeRoot(component, lookup: lookup)
         entries = builder.entries
         keys = builder.keys
+        variantHolders = builder.variantHolders
     }
 
     /// The node a `descendants` key names, or `nil` when Pen would drop the key.

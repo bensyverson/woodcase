@@ -558,7 +558,7 @@ public enum PropertyDiff {
     /// The `kind.*` paths of the format's own keys on one type.
     private static func formatKindKeys(_ type: PenNode.NodeType) -> Set<String> {
         switch type {
-        case .frame:
+        case .frame, .variants:
             Set(["kind.width", "kind.height", "kind.cornerRadius", "kind.clip",
                  "kind.fills", "kind.stroke", "kind.strokeWidth",
                  "kind.strokeLinecap", "kind.strokeLinejoin", "kind.strokeAlignment",

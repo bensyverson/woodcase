@@ -94,7 +94,7 @@ extension PenDocument {
         var occurrences: [String: [Bool]] = [:]
         var pending = Array(allPageChildren.reversed())
         while let node = pending.popLast() {
-            occurrences[node.id, default: []].append(node.common.reusable == true)
+            occurrences[node.id, default: []].append(node.isComponentDefinition)
             pending += node.kind.inlineChildren.reversed()
         }
         let nodeRepeats = occurrences.values.contains { $0.count > 1 }

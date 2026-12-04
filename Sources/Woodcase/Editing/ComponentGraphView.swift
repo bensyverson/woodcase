@@ -29,7 +29,7 @@ struct ComponentGraphView {
     /// Whether a `ref` naming `id` would place a component after the edit.
     func isComponent(_ id: String) -> Bool {
         if let entry = edit.nodes[id] {
-            return entry?.common.reusable == true
+            return entry?.isComponentDefinition == true
         }
         return document.reusableComponent(id) != nil
     }
@@ -57,8 +57,9 @@ struct ComponentGraphView {
         var seen: Set<String> = []
         while let id = pending.popLast() {
             guard seen.insert(id).inserted, let node = node(id) else { continue }
+            let variants = document.componentLoopIndex.variants
             for target in node.renderedComponentIDs + (edit.rendered[id] ?? []) where isComponent(target) {
-                found.insert(target)
+                found.insert(variants.vertex(of: target))
             }
             pending += children(of: id)
         }

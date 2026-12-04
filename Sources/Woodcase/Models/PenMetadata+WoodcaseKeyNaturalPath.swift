@@ -156,7 +156,7 @@ public extension PenMetadata.WoodcaseKey {
     static let noteTypes: Set<PenNode.NodeType> = [.note]
 
     /// The types whose stroke follows one outline the dashes can flow around.
-    private static let dashedTypes: Set<PenNode.NodeType> = [.frame, .rectangle, .ellipse, .polygon, .path, .line]
+    private static let dashedTypes: Set<PenNode.NodeType> = [.frame, .variants, .rectangle, .ellipse, .polygon, .path, .line]
 
     /// Every key with a natural path, by that path.
     private static let byNaturalPath: [String: Self] = Dictionary(

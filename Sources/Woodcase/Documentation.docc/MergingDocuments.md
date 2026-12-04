@@ -149,13 +149,10 @@ which component holds which — though the result, checked whole, holds none. Se
 ### Guards on authored writes
 
 A merge takes what theirs' file holds, so a session applies its operations with the
-guards on authored writes off: the component-loop rule, the refusal to write overrides on
-a `ref` naming a variants set (``EditingError/variantSetUnsupported(refID:setID:)``) and
+guards on authored writes off: the component-loop rule and
 the refusal to make a note or a browser reusable
 (``EditingError/reusableNotKept(nodeID:type:)``). Refusing them would leave the file
-unfollowable without unmaking its state. A merge can also combine the two sides into such a
-state, as when ours points a `ref` at a variants set and theirs writes its overrides; both
-changes are kept.
+unfollowable without unmaking its state.
 
 ### What a merge does not do
 

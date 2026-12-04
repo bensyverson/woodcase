@@ -21,8 +21,8 @@ extension EditableDocument {
             }
             return ComponentGraphSite(
                 parent: parents[nodeID],
-                isComponent: node.common.reusable == true,
-                isInsideComponent: ancestors(of: nodeID).contains { nodes[$0]?.common.reusable == true },
+                isComponent: node.isComponentDefinition,
+                isInsideComponent: ancestors(of: nodeID).contains { nodes[$0]?.isComponentDefinition == true },
                 rendered: node.renderedComponentIDs
             )
         }
@@ -46,6 +46,10 @@ extension EditableDocument {
         for (index, nodeID) in subjects.enumerated() {
             let old = before[index], new = after[index]
             let involved = old.isInsideComponent || new.isInsideComponent || old.isComponent || new.isComponent
+            // A variant's values and place decide what its set draws.
+            if involved, _expansionCache?.componentLoops?.variants.isEmpty == false {
+                return true
+            }
             if old.isComponent != new.isComponent {
                 return true
             }
@@ -63,7 +67,7 @@ extension EditableDocument {
     private func carriesGraphNodes(_ rootID: String) -> Bool {
         descendantIDs(of: rootID).contains { id in
             guard let node = nodes[id] else { return false }
-            return node.common.reusable == true || !node.renderedComponentIDs.isEmpty
+            return node.isComponentDefinition || !node.renderedComponentIDs.isEmpty
         }
     }
 }

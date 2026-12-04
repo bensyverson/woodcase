@@ -274,7 +274,7 @@ public enum TreeView {
             absRect: context.settled.absoluteRects[rectID],
             clip: rowOverflow.clip,
             overflowAxes: rowOverflow.axes,
-            isReusable: node.common.reusable == true,
+            isReusable: node.isComponentDefinition,
             isInstance: isInstance,
             isSlot: isSlot(node.kind),
             childCount: children.count,
@@ -298,7 +298,7 @@ public enum TreeView {
         }
         var childScope = placedScope
         // A definition is its component, entered — as the expansion has it.
-        if placement.componentRootID == nil, node.common.reusable == true {
+        if placement.componentRootID == nil, node.isComponentDefinition {
             childScope.components.insert(nodeID)
         }
         // A group has no box to clip its children to, and its rect is their union measured

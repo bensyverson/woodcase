@@ -7,8 +7,7 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// The guards that judge an authored write — one through a variants set, or one that
-/// makes a note reusable — do not judge a state another writer's file holds, or one a
+/// A guard that judges an authored write — one that makes a note reusable — does not judge a state another writer's file holds, or one a
 /// session's own history returns to.
 @MainActor
 struct FileStateGuardTests {
@@ -97,15 +96,5 @@ struct FileStateGuardTests {
         try session.submit(.undo)
 
         #expect(session.document.materialize() == base.materialize())
-    }
-
-    @Test("An authored write through a variants set is still refused")
-    func authoredWriteStillRefused() throws {
-        let document = try Self.document(ref: #""ref":"set""#)
-        #expect(throws: EditingError.variantSetUnsupported(refID: "inst", setID: "set")) {
-            try document.apply(.setProperties(EditOperation.SetProperties(
-                nodeID: "inst", properties: ["kind.rootOverrides": ["fill": "#112233"]]
-            )))
-        }
     }
 }

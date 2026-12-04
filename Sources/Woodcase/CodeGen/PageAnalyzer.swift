@@ -40,6 +40,7 @@ public enum PageAnalyzer {
 
         let frames = document.firstPageChildren.filter { node in
             guard case .frame = node.kind,
+                  !node.isVariantSet,
                   node.common.reusable != true,
                   !variantIDs.contains(node.id)
             else { return false }

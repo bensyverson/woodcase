@@ -62,6 +62,10 @@ extension PenNode {
         guard let nodeType = NodeType(rawValue: typeString) else {
             return try (unknown(typeString, id: id, common: common, from: decoder), nil)
         }
+        // Creating and extending variant sets is not an authored edit yet.
+        if nodeType == .variants, PenDecodingMode.of(decoder) == .authoring {
+            throw unknownTypeRefusal(typeString, at: decoder.codingPath + [CodingKeys.type])
+        }
         common = try migratingTopLevelNaturalKeys(common, of: nodeType, from: decoder)
         let payloadDecoder = ChildDeferringDecoder(decoder)
         var kind = try Kind.decoding(nodeType, from: payloadDecoder)
@@ -92,10 +96,6 @@ extension PenNode {
         var props: [String: AnyCodable] = [:]
         for key in dynContainer.allKeys where !Self.sharedKeys.contains(key.stringValue) {
             props[key.stringValue] = try dynContainer.decode(AnyCodable.self, forKey: key)
-        }
-        // A variants set's nodes are held as written, so their dashes are upgraded here.
-        if typeString == variantSetTypeName {
-            props = PenStrokeDash.upgraded(inVariantSet: props)
         }
         return PenNode(id: id, common: common, kind: .unknown(typeName: typeString, properties: props), extras: PenExtras())
     }

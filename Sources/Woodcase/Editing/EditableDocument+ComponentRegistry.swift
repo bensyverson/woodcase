@@ -10,7 +10,7 @@ extension EditableDocument {
     ///
     /// Called during `init` to build the initial registry from the flattened document.
     func populateComponentRegistry() {
-        for (nodeID, node) in nodes where node.common.reusable == true {
+        for (nodeID, node) in nodes where node.isComponentDefinition {
             componentRegistry[nodeID] = node
         }
     }
@@ -22,7 +22,7 @@ extension EditableDocument {
     ///
     /// - Parameter nodeID: The ID of the node to check.
     func updateComponentRegistry(for nodeID: String) {
-        if let node = nodes[nodeID], node.common.reusable == true {
+        if let node = nodes[nodeID], node.isComponentDefinition {
             componentRegistry[nodeID] = node
         } else {
             componentRegistry[nodeID] = nil

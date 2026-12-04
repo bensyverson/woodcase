@@ -124,7 +124,7 @@ public enum PenImportResolver {
     private static func extractReusables(from nodes: [PenNode]) -> [PenNode] {
         var result: [PenNode] = []
         for node in nodes {
-            if node.common.reusable == true {
+            if node.isComponentDefinition {
                 result.append(node)
             } else if let children = nodeChildren(node) {
                 result.append(contentsOf: extractReusables(from: children))

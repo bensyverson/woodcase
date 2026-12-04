@@ -17,6 +17,8 @@ public extension PenNode.NodeType {
         switch self {
         case .frame:
             "a container that lays its children out, with padding, gap and a radius"
+        case .variants:
+            "a frame of a component's variants; a ref to it draws one of them"
         case .group:
             "children moved and transformed together; it has no box of its own"
         case .rectangle:

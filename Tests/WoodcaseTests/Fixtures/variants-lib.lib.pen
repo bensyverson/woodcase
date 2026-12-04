@@ -1,0 +1,120 @@
+{
+ "version": "2.26",
+ "themes": {
+  "mode": [
+   "light",
+   "dark"
+  ]
+ },
+ "variables": {
+  "c": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#AA0000",
+     "theme": {
+      "mode": "light"
+     }
+    },
+    {
+     "value": "#0000AA",
+     "theme": {
+      "mode": "dark"
+     }
+    }
+   ]
+  }
+ },
+ "children": [
+  {
+   "type": "page",
+   "id": "lp",
+   "name": "L",
+   "children": [
+    {
+     "type": "variants",
+     "id": "lset",
+     "name": "lset",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "frame",
+       "id": "lS",
+       "reusable": {
+        "size": "s"
+       },
+       "width": 50,
+       "height": 20,
+       "fill": "$c",
+       "layout": "none",
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "lsd",
+         "width": 5,
+         "height": 5,
+         "fill": "#FF0000",
+         "name": "D"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "lL",
+       "reusable": {
+        "size": "l"
+       },
+       "width": 90,
+       "height": 40,
+       "fill": "$c",
+       "layout": "none",
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "lld",
+         "width": 8,
+         "height": 8,
+         "fill": "#FF0000",
+         "name": "D"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "lcard",
+     "reusable": true,
+     "width": 100,
+     "height": 50,
+     "layout": "none",
+     "children": [
+      {
+       "type": "ref",
+       "id": "lin",
+       "ref": "lset",
+       "x": 0,
+       "y": 0,
+       "variant": {
+        "size": "l"
+       }
+      }
+     ]
+    },
+    {
+     "type": "ref",
+     "id": "lalias",
+     "ref": "lL",
+     "x": 0,
+     "y": 0,
+     "reusable": true
+    }
+   ]
+  }
+ ]
+}

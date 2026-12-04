@@ -84,7 +84,6 @@ extension EditableDocument {
         )
         for refID in refIDs {
             try requireRef(refID)
-            try refuseWritingThroughVariantSet(refID)
             var expanded = try Self.removingInstances(of: dropping, from: detachExpansion(of: refID, expanding: dropping))
             var innerRekeys: [DetachRekey] = []
             if var detacher = fills {

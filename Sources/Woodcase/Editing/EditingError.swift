@@ -30,10 +30,6 @@ public enum EditingError: Error, Equatable, Sendable {
     /// document: the replicated state does not hold pages yet.
     case pageCollaborationUnsupported
 
-    /// A write through a `ref` naming a variants set, which Woodcase does not resolve yet:
-    /// an override, a slot write or a detach.
-    case variantSetUnsupported(refID: String, setID: String)
-
     /// A write making a note or a browser reusable, which Pen drops on save.
     case reusableNotKept(nodeID: String, type: String)
 

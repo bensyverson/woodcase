@@ -49,15 +49,6 @@ extension BatchErrorMessage {
                 in: dialect
             )
 
-        case let .variantSetUnsupported(refID, setID):
-            return sentence(
-                "\(name(refID, in: document)) draws the variants set \(setID), and Woodcase does not resolve "
-                    + "variants yet, so it takes no override and cannot be detached",
-                batch: "leave its overrides as they are, or edit the instance in Pen",
-                command: "leave its overrides as they are, or edit the instance in Pen",
-                in: dialect
-            )
-
         case let .reusableNotKept(nodeID, type):
             return sentence(
                 "Pen drops `reusable` from a \(type), so \(nodeID) cannot be made a component",

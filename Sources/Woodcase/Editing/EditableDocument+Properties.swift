@@ -42,7 +42,6 @@ extension EditableDocument {
     ///   ``EditingError/wouldCloseComponentLoop(path:)``.
     func validateUpdateKind(_ op: EditOperation.UpdateKind) throws {
         try requireNode(op.nodeID)
-        try refuseOverridingVariantSet(op.nodeID, with: op.kind)
         if !op.kind.canHaveChildren {
             guard (children[op.nodeID] ?? []).isEmpty, op.emptyChildren != .declared else {
                 throw EditingError.cannotHaveChildren(parentID: op.nodeID)
@@ -106,7 +105,6 @@ extension EditableDocument {
         _ op: EditOperation.SetProperties, onto base: PenNode? = nil
     ) throws -> (old: PenNode, new: PenNode) {
         let patch = try patchedNode(for: op, onto: base)
-        try refuseOverridingVariantSet(op.nodeID, with: patch.new.kind)
         try refuseReusablePenDrops(patch.new, replacing: patch.old)
         try refuseComponentLoops(closedBy: .setProperties(op))
         return patch
@@ -169,7 +167,7 @@ extension EditableDocument {
             }
             let referrers = componentReferrers
             let drawn = ([nodeID] + ancestorIDs).filter {
-                nodes[$0]?.common.reusable == true || !referrers.referrers(of: $0).isEmpty
+                nodes[$0]?.isComponentDefinition == true || !referrers.referrers(of: $0).isEmpty
             }
             for ref in layoutInstancesDrawing(drawn) {
                 cache.invalidateLayout(ref, ancestors: ancestors(of: ref))

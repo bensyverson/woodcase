@@ -25,6 +25,7 @@ extension PenNode.Kind {
     static func decoding(_ type: PenNode.NodeType, from decoder: Decoder) throws -> Self {
         switch type {
         case .frame: try decoded(PenNode.FrameData.self, as: frame, from: decoder)
+        case .variants: try variantSet(from: decoder)
         case .text: try decoded(PenNode.TextData.self, as: text, from: decoder)
         case .rectangle: try decoded(PenNode.RectangleData.self, as: rectangle, from: decoder)
         case .ellipse: try decoded(PenNode.EllipseData.self, as: ellipse, from: decoder)
@@ -60,6 +61,13 @@ extension PenNode.Kind {
         case let .connection(data): data
         case .unknown: nil
         }
+    }
+
+    /// A variants set's payload: a frame's, in the ``PenNode/FrameData/Role/variants`` role.
+    private static func variantSet(from decoder: Decoder) throws -> Self {
+        var data = try PenNode.FrameData(from: decoder)
+        data.role = .variants
+        return .frame(data)
     }
 
     /// Decodes one payload type and wraps it in its case.

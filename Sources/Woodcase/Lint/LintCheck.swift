@@ -203,10 +203,6 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// file.
     case pageNameBlank = "page-name-blank"
 
-    /// A `ref` naming a variants set, which this build does not resolve, so it draws
-    /// nothing here.
-    case variantRefUnresolved = "variant-ref-unresolved"
-
     /// The severity findings of this check carry.
     ///
     /// ``pipeline`` findings override it with the diagnostic's own severity; every
@@ -256,7 +252,7 @@ public enum LintCheck: String, Friendly, CaseIterable {
              .artboardOverlap, .duplicateName, .textOverflow, .codegenUnmappedOverride, .collapsedText,
              .collapsedAbsoluteFrame, .meshGradientDistorted, .textStyleStripped, .importNotFollowed,
              .shaderNotDrawn, .perSideStrokeOnShape, .spansStale, .strokeDashIgnored, .connectionStyleIgnored,
-             .shadowSpreadStale, .paintBlendLowest, .penDeletesConnection, .pageKeyStripped, .variantRefUnresolved,
+             .shadowSpreadStale, .paintBlendLowest, .penDeletesConnection, .pageKeyStripped,
              .pageNameBlank:
             .warning
         case .brokenRef, .importNotFound, .importUnreadable, .unresolvedVariable, .unknownIcon, .unknownIconLibrary,
@@ -349,8 +345,6 @@ public enum LintCheck: String, Friendly, CaseIterable {
             "A page holding keys beyond id, name and children, which Pen strips when it saves the file."
         case .pageNameBlank:
             "A page with no name, or a blank one, which Pen renames when it saves the file."
-        case .variantRefUnresolved:
-            "A ref to a variants set, which Woodcase does not resolve yet, so it draws nothing here."
         case .penDropsOverride:
             "An instance overriding a Woodcase-owned key (a dash, a lock, a blend), which Pen drops when it saves the file."
         case .componentLoop:

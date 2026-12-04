@@ -87,7 +87,7 @@ public enum PenParser {
                     document.version = PenDocument.currentFormatVersion
                     document = upgraded(document, diagnostics: diagnostics)
                 }
-                return noting(document, diagnostics: diagnostics)
+                return document
             case let .migrate(version):
                 var document: PenDocument
                 // An older file has no pages, so only a current one is at fault for that.
@@ -103,11 +103,11 @@ public enum PenParser {
                 }
                 document = document.protectingTextDecoration()
                 document.version = PenDocument.currentFormatVersion
-                return noting(upgraded(document, diagnostics: diagnostics), diagnostics: diagnostics)
+                return upgraded(document, diagnostics: diagnostics)
             case let .probeDifferentMajor(version):
                 let document = try StructuralProbe.decode(data, declaring: version)
                 warnReadOnly(version, diagnostics: diagnostics)
-                return noting(document, diagnostics: diagnostics)
+                return document
             }
         } catch let error as PenParserError {
             throw error.attaching(url)
@@ -160,14 +160,6 @@ public enum PenParser {
         document
             .repairingStructure(diagnostics: diagnostics)
             .adoptingNativeNoteColor(diagnostics: diagnostics)
-    }
-
-    /// Tells a reader what this build does not read of a document.
-    private static func noting(_ document: PenDocument, diagnostics: PenDiagnosticCollector?) -> PenDocument {
-        if let diagnostics {
-            document.noteSkippedContent(to: diagnostics)
-        }
-        return document
     }
 
     private static func decode(

@@ -22,7 +22,7 @@ extension PenNode {
     /// there to write the key at all.
     static let claimedKeys: [NodeType: Set<String>] = Dictionary(uniqueKeysWithValues: NodeType.allCases.map { type in
         let kindKeys = PropertyDiff.allKindKeys(type).map(NodePropertyCodec.rawKey(for:))
-        let containerKeys: Set<String> = type == .frame || type == .group ? ["children"] : []
+        let containerKeys: Set<String> = [.frame, .variants, .group].contains(type) ? ["children"] : []
         // A top-level `locked` is read into metadata (``migratingTopLevelNaturalKeys(_:of:from:)``).
         let naturalCommonKeys = NodePropertyCodec.naturalCommonPaths.map(NodePropertyCodec.rawKey(for:))
         return (type, sharedKeys.union(kindKeys).union(containerKeys).union(naturalCommonKeys))

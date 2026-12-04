@@ -34,7 +34,11 @@ extension EditableDocument {
         for id in ids {
             edges[id] = componentsRendered(inComponent: id)
         }
-        let index = ComponentLoopIndex(edges: edges)
+        let sets = ids.compactMap { id -> PenNode? in
+            guard componentNode(id)?.isVariantSet == true else { return nil }
+            return importedStore.expansionRegistry[id] ?? (try? materializeSubtree(rootID: id))
+        }
+        let index = ComponentLoopIndex(edges: edges, variants: ComponentVariantIndex(sets: sets))
         _expansionCache?.componentLoops = index
         return index
     }

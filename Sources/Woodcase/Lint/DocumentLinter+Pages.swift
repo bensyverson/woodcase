@@ -36,12 +36,6 @@ extension DocumentLinter {
         return found
     }
 
-    /// A `ref` naming a variants set.
-    static func variantRefUnresolved(_ row: TreeRow, node: PenNode, in context: Context) -> [LintFinding] {
-        guard case let .ref(data) = node.kind, context.document.isVariantSet(data.ref) else { return [] }
-        return [finding(.variantRefUnresolved, row, PenDocument.unresolvedVariantMessage(set: data.ref))]
-    }
-
     private static func pageName(_ page: PenPage) -> String {
         "\"\(page.name ?? page.id)\""
     }

@@ -254,7 +254,7 @@ extension EditableDocument {
         var current: String? = nodeID
         var seen: Set<String> = []
         while let id = current, seen.insert(id).inserted {
-            if let node = componentNode(id), node.common.reusable == true {
+            if let node = componentNode(id), node.isComponentDefinition {
                 return node.common.name
             }
             current = componentParentID(of: id)

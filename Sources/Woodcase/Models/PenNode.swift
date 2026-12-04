@@ -111,6 +111,7 @@ public extension PenNode {
     /// the raw values drive the `Codable` dispatch.
     enum NodeType: String, Friendly, CaseIterable {
         case frame
+        case variants
         case group
         case rectangle
         case ellipse

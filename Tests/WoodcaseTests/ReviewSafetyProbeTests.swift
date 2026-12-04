@@ -41,10 +41,7 @@ struct ReviewSafetyProbeTests {
         }
     }
 
-    @Test(
-        "a node inside a variants set keeps its id to itself",
-        .disabled("Issue iFYUs9: ids inside a variants set are not reserved")
-    )
+    @Test("a node inside a variants set keeps its id to itself")
     func variantChildIDsAreTaken() throws {
         let set = #"{"type":"variants","id":"set01","reusable":{"size":["small"]},"children":[{"type":"frame","id":"vSmal","reusable":{"size":"small"}}]}"#
         let document = try EditableDocument(from: Self.file(Self.page("pgOne", "Home", set)))
@@ -52,40 +49,6 @@ struct ReviewSafetyProbeTests {
         #expect(throws: EditingError.duplicateNodeID(id: "vSmal")) {
             try document.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: nil, index: 0, pageID: nil)))
         }
-    }
-
-    @Test("retargeting a ref to a variants set while writing overrides is refused")
-    func retargetWithOverrides() throws {
-        let set = #"{"type":"variants","id":"set01","reusable":{"size":["small"]},"children":[]}"#
-        let document = try EditableDocument(from: Self.file(Self.page("pgOne", "Home", [Self.comp, set, Self.inst].joined(separator: ","))))
-        var kind = try #require(document.nodes["inst1"]).kind
-        guard case var .ref(data) = kind else { return }
-        data.ref = "set01"
-        data.rootOverrides = ["opacity": .double(0.5)]
-        kind = .ref(data)
-        #expect(throws: (any Error).self) {
-            try document.apply(.updateKind(EditOperation.UpdateKind(nodeID: "inst1", kind: kind)))
-        }
-    }
-
-    @Test("a ref to a library's variants set takes no override")
-    func importedVariantSetTakesNoOverride() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("revsafe-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let set = #"{"type":"variants","id":"set01","reusable":{"size":["small"]},"children":[]}"#
-        try Data(#"{"version":"2.26","children":[\#(Self.page("page", "Page 1", set))]}"#.utf8)
-            .write(to: directory.appendingPathComponent("lib.pen"))
-        let url = directory.appendingPathComponent("use.pen")
-        let ref = #"{"type":"ref","id":"inst1","ref":"L:set01"}"#
-        let bytes = Data(#"{"version":"2.26","imports":{"L":"lib.pen"},"children":[\#(Self.page("page", "Page 1", ref))]}"#.utf8)
-        try bytes.write(to: url)
-        await #expect(throws: EditingError.variantSetUnsupported(refID: "inst1", setID: "L:set01")) {
-            _ = try await PenFileTransaction.run(at: url) { document in
-                try document.apply(.overrideRoot(EditOperation.OverrideRoot(refNodeID: "inst1", properties: ["fill": .string("#ff0000")])))
-            }
-        }
-        #expect(try Data(contentsOf: url) == bytes)
     }
 
     @Test("copying an instance of a component on page two carries its definition")

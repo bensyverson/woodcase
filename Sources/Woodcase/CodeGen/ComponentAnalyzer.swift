@@ -194,6 +194,10 @@ public enum ComponentAnalyzer {
     ) {
         var pending: [(node: PenNode, siblings: [PenNode])] = nodes.reversed().map { ($0, nodes) }
         while let (node, siblings) = pending.popLast() {
+            // No code is generated for a variants set or anything inside it.
+            if node.isVariantSet {
+                continue
+            }
             if node.common.reusable == true {
                 let definition = buildDefinition(for: node)
                 results.append(definition)

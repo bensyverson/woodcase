@@ -34,16 +34,27 @@ struct ComponentLoopIndex: Friendly {
     /// The index in ``groups`` of each component in a loop.
     let groupOf: [String: Int]
 
+    /// The registry's variants sets. A set is one vertex of the graph, its variants
+    /// with it.
+    let variants: ComponentVariantIndex
+
     /// An index with no components and so no loops.
     static let empty = ComponentLoopIndex(edges: [:])
 
     /// Finds the loops of a component graph.
     ///
-    /// - Parameter edges: Each component's targets. Targets that are not keys are
-    ///   ignored: they are not components.
-    init(edges: [String: [String]]) {
+    /// - Parameters:
+    ///   - edges: Each component's targets. Targets that are not keys are ignored: they
+    ///     are not components.
+    ///   - variants: The variants sets. A variant's own entry is left out, since its
+    ///     set's subtree holds it, and a target naming it names its set.
+    init(edges: [String: [String]], variants: ComponentVariantIndex = .empty) {
+        self.variants = variants
+        let edges = edges.filter { variants.setOfMember[$0.key] == nil }
         let components = Set(edges.keys)
-        let pruned = edges.mapValues { targets in Array(Set(targets.filter(components.contains))).sorted() }
+        let pruned = edges.mapValues { targets in
+            Array(Set(targets.map(variants.vertex(of:)).filter(components.contains))).sorted()
+        }
         self.edges = pruned
         let found = ComponentRenderGraph(edges: pruned).cyclicGroups.sorted { $0[0] < $1[0] }
         groups = found
@@ -69,6 +80,7 @@ struct ComponentLoopIndex: Friendly {
     ///   - chain: The components already on the expansion chain.
     /// - Returns: `true` when the instance is left as written.
     func closesLoop(entering target: String, onChain chain: Set<String>) -> Bool {
+        let target = variants.vertex(of: target)
         if chain.contains(target) {
             return true
         }

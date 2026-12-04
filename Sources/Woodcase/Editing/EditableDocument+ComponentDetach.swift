@@ -29,7 +29,7 @@ extension EditableDocument {
     /// resolves to something to copy.
     func keepsComponent(_ refID: String, expandingTo expanded: PenNode) throws -> Bool {
         let node = try requireNode(refID)
-        guard node.common.reusable == true, componentRegistry[refID] != nil else { return false }
+        guard node.isComponentDefinition, componentRegistry[refID] != nil else { return false }
         if case .ref = expanded.kind, expanded.id == refID {
             return false
         }

@@ -63,7 +63,7 @@ struct ImportedComponentStore: Friendly {
         nodes[node.id] = PenNode(
             id: node.id, common: node.common, kind: node.kind.withEmptyChildren(), extras: node.extras
         )
-        if node.common.reusable == true {
+        if node.isComponentDefinition {
             reusables[node.id] = nodes[node.id]
         }
         if let parentID {

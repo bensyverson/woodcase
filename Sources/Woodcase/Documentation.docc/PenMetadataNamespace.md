@@ -206,9 +206,7 @@ into, as its own step, so a later write of the dash by another author is kept.
   one, or another Woodcase-owned key, puts it on the ref's metadata, replacing the value there.
   ``EditOperation/normalized(in:)`` names `common.metadata` on such a write, so its undo
   restores both.
-- **A variants set** (``PenNode/variantSetTypeName``) is kept unmodeled, so its nodes hold a
-  dash natively from the parse on, and the next write upgrades theirs too. Only an object
-  with a metadata dash changes.
+- **A variants set**'s nodes are read as any frame's are, so the same rule covers them.
 - **Where one object writes both** `strokeDash` and a different `metadata.woodcase.strokeDash`,
   the native one is drawn, as Pen draws it, and the other is kept as
   `metadata.woodcase.shadowedStrokeDash`, which nothing reads, so that a write loses nothing.

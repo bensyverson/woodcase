@@ -7,9 +7,8 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// Format 2.25's component variants, before Woodcase resolves them: a `variants` node,
-/// axis-map `reusable` and `ref.variant` come back as written, and a ref to a variants
-/// set is neither expanded nor written through.
+/// Format 2.25's component variants: a `variants` node, axis-map `reusable` and
+/// `ref.variant` come back as written, and a ref to a set expands and takes overrides.
 struct PenVariantsRoundTripTests {
     static let twoPages = Data(#"""
     {"version":"2.26","children":[
@@ -57,35 +56,24 @@ struct PenVariantsRoundTripTests {
         #expect(PenNodeCommon(reusable: true).reusable == .flag(true))
     }
 
-    @Test("A ref to a variants set is left unexpanded, and parsing says so")
-    func notExpanded() throws {
+    @Test("A ref to a variants set draws the variant it asks for, across pages")
+    func expanded() throws {
         let diagnostics = PenDiagnosticCollector()
         let document = try PenParser.parse(Self.twoPages, diagnostics: diagnostics)
-        #expect(PenRefExpander.expand(document).firstPageChildren.first?.kind.nodeType == .ref)
-        let warning = diagnostics.diagnostics.first { $0.nodeID == "inst1" }
-        #expect(warning?.severity == .warning)
-        #expect(warning?.message.contains("variants") == true)
+        let drawn = PenRefExpander.expand(document).firstPageChildren
+        #expect(drawn.map(\.id).prefix(2) == ["inst1/vLarg", "inst2/vSmal"])
+        #expect(diagnostics.diagnostics.allSatisfy { $0.nodeID != "inst1" })
     }
 
-    @Test("Writes through a ref to a variants set are refused, naming the set")
-    func overridesRefused() throws {
+    @Test("Writes through a ref to a variants set go through")
+    func overridesAccepted() throws {
         let editable = try EditableDocument(from: PenParser.parse(Self.onePage))
-        let operations: [EditOperation] = [
-            .overrideDescendant(EditOperation.OverrideDescendant(
-                refNodeID: "inst1", descendantID: "vSmal", properties: ["width": .int(5)]
-            )),
-            .setProperties(EditOperation.SetProperties(
-                nodeID: "inst1", properties: ["kind.rootOverrides": .dictionary(["fill": .string("#FF0000")])]
-            )),
-            .overrideRoot(EditOperation.OverrideRoot(refNodeID: "inst1", properties: ["fill": .string("#FF0000")])),
-            .detachRef(EditOperation.DetachRef(refNodeID: "inst1")),
-        ]
-        for operation in operations {
-            #expect(throws: EditingError.variantSetUnsupported(refID: "inst1", setID: "set01")) {
-                try editable.apply(operation)
-            }
+        try editable.apply(.overrideRoot(EditOperation.OverrideRoot(refNodeID: "inst1", properties: ["fill": .string("#FF0000")])))
+        guard case let .ref(data)? = editable.nodes["inst1"]?.kind else {
+            Issue.record("expected a ref")
+            return
         }
-        #expect(try editable.materialize() == PenParser.parse(Self.onePage))
+        #expect(data.rootOverrides == ["fill": .string("#FF0000")])
     }
 
     @Test("The instance itself still moves and renames")

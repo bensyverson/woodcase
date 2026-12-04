@@ -1,0 +1,723 @@
+{
+ "version": "2.26",
+ "imports": {
+  "L": "variants-lib.lib.pen"
+ },
+ "themes": {
+  "m": [
+   "light",
+   "dark"
+  ]
+ },
+ "variables": {
+  "k": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#11AA11",
+     "theme": {
+      "m": "light"
+     }
+    },
+    {
+     "value": "#AA11AA",
+     "theme": {
+      "m": "dark"
+     }
+    }
+   ]
+  }
+ },
+ "children": [
+  {
+   "type": "page",
+   "id": "pCase",
+   "name": "Cases",
+   "children": [
+    {
+     "type": "ref",
+     "id": "j01",
+     "ref": "noaxes",
+     "x": 0,
+     "y": 0
+    },
+    {
+     "type": "ref",
+     "id": "j02",
+     "ref": "noaxes",
+     "x": 0,
+     "y": 60,
+     "variant": {
+      "size": "s"
+     }
+    },
+    {
+     "type": "ref",
+     "id": "j03",
+     "ref": "undecl",
+     "x": 0,
+     "y": 120
+    },
+    {
+     "type": "ref",
+     "id": "j04",
+     "ref": "u1",
+     "x": 0,
+     "y": 180
+    },
+    {
+     "type": "ref",
+     "id": "j05",
+     "ref": "u2",
+     "x": 0,
+     "y": 240
+    },
+    {
+     "type": "ref",
+     "id": "j06",
+     "ref": "undecl",
+     "x": 0,
+     "y": 300,
+     "variant": {
+      "size": "xl"
+     }
+    },
+    {
+     "type": "ref",
+     "id": "j07",
+     "ref": "emptyvals",
+     "x": 0,
+     "y": 360
+    },
+    {
+     "type": "ref",
+     "id": "k01",
+     "ref": "alias",
+     "x": 0,
+     "y": 420,
+     "variant": {}
+    },
+    {
+     "type": "ref",
+     "id": "k02",
+     "ref": "alias3",
+     "x": 0,
+     "y": 480
+    },
+    {
+     "type": "ref",
+     "id": "k03",
+     "ref": "alias3",
+     "x": 0,
+     "y": 540,
+     "variant": {
+      "size": "s"
+     }
+    },
+    {
+     "type": "ref",
+     "id": "k04",
+     "ref": "cS",
+     "x": 0,
+     "y": 600,
+     "variant": {}
+    },
+    {
+     "type": "ref",
+     "id": "l01",
+     "ref": "themed",
+     "x": 0,
+     "y": 660
+    },
+    {
+     "type": "ref",
+     "id": "l02",
+     "ref": "tL",
+     "x": 0,
+     "y": 720
+    },
+    {
+     "type": "ref",
+     "id": "l03",
+     "ref": "themed",
+     "x": 0,
+     "y": 780,
+     "theme": {
+      "m": "light"
+     }
+    },
+    {
+     "type": "ref",
+     "id": "m01",
+     "ref": "top",
+     "x": 0,
+     "y": 840,
+     "descendants": {
+      "m/cta": {
+       "variant": {
+        "size": "s"
+       }
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "m02",
+     "ref": "top",
+     "x": 0,
+     "y": 900,
+     "descendants": {
+      "m/cta": {
+       "variant": {
+        "size": "s"
+       }
+      },
+      "m/cta/fsd": {
+       "fill": "#00FF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "m03",
+     "ref": "top",
+     "x": 0,
+     "y": 960,
+     "descendants": {
+      "m/cta/fsd": {
+       "fill": "#00FF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "n01",
+     "ref": "same",
+     "x": 0,
+     "y": 1020,
+     "descendants": {
+      "pS/bk": {
+       "fill": "#00FF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "n02",
+     "ref": "same",
+     "x": 0,
+     "y": 1080,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "pS/bk": {
+       "fill": "#00FF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "n03",
+     "ref": "same",
+     "x": 0,
+     "y": 1140,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "pS": {
+       "width": 77
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "n04",
+     "ref": "both",
+     "x": 0,
+     "y": 1200,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "bk": {
+       "fill": "#00FF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "o01",
+     "ref": "L:lset",
+     "x": 0,
+     "y": 1260
+    },
+    {
+     "type": "ref",
+     "id": "o02",
+     "ref": "L:lset",
+     "x": 0,
+     "y": 1320,
+     "variant": {
+      "size": "l"
+     }
+    },
+    {
+     "type": "ref",
+     "id": "o03",
+     "ref": "L:lL",
+     "x": 0,
+     "y": 1380
+    },
+    {
+     "type": "ref",
+     "id": "o04",
+     "ref": "L:lcard",
+     "x": 0,
+     "y": 1440
+    },
+    {
+     "type": "ref",
+     "id": "o05",
+     "ref": "L:lcard",
+     "x": 0,
+     "y": 1500,
+     "descendants": {
+      "L:lin": {
+       "variant": {
+        "size": "s"
+       }
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "o06",
+     "ref": "L:lalias",
+     "x": 0,
+     "y": 1560
+    },
+    {
+     "type": "ref",
+     "id": "o07",
+     "ref": "L:lset",
+     "x": 0,
+     "y": 1620,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "L:lsd": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "page",
+   "id": "pSets",
+   "name": "Sets",
+   "children": [
+    {
+     "type": "variants",
+     "id": "noaxes",
+     "name": "noaxes",
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "na1",
+       "width": 21,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": {
+        "size": "s"
+       }
+      },
+      {
+       "type": "rectangle",
+       "id": "na2",
+       "width": 22,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": true
+      }
+     ],
+     "x": 0,
+     "y": 0
+    },
+    {
+     "type": "variants",
+     "id": "undecl",
+     "name": "undecl",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "u1",
+       "width": 31,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": {
+        "size": "xl"
+       }
+      },
+      {
+       "type": "rectangle",
+       "id": "u2",
+       "width": 32,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": {
+        "size": "s",
+        "foo": "a"
+       }
+      },
+      {
+       "type": "rectangle",
+       "id": "u3",
+       "width": 33,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": {
+        "size": "s"
+       }
+      }
+     ],
+     "x": 0,
+     "y": 100
+    },
+    {
+     "type": "variants",
+     "id": "emptyvals",
+     "name": "emptyvals",
+     "reusable": {
+      "size": [],
+      "tone": [
+       "r"
+      ]
+     },
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "ev1",
+       "width": 41,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": {
+        "tone": "r"
+       }
+      }
+     ],
+     "x": 0,
+     "y": 200
+    },
+    {
+     "type": "variants",
+     "id": "chip",
+     "name": "chip",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "cS",
+       "width": 50,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": {
+        "size": "s"
+       }
+      },
+      {
+       "type": "rectangle",
+       "id": "cL",
+       "width": 51,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": {
+        "size": "l"
+       }
+      }
+     ],
+     "x": 0,
+     "y": 300
+    },
+    {
+     "type": "ref",
+     "id": "alias",
+     "ref": "chip",
+     "x": 0,
+     "y": 400,
+     "variant": {
+      "size": "l"
+     },
+     "reusable": true
+    },
+    {
+     "type": "ref",
+     "id": "alias3",
+     "ref": "cL",
+     "x": 0,
+     "y": 500,
+     "reusable": true
+    },
+    {
+     "type": "variants",
+     "id": "themed",
+     "name": "themed",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "theme": {
+      "m": "dark"
+     },
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "tS",
+       "width": 60,
+       "height": 10,
+       "fill": "$k",
+       "reusable": {
+        "size": "s"
+       }
+      },
+      {
+       "type": "rectangle",
+       "id": "tL",
+       "width": 61,
+       "height": 10,
+       "fill": "$k",
+       "reusable": {
+        "size": "l"
+       }
+      }
+     ],
+     "x": 0,
+     "y": 600
+    },
+    {
+     "type": "frame",
+     "id": "mid",
+     "reusable": true,
+     "width": 100,
+     "height": 40,
+     "layout": "none",
+     "children": [
+      {
+       "type": "ref",
+       "id": "cta",
+       "ref": "chipf",
+       "x": 0,
+       "y": 0,
+       "variant": {
+        "size": "l"
+       }
+      }
+     ],
+     "x": 0,
+     "y": 700
+    },
+    {
+     "type": "variants",
+     "id": "chipf",
+     "name": "chipf",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "frame",
+       "id": "fS",
+       "reusable": {
+        "size": "s"
+       },
+       "width": 40,
+       "height": 20,
+       "layout": "none",
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "fsd",
+         "width": 3,
+         "height": 3,
+         "fill": "#FF0000",
+         "name": "D"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "fL",
+       "reusable": {
+        "size": "l"
+       },
+       "width": 70,
+       "height": 30,
+       "layout": "none",
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "fld",
+         "width": 4,
+         "height": 4,
+         "fill": "#FF0000",
+         "name": "D"
+        }
+       ]
+      }
+     ],
+     "x": 0,
+     "y": 800
+    },
+    {
+     "type": "frame",
+     "id": "top",
+     "reusable": true,
+     "width": 100,
+     "height": 40,
+     "layout": "none",
+     "children": [
+      {
+       "type": "ref",
+       "id": "m",
+       "ref": "mid",
+       "x": 0,
+       "y": 0
+      }
+     ],
+     "x": 0,
+     "y": 900
+    },
+    {
+     "type": "frame",
+     "id": "base",
+     "reusable": true,
+     "width": 40,
+     "height": 20,
+     "layout": "none",
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "bk",
+       "width": 3,
+       "height": 3,
+       "fill": "#FF0000",
+       "name": "K"
+      }
+     ],
+     "x": 0,
+     "y": 1000
+    },
+    {
+     "type": "variants",
+     "id": "same",
+     "name": "same",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "frame",
+       "id": "sS",
+       "reusable": {
+        "size": "s"
+       },
+       "width": 100,
+       "height": 40,
+       "layout": "none",
+       "children": [
+        {
+         "type": "ref",
+         "id": "pS",
+         "ref": "base",
+         "x": 0,
+         "y": 0,
+         "name": "Part"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "sL",
+       "reusable": {
+        "size": "l"
+       },
+       "width": 140,
+       "height": 40,
+       "layout": "none",
+       "children": [
+        {
+         "type": "ref",
+         "id": "pL",
+         "ref": "base",
+         "x": 0,
+         "y": 0,
+         "name": "Part"
+        }
+       ]
+      }
+     ],
+     "x": 0,
+     "y": 1100
+    },
+    {
+     "type": "variants",
+     "id": "both",
+     "name": "both",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "ref",
+       "id": "rS",
+       "ref": "base",
+       "x": 0,
+       "y": 0,
+       "reusable": {
+        "size": "s"
+       }
+      },
+      {
+       "type": "ref",
+       "id": "rL",
+       "ref": "base",
+       "x": 0,
+       "y": 0,
+       "reusable": {
+        "size": "l"
+       },
+       "width": 90
+      }
+     ],
+     "x": 0,
+     "y": 1200
+    }
+   ]
+  }
+ ]
+}

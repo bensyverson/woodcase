@@ -67,7 +67,7 @@ ever has to hear of it. An undo, a redo and a file merge land whole the same way
 change of one operation needs no such copy: it is refused before it writes.
 
 Undo, redo, rollback and file merges move toward a state a document or a file already
-held, so the guards on authored writes — component loops, writes through a variants set,
+held, so the guards on authored writes — component loops,
 a reusable note or browser — do not judge them.
 
 A ``LocalEdit`` is held to the lock rule as well, however it was built: one that writes a

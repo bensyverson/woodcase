@@ -1,0 +1,444 @@
+{
+ "version": "2.26",
+ "children": [
+  {
+   "type": "page",
+   "id": "pCase",
+   "name": "Cases",
+   "children": [
+    {
+     "type": "ref",
+     "id": "s01",
+     "ref": "diff",
+     "x": 0,
+     "y": 0,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "iA/kA": {
+       "fill": "#00FF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "s02",
+     "ref": "diff",
+     "x": 0,
+     "y": 60,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "iA": {
+       "width": 70
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "s03",
+     "ref": "into",
+     "x": 0,
+     "y": 120,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "own": {
+       "fill": "#00FF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "s04",
+     "ref": "outof",
+     "x": 0,
+     "y": 180,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "ma/kA": {
+       "fill": "#00FF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "s05",
+     "ref": "three",
+     "x": 0,
+     "y": 240,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "t2k": {
+       "fill": "#00FF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "s06",
+     "ref": "srcdup",
+     "x": 0,
+     "y": 300,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "x2": {
+       "fill": "#00FF00"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "type": "page",
+   "id": "pSets",
+   "name": "Sets",
+   "children": [
+    {
+     "type": "frame",
+     "id": "baseA",
+     "reusable": true,
+     "layout": "none",
+     "width": 100,
+     "height": 40,
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "kA",
+       "width": 5,
+       "height": 5,
+       "fill": "#FF0000",
+       "name": "K"
+      }
+     ],
+     "x": 0,
+     "y": 0
+    },
+    {
+     "type": "frame",
+     "id": "baseB",
+     "reusable": true,
+     "layout": "none",
+     "width": 100,
+     "height": 40,
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "kB",
+       "width": 6,
+       "height": 6,
+       "fill": "#FF0000",
+       "name": "K"
+      }
+     ],
+     "x": 0,
+     "y": 100
+    },
+    {
+     "type": "variants",
+     "id": "diff",
+     "name": "diff",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "frame",
+       "id": "dS",
+       "reusable": {
+        "size": "s"
+       },
+       "layout": "none",
+       "width": 100,
+       "height": 40,
+       "children": [
+        {
+         "type": "ref",
+         "id": "iA",
+         "ref": "baseA",
+         "x": 0,
+         "y": 0,
+         "name": "Part"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "dL",
+       "reusable": {
+        "size": "l"
+       },
+       "layout": "none",
+       "width": 100,
+       "height": 40,
+       "children": [
+        {
+         "type": "ref",
+         "id": "iB",
+         "ref": "baseB",
+         "x": 0,
+         "y": 0,
+         "name": "Part"
+        }
+       ]
+      }
+     ],
+     "x": 0,
+     "y": 200
+    },
+    {
+     "type": "variants",
+     "id": "into",
+     "name": "into",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "frame",
+       "id": "nS",
+       "reusable": {
+        "size": "s"
+       },
+       "layout": "none",
+       "width": 100,
+       "height": 40,
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "own",
+         "width": 5,
+         "height": 5,
+         "fill": "#FF0000",
+         "name": "K"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "nL",
+       "reusable": {
+        "size": "l"
+       },
+       "layout": "none",
+       "width": 100,
+       "height": 40,
+       "children": [
+        {
+         "type": "ref",
+         "id": "nb",
+         "ref": "baseB",
+         "x": 0,
+         "y": 0,
+         "name": "Holder"
+        }
+       ]
+      }
+     ],
+     "x": 0,
+     "y": 300
+    },
+    {
+     "type": "variants",
+     "id": "outof",
+     "name": "outof",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "frame",
+       "id": "mS",
+       "reusable": {
+        "size": "s"
+       },
+       "layout": "none",
+       "width": 100,
+       "height": 40,
+       "children": [
+        {
+         "type": "ref",
+         "id": "ma",
+         "ref": "baseA",
+         "x": 0,
+         "y": 0,
+         "name": "Holder"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "mL",
+       "reusable": {
+        "size": "l"
+       },
+       "layout": "none",
+       "width": 100,
+       "height": 40,
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "mown",
+         "width": 6,
+         "height": 6,
+         "fill": "#FF0000",
+         "name": "K"
+        }
+       ]
+      }
+     ],
+     "x": 0,
+     "y": 400
+    },
+    {
+     "type": "variants",
+     "id": "three",
+     "name": "three",
+     "reusable": {
+      "size": [
+       "s",
+       "m",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "frame",
+       "id": "t1",
+       "reusable": {
+        "size": "s"
+       },
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "t1k",
+         "width": 5,
+         "height": 5,
+         "fill": "#FF0000",
+         "name": "K"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "t2",
+       "reusable": {
+        "size": "m"
+       },
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "t2k",
+         "width": 6,
+         "height": 6,
+         "fill": "#FF0000",
+         "name": "K"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "t3",
+       "reusable": {
+        "size": "l"
+       },
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "t3k",
+         "width": 7,
+         "height": 7,
+         "fill": "#FF0000",
+         "name": "K"
+        }
+       ]
+      }
+     ],
+     "x": 0,
+     "y": 500
+    },
+    {
+     "type": "variants",
+     "id": "srcdup",
+     "name": "srcdup",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "frame",
+       "id": "uS",
+       "reusable": {
+        "size": "s"
+       },
+       "layout": "none",
+       "width": 100,
+       "height": 40,
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "x1",
+         "width": 5,
+         "height": 5,
+         "fill": "#FF0000",
+         "name": "K"
+        },
+        {
+         "type": "rectangle",
+         "id": "x2",
+         "width": 5,
+         "height": 5,
+         "fill": "#FF0000",
+         "name": "K"
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "uL",
+       "reusable": {
+        "size": "l"
+       },
+       "layout": "none",
+       "width": 100,
+       "height": 40,
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "y1",
+         "width": 6,
+         "height": 6,
+         "fill": "#FF0000",
+         "name": "K"
+        }
+       ]
+      }
+     ],
+     "x": 0,
+     "y": 600
+    }
+   ]
+  }
+ ]
+}

@@ -7,7 +7,7 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// What lint says about pages and variants: the keys Pen strips from a page and a ref this build cannot resolve.
+/// What lint says about pages: the keys Pen strips from one.
 @MainActor
 struct DocumentLinterPageTests {
     private func findings(_ pages: String) throws -> [LintFinding] {
@@ -21,17 +21,5 @@ struct DocumentLinterPageTests {
         let finding = try #require(found.first { $0.check == .pageKeyStripped })
         #expect(finding.message.contains("metadata"))
         #expect(finding.message.contains("zzz"))
-    }
-
-    @Test("A ref to a variants set is named")
-    func variantRef() throws {
-        let found = try findings(#"""
-        {"type":"page","id":"p","name":"A","children":[
-         {"type":"variants","id":"set01","name":"Chip","reusable":{"size":["s"]},"children":[]},
-         {"type":"ref","id":"inst1","name":"Inst","ref":"set01"}]}
-        """#)
-        let finding = try #require(found.first { $0.check == .variantRefUnresolved })
-        #expect(finding.nodeID == "inst1")
-        #expect(!found.contains { $0.check == .brokenRef })
     }
 }

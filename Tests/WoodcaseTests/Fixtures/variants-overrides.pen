@@ -1,0 +1,934 @@
+{
+ "version": "2.26",
+ "children": [
+  {
+   "type": "page",
+   "id": "pCase",
+   "name": "Cases",
+   "children": [
+    {
+     "type": "ref",
+     "id": "d01",
+     "ref": "order",
+     "x": 0,
+     "y": 0
+    },
+    {
+     "type": "ref",
+     "id": "d02",
+     "ref": "order",
+     "x": 0,
+     "y": 120,
+     "variant": {
+      "size": "huge"
+     }
+    },
+    {
+     "type": "ref",
+     "id": "d03",
+     "ref": "order",
+     "x": 0,
+     "y": 240,
+     "variant": {
+      "size": "huge",
+      "tone": "b"
+     }
+    },
+    {
+     "type": "ref",
+     "id": "d04",
+     "ref": "order",
+     "x": 0,
+     "y": 360,
+     "variant": {
+      "nope": "x",
+      "tone": "b"
+     }
+    },
+    {
+     "type": "ref",
+     "id": "d05",
+     "ref": "order",
+     "x": 0,
+     "y": 480,
+     "variant": {
+      "size": "l",
+      "tone": "b"
+     }
+    },
+    {
+     "type": "ref",
+     "id": "d06",
+     "ref": "dup",
+     "x": 0,
+     "y": 600,
+     "variant": {
+      "size": "l"
+     }
+    },
+    {
+     "type": "ref",
+     "id": "d07",
+     "ref": "q2",
+     "x": 0,
+     "y": 720
+    },
+    {
+     "type": "ref",
+     "id": "d08",
+     "ref": "q3",
+     "x": 0,
+     "y": 840
+    },
+    {
+     "type": "ref",
+     "id": "d09",
+     "ref": "o3",
+     "x": 0,
+     "y": 960
+    },
+    {
+     "type": "ref",
+     "id": "e01",
+     "ref": "btn",
+     "x": 0,
+     "y": 1080,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "sDot": {
+       "fill": "#00FFFF"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "e02",
+     "ref": "btn",
+     "x": 0,
+     "y": 1200,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "sTwin1": {
+       "fill": "#00FFFF"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "e03",
+     "ref": "btn",
+     "x": 0,
+     "y": 1320,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "sOnly": {
+       "fill": "#00FFFF"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "e04",
+     "ref": "btn",
+     "x": 0,
+     "y": 1440,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "sIn": {
+       "fill": "#00FFFF"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "e06",
+     "ref": "btn",
+     "x": 0,
+     "y": 1560,
+     "descendants": {
+      "lDot": {
+       "fill": "#00FFFF"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "e07",
+     "ref": "btn",
+     "x": 0,
+     "y": 1680,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "Dot": {
+       "fill": "#00FFFF"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "e08",
+     "ref": "bL",
+     "x": 0,
+     "y": 1800,
+     "descendants": {
+      "lDot": {
+       "fill": "#00FFFF"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "f01",
+     "ref": "card",
+     "x": 0,
+     "y": 1920
+    },
+    {
+     "type": "ref",
+     "id": "f02",
+     "ref": "card",
+     "x": 0,
+     "y": 2040,
+     "descendants": {
+      "cta": {
+       "variant": {
+        "size": "s"
+       }
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "f03",
+     "ref": "card",
+     "x": 0,
+     "y": 2160,
+     "descendants": {
+      "cta": {
+       "variant": {}
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "f04",
+     "ref": "card",
+     "x": 0,
+     "y": 2280,
+     "descendants": {
+      "cta": {
+       "variant": {
+        "size": "s"
+       }
+      },
+      "cta/sDot": {
+       "fill": "#FFFF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "f05",
+     "ref": "card",
+     "x": 0,
+     "y": 2400,
+     "descendants": {
+      "cta": {
+       "variant": {
+        "size": "s"
+       }
+      },
+      "cta/lDot": {
+       "fill": "#FFFF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "f06",
+     "ref": "card",
+     "x": 0,
+     "y": 2520,
+     "descendants": {
+      "cta/lDot": {
+       "fill": "#FFFF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "f07",
+     "ref": "card",
+     "x": 0,
+     "y": 2640,
+     "descendants": {
+      "cta": {
+       "width": 150
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "f08",
+     "ref": "card",
+     "x": 0,
+     "y": 2760,
+     "descendants": {
+      "cta": {
+       "variant": {
+        "size": "s"
+       },
+       "width": 150
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "f09",
+     "ref": "card",
+     "x": 0,
+     "y": 2880,
+     "descendants": {
+      "cta/sDot": {
+       "fill": "#FFFF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "f10",
+     "ref": "card2",
+     "x": 0,
+     "y": 3000
+    },
+    {
+     "type": "ref",
+     "id": "f11",
+     "ref": "card2",
+     "x": 0,
+     "y": 3120,
+     "descendants": {
+      "cta2": {
+       "variant": {
+        "size": "s"
+       }
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "f12",
+     "ref": "alias2",
+     "x": 0,
+     "y": 3240,
+     "variant": {
+      "size": "s"
+     }
+    },
+    {
+     "type": "ref",
+     "id": "f13",
+     "ref": "alias2",
+     "x": 0,
+     "y": 3360,
+     "variant": {
+      "size": "l"
+     }
+    },
+    {
+     "type": "ref",
+     "id": "f14",
+     "ref": "alias2",
+     "x": 0,
+     "y": 3480
+    },
+    {
+     "type": "ref",
+     "id": "f15",
+     "ref": "alias2",
+     "x": 0,
+     "y": 3600,
+     "variant": {
+      "size": "s"
+     },
+     "descendants": {
+      "sDot": {
+       "fill": "#FFFF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "g01",
+     "ref": "wrapper",
+     "x": 0,
+     "y": 3720
+    },
+    {
+     "type": "ref",
+     "id": "g02",
+     "ref": "wrapper",
+     "x": 0,
+     "y": 3840,
+     "descendants": {
+      "inA": {
+       "variant": {
+        "size": "l"
+       }
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "g03",
+     "ref": "wrapper",
+     "x": 0,
+     "y": 3960,
+     "descendants": {
+      "inA/sDot": {
+       "fill": "#FFFF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "g04",
+     "ref": "wrapper",
+     "x": 0,
+     "y": 4080,
+     "variant": {
+      "k": "b"
+     }
+    },
+    {
+     "type": "ref",
+     "id": "g05",
+     "ref": "wrapper",
+     "x": 0,
+     "y": 4200,
+     "variant": {
+      "k": "b"
+     },
+     "descendants": {
+      "lDot": {
+       "fill": "#FFFF00"
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "g06",
+     "ref": "wrapper",
+     "x": 0,
+     "y": 4320,
+     "variant": {
+      "k": "b"
+     },
+     "descendants": {
+      "wB": {
+       "variant": {
+        "size": "s"
+       }
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "g07",
+     "ref": "wrapper",
+     "x": 0,
+     "y": 4440,
+     "variant": {
+      "k": "b"
+     },
+     "width": 333
+    },
+    {
+     "type": "ref",
+     "id": "h01",
+     "ref": "slots",
+     "x": 0,
+     "y": 4560,
+     "descendants": {
+      "zSslot": {
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "n1",
+         "width": 11,
+         "height": 11,
+         "fill": "#FF0000"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "h02",
+     "ref": "slots",
+     "x": 0,
+     "y": 4680,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "zLslot": {
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "n2",
+         "width": 12,
+         "height": 12,
+         "fill": "#FF0000"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "h03",
+     "ref": "slots",
+     "x": 0,
+     "y": 4800,
+     "variant": {
+      "size": "l"
+     },
+     "descendants": {
+      "zSslot": {
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "n3",
+         "width": 13,
+         "height": 13,
+         "fill": "#FF0000"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "ref",
+     "id": "i02",
+     "ref": "btn",
+     "x": 0,
+     "y": 4920,
+     "variant": {
+      "size": "l"
+     },
+     "name": "Named",
+     "enabled": true,
+     "opacity": 0.5
+    }
+   ]
+  },
+  {
+   "type": "page",
+   "id": "pSets",
+   "name": "Sets",
+   "children": [
+    {
+     "type": "variants",
+     "id": "order",
+     "name": "order",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ],
+      "tone": [
+       "r",
+       "b"
+      ]
+     },
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "o1",
+       "width": 31,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": {
+        "size": "l",
+        "tone": "r"
+       }
+      },
+      {
+       "type": "rectangle",
+       "id": "o2",
+       "width": 32,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": {
+        "size": "s",
+        "tone": "r"
+       }
+      },
+      {
+       "type": "rectangle",
+       "id": "o3",
+       "width": 33,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": {
+        "size": "s",
+        "tone": "b"
+       }
+      }
+     ],
+     "x": 0,
+     "y": 0
+    },
+    {
+     "type": "variants",
+     "id": "dup",
+     "name": "dup",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "q1",
+       "width": 41,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": {
+        "size": "s"
+       }
+      },
+      {
+       "type": "rectangle",
+       "id": "q2",
+       "width": 42,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": {
+        "size": "s"
+       }
+      },
+      {
+       "type": "rectangle",
+       "id": "q3",
+       "width": 43,
+       "height": 10,
+       "fill": "#FF0000",
+       "reusable": {}
+      }
+     ],
+     "x": 0,
+     "y": 200
+    },
+    {
+     "type": "variants",
+     "id": "btn",
+     "name": "btn",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "frame",
+       "id": "bS",
+       "reusable": {
+        "size": "s"
+       },
+       "width": 100,
+       "height": 30,
+       "layout": "none",
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "sDot",
+         "width": 10,
+         "height": 10,
+         "fill": "#111111",
+         "name": "Dot"
+        },
+        {
+         "type": "rectangle",
+         "id": "sTwin1",
+         "width": 5,
+         "height": 5,
+         "fill": "#222222",
+         "name": "Twin",
+         "x": 20
+        },
+        {
+         "type": "rectangle",
+         "id": "sOnly",
+         "width": 6,
+         "height": 6,
+         "fill": "#333333",
+         "name": "OnlyS",
+         "x": 40
+        },
+        {
+         "type": "frame",
+         "id": "sBox",
+         "name": "Box",
+         "x": 60,
+         "width": 20,
+         "height": 20,
+         "layout": "none",
+         "children": [
+          {
+           "type": "rectangle",
+           "id": "sIn",
+           "width": 4,
+           "height": 4,
+           "fill": "#444444",
+           "name": "Inner"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "bL",
+       "reusable": {
+        "size": "l"
+       },
+       "width": 200,
+       "height": 60,
+       "layout": "none",
+       "children": [
+        {
+         "type": "rectangle",
+         "id": "lDot",
+         "width": 20,
+         "height": 20,
+         "fill": "#555555",
+         "name": "Dot"
+        },
+        {
+         "type": "rectangle",
+         "id": "lTwin1",
+         "width": 7,
+         "height": 7,
+         "fill": "#666666",
+         "name": "Twin",
+         "x": 40
+        },
+        {
+         "type": "rectangle",
+         "id": "lTwin2",
+         "width": 8,
+         "height": 8,
+         "fill": "#777777",
+         "name": "Twin",
+         "x": 60
+        },
+        {
+         "type": "frame",
+         "id": "lWrap",
+         "name": "Wrap",
+         "x": 80,
+         "width": 50,
+         "height": 50,
+         "layout": "none",
+         "children": [
+          {
+           "type": "rectangle",
+           "id": "lIn",
+           "width": 9,
+           "height": 9,
+           "fill": "#888888",
+           "name": "Inner"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "x": 0,
+     "y": 400
+    },
+    {
+     "type": "frame",
+     "id": "card",
+     "reusable": true,
+     "width": 300,
+     "height": 100,
+     "layout": "none",
+     "children": [
+      {
+       "type": "ref",
+       "id": "cta",
+       "ref": "btn",
+       "x": 0,
+       "y": 0,
+       "variant": {
+        "size": "l"
+       },
+       "descendants": {
+        "lDot": {
+         "fill": "#00FF00"
+        }
+       },
+       "name": "CTA"
+      }
+     ],
+     "x": 0,
+     "y": 600
+    },
+    {
+     "type": "ref",
+     "id": "alias2",
+     "ref": "btn",
+     "x": 0,
+     "y": 800,
+     "variant": {
+      "size": "l"
+     },
+     "reusable": true,
+     "descendants": {
+      "lDot": {
+       "width": 25
+      }
+     }
+    },
+    {
+     "type": "frame",
+     "id": "card2",
+     "reusable": true,
+     "width": 300,
+     "height": 100,
+     "layout": "none",
+     "children": [
+      {
+       "type": "ref",
+       "id": "cta2",
+       "ref": "alias2",
+       "x": 0,
+       "y": 0
+      }
+     ],
+     "x": 0,
+     "y": 1000
+    },
+    {
+     "type": "variants",
+     "id": "wrapper",
+     "name": "wrapper",
+     "reusable": {
+      "k": [
+       "a",
+       "b"
+      ]
+     },
+     "children": [
+      {
+       "type": "frame",
+       "id": "wA",
+       "reusable": {
+        "k": "a"
+       },
+       "width": 250,
+       "height": 80,
+       "layout": "none",
+       "children": [
+        {
+         "type": "ref",
+         "id": "inA",
+         "ref": "btn",
+         "x": 0,
+         "y": 0,
+         "name": "Btn"
+        }
+       ]
+      },
+      {
+       "type": "ref",
+       "id": "wB",
+       "ref": "btn",
+       "x": 0,
+       "y": 0,
+       "variant": {
+        "size": "l"
+       },
+       "reusable": {
+        "k": "b"
+       },
+       "name": "IsBtn"
+      }
+     ],
+     "x": 0,
+     "y": 1200
+    },
+    {
+     "type": "variants",
+     "id": "slots",
+     "name": "slots",
+     "reusable": {
+      "size": [
+       "s",
+       "l"
+      ]
+     },
+     "children": [
+      {
+       "type": "frame",
+       "id": "zS",
+       "reusable": {
+        "size": "s"
+       },
+       "width": 100,
+       "height": 40,
+       "children": [
+        {
+         "type": "frame",
+         "id": "zSslot",
+         "name": "Content",
+         "slot": [],
+         "width": 50,
+         "height": 30
+        }
+       ]
+      },
+      {
+       "type": "frame",
+       "id": "zL",
+       "reusable": {
+        "size": "l"
+       },
+       "width": 200,
+       "height": 60,
+       "children": [
+        {
+         "type": "frame",
+         "id": "zLslot",
+         "name": "Content",
+         "slot": [],
+         "width": 90,
+         "height": 50
+        }
+       ]
+      }
+     ],
+     "x": 0,
+     "y": 1400
+    }
+   ]
+  }
+ ]
+}

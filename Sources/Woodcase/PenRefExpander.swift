@@ -9,9 +9,9 @@ import Foundation
 
 /// Stateless ref expander for .pen documents.
 ///
-/// Builds a component registry from nodes marked `reusable: true`, expands `ref`
+/// Builds a component registry from components, variants and variants sets, expands `ref`
 /// nodes by cloning their target component and applying descendant overrides, then
-/// strips the reusable definitions from the output unless the caller is expanding
+/// strips the definitions from the output unless the caller is expanding
 /// ``PenRefExpander/Purpose/canvas`` output.
 ///
 /// The expander is pure: it returns a new ``PenDocument`` without mutating the input.
@@ -81,7 +81,7 @@ public enum PenRefExpander {
 
     // MARK: - Component Registry
 
-    /// Scans all nodes for `reusable: true` and indexes them by ID.
+    /// Indexes every node a `ref` can name (``PenNode/isComponentDefinition``) by id.
     ///
     /// On a repeated id the first in document order wins — the node Pen keeps the id
     /// for, since it renames every later one on load.
@@ -89,7 +89,7 @@ public enum PenRefExpander {
         var registry: [String: PenNode] = [:]
         var pending = Array(nodes.reversed())
         while let node = pending.popLast() {
-            if node.common.reusable == true, registry[node.id] == nil {
+            if node.isComponentDefinition, registry[node.id] == nil {
                 registry[node.id] = node
             }
             pending.append(contentsOf: node.kind.inlineChildren.reversed())
@@ -123,14 +123,14 @@ public enum PenRefExpander {
         expandingOnly components: Set<String>? = nil
     ) -> [PenNode] {
         PenTreeRewrite.rewrite(nodes, context: visited) { node, visited in
-            if strippingDefinitions, node.common.reusable == true {
+            if strippingDefinitions, node.isComponentDefinition {
                 return .drop
             }
             guard case let .ref(refData) = node.kind else {
                 // A definition drawn where it is written is its component, entered: what
                 // it holds stops where an instance of it would.
-                guard node.common.reusable == true else { return .descend(node, visited) }
-                return .descend(node, visited.union([node.id]))
+                guard node.isComponentDefinition else { return .descend(node, visited) }
+                return .descend(node, visited.union([cache.loops.variants.vertex(of: node.id)]))
             }
             if let components, !components.contains(refData.ref) {
                 return .keep(node)
