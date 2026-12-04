@@ -67,6 +67,27 @@ struct FileLockTests {
         }
     }
 
+    @Test("A holder that never lets go times a waiter out even while the file keeps being rewritten")
+    func stuckHolderWithChurningFileStillTimesOut() async throws {
+        try await withTemporaryFile { url in
+            let held = try await FileLock.acquire(url, mode: .exclusive, timeout: .milliseconds(200))
+            defer { held.release() }
+            let churn = Task {
+                while !Task.isCancelled {
+                    try? Data("{}\n".utf8).write(to: url)
+                    try? await Task.sleep(for: .milliseconds(20))
+                }
+            }
+            defer { churn.cancel() }
+            let clock = ContinuousClock()
+            let started = clock.now
+            await #expect(throws: PenFileError.lockTimeout(url: url, timeout: .milliseconds(100))) {
+                _ = try await FileLock.acquire(url, mode: .exclusive, timeout: .milliseconds(100))
+            }
+            #expect(clock.now - started < .seconds(10))
+        }
+    }
+
     @Test("A released lock lets the next waiter through")
     func releasedLockIsReacquirable() async throws {
         try await withTemporaryFile { url in

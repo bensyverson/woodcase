@@ -1024,7 +1024,9 @@ Five properties matter to callers:
   timeout fails with ``PenFileError/lockTimeout(url:timeout:)``. The timeout is quiet
   time: a commit by another holder (the file's inode or modification time changes)
   restarts it, so a waiter starved on a saturated machine keeps waiting while a holder
-  that never lets go still times it out.
+  that never lets go still times it out. The whole wait is capped at twelve timeouts, so a
+  holder that never lets go while something keeps rewriting the file cannot hold a
+  waiter forever.
 - **An unchanged document is not written.** The materialized result is compared with
   the parsed input in the canonical encoding ``PenParser/encodeForFile(_:)`` produces.
   Equal bytes mean no write at all — the file's modification date does not move, so a

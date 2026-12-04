@@ -64,4 +64,16 @@ struct FileLockPatienceTests {
         let patience = Watcher(FileLock.Patience(timeout: timeout, now: start), start: start)
         #expect(patience.look(5, nil))
     }
+
+    @Test("A file that keeps changing under a holder that never lets go still runs out at the ceiling")
+    func ceilingBoundsTheWait() {
+        let patience = Watcher(FileLock.Patience(timeout: timeout, now: start), start: start)
+        var gaveUp: Int?
+        for second in 0 ..< 600 where patience.look(second, identity(UInt64(second))) {
+            gaveUp = second
+            break
+        }
+        #expect(gaveUp != nil, "an ever-changing file must not be waited on forever")
+        #expect((gaveUp ?? 0) >= 5)
+    }
 }

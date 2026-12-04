@@ -58,6 +58,11 @@ extension FileLock {
     /// time the file's ``Identity`` changes the clock restarts, and a file nobody
     /// commits to (a holder that never lets go) still runs out `timeout` after its last
     /// sign of life.
+    ///
+    /// Restarts are not unlimited: a holder that never lets go while something else keeps
+    /// rewriting the file (a stuck writer in a loop, a sync service touching the
+    /// modification time) would otherwise be waited on forever, so the wait also ends
+    /// ``ceilingFactor`` timeouts after it began, whatever the file does.
     struct Patience {
         /// Starts waiting.
         ///
@@ -67,7 +72,13 @@ extension FileLock {
         init(timeout: Duration, now: ContinuousClock.Instant) {
             self.timeout = timeout
             deadline = now.advanced(by: timeout)
+            ceiling = now.advanced(by: timeout * Self.ceilingFactor)
         }
+
+        /// How many timeouts the whole wait may last, however often the file changes.
+        static let ceilingFactor = 12
+
+        private let ceiling: ContinuousClock.Instant
 
         /// How long the file may stay quiet.
         let timeout: Duration
@@ -88,7 +99,7 @@ extension FileLock {
             if let identity {
                 lastSeen = identity
             }
-            return now >= deadline
+            return now >= min(deadline, ceiling)
         }
     }
 }

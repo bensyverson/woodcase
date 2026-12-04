@@ -28,8 +28,8 @@ import Foundation
 /// expires the attempt fails with ``PenFileError/lockTimeout(url:timeout:)`` — never
 /// a hang. The timeout is *quiet* time: polling has no queue, so on a saturated machine
 /// a waiter can lose every race while other holders commit one after another, and each
-/// such commit restarts its clock (``Patience``). A holder that never lets go commits
-/// nothing and still times the waiter out.
+/// such commit restarts its clock (``Patience``), up to a ceiling of twelve timeouts in all. A
+/// holder that never lets go commits nothing and still times the waiter out.
 ///
 /// ## Rename revalidation
 ///
