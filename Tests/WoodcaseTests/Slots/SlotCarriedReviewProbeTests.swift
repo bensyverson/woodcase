@@ -129,9 +129,11 @@ struct SlotCarriedReviewProbeTests {
             of: #"{"type":"rectangle","id":"Plain","#, with: #"{"type":"rectangle","id":"Stale","#
         )
         let doc = try EditableDocument(from: PenParser.parse(Data(json.utf8)))
-        withKnownIssue("review finding: slot-to-canvas move reuses a local id the canvas holds") {
-            try SlotScreenFixture.apply(plan(doc, ids: ["Src/Stale"], into: nil), to: doc)
-        }
+        let count = doc.nodes.count
+        let operations = try plan(doc, ids: ["Src/Stale"], into: nil)
+        try SlotScreenFixture.apply(operations, to: doc)
+        #expect(doc.nodes["Stale"].map { $0.id } == "Stale")
+        #expect(doc.nodes.count == count + 1, "the moved content landed under a fresh id")
     }
 
     /// Overrides a plan writes, which must say `carried` for the guard to judge them as moved.

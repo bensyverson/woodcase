@@ -96,7 +96,9 @@ struct SlotMove {
         for (step, origin) in origins.enumerated() {
             guard case let .content(refID, key) = origin else { continue }
             let taken = try take(key, from: refID)
-            session.taken.subtract(SlotJSON.allIDs(in: [taken]))
+            // A stored node holding the same id keeps it taken, so the content is re-id'd
+            // where it lands rather than repeating the stored node's id.
+            session.taken.subtract(SlotJSON.allIDs(in: [taken]).filter { document.nodes[$0] == nil })
             takenOut[step] = taken
         }
         var storedLandings = try storedRunLandings(origins, at: index)

@@ -120,4 +120,42 @@ struct SlotFillIDTests {
         let address = try #require(NodeAddress(path.split(separator: "/").map { "#\($0)" }.joined(separator: "/")))
         #expect(throws: Never.self) { try doc.resolve(address) }
     }
+
+    /// An instance whose slot holds a replacement entry with the id `entryID`.
+    private func instance(replacementID entryID: String) throws -> PenNode {
+        try PenParser.parse(Data("""
+        {"version": "2.19", "children": [{"type": "ref", "id": "Pasted", "ref": "Comp",
+          "descendants": {"Slot": {"type": "frame", "id": "\(entryID)", "children": [
+            {"type": "rectangle", "id": "Inner"}]}}}]}
+        """.utf8)).firstPageChildren[0]
+    }
+
+    @Test("A replacement entry's own id counts among a node's fill ids")
+    func fillIDsCountReplacementEntry() throws {
+        let node = try instance(replacementID: "Entry")
+        #expect(Set(SlotJSON.fillIDs(in: node)) == ["Entry", "Inner"])
+    }
+
+    @Test("Settling a node whose replacement entry id is taken draws the entry a fresh id")
+    func settleTakenReplacementEntry() throws {
+        let node = try instance(replacementID: "Entry")
+        var taken: Set = ["Entry"]
+        let settled = SlotJSON.settlingIDs(of: node, taken: &taken)
+        let ids = SlotJSON.fillIDs(in: settled)
+        #expect(ids.count == 2)
+        #expect(!ids.contains("Entry"))
+        #expect(Set(ids).count == ids.count)
+    }
+
+    @Test("Renumbering a fill renames a replacement entry's own id")
+    func renumberReplacementEntry() throws {
+        let value = try JSONDecoder().decode(AnyCodable.self, from: Data("""
+        {"type": "ref", "id": "Pasted", "ref": "Comp",
+          "descendants": {"Slot": {"type": "frame", "id": "Entry", "children": [{"type": "rectangle", "id": "Inner"}]}}}
+        """.utf8))
+        var taken: Set = ["Entry", "Inner", "Pasted"]
+        var renames: [String: String] = [:]
+        let fresh = SlotJSON.renumbered(value, oldBase: "", newBase: "", taken: &taken, renames: &renames)
+        #expect(!SlotJSON.allIDs(in: [fresh]).contains("Entry"))
+    }
 }

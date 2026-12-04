@@ -48,7 +48,18 @@ extension SlotJSON {
         let innerOld = oldBase + (old ?? fresh) + separator
         let innerNew = newBase + fresh + separator
         for key in map.keys.sorted() {
-            guard case var .dictionary(entry)? = map[key], case let .array(fill)? = entry[childrenKey] else { continue }
+            guard case var .dictionary(entry)? = map[key] else { continue }
+            // A replacement entry writes a node of its own, so its id is drawn afresh too.
+            if case let .string(entryID)? = entry[idKey] {
+                let freshEntry = PenID.generate(avoiding: taken)
+                taken.insert(freshEntry)
+                entry[idKey] = .string(freshEntry)
+                renames[innerOld + entryID] = innerNew + freshEntry
+            }
+            guard case let .array(fill)? = entry[childrenKey] else {
+                map[key] = .dictionary(entry)
+                continue
+            }
             entry[childrenKey] = .array(fill.map {
                 renumbered($0, oldBase: innerOld, newBase: innerNew, taken: &taken, renames: &renames)
             })
@@ -212,7 +223,12 @@ extension SlotJSON {
         while let next = pending.popLast() {
             if case let .ref(data) = next.kind {
                 for key in (data.descendants ?? [:]).keys.sorted() {
-                    guard case let .array(fill)? = data.descendants?[key]?.properties[childrenKey] else { continue }
+                    guard let properties = data.descendants?[key]?.properties else { continue }
+                    // A replacement entry writes a node of its own, id and all.
+                    if case let .string(id)? = properties[idKey] {
+                        result.append(id)
+                    }
+                    guard case let .array(fill)? = properties[childrenKey] else { continue }
                     result.append(contentsOf: allIDs(in: fill))
                 }
             }
