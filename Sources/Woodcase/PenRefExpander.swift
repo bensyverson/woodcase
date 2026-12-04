@@ -59,10 +59,33 @@ public enum PenRefExpander {
         imported: [String: PenNode] = [:],
         theme: [String: String] = [:]
     ) -> PenDocument {
+        expand(document, for: purpose, imported: imported, theme: theme) { _ in }
+    }
+
+    /// ``expand(_:for:imported:theme:)``, registering fonts before a variants set is
+    /// measured.
+    ///
+    /// - Parameters:
+    ///   - document: The document.
+    ///   - purpose: What the output is for.
+    ///   - imported: The components the document's imports define.
+    ///   - theme: Theme axes pinned over the default.
+    ///   - prepareFonts: Registers the fonts a resolved set names.
+    /// - Returns: The expanded document.
+    static func expand(
+        _ document: PenDocument,
+        for purpose: Purpose,
+        imported: [String: PenNode],
+        theme: [String: String],
+        preparingFonts prepareFonts: @escaping (PenDocument) -> Void
+    ) -> PenDocument {
         let registry = buildRegistry(from: document.allPageChildren).merging(imported) { own, _ in own }
-        let tables = VariantPlacement.Tables(variables: document.variables, themes: document.themes, theme: theme)
+        let tables = VariantPlacement.Tables(
+            variables: document.variables, themes: document.themes, theme: theme, fonts: document.fonts
+        )
         let cache = ResolverCache(
-            loops: ComponentLoopIndex(registry: registry), placement: VariantPlacement(tables: tables)
+            loops: ComponentLoopIndex(registry: registry),
+            placement: VariantPlacement(tables: tables, prepareFonts: prepareFonts)
         )
         return document.mappingPageChildren {
             expandNodes($0, registry: registry, visited: [], cache: cache, strippingDefinitions: purpose == .export)

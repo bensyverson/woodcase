@@ -24,6 +24,9 @@ final class VariantPlacement {
 
         /// The theme axes pinned over the default.
         var theme: [String: String] = [:]
+
+        /// The declared fonts, whose faces a set's texts are measured in.
+        var fonts: [PenFontDeclaration]?
     }
 
     private let tables: Tables
@@ -71,6 +74,7 @@ final class VariantPlacement {
         let document = PenDocument(
             themes: tables.themes,
             variables: tables.variables,
+            fonts: tables.fonts,
             children: [expanded]
         )
         let resolved = PenVariableResolver.resolve(document, theme: tables.theme)

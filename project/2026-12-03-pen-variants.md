@@ -38,6 +38,11 @@ answer with instances expanded, and with `--export <id,...>` its 1x PNGs. Pen's 
   inside their set only (*Position*, below); a plain component, or an alias, in a flex frame
   keeps its written position.
 - Pen reports a rect for a disabled node in a flex flow; Woodcase's layout gives it none.
+- Pen reads a variant's position from the set as drawn. Woodcase lays the set out on its own,
+  so an ancestor's `theme` (a `$gap` of 30 under it: Pen 70, Woodcase 50), a set sized
+  `fill_container` with `justifyContent: end` (Pen 350, Woodcase 50), and a group variant
+  holding an instance that is itself placed (Pen 190, Woodcase 50) put the instance elsewhere
+  than the variant. Probes: `VariantReviewProbeTests` (`scripts/pen-resolved` for Pen).
 
 > Corrected 2026-12-03 (leaf `xKDPh6`): this list first said Woodcase placed an unpositioned
 > instance of a variant set at the variant's written position. It now matches Pen.

@@ -68,7 +68,7 @@ public extension EditableDocument {
     func expanded(for purpose: PenRefExpander.Purpose, theme: [String: String] = [:]) -> PenDocument {
         PenRefExpander.expand(
             materializeWithImports(), for: purpose, imported: importedStore.expansionRegistry, theme: theme
-        )
+        ) { self.registerFonts(forSettling: $0) }
     }
 }
 

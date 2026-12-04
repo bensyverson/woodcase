@@ -7,7 +7,7 @@ import Foundation
 
 extension EditableDocument {
     /// What a variants set's layout reads from the document: its variables and theme
-    /// axes, imported ones included.
+    /// axes, imported ones included, and its declared fonts.
     ///
     /// - Parameter theme: Theme axes pinned over the default.
     /// - Returns: The tables.
@@ -16,7 +16,8 @@ extension EditableDocument {
         return VariantPlacement.Tables(
             variables: (variables ?? [:]).merging(definitions.variables) { own, _ in own },
             themes: (themes ?? [:]).merging(definitions.themes) { own, _ in own },
-            theme: theme
+            theme: theme,
+            fonts: fonts
         )
     }
 

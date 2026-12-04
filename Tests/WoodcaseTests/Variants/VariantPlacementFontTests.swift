@@ -1,0 +1,81 @@
+//
+//  VariantPlacementFontTests.swift
+//  WoodcaseTests
+//
+
+import Foundation
+import Testing
+@testable import Woodcase
+
+/// A variants set that places an instance is measured in the faces the document
+/// declares, so the instance lands where the set draws its variant.
+///
+/// Core Text registration is process-global, so each test makes a family of its own:
+/// a copy of "Woodcase Declared Mono" under a name of the same length.
+@MainActor
+@Suite("Variant placement in declared fonts")
+struct VariantPlacementFontTests {
+    /// A document whose first variant is a text as wide as its face makes it, and an
+    /// instance of the variant after it, in a directory holding the face's file.
+    private static func editable(family word: String) throws -> (EditableDocument, [PenFontDeclaration]) {
+        precondition(word.count == "Declared".count)
+        let original = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Fonts/WoodcaseDeclaredMono.ttf")
+        var font = try Data(contentsOf: original)
+        for encoding in [String.Encoding.ascii, .utf16BigEndian] {
+            let old = try #require("Declared".data(using: encoding))
+            let new = try #require(word.data(using: encoding))
+            while let range = font.range(of: old) {
+                font.replaceSubrange(range, with: new)
+            }
+        }
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("VariantPlacementFontTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try font.write(to: directory.appendingPathComponent("face.ttf"))
+
+        let family = "Woodcase \(word) Mono"
+        let json = #"{"version":"2.26","children":[{"type":"page","id":"page","name":"Page 1","children":["#
+            + #"{"type":"variants","id":"set01","reusable":{"s":["a","b"]},"gap":10,"children":["#
+            + #"{"type":"text","id":"va","reusable":{"s":"a"},"content":"iiiiiiiiiiiiiiiiiiii","fontFamily":"\#(family)","fontSize":20},"#
+            + #"{"type":"rectangle","id":"vb","reusable":{"s":"b"},"width":50,"height":30}]},"#
+            + #"{"type":"ref","id":"inst1","ref":"set01","variant":{"s":"b"}}]}]}"#
+        let editable = try EditableDocument(from: PenParser.parse(Data(json.utf8)))
+        editable.readContext = PenReadContext(sourceURL: directory.appendingPathComponent("doc.pen"))
+        return (editable, [PenFontDeclaration(name: family, url: "face.ttf")])
+    }
+
+    @Test("A settle places the instance where the set draws its variant, in the declared face")
+    func wholeSettle() throws {
+        let (editable, fonts) = try Self.editable(family: "Settling")
+        editable.fonts = fonts
+        let settled = SettledTree(document: editable, theme: [:])
+        let variant = try #require(settled.rects["vb"])
+        #expect(variant.x > 200, "the declared face is not the one measured: \(variant.x)")
+        #expect(settled.rects["inst1/vb"]?.x == variant.x)
+    }
+
+    @Test("A settle that lays out roots alone places it in the declared face too")
+    func reusingSettle() throws {
+        let (editable, fonts) = try Self.editable(family: "Reusable")
+        editable.fonts = fonts
+        let settled = SettledTree(document: editable, theme: [:], textSizes: TextSizeCache(), reusing: nil)
+        let variant = try #require(settled.rects["vb"])
+        #expect(variant.x > 200, "the declared face is not the one measured: \(variant.x)")
+        #expect(settled.rects["inst1/vb"]?.x == variant.x)
+    }
+
+    @Test("A cached expansion follows a write of the declared fonts")
+    func declaredLater() throws {
+        let (editable, fonts) = try Self.editable(family: "Arriving")
+        let before = try #require(editable.expandRef(nodeID: "inst1").expandedNode.common.x?.literalValue)
+        try editable.apply(.setDocumentProperties(.init(properties: [
+            "fonts": .array([.dictionary(["name": .string(fonts[0].name), "url": .string("face.ttf")])]),
+        ])))
+        let after = try #require(editable.expandRef(nodeID: "inst1").expandedNode.common.x?.literalValue)
+        #expect(before < 200)
+        #expect(after > 200)
+    }
+}
