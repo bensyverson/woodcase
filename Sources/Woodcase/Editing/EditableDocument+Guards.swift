@@ -20,11 +20,16 @@ extension EditableDocument {
     ///
     /// - Parameter nodeID: The subtree root.
     /// - Returns: The root and its descendants. A node that is not in the document
-    ///   returns just its own id.
+    ///   returns just its own id. An id already walked is not walked again, so a children
+    ///   map that loops ends the walk rather than the process.
     func descendantIDs(of nodeID: String) -> [String] {
-        var result = [nodeID]
-        for childID in componentChildIDs(of: nodeID) {
-            result.append(contentsOf: descendantIDs(of: childID))
+        var result: [String] = []
+        var seen: Set<String> = []
+        var pending = [nodeID]
+        while let current = pending.popLast() {
+            guard seen.insert(current).inserted else { continue }
+            result.append(current)
+            pending.append(contentsOf: componentChildIDs(of: current).reversed())
         }
         return result
     }

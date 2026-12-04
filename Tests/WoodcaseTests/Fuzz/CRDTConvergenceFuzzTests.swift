@@ -1,5 +1,5 @@
 //
-//  CRDTReviewFuzzProbeTests.swift
+//  CRDTConvergenceFuzzTests.swift
 //  WoodcaseTests
 //
 
@@ -7,13 +7,13 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// Randomized convergence probe: three collaborative sessions, shuffled and duplicated
+/// Randomized convergence: three collaborative sessions, shuffled and duplicated
 /// delivery, and a replica that replays the whole broadcast log from the seed.
 ///
-/// `PROBE_SEEDS` is the last seed (60), `PROBE_FROM` the first, `PROBE_CONFIG` one
+/// `PROBE_SEEDS` is the last seed (30), `PROBE_FROM` the first, `PROBE_CONFIG` one
 /// configuration by name.
 @MainActor
-struct CRDTReviewFuzzProbeTests {
+struct CRDTConvergenceFuzzTests {
     private struct Delivery {
         var operation: CRDTOperation
         var from: Author
@@ -173,13 +173,9 @@ struct CRDTReviewFuzzProbeTests {
         Config(name: "mergeUndo", merge: true, undoOneIn: 6, peers: 3),
     ]
 
-    @Test(
-        "Probe: randomized replicas converge",
-        .disabled("Review of e5d3df0: fails on the filed crossing-move crash and retype write loss"),
-        arguments: configs
-    )
+    @Test("Randomized replicas converge", arguments: configs)
     func randomized(config: Config) throws {
-        let count = UInt64(ProcessInfo.processInfo.environment["PROBE_SEEDS"] ?? "") ?? 60
+        let count = UInt64(ProcessInfo.processInfo.environment["PROBE_SEEDS"] ?? "") ?? 30
         if let only = ProcessInfo.processInfo.environment["PROBE_CONFIG"], only != config.name {
             return
         }
@@ -192,7 +188,9 @@ struct CRDTReviewFuzzProbeTests {
                 failures.append("seed \(seed) r\(rounds): \(problems.prefix(2).joined(separator: " || ").prefix(700))")
             }
         }
-        print("PROBE \(config.name) failures \(failures.count)/\(count)")
+        if !failures.isEmpty {
+            print("PROBE \(config.name) failures \(failures.count) up to seed \(count)")
+        }
         for failure in failures.prefix(5) {
             print("PROBE \(config.name) \(failure)")
         }

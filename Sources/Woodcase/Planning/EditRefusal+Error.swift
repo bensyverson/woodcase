@@ -57,7 +57,7 @@ extension EditRefusal {
             (.invalidForm, key, accepted.joined(separator: " | "))
         case .textSpansRejected: (.invalidForm, NodePropertyCodec.metadataPath, nil)
         case let .rootOverrideKeyReserved(_, key, _): (.reservedOverrideKey, key, nil)
-        case .wouldCreateCycle: (.wouldCreateCycle, nil, nil)
+        case .wouldCreateCycle, .wouldCreateReplicatedCycle: (.wouldCreateCycle, nil, nil)
         case .wouldCloseComponentLoop: (.wouldCloseComponentLoop, nil, nil)
         case .componentHasInstances: (.componentHasInstances, nil, nil)
         case .componentTypeChange: (.componentTypeChange, nil, nil)
@@ -88,7 +88,8 @@ extension EditRefusal {
             return .componentHasInstances(componentID: componentID, instanceIDs: instanceIDs)
         case let .componentTypeChange(componentID, from, to, instanceIDs):
             return .componentTypeChange(componentID: componentID, from: from, to: to, instanceIDs: instanceIDs)
-        case let .wouldCreateCycle(nodeID, targetParentID):
+        case let .wouldCreateCycle(nodeID, targetParentID),
+             let .wouldCreateReplicatedCycle(nodeID, targetParentID):
             return .wouldCreateCycle(nodeID: nodeID, targetParentID: targetParentID)
         case let .ambiguousAddress(_, candidates), let .addressNotFound(_, candidates),
              let .overrideTargetNotFound(_, _, candidates), let .pageNotNamed(_, candidates),

@@ -80,7 +80,8 @@ struct FlatStoreJournal: Friendly {
     }
 
     /// Notes the placement a local editing operation is about to write: the nodes it
-    /// inserts or deletes, the node it moves, and the lists they leave and join.
+    /// inserts or deletes, the node it moves or retypes, and the lists they leave and
+    /// join.
     ///
     /// Property writes place nothing and note nothing. A detach, a replace and a
     /// detaching delete reach the CRDT as these primitives, so each primitive notes its
@@ -109,6 +110,14 @@ struct FlatStoreJournal: Friendly {
             noteParent(of: op.nodeID, in: document)
             noteChildren(of: document.parents[op.nodeID], in: document)
             noteChildren(of: op.newParentID, in: document)
+        case let .updateKind(op):
+            // A change of type changes what the node can hold, and replicates as its
+            // replacement.
+            guard let node = document.nodes[op.nodeID], CRDTDocument.isRetype(op, of: node) else { break }
+            noteNode(op.nodeID, in: document)
+            noteParent(of: op.nodeID, in: document)
+            noteChildren(of: document.parents[op.nodeID], in: document)
+            noteChildren(of: op.nodeID, in: document)
         default:
             break
         }

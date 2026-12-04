@@ -116,6 +116,18 @@ extension BatchErrorMessage {
                 in: dialect
             )
 
+        case let .wouldCreateReplicatedCycle(nodeID, targetParentID):
+            return sentence(
+                """
+                \(name(nodeID, in: document)) cannot move into \(name(targetParentID, in: document)), \
+                which the shared tree still holds inside it, through a container a collaborator \
+                deleted
+                """,
+                batch: "point `\"parent\"` at another node, or move that node out first",
+                command: "pick another parent, or run `woodcase tree \(file)` and move that node out first",
+                in: dialect
+            )
+
         // MARK: Documents
 
         case let .variableNotFound(name):

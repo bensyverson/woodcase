@@ -364,6 +364,12 @@ author *after* the entry's first change can stop it.
   a replace — is skipped when anyone else has since written anything inside it, and
   their writes are reported. Undoing a detach someone has edited inside leaves the
   instance detached.
+- A subtree holding another author's node that came into it with the entry's own change
+  is theirs too: undo a delete, and a child a peer inserted meanwhile comes back with
+  the frame; redo is then kept, since the delete being redone never covered that child.
+  A retype back to a type that holds no children is kept while the node holds any.
+- A move back that would now close a loop, in the document or through a container a
+  collaborator deleted, is kept.
 - A node moved back is left where another author has since moved it; a node put back
   by undoing a delete stays deleted when its parent has since been deleted, or one of
   its ids taken.

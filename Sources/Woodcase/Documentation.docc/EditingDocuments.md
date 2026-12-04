@@ -1108,7 +1108,10 @@ against the component root exactly as a descendant's are, throwing
 
 **Moving a node into its own subtree.** ``EditOperation/moveNode(_:)`` onto itself or
 under one of its own descendants throws
-``EditingError/wouldCreateCycle(nodeID:targetParentID:)``.
+``EditingError/wouldCreateCycle(nodeID:targetParentID:)``. In collaborative mode a move
+can also loop only in the replicated tree, through a container a collaborator deleted;
+it throws ``EditingError/wouldCreateReplicatedCycle(nodeID:targetParentID:)``
+(<doc:CRDTArchitecture>).
 
 **Closing a component loop.** An insert, move, replace, property patch, retype, root or
 descendant override that would make components contain each other — an instance of a

@@ -18,12 +18,12 @@ import Foundation
 /// with the whole-document pass on every key, which the reconciliation fuzz checks after
 /// every batch.
 ///
-/// A local edit can leave the flat store disagreeing with the CRDT: an index the lists
-/// cannot give (a list holding live entries the flat store does not). The local author keeps the edit as made, as
-/// before; ``applyLocal(_:)`` checks the edit's own footprint and, when it disagrees,
-/// marks the store unsettled (`_placementUnsettled`), and the next remote batch runs the
-/// whole-document pass once instead — which is when the store used to catch up with the
-/// CRDT anyway.
+/// A local edit can leave its own footprint disagreeing with the CRDT: one that brings a
+/// container back — an undone delete, a retype from a leaf — finds children there that
+/// peers put in it, which the flat store held at the root while it was gone.
+/// ``applyLocal(_:)`` settles the edit's footprint as soon as it applies
+/// (``settleLocalEdit(_:)``), so the author's store agrees with the CRDT after every
+/// change, as its peers' do.
 extension EditableDocument {
     /// The placement a footprint settles to, where it differs from the flat store.
     struct SettledPlacement {
@@ -53,17 +53,31 @@ extension EditableDocument {
     ///
     /// A batch that moved nothing — property writes, document tables — returns at once.
     /// A batch that created or removed a node also reads the tree CRDT's parent map once,
-    /// for the nodes that name it as their parent, which nothing else indexes. A store a
-    /// local edit left unsettled is reconciled whole, once.
+    /// for the nodes that name it as their parent, which nothing else indexes.
     ///
     /// - Parameter journal: The batch's journal, which this extends with its own writes.
     func reconcileChildrenWithParents(after journal: inout FlatStoreJournal) {
         guard let crdtDocument else { return reconcileChildrenWithParents() }
-        if _placementUnsettled {
-            return reconcileWholeDocument(journal: &journal)
-        }
         guard !journal.movesNothing(in: self) else { return }
-        let settled = settledPlacement(after: journal, crdt: crdtDocument)
+        write(settledPlacement(after: journal, crdt: crdtDocument), journal: &journal)
+    }
+
+    /// Settles a local edit's footprint against the CRDT, once the edit has applied.
+    ///
+    /// What this writes is no part of the operation, so it is noted in
+    /// ``_localSettlement`` for a session to report.
+    ///
+    /// - Parameter footprint: The local edit's footprint.
+    func settleLocalEdit(_ footprint: FlatStoreJournal) {
+        guard let crdtDocument, !footprint.movesNothing(in: self) else { return }
+        var written = _localSettlement
+        write(settledPlacement(after: footprint, crdt: crdtDocument), journal: &written)
+        _localSettlement = written
+    }
+
+    /// Writes a settled placement into the flat store, noting each write in a journal
+    /// first and keeping the caches in step.
+    private func write(_ settled: SettledPlacement, journal: inout FlatStoreJournal) {
         guard !settled.isEmpty else { return }
         invalidatingCaches(touching: settled.subjects) {
             invalidatingLayout(structurallyTouching: settled.subjects) {
@@ -80,17 +94,6 @@ extension EditableDocument {
                     setRoots(order, onPage: firstPageID)
                 }
             }
-        }
-    }
-
-    /// Marks the store unsettled when a local edit left its footprint disagreeing with
-    /// the CRDT, so the next remote batch reconciles the whole document.
-    ///
-    /// - Parameter journal: The local edit's footprint.
-    func notePlacementAfterLocalEdit(_ journal: FlatStoreJournal) {
-        guard let crdtDocument, !_placementUnsettled, !journal.movesNothing(in: self) else { return }
-        if !settledPlacement(after: journal, crdt: crdtDocument).isEmpty {
-            _placementUnsettled = true
         }
     }
 

@@ -53,6 +53,11 @@ public enum EditingError: Error, Equatable, Sendable {
     /// Moving the node to the target parent would create a cycle in the tree.
     case wouldCreateCycle(nodeID: String, targetParentID: String)
 
+    /// In a collaborative document, the replicated tree holds the target parent inside
+    /// the node, through a container a collaborator deleted: the loop cannot be seen in
+    /// the document, and every peer would refuse the move.
+    case wouldCreateReplicatedCycle(nodeID: String, targetParentID: String)
+
     /// No variable with this name exists in the document.
     case variableNotFound(name: String)
 

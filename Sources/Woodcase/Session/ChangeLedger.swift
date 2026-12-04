@@ -40,6 +40,31 @@ struct ChangeLedger: Friendly {
         stamps[key]
     }
 
+    /// Other authors' nodes that came under a parent as part of a change of someone
+    /// else's, by node id: whose each is, and the change that brought it.
+    ///
+    /// A peer's child of a deleted container comes back with it. It was written before
+    /// the change that brought the container back, so its keys' stamps would let that
+    /// change's own reversal remove it.
+    private(set) var arrivals: [String: Stamp] = [:]
+
+    /// Records the nodes a change brought under a parent that its operations did not
+    /// name. One the writer placed itself, or no change of this session wrote, is not
+    /// recorded.
+    ///
+    /// - Parameters:
+    ///   - nodeIDs: The nodes.
+    ///   - sequence: The change's sequence.
+    ///   - writer: Who made the change.
+    mutating func noteArrivals(_ nodeIDs: Set<String>, in sequence: UInt64, by writer: Author) {
+        for nodeID in nodeIDs {
+            guard let owner = (stamps[.placement(node: nodeID)] ?? stamps[.existence(node: nodeID)])?.author,
+                  owner != writer
+            else { continue }
+            arrivals[nodeID] = Stamp(author: owner, sequence: sequence)
+        }
+    }
+
     /// Records that a change wrote some keys.
     ///
     /// - Parameters:

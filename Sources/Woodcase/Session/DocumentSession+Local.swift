@@ -71,11 +71,13 @@ extension DocumentSession {
             ? pending.activity.last?.revision ?? document.documentRevision
             : nil
 
+        document._localSettlement = FlatStoreJournal()
         pending.broadcast += try applyThroughCRDT(forward)
 
         pending.applied.append(AppliedOperation(forward: forward, inverse: inverse))
         pending.keys += operationKeys
         pending.invalidation.formUnion(probe.invalidation(after: document))
+        noteSettlement(document._localSettlement, into: &pending)
         if pending.logsActivity, let event = activityEvent(
             for: forward,
             as: submitted,
@@ -133,6 +135,7 @@ extension DocumentSession {
         sequence += 1
         lastDirtyingSequence = sequence
         ledger.stamp(pending.keys, by: writer, at: sequence)
+        ledger.noteArrivals(pending.arrivals, in: sequence, by: writer)
         return CommittedChange(
             origin: origin,
             author: writer,

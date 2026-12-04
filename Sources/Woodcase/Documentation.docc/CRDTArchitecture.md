@@ -146,18 +146,29 @@ Cycle detection is built in: if applying a move would create a cycle in the tree
 during replay. Because all replicas process the same log, they all reject the
 same moves and converge on the same acyclic tree.
 
-**Acyclic is a property of the settled tree, not of every instant.**
+**The flat store is a forest after every mutation.**
 ``EditableDocument/applyRemote(_:)`` applies a batch one operation at a time, and
-each of those mutations projects the replayed move log back onto the flat
-``EditableDocument/parents`` map. A batch that ends acyclic — three peers each
-moving one of A, B, C under the next — passes through a state that is not, and
-every observer that runs *inside* that window sees it. The expansion cache's
-invalidation rule is one such observer: it walks the parent chain in a `defer` on
-every mutation. So any walk over `parents` must terminate on a chain that does not
-end; ``EditableDocument/ancestors(of:)`` and ``EditableDocument/isDescendant(_:of:)``
-stop at the first id they have already seen. A walk that trusted the chain grew an
-array until the process was killed for it, with no summary and no crash report —
-see `project/2026-08-30-suite-stability.md`.
+every observer that runs between two mutations sees the store as it stands: the
+expansion cache's invalidation rule walks it in a `defer` on every one. So no mutation
+may leave a loop behind, even one a later mutation would open:
+
+- a tree move links the nodes it re-places shallowest first in the new tree, so each
+  finds its new ancestors in place;
+- a parent link that would still close a loop leaves the node at the root, for the
+  reconciliation to place;
+- a list write keeps only the ids whose parent link names that list, each once, since a
+  replicated list holds entries for nodes the tree placed elsewhere — among them a move
+  the tree refused.
+
+Walks over `parents` and `children` also stop at an id they have already seen. One that
+trusted the chain grew an array until the process was killed for it, with no summary and
+no crash report — see `project/2026-08-30-suite-stability.md`.
+
+**A move the tree would refuse is refused at the author.** The tree still links a node
+through a container a collaborator deleted, though the document shows it at the root, so
+a move can loop in the tree and nowhere else. ``EditableDocument/applyLocal(_:)``
+refuses it with ``EditingError/wouldCreateReplicatedCycle(nodeID:targetParentID:)``
+before anything is logged; applied, the author would hold it alone.
 
 ### Node Existence
 
@@ -185,6 +196,19 @@ top of what it carries, so every register still resolves by its own timestamp. A
 than the latest existence write is dropped, since any create that could bring the node back
 is newer still. Every create's tree move is taken, winning or not, so the tree sees the same
 moves on every replica.
+
+A create may bring the node back as another type (see Replacing a node under its own id)
+that cannot take a write: a width on a group. Such a write — kept already, or arriving
+while the node has that type — stays dormant until a type that can take it returns, so
+the order a replica hears of the write and the types in does not matter.
+
+**A revived container takes back its children on the author too.** A local edit that
+brings a container back — an undone delete, a retype from a leaf — finds the children
+peers put in it while it was gone, which read at the root meanwhile.
+``EditableDocument/applyLocal(_:)`` settles what the edit placed against the CRDT as soon
+as it applies, so the author moves them in exactly as its peers do. A session reports
+that in the change's invalidation, and its undo treats them as their authors' work
+(<doc:Session>).
 
 > Ben ruled this design on 2026-10-25 (session 52, leaf Re3ipI), over refusing to create a
 > deleted id again — which breaks undo of a delete and id-keeping replaces — and over
@@ -532,7 +556,8 @@ hold an order the tree move CRDT disagrees with. The whole-document pass,
 ``EditableDocument/reconcileChildrenWithParents(after:)`` instead, which settles only
 the nodes and lists the batch's `FlatStoreJournal` names — every write a mutation made,
 noted before it landed — and agrees with the whole pass on every key while the flat
-store agreed with the CRDT before the batch. `RemoteReconcileFuzzTests` holds the two to
+store agreed with the CRDT before the batch. It does after every local edit too, which
+settles its own journal the same way. `RemoteReconcileFuzzTests` holds the two to
 each other after every batch of random concurrent edits.
 
 ## Topics

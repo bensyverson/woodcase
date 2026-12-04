@@ -28,6 +28,9 @@ extension DocumentSession {
         /// Pages an earlier step deletes.
         var removedPages: Set<String> = []
 
+        /// How many steps run before the one being weighed.
+        var stepsBefore = 0
+
         /// Whether a page a step needs is gone, and no earlier step puts it back.
         ///
         /// - Parameters:
@@ -75,6 +78,7 @@ extension DocumentSession {
         ///   - operation: The step's operation.
         ///   - document: The document as it stands before the reversal.
         mutating func advance(past operation: EditOperation, in document: EditableDocument) {
+            stepsBefore += 1
             switch operation {
             case let .insertNode(op):
                 let ids = document.collectInsertedIDs(in: op.node)

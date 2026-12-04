@@ -71,14 +71,13 @@ public extension EditableDocument {
         }
 
         // A remote batch settles only what it touches, which is exact while the flat
-        // store agrees with the CRDT. An edit that leaves its own footprint disagreeing
-        // marks the store, so the next batch reconciles the whole document instead.
+        // store agrees with the CRDT, so the edit's own footprint is settled here.
         var journal = FlatStoreJournal()
         journal.noteFootprint(of: operation, in: self)
-        defer { notePlacementAfterLocalEdit(journal) }
         do {
             try apply(operation)
             settleChildListDeclarations(after: journal)
+            settleLocalEdit(journal)
         } catch {
             // Unreachable while `validate(_:)` mirrors every guard `apply(_:)` enforces.
             // If one ever escapes it, the CRDT state is already mutated and replicated,

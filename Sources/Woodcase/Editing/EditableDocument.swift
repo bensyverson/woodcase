@@ -158,10 +158,11 @@ public final class EditableDocument {
     /// warm cache to scope.
     var _componentReferrers: ComponentReferrers?
 
-    /// Whether a local edit left the flat store disagreeing with the CRDT, so the next
-    /// remote batch must reconcile the whole document rather than what it wrote. See
-    /// ``reconcileChildrenWithParents(after:)``.
-    var _placementUnsettled = false
+    /// What settling local edits against the CRDT wrote beyond their operations, as it
+    /// was before: the children peers had put in a container the edit brought back. A
+    /// session empties it before an operation and reads it after
+    /// (``settleLocalEdit(_:)``).
+    var _localSettlement = FlatStoreJournal()
 
     /// Whose write is being judged — an author's, except while
     /// ``replayingSettledState(_:)`` runs.

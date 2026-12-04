@@ -116,6 +116,7 @@ struct EditingErrorRemedyTests {
         .cannotHaveChildren(parentID: "Ttl01"),
         .invalidIndex(index: 7, count: 2),
         .wouldCreateCycle(nodeID: "Cnv01", targetParentID: "Crd01"),
+        .wouldCreateReplicatedCycle(nodeID: "Cnv01", targetParentID: "Crd01"),
         .variableNotFound(name: "brand"),
         .variableAlreadyExists(name: "brand"),
         .importNotFound(alias: "ui"),
@@ -220,7 +221,7 @@ struct EditingErrorRemedyTests {
         case let .parentNotFound(id): id
         case .cannotHaveChildren: "Canvas/Title"
         case let .invalidIndex(index, _): "\(index)"
-        case .wouldCreateCycle: "Canvas/Cards"
+        case .wouldCreateCycle, .wouldCreateReplicatedCycle: "Canvas/Cards"
         case let .variableNotFound(name): name
         case let .variableAlreadyExists(name): name
         case let .importNotFound(alias): alias

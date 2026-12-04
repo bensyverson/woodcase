@@ -32,7 +32,7 @@ extension CRDTDocument {
             // This shouldn't happen — caller checks first
             return PenNode(id: nodeID, common: PenNodeCommon(), kind: .rectangle(PenNode.RectangleData()))
         }
-        return applyingProperty(property, value: value, to: node)
+        return writing(property, value: value, to: node) ?? node
     }
 
     /// Returns `node` with one property set from a CRDT write.
@@ -42,8 +42,9 @@ extension CRDTDocument {
     ///     names it.
     ///   - value: The new value in .pen JSON shape.
     ///   - node: The node to patch.
-    /// - Returns: The patched node, or the node unchanged if the write does not apply.
-    func applyingProperty(_ property: String, value: AnyCodable, to node: PenNode) -> PenNode {
+    /// - Returns: The patched node, or `nil` when the node cannot take the write: its
+    ///   kind lacks the path, or cannot read the value.
+    func writing(_ property: String, value: AnyCodable, to node: PenNode) -> PenNode? {
         if property == Self.extrasProperty {
             return applyExtras(value, to: node)
         }
@@ -51,15 +52,17 @@ extension CRDTDocument {
             return written
         }
         if let written = Self.settingOverrideEntry(value, at: property, on: node) {
+            // Only a ref holds override entries.
+            guard case .ref = node.kind else { return nil }
             return written
         }
-        return (try? NodePropertyCodec.setting(value, at: property, on: node)) ?? node
+        return try? NodePropertyCodec.setting(value, at: property, on: node)
     }
 
     /// Reads the value a node holds in one of its property registers: what a
     /// ``CRDTOperation/SetProperty`` to `property` would write to give it that value.
     ///
-    /// The inverse of ``applyingProperty(_:value:to:)``, register by register: the extras
+    /// The inverse of ``writing(_:value:to:)``, register by register: the extras
     /// register whole, a metadata entry or an override entry (wrapped, as it travels)
     /// by its entry path, and any other path through ``NodePropertyCodec``.
     ///

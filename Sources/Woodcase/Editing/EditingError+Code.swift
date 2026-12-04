@@ -34,6 +34,7 @@ public extension EditingError {
         case .cannotHaveChildren: "cannotHaveChildren"
         case .invalidIndex: "invalidIndex"
         case .wouldCreateCycle: "wouldCreateCycle"
+        case .wouldCreateReplicatedCycle: "wouldCreateReplicatedCycle"
         case .variableNotFound: "variableNotFound"
         case .variableAlreadyExists: "variableAlreadyExists"
         case .importNotFound: "importNotFound"

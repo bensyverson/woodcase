@@ -153,12 +153,14 @@ extension EditableDocument {
     }
 
     /// Checks a move: the node and its target parent exist, the parent can hold
-    /// children and is not inside the node, and the index addresses a position in
+    /// children and is not inside the node — as the document reads or, in collaborative
+    /// mode, as the replicated tree holds it — and the index addresses a position in
     /// the list the node will land in.
     ///
     /// - Parameter op: The move to check.
     /// - Throws: ``EditingError/nodeNotFound(id:)``, ``EditingError/parentNotFound(id:)``,
-    ///   ``EditingError/cannotHaveChildren(parentID:)``, ``EditingError/wouldCreateCycle(nodeID:targetParentID:)``
+    ///   ``EditingError/cannotHaveChildren(parentID:)``, ``EditingError/wouldCreateCycle(nodeID:targetParentID:)``,
+    ///   ``EditingError/wouldCreateReplicatedCycle(nodeID:targetParentID:)``,
     ///   ``EditingError/invalidIndex(index:count:)`` or ``EditingError/wouldCloseComponentLoop(path:)``.
     func validateMove(_ op: EditOperation.MoveNode) throws {
         try requireNode(op.nodeID)
@@ -167,6 +169,9 @@ extension EditableDocument {
             try requireContainer(newParentID)
             if newParentID == op.nodeID || isDescendant(newParentID, of: op.nodeID) {
                 throw EditingError.wouldCreateCycle(nodeID: op.nodeID, targetParentID: newParentID)
+            }
+            if replicatedLoop(moving: op.nodeID, under: newParentID) != nil {
+                throw EditingError.wouldCreateReplicatedCycle(nodeID: op.nodeID, targetParentID: newParentID)
             }
         }
         try validateIndex(op.index, count: destinationCount(for: op))

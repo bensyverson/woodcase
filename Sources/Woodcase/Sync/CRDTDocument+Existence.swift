@@ -26,8 +26,14 @@ import Foundation
 /// register still resolves by its own last-writer-wins rule. A write older than the
 /// id's latest existence write can never win again — any create that would bring the
 /// node back is newer still — so it is not kept.
+///
+/// A create may also bring the node back as another type (a replacement) that cannot
+/// take a write: one that arrives for such a node, or a kept one the create cannot
+/// apply, stays kept, so a later type that can take it gets it, whatever order a peer
+/// heard of the write and the types in.
 extension CRDTDocument {
-    /// A property write kept for a deleted node, to apply if a newer create brings it back.
+    /// A property write kept for a node that cannot take it — deleted, or of a type that
+    /// cannot — to apply if a newer create brings one that can.
     public struct DormantWrite: Friendly {
         /// The write's timestamp: the operation's id.
         public var timestamp: Timestamp
@@ -93,8 +99,8 @@ extension CRDTDocument {
         }
     }
 
-    /// Keeps a property write that arrived while its node is deleted, when it is newer
-    /// than the delete and than any write already kept for the same property.
+    /// Keeps a property write its node cannot take yet, when it is newer than the node's
+    /// latest existence write and than any write already kept for the same property.
     ///
     /// - Parameters:
     ///   - write: The property write.
@@ -108,7 +114,7 @@ extension CRDTDocument {
 
     /// The node a winning create brings into being: what it carries, with every write
     /// kept for it applied on top in timestamp order and recorded in its property
-    /// registers. The kept writes are spent.
+    /// registers. A write applied is spent; one the node cannot take stays kept.
     ///
     /// Call after ``recordExistence(of:alive:at:holding:)``, which has dropped every kept
     /// write older than the create.
@@ -118,8 +124,12 @@ extension CRDTDocument {
     func applyingDormantWrites(to node: PenNode) -> PenNode {
         guard let kept = dormantWrites.removeValue(forKey: node.id) else { return node }
         var result = node
-        for (property, write) in kept.sorted(by: { $0.value.timestamp < $1.value.timestamp }) {
-            result = applyingProperty(property, value: write.value, to: result)
+        for (property, write) in kept.sorted(by: { ($0.value.timestamp, $0.key) < ($1.value.timestamp, $1.key) }) {
+            guard let written = writing(property, value: write.value, to: result) else {
+                dormantWrites[node.id, default: [:]][property] = write
+                continue
+            }
+            result = written
             propertyMaps[node.id, default: LWWPropertyMap()].record(property: property, at: write.timestamp)
         }
         return result

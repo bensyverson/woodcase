@@ -14,7 +14,7 @@ extension CRDTDocument {
             keepDormant(p, at: timestamp)
             return nil
         }
-        guard document.nodes[p.nodeID] != nil else { return nil }
+        guard let node = document.nodes[p.nodeID] else { return nil }
         // The create that brought the node into being wrote every property it carries.
         guard postdatesExistence(of: p.nodeID, at: timestamp) else { return nil }
 
@@ -23,14 +23,15 @@ extension CRDTDocument {
         }
 
         guard propertyMaps[p.nodeID]!.shouldAccept(property: p.property, at: timestamp) else { return nil }
+        guard let written = writing(p.property, value: p.value, to: node) else {
+            // A concurrent retype left the node a type that cannot take the write. It is
+            // kept, as for a deleted node, for a type that can.
+            keepDormant(p, at: timestamp)
+            return [.setNode(node)]
+        }
         propertyMaps[p.nodeID]!.record(property: p.property, at: timestamp)
 
-        return [.setNode(applyPropertyToNode(
-            nodeID: p.nodeID,
-            property: p.property,
-            value: p.value,
-            document: document
-        ))]
+        return [.setNode(written)]
     }
 
     func processRemoteListInsert(_ p: CRDTOperation.ListInsert) -> [DocumentMutation]? {
@@ -100,17 +101,22 @@ extension CRDTDocument {
         // that reorders earlier operations and changes multiple parent entries.
         var mutations: [DocumentMutation] = []
 
-        for (nodeID, newParentOpt) in newParentMap {
+        // Distinguish "not in old map" (new to tree CRDT) from "in old map with nil" (was
+        // at root).
+        let changed = newParentMap.keys.filter { nodeID in
+            oldParentMap.index(forKey: nodeID) == nil || oldParentMap[nodeID] != newParentMap[nodeID]
+        }
+        // Shallowest first in the new tree: each node's new ancestors are linked before
+        // it, so the flat store passes through no loop on the way.
+        let ordered = changed
+            .map { (depth: treeMove.depth(of: $0), nodeID: $0) }
+            .sorted { ($0.depth, $0.nodeID) < ($1.depth, $1.nodeID) }
+
+        for (_, nodeID) in ordered {
             // Skip nodes that are explicitly tombstoned (received a deleteNode op).
             guard !tombstones.contains(nodeID) else { continue }
 
-            // Distinguish "not in old map" (new to tree CRDT) from "in old map with nil" (was at root).
-            let wasInOldMap = oldParentMap.keys.contains(nodeID)
-            let oldParentOpt: String? = wasInOldMap ? (oldParentMap[nodeID] ?? nil) : nil
-            let changed = !wasInOldMap || newParentOpt != oldParentOpt
-            guard changed else { continue }
-
-            if let newParent = newParentOpt, !tombstones.contains(newParent) {
+            if let newParent = newParentMap[nodeID] ?? nil, !tombstones.contains(newParent) {
                 mutations.append(.setParent(nodeID: nodeID, parentID: newParent))
             } else {
                 // New parent is nil (root) or tombstoned — place at root.

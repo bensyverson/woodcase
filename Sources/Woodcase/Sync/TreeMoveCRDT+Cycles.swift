@@ -16,6 +16,18 @@ extension TreeMoveCRDT {
         Self.firstCycleNode(in: parentMap) ?? Self.firstCycleNode(in: initialParentMap)
     }
 
+    /// How many links lie between a node and the root of ``parentMap``, which is a
+    /// forest (``firstCycleNode()``).
+    func depth(of nodeID: String) -> Int {
+        var depth = 0
+        var current = nodeID
+        while let parent = parentMap[current] ?? nil {
+            depth += 1
+            current = parent
+        }
+        return depth
+    }
+
     /// A node on a parent cycle in `map`, or `nil` when it has none.
     private static func firstCycleNode(in map: [String: String?]) -> String? {
         var settled = Set<String>()

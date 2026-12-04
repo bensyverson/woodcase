@@ -44,6 +44,10 @@ struct PendingChange: Friendly {
     /// The keys written, to stamp once the change commits.
     var keys: [ChangeKey] = []
 
+    /// The nodes a collaborative edit brought under a parent beyond what its operations
+    /// name: children peers had put in a container the edit brought back.
+    var arrivals: Set<String> = []
+
     /// What the change can have changed.
     var invalidation = ChangeInvalidation()
 

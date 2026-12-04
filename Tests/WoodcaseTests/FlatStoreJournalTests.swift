@@ -69,32 +69,15 @@ struct FlatStoreJournalTests {
         #expect(journal.rootOrder == ["F"])
     }
 
-    @Test("a local edit the CRDT places elsewhere marks the store, and the next batch settles it whole")
-    func unsettledStoreReconcilesWhole() throws {
-        let ana = Author(name: "ana", peerID: PeerID(rawValue: "peer-ana"))
-        let claude = Author(name: "claude", peerID: PeerID(rawValue: "peer-claude"))
-        let base = SessionTestDocuments.make().materialize()
-        let session = DocumentSession(document: base, author: ana, collaborative: true)
-        let peer = SessionTestPeer(claude, document: base)
-        // The disagreement is made behind the CRDT's back, so the test does not depend on
-        // a local edit that causes one: written to the flat store alone, with no list entry.
-        let node = PenNode(id: "n1", common: PenNodeCommon(name: "New"), kind: .rectangle(PenNode.RectangleData()))
-        let unlisted = EditOperation.insertNode(EditOperation.InsertNode(node: node, parentID: "f1", index: 0, pageID: nil))
+    @Test("a local retype notes the node and both its lists")
+    func retypeFootprint() {
+        let editable = EditableDocument(from: document)
         var journal = FlatStoreJournal()
-        journal.noteFootprint(of: unlisted, in: session.document)
-        try session.document.apply(unlisted)
-        session.document.notePlacementAfterLocalEdit(journal)
-        #expect(session.document._placementUnsettled)
+        journal.noteFootprint(of: .updateKind(EditOperation.UpdateKind(nodeID: "a", kind: .group(PenNode.GroupData()))), in: editable)
 
-        try session.submit(.remote(peer.edit(.setProperties(EditOperation.SetProperties(
-            nodeID: "c1", properties: ["common.name": .string("Claude")]
-        ))), from: claude))
-
-        #expect(!session.document._placementUnsettled)
-        let settled = (session.document.parents, session.document.children, session.document.rootIDs(onPage: session.document.firstPageID))
-        session.document.reconcileChildrenWithParents()
-        #expect(session.document.parents == settled.0)
-        #expect(session.document.children == settled.1)
-        #expect(session.document.rootIDs(onPage: session.document.firstPageID) == settled.2)
+        #expect(journal.nodes.keys.contains("a"))
+        #expect(journal.parents["a"] == .some("F"))
+        #expect(journal.children.keys.contains("F"))
+        #expect(journal.children.keys.contains("a"))
     }
 }

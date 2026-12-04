@@ -90,16 +90,18 @@ extension EditableDocument {
             }
 
         case let .setChildren(parentID, childIDs):
+            let held = members(of: childIDs, under: parentID)
             // An emptied list stays declared; one that was never declared stays absent.
             if let parentID {
-                if !childIDs.isEmpty || children[parentID] != nil {
-                    children[parentID] = childIDs
+                if !held.isEmpty || children[parentID] != nil {
+                    children[parentID] = held
                 }
             } else {
-                setRoots(childIDs, onPage: firstPageID)
+                setRoots(held, onPage: firstPageID)
             }
 
-        case let .setParent(nodeID, parentID):
+        case let .setParent(nodeID, requested):
+            let parentID = requested.flatMap { closesLoop($0, over: nodeID) ? nil : $0 }
             // Remove from old parent first
             if let oldParentID = parents[nodeID] {
                 children[oldParentID]?.removeAll { $0 == nodeID }
@@ -171,5 +173,22 @@ extension EditableDocument {
             guard nodes[nodeID]?.kind.canHaveChildren == true, (children[nodeID] ?? []).isEmpty else { return }
             children[nodeID] = emptyChildren == .declared ? [] : nil
         }
+    }
+
+    /// The ids of a list this store can hold under a parent: those it has whose parent
+    /// link names it, each once.
+    ///
+    /// A replicated list keeps entries for nodes the tree places elsewhere, among them
+    /// a move the tree refused as a loop. Writing one would list a node twice, or under
+    /// its own descendant.
+    private func members(of childIDs: [String], under parentID: String?) -> [String] {
+        var seen: Set<String> = []
+        return childIDs.filter { nodes[$0] != nil && parents[$0] == parentID && seen.insert($0).inserted }
+    }
+
+    /// Whether linking a node under a parent would close a loop in ``parents``. Such a
+    /// node waits at the root for the reconciliation to place it.
+    private func closesLoop(_ parentID: String, over nodeID: String) -> Bool {
+        parentID == nodeID || isDescendant(parentID, of: nodeID)
     }
 }

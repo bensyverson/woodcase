@@ -174,6 +174,11 @@ extension DocumentSession {
             return subtreeObjections(op.refNodeID, since: sequence, scope: scope)
         case let .moveNode(op):
             let parentID = step.placement?.parentID ?? op.newParentID
+            // Only a reversal's first step is weighed for a loop: for a later one, an
+            // earlier step may be what opens the way.
+            if scope.stepsBefore == 0, let parentID, let looped = loopObjections(moving: op.nodeID, under: parentID, step: step, since: sequence) {
+                return looped
+            }
             let missing = [op.nodeID, parentID].compactMap(\.self).filter(missing)
             return objections(
                 missing: missing.map { .existence(node: $0) }
@@ -207,6 +212,11 @@ extension DocumentSession {
             )
         case let .updatePage(op):
             return objections(missing: missingPage(op.pageID, scope: scope), written: step.keys, since: sequence)
+        // As for a move's loop, only a reversal's first step is weighed: for a later
+        // one, an earlier step may be what empties the node.
+        case let .updateKind(op)
+            where scope.stepsBefore == 0 && !op.kind.canHaveChildren && !document.childIDs(of: op.nodeID).isEmpty:
+            return occupiedObjections(op.nodeID, step: step)
         default:
             let gone = Set(step.keys.compactMap(\.nodeID)).sorted().filter(missing)
             return objections(missing: gone.map { .existence(node: $0) }, written: step.keys, since: sequence)
@@ -245,23 +255,6 @@ extension DocumentSession {
         return scope.pageCount(in: document) > 1 ? nil : Objection(unrestored: [key])
     }
 
-    /// The objections to removing or rebuilding a subtree: every later write by
-    /// someone else to a node inside it.
-    ///
-    /// A subtree an earlier step of the reversal put back is the reversal's own, so no
-    /// one else can have written inside it.
-    private func subtreeObjections(_ rootID: String, since sequence: UInt64, scope: ReversalScope) -> Objection? {
-        guard document.nodes[rootID] != nil else {
-            if !scope.isMissing(rootID, in: document) {
-                return nil
-            }
-            return objections(missing: [.existence(node: rootID)], written: [], since: sequence)
-        }
-        let subtree = Set(document.descendantIDs(of: rootID))
-        let written = ledger.stamps.keys.filter { $0.nodeID.map(subtree.contains) ?? false }
-        return objections(missing: [], written: written, since: sequence)
-    }
-
     /// The objections a step meets.
     ///
     /// - Parameters:
@@ -270,11 +263,17 @@ extension DocumentSession {
     ///     someone else, is credited, and otherwise its existence is reported as
     ///     ``Objection/unrestored``.
     ///   - written: Keys someone else must not have written since the entry.
+    ///   - arrived: Other authors' nodes the step would reach that came to it since.
     ///   - sequence: The entry's sequence.
     /// - Returns: `nil` if nothing stops the step; otherwise the other authors' writes
     ///   that do, in the order they were made, and what no one is to credit for.
-    private func objections(missing: [ChangeKey], written: [ChangeKey], since sequence: UInt64) -> Objection? {
-        let contested = written.compactMap { foreignWrite(to: $0, since: sequence) }
+    func objections(
+        missing: [ChangeKey],
+        written: [ChangeKey],
+        arrived: [(kept: KeptChange, sequence: UInt64)] = [],
+        since sequence: UInt64
+    ) -> Objection? {
+        let contested = written.compactMap { foreignWrite(to: $0, since: sequence) } + arrived
         guard !missing.isEmpty || !contested.isEmpty else { return nil }
         var gone: [(kept: KeptChange, sequence: UInt64)] = []
         var unrestored: [ChangeKey] = []
@@ -292,7 +291,7 @@ extension DocumentSession {
     }
 
     /// Another author's write to a key after a sequence, if there is one.
-    private func foreignWrite(to key: ChangeKey, since sequence: UInt64) -> (kept: KeptChange, sequence: UInt64)? {
+    func foreignWrite(to key: ChangeKey, since sequence: UInt64) -> (kept: KeptChange, sequence: UInt64)? {
         guard let stamp = ledger.stamp(for: key), stamp.author != author, stamp.sequence > sequence else {
             return nil
         }

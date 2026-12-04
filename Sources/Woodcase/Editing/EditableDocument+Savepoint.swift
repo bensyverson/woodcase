@@ -24,9 +24,6 @@ extension EditableDocument {
         var fonts: [PenFontDeclaration]?
         var extras: PenExtras
 
-        /// Whether the flat store already disagreed with the CRDT.
-        var placementUnsettled: Bool
-
         /// The CRDT's state, or `nil` outside collaborative mode.
         var crdt: CRDTSnapshot?
     }
@@ -39,7 +36,7 @@ extension EditableDocument {
             nodes: nodes, children: children, parents: parents, pages: pages,
             componentRegistry: componentRegistry, version: version, themes: themes, imports: imports,
             variables: variables, fileToken: fileToken, fonts: fonts, extras: extras,
-            placementUnsettled: _placementUnsettled, crdt: crdtDocument?.snapshot()
+            crdt: crdtDocument?.snapshot()
         )
     }
 
@@ -64,7 +61,6 @@ extension EditableDocument {
         fileToken = savepoint.fileToken
         fonts = savepoint.fonts
         extras = savepoint.extras
-        _placementUnsettled = savepoint.placementUnsettled
         if let crdt = savepoint.crdt {
             crdtDocument?.restore(crdt)
         }
