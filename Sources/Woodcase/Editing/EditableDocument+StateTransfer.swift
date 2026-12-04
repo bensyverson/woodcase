@@ -9,9 +9,10 @@ public extension EditableDocument {
     /// This replica's document and CRDT state, taken together for a peer joining the
     /// session ("Hot Swap").
     ///
-    /// - Returns: The transfer, or `nil` when the document is not collaborative.
+    /// - Returns: The transfer, or `nil` when the document is not collaborative or holds
+    ///   the id collaboration keeps for itself (``CRDTDocument/rootListID``).
     func stateTransfer() -> CRDTStateTransfer? {
-        guard let crdtDocument else { return nil }
+        guard let crdtDocument, !holdsReservedID else { return nil }
         return CRDTStateTransfer(document: materialize(), snapshot: crdtDocument.snapshot())
     }
 

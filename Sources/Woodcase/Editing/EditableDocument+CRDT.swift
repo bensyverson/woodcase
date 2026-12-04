@@ -22,13 +22,16 @@ public extension EditableDocument {
     /// - Parameter operation: The local edit operation.
     /// - Returns: CRDT operations to replicate to other peers.
     /// - Throws: ``EditingError`` if the operation fails validation. An edit made of
-    ///   several primitives that fails part way leaves the document as it was.
+    ///   several primitives that fails part way leaves the document as it was. A
+    ///   document holding ``CRDTDocument/rootListID``, or an operation writing it,
+    ///   throws ``EditingError/invalidNodeID(id:)``.
     func applyLocal(_ operation: EditOperation) throws -> [CRDTOperation] {
         guard let crdtDocument else {
             try apply(operation)
             return []
         }
 
+        try refuseReservedID(in: operation)
         try validate(operation)
 
         // Detach has no CRDT primitive: it is planned once — derived ids and all —
@@ -62,6 +65,12 @@ public extension EditableDocument {
             }
         }
 
+        // Asked before the replica takes the insert, after which the page reads as live.
+        let keptPage: EditablePage? = if case let .insertPage(insert) = operation, isKeptPage(insert.page.id) {
+            page(id: insert.page.id)
+        } else {
+            nil
+        }
         let ops = crdtDocument.processLocal(operation: operation, document: self)
 
         if ops.isEmpty {
@@ -76,7 +85,13 @@ public extension EditableDocument {
         var journal = FlatStoreJournal()
         journal.noteFootprint(of: operation, in: self)
         do {
-            try apply(operation)
+            if let keptPage, case let .insertPage(insert) = operation {
+                invalidatingCaches(touching: subjects(of: operation)) {
+                    insertValidatedPage(insert, replacing: keptPage)
+                }
+            } else {
+                try apply(operation)
+            }
             settleChildListDeclarations(after: journal)
             settleLocalEdit(journal)
         } catch {
@@ -172,8 +187,11 @@ public extension EditableDocument {
         try ops.append(contentsOf: applyLocal(.updateCommon(EditOperation.UpdateCommon(
             nodeID: op.node.id, common: op.node.common
         ))))
+        let declaration: EditOperation.UpdateKind.EmptyChildren? = op.node.kind.canHaveChildren
+            ? (op.node.kind.declaredChildIDs == nil ? .absent : .declared)
+            : nil
         try ops.append(contentsOf: applyLocal(.updateKind(EditOperation.UpdateKind(
-            nodeID: op.node.id, kind: op.node.kind.withEmptyChildren()
+            nodeID: op.node.id, kind: op.node.kind.withEmptyChildren(), emptyChildren: declaration
         ))))
         // Neither update carries extras: the node takes its replacement's, which is
         // the one local write the extras register ever sees.

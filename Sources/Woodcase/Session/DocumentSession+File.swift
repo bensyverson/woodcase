@@ -24,6 +24,9 @@ extension DocumentSession {
     /// - the file's document becomes the merge base, and the session is in sync with its
     ///   file unless local work survived the merge (``MergeResult/keepsLocalChanges``).
     ///
+    /// A merge that adds a page to a document showing a kept page first re-creates the
+    /// kept one for good (``EditableDocument/keptPageRecreation(before:)``).
+    ///
     /// Like a local edit, the merge lands whole or not at all: if an operation fails,
     /// the document goes back to where it stood, the base does not move, and the error
     /// is rethrown.
@@ -73,12 +76,14 @@ extension DocumentSession {
     /// - Throws: The ``EditingError`` of the operation that failed, the document unchanged.
     private func applyMerge(_ result: MergeResult, by writer: Author) throws -> CommittedChange {
         var pending = PendingChange(logsActivity: false)
-        try applyingWhole(result.operations.count) {
+        let operations = [document.keptPageRecreation(before: result.operations)].compactMap(\.self)
+            + result.operations
+        try applyingWhole(operations.count) {
             // The merge takes what the file holds, which no guard on authored writes may
             // refuse, and checked its result whole for component loops, though its steps
             // may pass through one (theirs swapped which component holds which).
             try document.replayingSettledState {
-                for operation in result.operations {
+                for operation in operations {
                     try apply(operation, into: &pending)
                 }
             }

@@ -54,7 +54,8 @@ public enum RemoteInputError: Error, Friendly {
     /// - Parameter nodeID: The node the document holds and the state deleted.
     case transferDisagrees(nodeID: String)
 
-    /// A page operation names an id no page can have.
+    /// A page operation or record, or a node create, names the id of the replica's page
+    /// list (``CRDTDocument/rootListID``).
     ///
     /// - Parameter pageID: The id.
     case invalidPageID(String)
@@ -80,6 +81,12 @@ public enum RemoteInputError: Error, Friendly {
     ///   - document: The pages the document holds, in order.
     ///   - state: The pages the state shows, in order.
     case transferPagesDisagree(document: [String], state: [String])
+
+    /// A state transfer's document writes a page's name or unmodeled keys otherwise
+    /// than its CRDT state does, so the two were not taken together.
+    ///
+    /// - Parameter pageID: The page.
+    case transferPageHeaderDisagrees(pageID: String)
 }
 
 extension RemoteInputError: LocalizedError {
@@ -99,11 +106,13 @@ extension RemoteInputError: LocalizedError {
         case let .transferDisagrees(nodeID):
             "A state transfer was refused: its document holds \(nodeID), which its CRDT state deleted."
         case let .invalidPageID(pageID):
-            "A remote page operation was refused: \(pageID) cannot be a page's id."
+            "Remote input was refused: \(pageID) cannot be the id of a page or a node."
         case let .reservedPageExtras(pageID, key):
-            "A remote page operation was refused: it writes \(key), one of page \(pageID)'s own keys, as an extra."
+            "Remote input was refused: it writes \(key), one of page \(pageID)'s own keys, as an extra."
         case let .transferRepeatsID(id):
             "A state transfer was refused: its document holds \(id) twice."
+        case let .transferPageHeaderDisagrees(pageID):
+            "A state transfer was refused: its document and its CRDT state write page \(pageID)'s header differently."
         case let .transferPagesDisagree(document, state):
             "A state transfer was refused: its document holds the pages \(document.joined(separator: ", ")), "
                 + "its CRDT state \(state.joined(separator: ", "))."

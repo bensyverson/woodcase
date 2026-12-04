@@ -63,7 +63,7 @@ struct CRDTPageSessionTests {
     func undoBeforeSharing() throws {
         let session = DocumentSession(document: CRDTPagePeers.document(), author: Author(name: "ana", peerID: PeerID(rawValue: "ana")))
         try session.submit(.local(LocalEdit(operations: [Self.delete("pgB")])))
-        session.makeCollaborative()
+        try session.makeCollaborative()
         let joiner = try EditableDocument(joining: #require(session.document.stateTransfer()), peerID: PeerID(rawValue: "bo"))
 
         let undo = try session.submit(.undo)

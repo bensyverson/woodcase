@@ -11,6 +11,12 @@ public extension PenPage {
         case type, id, name, children
     }
 
+    /// The first of a page's own keys — `children`, `id`, `name`, `type` — that extras
+    /// hold, and would be written over, or `nil`.
+    internal static func ownKey(in extras: PenExtras) -> String? {
+        CodingKeys.allCases.map(\.rawValue).sorted().first { extras[$0] != nil }
+    }
+
     /// Decodes a page object.
     ///
     /// - Parameter decoder: The page object's decoder. In ``PenDecodingMode/authoring``

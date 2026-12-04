@@ -34,12 +34,10 @@ public extension CRDTDocument {
 }
 
 extension CRDTDocument {
-    /// The keys a page object holds as its own, which extras may not.
-    private static let pageKeys = ["children", "id", "name", "type"]
-
-    /// Refuses a page operation that is wrong in any state: an id no page can have, or
-    /// extras that would be written over the page's own keys. What depends on the state
-    /// it finds is taken, logged and settled.
+    /// Refuses a page operation that is wrong in any state: the id of the page list,
+    /// which a node may not take either, or extras that would be written over the page's
+    /// own keys. Any other id a file may hold is taken. What depends on the state it
+    /// finds is taken, logged and settled.
     private func validatePage(_ payload: CRDTOperation.Payload) throws(RemoteInputError) {
         let pageID: String
         var extras: PenExtras?
@@ -53,11 +51,24 @@ extension CRDTDocument {
             if case let .extras(written) = p.write {
                 extras = written
             }
+        case let .createNode(p) where p.node.id == Self.rootListID:
+            pageID = p.node.id
         default:
             return
         }
-        guard PenID.isValid(pageID), pageID != Self.rootListID else { throw .invalidPageID(pageID) }
-        if let key = Self.pageKeys.first(where: { extras?[$0] != nil }) {
+        try Self.validatePageHeader(of: pageID, extras: extras)
+    }
+
+    /// Refuses a page id or extras no replica may hold.
+    ///
+    /// - Parameters:
+    ///   - pageID: The page.
+    ///   - extras: Its unmodeled keys, where given.
+    /// - Throws: ``RemoteInputError/invalidPageID(_:)`` or
+    ///   ``RemoteInputError/reservedPageExtras(pageID:key:)``.
+    static func validatePageHeader(of pageID: String, extras: PenExtras?) throws(RemoteInputError) {
+        guard pageID != rootListID else { throw .invalidPageID(pageID) }
+        if let key = extras.flatMap(PenPage.ownKey(in:)) {
             throw .reservedPageExtras(pageID: pageID, key: key)
         }
     }

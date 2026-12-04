@@ -37,6 +37,14 @@ extension BatchErrorMessage {
         case let .pageWithParent(pageID, parentID):
             return "a node under \(parentID) is on its parent's page, so page \(pageID) cannot be named too."
 
+        case let .reservedPageExtras(pageID, key):
+            return sentence(
+                "page \(pageID)'s extras cannot hold `\(key)`, one of the page's own keys",
+                batch: "leave `\(key)` out of the extras",
+                command: "leave `\(key)` out of the extras",
+                in: dialect
+            )
+
         case let .duplicateNodeID(id):
             return sentence(
                 "the id \(id) is already taken — by a node in this document, or by another node in the "

@@ -26,6 +26,10 @@ public enum EditingError: Error, Equatable, Sendable {
     /// parent's page.
     case pageWithParent(pageID: String, parentID: String)
 
+    /// A page's unmodeled keys hold one of the page's own — `type`, `id`, `name` or
+    /// `children` — which writing the page would overwrite.
+    case reservedPageExtras(pageID: String, key: String)
+
     /// A write of a variants set's axes, a variant's values or a `ref`'s `variant` that
     /// Pen would read otherwise.
     case variantWriteRefused(nodeID: String, reason: VariantWriteRefusal)
@@ -39,6 +43,8 @@ public enum EditingError: Error, Equatable, Sendable {
     /// A supplied node id is not one the .pen format allows.
     ///
     /// See ``PenID/isValid(_:)`` for the rule: a non-empty string with no `/` in it.
+    /// A collaborative document also refuses ``CRDTDocument/rootListID``, as the id of a
+    /// node or a page.
     case invalidNodeID(id: String)
 
     /// The specified parent node does not exist in the document.

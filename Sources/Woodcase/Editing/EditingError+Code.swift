@@ -26,6 +26,7 @@ public extension EditingError {
         case .pageNotFound: "pageNotFound"
         case .lastPage: "lastPage"
         case .pageWithParent: "pageWithParent"
+        case .reservedPageExtras: "reservedPageExtras"
         case .reusableNotKept: "reusableNotKept"
         case .variantWriteRefused: "variantWriteRefused"
         case .noteTintRetired: "noteTintRetired"

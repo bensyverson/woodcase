@@ -217,6 +217,10 @@ public final class EditableDocument {
     /// but also initializes a ``CRDTDocument`` for conflict-free replicated editing.
     /// Use ``applyLocal(_:)`` and ``applyRemote(_:)-(CRDTOperation)`` to keep CRDT state in sync.
     ///
+    /// A document holding a page or a node under ``CRDTDocument/rootListID`` cannot be
+    /// shared: ``applyLocal(_:)`` refuses every edit of it and ``stateTransfer()`` gives
+    /// none.
+    ///
     /// - Parameters:
     ///   - document: The source document to flatten.
     ///   - peerID: This peer's unique identifier for the collaborative session.

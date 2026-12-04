@@ -150,7 +150,8 @@ order, and credits each to its own author — and one already applied is ignored
 ### Starting to share
 
 A session opened without a CRDT starts sharing with ``DocumentSession/makeCollaborative()``,
-which seeds one from the live document under the author's peer id. The session itself stays:
+which seeds one from the live document under the author's peer id (it throws for a document
+holding the id collaboration keeps for itself, <doc:CRDTArchitecture>, *Pages*). The session itself stays:
 its undo history, ledger and sequence carry on, so undo still undoes what its author did, and
 an undo of an edit made before sharing now broadcasts operations like any other change. Peers
 join from the state transfer taken afterward.
@@ -348,6 +349,12 @@ A file of several pages merges into the session like any other (<doc:MergingDocu
 *Pages*), a shared one included, whose collaborators receive the change; and
 ``PenFileTransaction/save(_:changes:to:log:timeout:)`` writes every page. An app that draws one page keeps its own rule about editing a
 document of several: the format check (``PenDocument/writeRefusal(at:)``) does not make it.
+
+A shared session may show a **kept page**, one both sides' deletes left it with
+(<doc:CRDTArchitecture>, *Pages*). It would drop the moment another page appeared, so a
+file merge that adds one first re-creates the kept page for good, under the file's writer,
+and broadcasts that with the rest: what the file holds stays. The deleter's undo then
+finds the id taken and reports it.
 
 ### Keep theirs
 

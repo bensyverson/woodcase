@@ -170,6 +170,7 @@ struct EditingErrorRemedyTests {
         .pageNotNode(address: "Parts", pageID: "pgTwo"),
         .pageNotNamed(address: "Nope", pages: [NodeAddressCandidate(id: "pgTwo", path: "Parts")]),
         .ambiguousPage(address: "Parts", candidates: [NodeAddressCandidate(id: "pgTwo", path: "Parts")]),
+        .reservedPageExtras(pageID: "pgTwo", key: "children"),
     ]
 
     /// One representative payload per ``BatchError`` case.
@@ -255,6 +256,7 @@ struct EditingErrorRemedyTests {
         case let .pageNotNamed(address, _): address
         case let .ambiguousPage(address, _): address
         case let .pageWithParent(pageID, _): pageID
+        case let .reservedPageExtras(pageID, _): pageID
         }
     }
 

@@ -591,11 +591,23 @@ least one page shows, every node is under a page that shows, and an id is never 
 A page delete and a subtree replace are judged once, over everything they remove, and
 then sent as primitives that are not judged again.
 
-The boundary refuses a page id no page can have (``RemoteInputError/invalidPageID(_:)``)
-and extras holding a page's own keys
-(``RemoteInputError/reservedPageExtras(pageID:key:)``). Anything that depends on the
-state it finds is logged and settled. ``CRDTStateTransfer/validate()`` walks every page,
-refusing an id held twice or pages other than the ones the snapshot shows.
+Any page id a file may hold is taken, a slash included, but one: ``CRDTDocument/rootListID``
+names the page list itself. The boundary refuses it, as a page's id or a created node's
+(``RemoteInputError/invalidPageID(_:)``), and extras holding a page's own keys
+(``RemoteInputError/reservedPageExtras(pageID:key:)``). A local edit is held to the same,
+so a replica sends nothing its peers refuse: it throws
+``EditingError/invalidNodeID(id:)`` or ``EditingError/reservedPageExtras(pageID:key:)``,
+and a document already holding the reserved id cannot be shared
+(``EditableDocument/makeCollaborative(peerID:)``). Anything that depends on the state a
+peer's operation finds is logged and settled.
+
+``CRDTStateTransfer/validate()`` walks every page, refusing an id held twice, pages or
+page headers other than the ones the snapshot shows, and a page record holding what no
+operation may write. Each is read from replica state alone, so no honest donor is refused
+for the order its operations arrived in.
+
+A file merge that adds a page to a session showing the kept page re-creates the kept page
+for good first (<doc:Session>, *Pages and saving*).
 
 ## Topics
 

@@ -103,7 +103,7 @@ struct PageSessionReviewTests {
         let session = try Self.session(Self.file([("pgOne", "Home", Self.rect)]))
         try session.submit(.local(LocalEdit(operations: [Self.rename("rect1", "Mine")])))
         try session.submit(.local(LocalEdit(operations: [Self.renamePage("pgOne", "Renamed")])))
-        session.makeCollaborative()
+        try session.makeCollaborative()
 
         let first = try session.submit(.undo)
 
@@ -119,7 +119,7 @@ struct PageSessionReviewTests {
         let session = try Self.session(Self.file([("pgOne", "Home", Self.rect)]))
         try session.submit(.local(LocalEdit(operations: [Self.renamePage("pgOne", "Renamed")])))
         try session.submit(.undo)
-        session.makeCollaborative()
+        try session.makeCollaborative()
 
         let change = try session.submit(.redo)
 
@@ -131,7 +131,7 @@ struct PageSessionReviewTests {
     func undoAfterSharingSeveralPages() throws {
         let session = try Self.session(Self.twoPages())
         try session.submit(.local(LocalEdit(operations: [Self.rename("rect1", "Mine")])))
-        session.makeCollaborative()
+        try session.makeCollaborative()
 
         let change = try session.submit(.undo)
 
@@ -162,7 +162,7 @@ struct PageSessionReviewTests {
             .insertPage(EditOperation.InsertPage(page: PenPage(id: "pgNew", name: "New"))),
         ])))
         let written = session.document.materialize()
-        session.makeCollaborative()
+        try session.makeCollaborative()
 
         let change = try session.commitFile(written, author: nil)
 

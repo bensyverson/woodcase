@@ -7,8 +7,7 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// Red probes for findings of the review of collaborative pages, each disabled until
-/// its fix lands.
+/// Regressions for findings of the review of collaborative pages.
 @MainActor
 struct CRDTPageReviewProbeTests {
     private static func delete(_ page: String) -> EditOperation {
@@ -38,8 +37,7 @@ struct CRDTPageReviewProbeTests {
         return (session, file)
     }
 
-    @Test("A session showing a kept page follows a file that adds or replaces a page",
-          .disabled("oFyhlV: a kept page drops mid-merge"), arguments: ["add", "replace", "addAndBoard"])
+    @Test("A session showing a kept page follows a file that adds or replaces a page", arguments: ["add", "replace", "addAndBoard"])
     func keptPageFollowsFile(shape: String) throws {
         let (session, file) = try Self.keptSession()
         var after = file
@@ -60,7 +58,6 @@ struct CRDTPageReviewProbeTests {
     }
 
     @Test("A page header a replica accepts locally is one its peers accept",
-          .disabled("5RICYD: reserved page extras are refused only remotely"),
           arguments: ["children", "id", "name", "type"])
     func reservedExtras(key: String) throws {
         let peers = CRDTPagePeers()
@@ -71,8 +68,7 @@ struct CRDTPageReviewProbeTests {
         #expect(received.rejected.isEmpty)
     }
 
-    @Test("A page id a file may hold is one peers accept operations on",
-          .disabled("JErUVe: a file's page id with a slash is refused by every peer"))
+    @Test("A page id a file may hold is one peers accept operations on")
     func fileHeldPageID() throws {
         let document = try PenParser.parse(Data(#"""
         {"version":"2.26","children":[{"type":"page","id":"a/b","name":"S","children":[]},
@@ -86,8 +82,7 @@ struct CRDTPageReviewProbeTests {
         #expect(received.rejected.isEmpty)
     }
 
-    @Test("A collaborative retype by replace keeps the empty child list it writes",
-          .disabled("BH9puL: older than pages"))
+    @Test("A collaborative retype by replace keeps the empty child list it writes")
     func replaceKeepsEmptyList() throws {
         let document = PenDocument(version: "2.26", children: [CRDTPagePeers.rect("one01")])
         let operation = EditOperation.replaceSubtree(EditOperation.ReplaceSubtree(node: CRDTPagePeers.frame("one01", [])))
@@ -100,8 +95,7 @@ struct CRDTPageReviewProbeTests {
         #expect(shared.materialize() == alone.materialize())
     }
 
-    @Test("A state transfer with reserved keys in a page record is refused",
-          .disabled("NaXGQn: snapshot page records are not validated"))
+    @Test("A state transfer with reserved keys in a page record is refused")
     func hostilePageRecord() throws {
         let peers = CRDTPagePeers()
         var transfer = try #require(peers[0].stateTransfer())

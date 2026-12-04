@@ -29,7 +29,7 @@ struct DocumentSessionMakeCollaborativeTests {
     func keepsHistory() throws {
         let session = try makeEditedSession()
 
-        session.makeCollaborative()
+        try session.makeCollaborative()
 
         #expect(session.document.crdtDocument?.peerID == ana.peerID)
         #expect(session.canUndo)
@@ -40,7 +40,7 @@ struct DocumentSessionMakeCollaborativeTests {
     @Test("undoing an edit made before sharing broadcasts operations a joiner accepts")
     func undoBroadcastsToJoiner() throws {
         let session = try makeEditedSession()
-        session.makeCollaborative()
+        try session.makeCollaborative()
         let joiner = try DocumentSession(joining: #require(session.document.stateTransfer()), author: bo)
 
         let undo = try session.submit(.undo)
@@ -57,7 +57,7 @@ struct DocumentSessionMakeCollaborativeTests {
         try session.submit(rename("c1", to: "Renamed"))
         let fingerprint = session.document.seedFingerprint
 
-        session.makeCollaborative()
+        try session.makeCollaborative()
 
         #expect(session.document.seedFingerprint == fingerprint)
         #expect(session.document.crdtDocument?.operationLog.operations.isEmpty == false)

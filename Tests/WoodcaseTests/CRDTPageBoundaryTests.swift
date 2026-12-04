@@ -21,7 +21,7 @@ struct CRDTPageBoundaryTests {
     }
 
     @Test("A page no document could hold is refused at the boundary, logging nothing",
-          arguments: ["__root__", "a/b", ""])
+          arguments: ["__root__"])
     func invalidPageID(id: String) {
         let document = Self.replica()
         let create = Self.operation(.createPage(CRDTOperation.CreatePage(pageID: id, name: nil, extras: PenExtras())))

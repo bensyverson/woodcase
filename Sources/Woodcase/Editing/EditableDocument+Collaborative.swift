@@ -12,8 +12,11 @@ public extension EditableDocument {
     /// collaborative keeps its CRDT.
     ///
     /// - Parameter peerID: This peer's identifier for the collaborative session.
-    func makeCollaborative(peerID: PeerID) {
+    /// - Throws: ``EditingError/invalidNodeID(id:)`` for a document holding a page or a
+    ///   node under ``CRDTDocument/rootListID``, which it leaves as it was.
+    func makeCollaborative(peerID: PeerID) throws(EditingError) {
         guard crdtDocument == nil else { return }
+        try refuseReservedID()
         crdtDocument = CRDTDocument(peerID: peerID, document: self)
     }
 }

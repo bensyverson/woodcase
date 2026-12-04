@@ -90,14 +90,21 @@ extension EditableDocument {
 
     /// Checks a page insert.
     ///
-    /// - Throws: ``EditingError/invalidNodeID(id:)``, ``EditingError/duplicateNodeID(id:)``,
+    /// A replay toward a settled state (``WritePolicy/settled``) puts back or takes in a
+    /// page under any id a file holds, a slash included; an authored page needs an id an
+    /// address can spell (``PenID/isValid(_:)``).
+    ///
+    /// - Throws: ``EditingError/invalidNodeID(id:)``,
+    ///   ``EditingError/reservedPageExtras(pageID:key:)``,
+    ///   ``EditingError/duplicateNodeID(id:)``,
     ///   ``EditingError/invalidIndex(index:count:)`` or
     ///   ``EditingError/wouldCloseComponentLoop(path:)``.
     func validateInsertPage(_ op: EditOperation.InsertPage) throws {
         let id = op.page.id
-        guard PenID.isValid(id), id != CRDTDocument.rootListID else {
+        guard PenID.isValid(id) || _writePolicy == .settled, id != CRDTDocument.rootListID else {
             throw EditingError.invalidNodeID(id: id)
         }
+        try refuseReservedExtras(op.page.extras, ofPage: id)
         // The kept page shows although it is deleted, so its deleter's undo takes its id.
         let kept = isKeptPage(id)
         guard kept || !isIDInUse(id) else { throw EditingError.duplicateNodeID(id: id) }
@@ -139,6 +146,15 @@ extension EditableDocument {
     /// Checks a page header update.
     func validateUpdatePage(_ op: EditOperation.UpdatePage) throws {
         try requirePage(op.pageID)
+        try refuseReservedExtras(op.extras, ofPage: op.pageID)
+    }
+
+    /// Refuses extras that would be written over a page's own keys, which every peer
+    /// refuses too.
+    private func refuseReservedExtras(_ extras: PenExtras, ofPage pageID: String) throws {
+        if let key = PenPage.ownKey(in: extras) {
+            throw EditingError.reservedPageExtras(pageID: pageID, key: key)
+        }
     }
 
     /// Refuses an id that names no page.
@@ -159,24 +175,29 @@ extension EditableDocument {
     // MARK: - Appliers
 
     func applyInsertPage(_ op: EditOperation.InsertPage) throws {
-        // In collaborative mode the replica has taken the insert by now, so a page the
-        // flat store already shows under the id is the kept page it replaces.
-        let replaced = crdtDocument == nil ? nil : page(id: op.page.id)
-        if replaced == nil {
-            try validateInsertPage(op)
-        }
+        let kept = isKeptPage(op.page.id) ? page(id: op.page.id) : nil
+        try validateInsertPage(op)
+        insertValidatedPage(op, replacing: kept)
+    }
+
+    /// The insert itself.
+    ///
+    /// - Parameters:
+    ///   - op: An insert ``validateInsertPage(_:)`` has passed.
+    ///   - kept: The kept page it replaces, whose boards stay on it, or `nil`.
+    func insertValidatedPage(_ op: EditOperation.InsertPage, replacing kept: EditablePage?) {
         let inserted = op.page.children.flatMap(collectInsertedIDs(in:))
         layingOutAFirstPageChange {
             invalidatingLayout(structurallyTouching: inserted) {
                 let page = EditablePage(
                     id: op.page.id, name: op.page.name, extras: op.page.extras,
-                    rootIDs: op.page.children.map(\.id) + (replaced?.rootIDs ?? [])
+                    rootIDs: op.page.children.map(\.id) + (kept?.rootIDs ?? [])
                 )
-                if replaced != nil {
+                if kept != nil {
                     pages.removeAll { $0.id == page.id }
                 }
                 pages.insert(page, at: min(op.index ?? pages.count, pages.count))
-                for root in replaced?.rootIDs ?? [] {
+                for root in kept?.rootIDs ?? [] {
                     rootPages[root] = page.id
                 }
                 for root in op.page.children {

@@ -15,7 +15,10 @@ public extension DocumentSession {
     /// now on every local change, an undo of an earlier edit included, comes back with
     /// operations to broadcast. Peers join from ``EditableDocument/stateTransfer()``
     /// taken after this call. A session that is already collaborative is left as it is.
-    func makeCollaborative() {
-        document.makeCollaborative(peerID: author.peerID)
+    ///
+    /// - Throws: ``EditingError/invalidNodeID(id:)`` for a document that cannot be
+    ///   shared (``EditableDocument/makeCollaborative(peerID:)``).
+    func makeCollaborative() throws(EditingError) {
+        try document.makeCollaborative(peerID: author.peerID)
     }
 }
