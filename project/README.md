@@ -50,6 +50,7 @@ Findings about Pen's own behavior, measured through the `pen` CLI. Read the one 
 - [2026-12-03-pen-variants.md](2026-12-03-pen-variants.md) — read before touching variant resolution or override keys: how Pen picks a variant, carries overrides, and where Woodcase differs
 - [2026-12-03-pen-2.0-wave-five-handoff.md](2026-12-03-pen-2.0-wave-five-handoff.md) — wave five of Pen 2.0 support: page writes and verbs, Penumbra save fixes, reviews owed, next steps
 - [2026-12-03-pen-2.0-wave-six-handoff.md](2026-12-03-pen-2.0-wave-six-handoff.md) — start here after wave six of Pen 2.0 support: variants, replica and detach fixes, what to review first, rulings needed
+- [2026-12-03-pen-2.0-wave-seven-handoff.md](2026-12-03-pen-2.0-wave-seven-handoff.md) — start here after wave seven of Pen 2.0 support: pages in collaboration, variant authoring, Pen 0.3.22 parity, what to review first, rulings needed
 - [2026-12-03-pen-2.0-wave-four-handoff.md](2026-12-03-pen-2.0-wave-four-handoff.md) — after wave four of Pen 2.0 support: pages in rendering and addressing, native dashes, merge fixes, reviews owed, next steps
 - [2026-12-02-pen-2.0-support-plan.md](2026-12-02-pen-2.0-support-plan.md) — the current plan and rulings for format 2.26; read before any 2.26 work.
 - [2026-12-02-pen-2.0-pages-design.md](2026-12-02-pen-2.0-pages-design.md) — read before building pages in the editing store, activity log, session, CRDT or merge, or Penumbra's page manager.
