@@ -103,33 +103,6 @@ struct VariantContextReviewProbeTests {
         #expect(took < .seconds(2))
     }
 
-    @Test(
-        "A component sheet whose board holds its sets and their uses expands every use in reasonable time",
-        .disabled("to file: 20 sets with their uses in one board take ~5 s in a debug build (0.005 s with the sets top-level), growing about N^4; each expandRef builds a fresh VariantPlacement that lays the whole board out once per set")
-    )
-    func setsAndUsesInOneBoard() throws {
-        let count = 20
-        var children: [String] = []
-        for index in 0 ..< count {
-            let id = "set\(index)"
-            children.append(
-                #"{"type":"variants","id":"\#(id)","reusable":{"s":["a","b"]},"gap":10,"children":["#
-                    + #"{"type":"rectangle","id":"\#(id)a","reusable":{"s":"a"},"width":40,"height":20},"#
-                    + #"{"type":"rectangle","id":"\#(id)b","reusable":{"s":"b"},"width":50,"height":30}]}"#
-            )
-            children.append(#"{"type":"ref","id":"use\#(index)","ref":"\#(id)","variant":{"s":"b"}}"#)
-        }
-        let board = #"{"type":"frame","id":"board","width":600,"height":2000,"layout":"vertical","gap":8,"children":["#
-            + children.joined(separator: ",") + "]}"
-        let editable = try Self.editable(board)
-        let took = try ContinuousClock().measure {
-            for index in 0 ..< count {
-                _ = try editable.expandRef(nodeID: "use\(index)")
-            }
-        }
-        #expect(took < .seconds(1))
-    }
-
     @Test("A cached revision of the instance beside its set matches a fresh one after an edit")
     func revisionAfterEditMatchesFresh() throws {
         let editable = try Self.editable(Self.sheet)

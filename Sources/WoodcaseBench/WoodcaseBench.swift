@@ -33,6 +33,7 @@ enum WoodcaseBench {
             NestedFillReadBench.bench,
             RemoteApplyCostBench.bench,
             VariantDetachCostBench.bench,
+            VariantSheetCostBench.bench,
             PipelineRunCostBench.bench,
             BoardRenderBench.bench,
             CodeGenCorpusDump.bench,

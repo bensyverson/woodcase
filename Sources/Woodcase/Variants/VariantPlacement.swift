@@ -12,7 +12,8 @@ import Foundation
 /// lays out does not, so its set is expanded, resolved and laid out, on first use, and
 /// the variant's position read back. A set inside a frame is laid out in place: the
 /// top-level node it sits in is what is laid out, so an ancestor's `theme`, size and
-/// alignment reach the position, as they do where Pen draws the set. The instances inside that set which write no
+/// alignment reach the position, as they do where Pen draws the set. Every set in
+/// that node is measured from the one layout. The instances inside that set which write no
 /// position are placed too, so the sets it renders are measured before it. See
 /// `project/2026-12-03-pen-variants.md`.
 ///
@@ -39,6 +40,10 @@ final class VariantPlacement {
 
     /// Set id → variant id → the variant's anchor in its parent, for the flowed ones.
     private var anchors: [String: [String: PenPoint]] = [:]
+
+    /// How many layouts this placement has run, one per top-level node holding sets (and
+    /// one per top-level set), however many sets a node holds.
+    private(set) var layoutCount = 0
 
     /// Creates a placement for one expansion.
     ///
@@ -89,11 +94,8 @@ final class VariantPlacement {
         if anchors[setID] == nil {
             // Deepest first, so no measurement waits on another: a chain of sets of any
             // length costs one level of recursion.
-            for pending in unmeasured(from: setID, loops: loops) {
-                guard let set = registry[pending] else { continue }
-                // Held empty while measuring, so no set is ever measured within itself.
-                anchors[pending] = [:]
-                anchors[pending] = measure(set, registry: registry, loops: loops)
+            for pending in unmeasured(from: setID, loops: loops) where anchors[pending] == nil {
+                measureGroup(of: pending, registry: registry, loops: loops)
             }
         }
         guard let anchor = anchors[setID]?[id] else { return node }
@@ -160,15 +162,43 @@ final class VariantPlacement {
         return nil
     }
 
-    /// The anchor of every variant of a set that a flex parent lays out.
-    private func measure(_ set: PenNode, registry: [String: PenNode], loops: ComponentLoopIndex) -> [String: PenPoint] {
-        var flowed = Self.flowedVariants(of: set, loops: loops)
-        guard !flowed.isEmpty else { return [:] }
-        var source = set
-        if let context = contexts(set.id), let route = Self.path(to: set.id, in: context) {
-            source = context
-            flowed = flowed.map { Flowed(id: $0.id, path: route + $0.path) }
+    /// Measures a set together with every other set in the top-level node it sits in,
+    /// from one layout of that node, so a board of many sets is laid out once, not once
+    /// per set.
+    ///
+    /// The group's sets are held empty while the node is expanded, so an instance of one
+    /// of them inside the node is placed as if unmeasured, whichever set was asked for
+    /// first: the answer does not depend on the order of the sets.
+    private func measureGroup(of setID: String, registry: [String: PenNode], loops: ComponentLoopIndex) {
+        let context = contexts(setID)
+        var members: [PenNode] = []
+        if let context {
+            var pending = [context]
+            while let node = pending.popLast() {
+                if node.isVariantSet, loops.variants.sets[node.id] != nil, anchors[node.id] == nil, let set = registry[node.id] {
+                    members.append(set)
+                }
+                pending.append(contentsOf: node.kind.inlineChildren)
+            }
         }
+        if !members.contains(where: { $0.id == setID }), let set = registry[setID] {
+            members.append(set)
+        }
+        // Held empty while measuring, so no set is ever measured within itself.
+        for member in members {
+            anchors[member.id] = [:]
+        }
+        var flowed: [String: [Flowed]] = [:]
+        for member in members {
+            var list = Self.flowedVariants(of: member, loops: loops)
+            if let context, let route = Self.path(to: member.id, in: context) {
+                list = list.map { Flowed(id: $0.id, path: route + $0.path) }
+            }
+            if !list.isEmpty {
+                flowed[member.id] = list
+            }
+        }
+        guard !flowed.isEmpty, let source = context ?? members.first else { return }
         let expanded = PenRefExpander.expand(source, registry: registry, loops: loops, placement: self)
         let document = PenDocument(
             themes: tables.themes,
@@ -178,21 +208,24 @@ final class VariantPlacement {
         )
         let resolved = PenVariableResolver.resolve(document, theme: tables.theme)
         prepareFonts(resolved)
+        layoutCount += 1
         let rects = PenLayoutEngine.layout(resolved)
-        guard let root = resolved.firstPageChildren.first else { return [:] }
+        guard let root = resolved.firstPageChildren.first else { return }
 
-        var result: [String: PenPoint] = [:]
-        for variant in flowed {
-            var node = root
-            for index in variant.path {
-                let children = node.kind.inlineChildren
-                guard children.indices.contains(index) else { break }
-                node = children[index]
+        for (id, list) in flowed {
+            var result: [String: PenPoint] = [:]
+            for variant in list {
+                var node = root
+                for index in variant.path {
+                    let children = node.kind.inlineChildren
+                    guard children.indices.contains(index) else { break }
+                    node = children[index]
+                }
+                guard let rect = rects[node.id] else { continue }
+                result[variant.id] = Self.anchor(of: node, at: rect, in: rects)
             }
-            guard let rect = rects[node.id] else { continue }
-            result[variant.id] = Self.anchor(of: node, at: rect, in: rects)
+            anchors[id] = result
         }
-        return result
     }
 
     /// A variant a flex parent lays out, and the child indexes leading to it from its set.
