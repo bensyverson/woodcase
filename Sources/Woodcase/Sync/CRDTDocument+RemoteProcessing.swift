@@ -165,13 +165,15 @@ extension CRDTDocument {
 
         var mutations: [DocumentMutation] = [.setNode(applyingDormantWrites(to: strippedNode))]
 
-        // If the parent is tombstoned, create at root instead — the reconciliation
-        // pass will finalize placement. This avoids cascade-tombstoning nodes that
-        // a concurrent peer created or moved, which would cause divergence. A parent the
+        // A placed node's parent link is written even when it is the root: a winning
+        // create may target a node this replica already holds under another parent. A
+        // deleted parent reads as the root until the reconciliation places the node, so
+        // that nothing a concurrent peer created or moved is cascaded away. A parent the
         // tree refused (the node itself, or one of its descendants) is never written:
         // a node the tree does not place keeps its flat-store parent, so writing it
         // would close a parent cycle in the flat store.
-        if placed, let parentID = p.parentID, !tombstones.contains(parentID) {
+        if placed {
+            let parentID = p.parentID.flatMap { tombstones.contains($0) ? nil : $0 }
             mutations.append(.setParent(nodeID: p.node.id, parentID: parentID))
         }
 

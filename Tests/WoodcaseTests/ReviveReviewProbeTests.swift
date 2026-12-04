@@ -38,7 +38,6 @@ struct ReviveReviewProbeTests {
 
     @Test(
         "Two revivals of one id agree when the newer one's parent is the root or deleted",
-        .disabled("Review of 1fca062: a winning create writes no parent link for a node the replica holds"),
         arguments: [nil, "frm02"] as [String?]
     )
     func competingRevivals(parentID: String?) throws {
