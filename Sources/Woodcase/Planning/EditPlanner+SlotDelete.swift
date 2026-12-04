@@ -61,7 +61,7 @@ extension EditPlanner {
         let connectors = document.nodeIDsInDocumentOrder().filter(attached.contains)
         session.deletedConnectorIDs = attached
         let deletes = (connectors + stored).map { EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: $0)) }
-        let overrides = session.writeOperations()
+        let overrides = session.writeOperations(origin: .carried)
         try validating(overrides, address: nodeIDs.first ?? "", in: document)
         return DeletionPlan(operations: deletes + overrides, nodeIDs: named, connectorIDs: connectors)
     }

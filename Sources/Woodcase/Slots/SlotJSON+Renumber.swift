@@ -230,6 +230,9 @@ extension EditableDocument {
         for node in nodes.values {
             guard case let .ref(data) = node.kind, let descendants = data.descendants else { continue }
             for entry in descendants.values {
+                if case let .string(id)? = entry.properties[SlotJSON.idKey] {
+                    taken.insert(id)
+                }
                 guard case let .array(fill)? = entry.properties[SlotJSON.childrenKey] else { continue }
                 taken.formUnion(SlotJSON.allIDs(in: fill))
             }

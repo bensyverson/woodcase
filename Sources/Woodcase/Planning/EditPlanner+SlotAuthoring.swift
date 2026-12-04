@@ -89,7 +89,7 @@ public extension EditPlanner {
                     session.setFill(nil, of: site)
                 }
             }
-            let operations = try slotWrite(.null, on: frameID, in: document) + session.writeOperations()
+            let operations = try slotWrite(.null, on: frameID, in: document) + session.writeOperations(origin: .carried)
             try validating(operations, address: frameID, in: document)
             return SlotRemovalPlan(operations: operations, filledInstanceIDs: filled.sorted())
         }

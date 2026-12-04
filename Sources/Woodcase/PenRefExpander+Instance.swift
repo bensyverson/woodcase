@@ -66,6 +66,11 @@ extension PenRefExpander {
             cache.resolver(for: refData, component: component, registry: registry)
         }
 
+        expanded = droppingStaleKeysOfRepointed(
+            expanded, overrides: descendants, resolver: cache.resolver(for: refData, component: component, registry: registry),
+            registry: registry, cache: cache
+        )
+
         expanded = prefixIDs(in: expanded, prefix: refNode.id)
         expanded.common = transferCommonProperties(from: refNode.common, to: expanded.common)
         return PreparedInstance(node: expanded, chainVisited: chainVisited)

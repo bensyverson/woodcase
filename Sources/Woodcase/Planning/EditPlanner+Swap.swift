@@ -177,7 +177,7 @@ extension EditPlanner {
             }
         }
         session.setFill(list, of: site)
-        let operations = session.writeOperations()
+        let operations = session.writeOperations(origin: .carried)
         try validating(operations, address: address, in: session.document)
         return SwapPlan(
             operations: operations, keptSlots: swap.kept, droppedSlots: swap.dropped, divergences: swap.divergences

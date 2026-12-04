@@ -158,12 +158,20 @@ struct SlotMove {
             stored += EditPlanner.connectorFollowing(of: ids, into: parent, in: document)
         }
 
-        let overrides = session.writeOperations()
+        let overrides = session.writeOperations(origin: .carried)
         // An insert's index is right only once the run's edits before it have landed;
         // the run's index was checked by its landing.
         try validate(overrides + stored.compactMap(\.unindexedInsert), address: origins.first.map(describe) ?? "")
+        // Onto the canvas the copy lands while the fill still holds the values it carries:
+        // a carried insert passes what the file already says, and the fill's rewrite takes
+        // them out only after.
+        let operations: [EditOperation] = if case .document = destination {
+            deletes + stored + overrides
+        } else {
+            deletes + overrides + stored
+        }
         return StructuralEditPlan(
-            operations: deletes + overrides + stored,
+            operations: operations,
             placedIDs: landings.map(expandedID),
             renamedIDs: session.renamedIDs,
             materializedSlotIDs: session.materializedSlotIDs

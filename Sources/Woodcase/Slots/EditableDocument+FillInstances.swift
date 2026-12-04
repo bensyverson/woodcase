@@ -251,7 +251,9 @@ extension EditableDocument {
                         refNodeID: host.refID,
                         descendantID: fill.key,
                         properties: rewritten.filter { stored[$0.key] != $0.value },
-                        unset: stored.keys.filter { rewritten[$0] == nil }.sorted()
+                        unset: stored.keys.filter { rewritten[$0] == nil }.sorted(),
+                        // The entry's new nodes are the detached component's own content.
+                        origin: .carried
                     ),
                     endMapping: detacher.endMapping,
                     rekeys: componentRegistry[host.refID] != nil || isInsideComponent(host.refID)

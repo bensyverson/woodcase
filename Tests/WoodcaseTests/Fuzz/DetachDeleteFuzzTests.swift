@@ -81,11 +81,7 @@ struct DetachDeleteFuzzTests {
                 ids.append(id)
                 let plain = isAlias[targetIndex]
                 let form = plain ? 0 : rng.below(5)
-                // Only an instance that carries no keys of its own may be repointed, or its
-                // keys would name nodes of a component it no longer places.
-                if form == 0 || form == 4 {
-                    refs.append(id)
-                }
+                refs.append(id)
                 switch form {
                 case 0:
                     children.append("{\"id\": \"\(id)\", \"type\": \"ref\", \"ref\": \"\(target)\"}")

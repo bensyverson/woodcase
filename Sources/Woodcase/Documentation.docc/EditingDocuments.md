@@ -75,7 +75,11 @@ and stored for undo/redo.
   slot content, the same request of the same component, wherever in the slot. An
   ``EditOperation/OverrideDescendant`` writing a copy of slot content says
   ``EditOperation/InsertNode/Origin/carried`` too (``EditOperation/OverrideDescendant/origin``),
-  and then a value any ref of the file already asks passes as it does in a carried insert
+  and then a value any ref of the file already asks passes as it does in a carried insert.
+  Every slot edit that moves content rather than types it writes its overrides that way: a
+  move (into another instance's slot or out onto the canvas), a swap, a delete, a group, an
+  ungroup, and the fill a detaching delete rewrites. Onto the canvas, the copy lands before
+  the fill's rewrite removes the value it carries.
 - ``EditOperation/deleteNode(_:)`` — remove a node and all descendants
 - ``EditOperation/moveNode(_:)`` — reparent or reorder a node
 - ``EditOperation/replaceSubtree(_:)`` — swap everything a node is and holds for a new
@@ -285,6 +289,10 @@ is still an instance: `ok/badge/pip` becomes `<badge copy>/pip`. The inverse put
 detach replicates the rewrites with the delete and insert it decomposes into, so both peers
 keep the connector attached. Keeping the root's own id instead would split the
 collaborative detach, whose delete tombstones the ref's id.
+
+**A detach drops the keys a repoint left dead.** A nested `ref` the detached instance repoints
+keeps the keys it carried; those the new component has no node for drew nothing, so the copy
+leaves them out (they would lint as `override-target-not-found`), and those it has stay.
 
 **A `ref` inside a component moves its instances' keys.** Instances of a component reach a
 node inside a nested instance through it (`Nested/Label` in their `descendants`), and

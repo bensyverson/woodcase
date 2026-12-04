@@ -116,11 +116,13 @@ extension EditableDocument {
     }
 
     /// Whether the file, or the carried subtree, already says these axis values of a
-    /// component: a ref asking the same, or a variant of the set carrying them.
+    /// component: a ref or slot content asking the same, or a variant of the set carrying them.
     private func holdsAsked(
         _ asked: [String: String], of ref: String, written: [String: PenNode], holdings: CarriedHoldings
     ) -> Bool {
-        if holdings.askedVariants.contains(CarriedHoldings.Ask(ref: ref, variant: asked)) {
+        // A ref in slot content asks the same, and moving it out onto the canvas types nothing.
+        let ask = CarriedHoldings.Ask(ref: ref, variant: asked)
+        if holdings.askedVariants.contains(ask) || holdings.overrideAsks.contains(ask) {
             return true
         }
         let variants = written[ref]?.kind.inlineChildren ?? (children[ref] ?? []).compactMap { nodes[$0] }

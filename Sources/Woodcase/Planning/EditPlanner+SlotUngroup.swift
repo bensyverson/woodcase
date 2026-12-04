@@ -82,7 +82,7 @@ public extension EditPlanner {
                 placed[group.path] = try group.apply(in: session)
             }
             let deletes = connectors.map { EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: $0)) }
-            let overrides = session.writeOperations()
+            let overrides = session.writeOperations(origin: .carried)
             try validating(overrides, address: groupIDs.first ?? "", in: document)
             return StructuralEditPlan(
                 operations: deletes + operations + overrides,

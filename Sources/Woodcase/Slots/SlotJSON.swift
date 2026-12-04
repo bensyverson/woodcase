@@ -91,7 +91,8 @@ enum SlotJSON {
     }
 
     /// Every id in a list of node JSONs, at every depth — the inline children of every
-    /// node, and every node in the fills an instance among them writes.
+    /// node, every node in the fills an instance among them writes, and the id of each
+    /// replacement entry.
     ///
     /// - Parameter list: The node JSONs.
     /// - Returns: The ids, in tree order.
@@ -106,9 +107,14 @@ enum SlotJSON {
             var nested: [AnyCodable] = children(of: node) ?? []
             if case let .dictionary(map)? = node[descendantsKey] {
                 for key in map.keys.sorted() {
-                    guard case let .dictionary(entry)? = map[key], case let .array(fill)? = entry[childrenKey]
-                    else { continue }
-                    nested.append(contentsOf: fill)
+                    guard case let .dictionary(entry)? = map[key] else { continue }
+                    // A replacement entry writes a node of its own, id and all.
+                    if case let .string(id)? = entry[idKey] {
+                        result.append(id)
+                    }
+                    if case let .array(fill)? = entry[childrenKey] {
+                        nested.append(contentsOf: fill)
+                    }
                 }
             }
             pending.append(contentsOf: nested.reversed())

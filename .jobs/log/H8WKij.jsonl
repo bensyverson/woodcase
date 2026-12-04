@@ -985,3 +985,5 @@
 {"v":1,"rep":"H8WKij","seq":985,"ts":1796398062281,"actor":"claude","type":"heartbeat","task":"lLudFm","data":{"new_expires_at":1796399862}}
 {"v":1,"rep":"H8WKij","seq":986,"ts":1796398062303,"actor":"claude","type":"released","task":"qtYfuo","data":{"was_claimed_by":"claude","was_expires_at":1796399862}}
 {"v":1,"rep":"H8WKij","seq":987,"ts":1796398062320,"actor":"claude","type":"released","task":"lLudFm","data":{"was_claimed_by":"claude","was_expires_at":1796399862}}
+{"v":1,"rep":"H8WKij","seq":988,"ts":1796398140545,"actor":"claude","type":"done","task":"qtYfuo","data":{"note":"Landed 34bd713. Full suite: the 29 baseline failures only; budgets pass; no warnings. Penumbra passes no theme to DetachRef (it draws the canvas under the default theme).","cascade":false,"was_status":"available"}}
+{"v":1,"rep":"H8WKij","seq":989,"ts":1796398140578,"actor":"claude","type":"done","task":"lLudFm","data":{"note":"Landed 34bd713. Full suite: the 29 baseline failures only; budgets pass; no warnings. Penumbra passes no theme to DetachRef (it draws the canvas under the default theme).","cascade":false,"was_status":"available"}}
