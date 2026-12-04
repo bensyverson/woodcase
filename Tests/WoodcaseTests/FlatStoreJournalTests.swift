@@ -76,8 +76,8 @@ struct FlatStoreJournalTests {
         let base = SessionTestDocuments.make().materialize()
         let session = DocumentSession(document: base, author: ana, collaborative: true)
         let peer = SessionTestPeer(claude, document: base)
-        // No local edit through the CRDT is known to leave the two disagreeing, so one is
-        // made behind its back: written to the flat store alone, with no list entry.
+        // The disagreement is made behind the CRDT's back, so the test does not depend on
+        // a local edit that causes one: written to the flat store alone, with no list entry.
         let node = PenNode(id: "n1", common: PenNodeCommon(name: "New"), kind: .rectangle(PenNode.RectangleData()))
         let unlisted = EditOperation.insertNode(EditOperation.InsertNode(node: node, parentID: "f1", index: 0, pageID: nil))
         var journal = FlatStoreJournal()

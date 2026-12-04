@@ -37,7 +37,7 @@ struct ActivityUndoRepeatedPastMergeTests {
 
     /// Ana's two unsaved renames, claude's write of a third node, and the app's merge and
     /// save; then, when `later` is set, one more of ana's renames saved after the merge.
-    private static func merged(later: Bool, in fixture: SaveFixture) async throws -> URL {
+    private static func merged(later: Bool, undoing: Bool = false, in fixture: SaveFixture) async throws -> URL {
         let url = fixture.directory.appendingPathComponent("twice.pen")
         try PenParser.encodeForFile(PenParser.parse(Data(json.utf8))).write(to: url)
         let session = try DocumentSession(document: PenParser.parse(contentsOf: url), author: ana, file: url, merger: .threeWay)
@@ -45,6 +45,9 @@ struct ActivityUndoRepeatedPastMergeTests {
             session.submit(.local(LocalEdit(operations: [rename("r1", "first")]))),
             session.submit(.local(LocalEdit(operations: [rename("r2", "second")]))),
         ]
+        if undoing {
+            try unsaved.append(session.submit(.undo))
+        }
         try await PenFileTransaction.run(at: url, identity: "claude", log: fixture.log) { _, recorder in
             try recorder.apply(rename("r3", "theirs"))
         }
@@ -81,6 +84,22 @@ struct ActivityUndoRepeatedPastMergeTests {
         let last = try await Self.undo(url, fixture)
 
         #expect(last.undone.isEmpty)
+        #expect(try Self.names(url) == ["one", "two", "theirs"])
+    }
+
+    @Test("A row the app undid before the merge is not counted as one a later call reversed")
+    func undoneBeforeTheMerge() async throws {
+        let fixture = try SaveFixture()
+        defer { fixture.remove() }
+        let url = try await Self.merged(later: false, undoing: true, in: fixture)
+        try #require(try Self.names(url) == ["first", "two", "theirs"])
+
+        let first = try await Self.undo(url, fixture)
+        #expect(first.undone.count == 1)
+        #expect(try Self.names(url) == ["one", "two", "theirs"])
+        let second = try await Self.undo(url, fixture)
+
+        #expect(second.undone.isEmpty, "undid \(second.undone.map(\.revision))")
         #expect(try Self.names(url) == ["one", "two", "theirs"])
     }
 }

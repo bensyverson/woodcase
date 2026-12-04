@@ -26,6 +26,10 @@ extension ActivityUndo {
         /// How many rows below an unfolded merge row are still to be taken as reversed.
         private var reversedBelow = 0
 
+        /// The undos met below an unfolded merge row not yet paired with a row they
+        /// reversed: theirs come before any the open undos above it reversed.
+        private var openBelow = 0
+
         /// Notes an undo, or a row an undo reversed, that the walk stepped over.
         ///
         /// - Parameter event: The row.
@@ -74,9 +78,16 @@ extension ActivityUndo {
         mutating func takeReversed(_ event: ActivityEvent) -> Bool {
             guard reversedBelow > 0 else { return false }
             switch event.op {
-            case .undo, .merge, .migrate, .new, .external:
+            case .undo:
+                openBelow += 1
+                return false
+            case .merge, .migrate, .new, .external:
                 return false
             default:
+                guard openBelow == 0 else {
+                    openBelow -= 1
+                    return false
+                }
                 reversedBelow -= 1
                 return true
             }
