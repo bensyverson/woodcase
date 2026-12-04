@@ -1,0 +1,213 @@
+// MARK: components/Card.tsx
+
+import { cn } from "../lib/cn";
+
+interface CardProps {
+  label?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export function Card({
+  label = "Total",
+  className,
+  style,
+}: CardProps) {
+  return (
+    <div
+      className={cn("flex flex-col gap-1", className)}
+      style={{
+        width: 140,
+        height: 80,
+        backgroundColor: "#EEF2FF",
+        padding: 8,
+        ...style,
+      }}
+    >
+      <div
+        className="flex flex-col gap-1"
+        style={{
+          width: 124,
+          height: 64,
+          flexShrink: 0,
+        }}
+      >
+        <p
+          style={{
+            color: "transparent",
+            fontSize: 12,
+            lineHeight: "normal",
+            fontOpticalSizing: "none",
+            whiteSpace: "pre",
+          }}
+        >
+          {label}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// MARK: components/Card2.tsx
+
+import { cn } from "../lib/cn";
+
+interface Card2Props {
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export function Card2({
+  className,
+  style,
+}: Card2Props) {
+  return (
+    <div
+      className={cn("flex", className)}
+      style={{
+        width: 100,
+        height: 40,
+        backgroundColor: "#FFF1F2",
+        ...style,
+      }}
+    >
+      <p
+        style={{
+          color: "transparent",
+          fontSize: 14,
+          lineHeight: "normal",
+          fontOpticalSizing: "none",
+          whiteSpace: "pre",
+        }}
+      >
+        Alert
+      </p>
+    </div>
+  );
+}
+
+// MARK: pages/Home.tsx
+
+import { cn } from "../lib/cn";
+import { Card } from "../components/Card";
+
+interface HomeProps {
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export function Home({ className, style }: HomeProps = {}) {
+  return (
+    <div
+      className={cn("flex flex-col gap-3", className)}
+      style={{
+        width: 320,
+        height: 160,
+        backgroundColor: "#FFFFFF",
+        padding: 16,
+        ...style,
+      }}
+    >
+      <p
+        style={{
+          color: "transparent",
+          fontSize: 20,
+          fontWeight: 700,
+          lineHeight: "normal",
+          fontOpticalSizing: "none",
+          whiteSpace: "pre",
+        }}
+      >
+        Today
+      </p>
+      <Card label="Revenue"
+        style={{
+          flexShrink: 0,
+        }}
+      />
+    </div>
+  );
+}
+
+// MARK: pages/Home2.tsx
+
+import { cn } from "../lib/cn";
+import { Card } from "../components/Card";
+import { Card2 } from "../components/Card2";
+
+interface Home2Props {
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export function Home2({ className, style }: Home2Props = {}) {
+  return (
+    <div
+      className={cn("flex flex-col gap-2", className)}
+      style={{
+        width: 320,
+        height: 200,
+        backgroundColor: "#F5F5F5",
+        padding: 16,
+        ...style,
+      }}
+    >
+      <p
+        style={{
+          color: "transparent",
+          fontSize: 18,
+          lineHeight: "normal",
+          fontOpticalSizing: "none",
+          whiteSpace: "pre",
+        }}
+      >
+        Second page
+      </p>
+      <Card label="Cross-page"
+        style={{
+          flexShrink: 0,
+        }}
+      />
+      <Card2
+        style={{
+          flexShrink: 0,
+        }}
+      />
+    </div>
+  );
+}
+
+// MARK: pages/Settings.tsx
+
+import { cn } from "../lib/cn";
+
+interface SettingsProps {
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export function Settings({ className, style }: SettingsProps = {}) {
+  return (
+    <div
+      className={cn("flex", className)}
+      style={{
+        width: 320,
+        height: 120,
+        backgroundColor: "#FAFAFA",
+        ...style,
+      }}
+    >
+      <p
+        style={{
+          color: "transparent",
+          fontSize: 16,
+          lineHeight: "normal",
+          fontOpticalSizing: "none",
+          whiteSpace: "pre",
+        }}
+      >
+        Settings
+      </p>
+    </div>
+  );
+}

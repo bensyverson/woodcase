@@ -63,7 +63,7 @@ enum CodeGenCorpusDump {
         let components = ComponentAnalyzer.analyze(document)
         let pages = PageAnalyzer.analyze(document)
         let theme = ThemeAnalyzer.analyze(document)
-        let ids = components.map(\.id) + document.firstPageChildren.map(\.id)
+        let ids = components.map(\.id) + document.allPageChildren.map(\.id)
 
         let reactDiagnostics = PenDiagnosticCollector()
         let react = ReactEmitter.emit(

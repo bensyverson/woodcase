@@ -36,7 +36,7 @@ struct CodeGenerationParityTests {
         let components = ComponentAnalyzer.analyze(document)
         // Asked for in document order, the pages are named as the analyzer names them.
         let pageIDs = Set(PageAnalyzer.analyze(document).map(\.id))
-        let ids = components.map(\.id) + document.firstPageChildren.map(\.id).filter(pageIDs.contains)
+        let ids = components.map(\.id) + document.allPageChildren.map(\.id).filter(pageIDs.contains)
         let theme = ThemeAnalyzer.analyze(document)
         let pages = PageAnalyzer.analyze(document)
 

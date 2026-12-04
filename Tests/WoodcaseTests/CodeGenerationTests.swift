@@ -28,7 +28,7 @@ struct CodeGenerationTests {
     private static func document(adding json: String) throws -> PenDocument {
         var document = try document()
         let extra = try PenParser.parse(Data("{\"version\": \"2.17\", \"children\": [\(json)]}".utf8))
-        document.firstPageChildren += extra.firstPageChildren
+        document.pages[0].children += extra.allPageChildren
         return document
     }
 
@@ -195,7 +195,7 @@ struct CodeGenerationTests {
     func carriedDefinitions(language: CodeLanguage) throws {
         let editable = try EditableDocument(from: Self.document())
         let clip = try PenClip.extract(nodeIDs: ["cta"], from: editable)
-        let carried = clip.document.firstPageChildren.map(\.id).filter { !clip.contentIDs.contains($0) }
+        let carried = clip.document.allPageChildren.map(\.id).filter { !clip.contentIDs.contains($0) }
 
         let code = try CodeGeneration.code(for: carried, in: clip.document, language: language)
 

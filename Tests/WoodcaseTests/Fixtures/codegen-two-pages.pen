@@ -1,0 +1,127 @@
+{
+  "version": "2.26",
+  "themes": { "mode": ["light", "dark"] },
+  "children": [
+    {
+      "type": "page",
+      "id": "pgLib",
+      "name": "Library",
+      "children": [
+        {
+          "id": "Crd01",
+          "name": "Card",
+          "type": "frame",
+          "x": 0,
+          "y": 0,
+          "reusable": true,
+          "width": 140,
+          "height": 80,
+          "layout": "vertical",
+          "gap": 4,
+          "padding": 8,
+          "fill": "#EEF2FF",
+          "metadata": {
+            "type": "component",
+            "_props": { "label": "Body/Label" }
+          },
+          "children": [
+            {
+              "id": "Bdy01",
+              "name": "Body",
+              "type": "frame",
+              "layout": "vertical",
+              "gap": 4,
+              "width": 124,
+              "height": 64,
+              "children": [
+                { "id": "Lbl01", "name": "Label", "type": "text", "content": "Total", "fontSize": 12 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "Hom01",
+          "name": "Home",
+          "type": "frame",
+          "x": 0,
+          "y": 200,
+          "width": 320,
+          "height": 160,
+          "layout": "vertical",
+          "gap": 12,
+          "padding": 16,
+          "fill": "#FFFFFF",
+          "children": [
+            { "id": "Hed01", "name": "Heading", "type": "text", "content": "Today", "fontSize": 20, "fontWeight": "700" },
+            {
+              "id": "Ins01",
+              "name": "Revenue",
+              "type": "ref",
+              "ref": "Crd01",
+              "descendants": { "Lbl01": { "content": "Revenue" } }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "page",
+      "id": "pgScr",
+      "name": "Screens",
+      "children": [
+        {
+          "id": "Crd02",
+          "name": "Card",
+          "type": "frame",
+          "x": 0,
+          "y": 0,
+          "reusable": true,
+          "width": 100,
+          "height": 40,
+          "fill": "#FFF1F2",
+          "children": [
+            { "id": "Nte01", "name": "Note", "type": "text", "content": "Alert", "fontSize": 14 }
+          ]
+        },
+        {
+          "id": "Hom02",
+          "name": "Home",
+          "type": "frame",
+          "x": 0,
+          "y": 100,
+          "width": 320,
+          "height": 200,
+          "layout": "vertical",
+          "gap": 8,
+          "padding": 16,
+          "fill": "#F5F5F5",
+          "children": [
+            { "id": "Hed02", "name": "Heading", "type": "text", "content": "Second page", "fontSize": 18 },
+            {
+              "id": "Ins02",
+              "name": "FromLibrary",
+              "type": "ref",
+              "ref": "Crd01",
+              "descendants": { "Lbl01": { "content": "Cross-page" } }
+            },
+            { "id": "Ins03", "name": "Local", "type": "ref", "ref": "Crd02" }
+          ]
+        },
+        {
+          "id": "Set01",
+          "name": "Settings",
+          "type": "frame",
+          "x": 400,
+          "y": 100,
+          "width": 320,
+          "height": 120,
+          "fill": "#FAFAFA",
+          "theme": { "mode": "dark" },
+          "children": [
+            { "id": "Stt01", "name": "Title", "type": "text", "content": "Settings", "fontSize": 16 }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -31,7 +31,7 @@
         /// `template` nested `depth` times around `leaf`, each copy's id numbered, built
         /// bottom-up.
         private static func nested(_ template: String, depth: Int, around leaf: PenNode) throws -> PenNode {
-            let shell = try PenParser.parse(Data(#"{"version": "2.17", "children": [\#(template)]}"#.utf8)).firstPageChildren[0]
+            let shell = try PenParser.parse(Data(#"{"version": "2.17", "children": [\#(template)]}"#.utf8)).allPageChildren[0]
             var node = leaf
             for level in stride(from: depth - 1, through: 0, by: -1) {
                 node = PenNode(
@@ -81,7 +81,7 @@
         @Test("A tree as wide as the settings mockup and 128 deep emits inside a quarter of a task's stack")
         func mockupShaped() throws {
             let document = try Self.document(DeepDocuments.mockupShaped(wraps: 120))
-            let id = try #require(document.firstPageChildren.first?.id)
+            let id = try #require(document.allPageChildren.first?.id)
 
             for run in Self.measureEveryEmit(document, ids: [id]) {
                 #expect(run.bytes < Self.budget, "\(run.label) used \(run.bytes) bytes of stack")

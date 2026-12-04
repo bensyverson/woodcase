@@ -85,7 +85,7 @@ public enum CodeGeneration {
     private static func selection(_ nodeIDs: [String], in document: PenDocument) throws -> DefinitionSelection {
         let components = ComponentAnalyzer.analyze(document)
         let componentsByID = Dictionary(components.map { ($0.id, $0) }) { first, _ in first }
-        let roots = Dictionary(document.firstPageChildren.map { ($0.id, $0) }) { first, _ in first }
+        let roots = Dictionary(document.allPageChildren.map { ($0.id, $0) }) { first, _ in first }
         var seen: Set<String> = []
         var asked: [String] = []
         var viewRoots: [PenNode] = []
@@ -112,7 +112,7 @@ public enum CodeGeneration {
     /// Whether any node of `document`, at any depth, has `id`. Walks a work list, so a
     /// deep tree costs no stack.
     private static func contains(_ id: String, in document: PenDocument) -> Bool {
-        var pending = document.firstPageChildren
+        var pending = document.allPageChildren
         while let node = pending.popLast() {
             if node.id == id {
                 return true

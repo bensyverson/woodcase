@@ -11,7 +11,7 @@
 public enum PageAnalyzer {
     /// Find all pages in the document.
     ///
-    /// A page is a top-level frame (direct child of the document) that is not
+    /// A page is a top-level frame (a direct child of any of the document's pages) that is not
     /// marked as `reusable: true`, and not a top-level component's state variant — a
     /// `{Name}:{state}` sibling, or a frame its `codegen.states` metadata names.
     ///
@@ -25,7 +25,7 @@ public enum PageAnalyzer {
     /// document order.
     public static func analyze(_ document: PenDocument) -> [PageDefinition] {
         // Collect reusable component base names to exclude state variant siblings
-        let reusable = document.firstPageChildren.filter { $0.common.reusable == true }
+        let reusable = document.allPageChildren.filter { $0.common.reusable == true }
         let reusableNames: Set<String> = Set(reusable.compactMap(\.common.name))
         let variantIDs: Set<String> = Set(reusable.flatMap { node -> [String] in
             guard case let .dictionary(states)? = node.common.metadata?[woodcase: .states] else { return [] }
@@ -38,7 +38,7 @@ public enum PageAnalyzer {
             }
         })
 
-        let frames = document.firstPageChildren.filter { node in
+        let frames = document.allPageChildren.filter { node in
             guard case .frame = node.kind,
                   !node.isVariantSet,
                   node.common.reusable != true,
