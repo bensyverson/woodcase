@@ -136,22 +136,29 @@ public enum ViewerScript {
         return voyage;
       }
 
-      // The newest request issued for each fragment, counted up when it is *sent*.
-      // `voyage` only says the page has not moved; two requests for the same fragment on
-      // the same artboard can still come back in either order, and the one asked first
-      // answers about an older document. A response applies only while no later request
-      // for its fragment has been issued.
+      // Requests are numbered when they are *sent*, per fragment. `voyage` only says the
+      // page has not moved; two requests for the same fragment on the same artboard can
+      // still come back in either order, and the one asked first answers about an older
+      // document. A response applies when its number is newer than the last one *applied*
+      // for its fragment — not the last one sent, or a newer request that then fails would
+      // discard the older good response and leave the fragment stale.
       const issued = new Map();
+      const applied = new Map();
 
-      // Numbers a request for `key`'s fragment, superseding every earlier one.
+      // Numbers a request for `key`'s fragment.
       function issue(key) {
         const number = (issued.get(key) ?? 0) + 1;
         issued.set(key, number);
         return number;
       }
 
-      // Whether `number` is still the newest request for `key`.
-      const isNewest = (key, number) => issued.get(key) === number;
+      // Whether the response numbered `number` may still be applied for `key`.
+      const isFresh = (key, number) => number > (applied.get(key) ?? 0);
+
+      // Records that the response numbered `number` was applied for `key`.
+      function markApplied(key, number) {
+        applied.set(key, number);
+      }
 
       // Puts one server-rendered element in place of another, keeping where this screen
       // has the old one scrolled to.
@@ -185,11 +192,12 @@ public enum ViewerScript {
         } catch (error) {
           return false;
         }
-        if (voyage !== sailed || !isNewest(targetID, number)) return false;
+        if (voyage !== sailed || !isFresh(targetID, number)) return false;
         const holder = document.createElement("div");
         holder.innerHTML = html;
         const replacement = holder.firstElementChild;
         if (!replacement) return false;
+        markApplied(targetID, number);
         replaceKeepingScroll(target, replacement);
         armMarkers(replacement);
         fitStage();
@@ -507,18 +515,24 @@ public enum ViewerScript {
         const sailed = voyage;
         const number = issue("v-pages");
         let html;
+        let status = 0;
         try {
           const response = await fetch(pagesURL(file, page), { headers: { Accept: "text/html" } });
-          if (response.status === 404) {
-            leaveDeletedPage(file);
-            return null;
-          }
-          if (!response.ok) return null;
-          html = await response.text();
+          status = response.status;
+          if (response.ok) html = await response.text();
         } catch (error) {
           return null;
         }
-        if (voyage !== sailed || !isNewest("v-pages", number)) return null;
+        // Whether the answer is still about the page on screen comes before what it says:
+        // a 404 for a page the viewer has left, or one a newer request has answered,
+        // must not navigate away.
+        if (voyage !== sailed || !isFresh("v-pages", number)) return null;
+        if (status === 404) {
+          leaveDeletedPage(file);
+          return null;
+        }
+        if (!html) return null;
+        markApplied("v-pages", number);
         const holder = document.createElement("div");
         holder.innerHTML = html;
         return holder.firstElementChild;

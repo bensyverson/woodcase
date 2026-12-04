@@ -59,6 +59,17 @@ struct FileLockPatienceTests {
         #expect(!patience.look(8, touched))
     }
 
+    @Test("A commit that lands before the first look counts when the baseline was read first")
+    func baselineBeforeFirstAttempt() {
+        let patience = Watcher(
+            FileLock.Patience(timeout: timeout, now: start, seeing: identity(1)), start: start
+        )
+        // The commit happened between the baseline and the first failed attempt (~4s).
+        #expect(!patience.look(4, identity(2)))
+        #expect(!patience.look(8, identity(2)))
+        #expect(patience.look(9, identity(2)))
+    }
+
     @Test("A path that cannot be examined counts as no progress")
     func unreadablePathIsNotProgress() {
         let patience = Watcher(FileLock.Patience(timeout: timeout, now: start), start: start)

@@ -211,6 +211,97 @@
             try? await Task.sleep(for: .milliseconds(500))
             #expect(await bench.ask(Self.tabLabels) == "Newer|Parts|Empty")
         }
+
+        @MainActor
+        @Test("A newer tabs request that fails does not discard an older good response")
+        func failedNewerRequestKeepsOlderResponse() async throws {
+            let bench = try await Bench()
+            defer { Task { await bench.stop() } }
+            _ = try await bench.host.boundedLoad(bench.url("/files/\(bench.fileID)?page=Home"))
+            await bench.waitForLive()
+            // The first /pages response is held; every later one fails as a network error.
+            _ = await bench.ask("""
+            window.__calls = 0;
+            window.__held = [];
+            const real = window.fetch.bind(window);
+            window.fetch = async (input, init) => {
+              if (!String(input).includes('/pages')) return real(input, init);
+              window.__calls += 1;
+              if (window.__calls > 1) throw new TypeError('offline');
+              const response = await real(input, init);
+              const text = await response.text();
+              return new Promise((resolve) => {
+                window.__held.push({ text, release: () => resolve(new Response(text, { status: response.status })) });
+              });
+            };
+            return 'ok';
+            """)
+            func rewrite(_ name: String) throws {
+                try bench.rewrite([
+                    ViewerPageTabsLiveTests.page("Home", name, [
+                        ViewerPageTabsLiveTests.board("h1", x: 0), ViewerPageTabsLiveTests.board("h2", x: 100),
+                    ]),
+                    ViewerPageTabsLiveTests.pages[1],
+                    ViewerPageTabsLiveTests.pages[2],
+                ])
+            }
+            try rewrite("Older")
+            await bench.waitFor(
+                "the older tabs response to be held",
+                "return window.__held.some((h) => h.text.includes('Older'));"
+            )
+            try rewrite("Newer")
+            await bench.waitFor("the newer request to fail", "return window.__calls >= 2;")
+            try? await Task.sleep(for: .milliseconds(300))
+            _ = await bench.ask("window.__held[0].release(); return 'ok';")
+            await bench.waitFor(
+                "the older, good response to apply",
+                "return document.querySelector('#v-pages .v-pagetab').firstChild.textContent === 'Older';"
+            )
+        }
+
+        @MainActor
+        @Test("A superseded 404 does not send the viewer away from the page")
+        func supersededNotFoundStays() async throws {
+            let bench = try await Bench()
+            defer { Task { await bench.stop() } }
+            _ = try await bench.host.boundedLoad(bench.url("/files/\(bench.fileID)?page=Home"))
+            await bench.waitForLive()
+            _ = await bench.ask("""
+            window.__alive = 1;
+            window.__calls = 0;
+            window.__held = [];
+            const real = window.fetch.bind(window);
+            window.fetch = async (input, init) => {
+              if (!String(input).includes('/pages')) return real(input, init);
+              window.__calls += 1;
+              if (window.__calls > 1) return real(input, init);
+              return new Promise((resolve) => {
+                window.__held.push({ release: () => resolve(new Response('gone', { status: 404 })) });
+              });
+            };
+            return 'ok';
+            """)
+            func rewrite(_ name: String) throws {
+                try bench.rewrite([
+                    ViewerPageTabsLiveTests.page("Home", name, [
+                        ViewerPageTabsLiveTests.board("h1", x: 0), ViewerPageTabsLiveTests.board("h2", x: 100),
+                    ]),
+                    ViewerPageTabsLiveTests.pages[1],
+                    ViewerPageTabsLiveTests.pages[2],
+                ])
+            }
+            try rewrite("Older")
+            await bench.waitFor("the first request to be held", "return window.__held.length === 1;")
+            try rewrite("Newer")
+            await bench.waitFor(
+                "the newer response to apply",
+                "return document.querySelector('#v-pages .v-pagetab').firstChild.textContent === 'Newer';"
+            )
+            _ = await bench.ask("window.__held[0].release(); return 'ok';")
+            try? await Task.sleep(for: .milliseconds(800))
+            #expect(await bench.ask("return String(window.__alive);") == "1")
+        }
     }
 
 #endif

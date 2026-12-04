@@ -69,10 +69,13 @@ extension FileLock {
         /// - Parameters:
         ///   - timeout: How long the file may stay quiet before the waiter gives up.
         ///   - now: When the wait began.
-        init(timeout: Duration, now: ContinuousClock.Instant) {
+        ///   - baseline: The file as seen before the first attempt, so a commit that lands
+        ///     before the first failed attempt still counts as progress.
+        init(timeout: Duration, now: ContinuousClock.Instant, seeing baseline: Identity? = nil) {
             self.timeout = timeout
             deadline = now.advanced(by: timeout)
             ceiling = now.advanced(by: timeout * Self.ceilingFactor)
+            lastSeen = baseline
         }
 
         /// How many timeouts the whole wait may last, however often the file changes.

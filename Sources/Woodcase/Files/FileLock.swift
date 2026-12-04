@@ -87,8 +87,10 @@ struct FileLock {
     /// - Throws: ``PenFileError/cannotOpen(url:reason:)`` if the file cannot be opened,
     ///   or ``PenFileError/lockTimeout(url:timeout:)`` if it stays locked past `timeout`.
     static func acquire(_ url: URL, mode: Mode, timeout: Duration) async throws -> FileLock {
-        var patience = Patience(timeout: timeout, now: ContinuousClock.now)
         let path = url.path
+        // Looked at before the first attempt, so a commit that lands before the first
+        // failed one is still seen as a change.
+        var patience = Patience(timeout: timeout, now: ContinuousClock.now, seeing: Identity.of(path: path))
 
         while true {
             let descriptor = open(path, mode.openFlags)
