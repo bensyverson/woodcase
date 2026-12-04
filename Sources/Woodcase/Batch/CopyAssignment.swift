@@ -84,7 +84,7 @@ public enum CopyAssignment {
                   !parameter.collidesWithProperty,
                   let property = parameter.property
             else { return (.root, key) }
-            return (.descendant(path: parameter.path), property)
+            return (.descendant(path: parameter.namePath), property)
         }
         return (
             .descendant(path: String(key[key.startIndex ..< seam])),

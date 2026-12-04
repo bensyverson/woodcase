@@ -29,7 +29,9 @@ public struct ComponentParameter: Friendly {
     ///
     /// - Parameters:
     ///   - name: The name the component publishes.
-    ///   - path: The declared name path, from the component root.
+    ///   - path: The declared path as written: a name path, optionally ending in `@field`.
+    ///   - namePath: The names that reach the node, without the field; empty for the root.
+    ///     Defaults to `path`.
     ///   - nodeID: The descendant the path resolves to, or `nil`.
     ///   - property: The property path the value is written to, or `nil`.
     ///   - type: The type codegen infers for the parameter, or `nil`.
@@ -38,6 +40,7 @@ public struct ComponentParameter: Friendly {
     public init(
         name: String,
         path: String,
+        namePath: String? = nil,
         nodeID: String? = nil,
         property: String? = nil,
         type: PropType? = nil,
@@ -45,6 +48,7 @@ public struct ComponentParameter: Friendly {
     ) {
         self.name = name
         self.path = path
+        self.namePath = namePath ?? path
         self.nodeID = nodeID
         self.property = property
         self.type = type
@@ -56,6 +60,10 @@ public struct ComponentParameter: Friendly {
 
     /// The declared name path to the descendant, from the component root — `Body/Title`.
     public var path: String
+
+    /// The child names that reach the node, from the component root: ``path`` without its
+    /// `@field`, and empty for the root itself.
+    public var namePath: String
 
     /// The id of the descendant the path names, or `nil` when it names nothing.
     public var nodeID: String?
@@ -81,7 +89,7 @@ public struct ComponentParameter: Friendly {
     /// This is what a report prints beside the name: the address that means the same
     /// thing, so a reader who wants to see the mechanism can.
     public var address: String? {
-        property.map { "\(path)\(NodeAddress.separator)\($0)" }
+        property.map { namePath.isEmpty ? $0 : "\(namePath)\(NodeAddress.separator)\($0)" }
     }
 
     /// The property path a parameter's value is written to on a node of this kind.

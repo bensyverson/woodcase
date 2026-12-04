@@ -107,6 +107,12 @@ extension EditPlanner {
                     name: parameter.name, path: parameter.path, component: component
                 )
             }
+            guard nodeID != definition.id else {
+                // The component's root is the addressed node itself: its property is the
+                // instance's own, which the `descendants` map has no key for.
+                routed.target[property] = value
+                continue
+            }
             routed.redirected[
                 overrideKey(forDescendant: nodeID, under: descendantKey), default: [:]
             ][property] = value

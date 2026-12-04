@@ -69,16 +69,18 @@ public extension EditableDocument {
     /// ``ComponentAnalyzer/resolveProp(_:from:)`` follows on a nested tree: the whole path as
     /// names first, then a trailing `@field`; an empty path, or a bare `@field`, is the
     /// component's root.
-    private func parameterTarget(of path: String, under id: String) -> (id: String?, field: PropPath.Field?) {
+    private func parameterTarget(
+        of path: String, under id: String
+    ) -> (id: String?, field: PropPath.Field?, namePath: String) {
         if path.isEmpty {
-            return (id, nil)
+            return (id, nil, "")
         }
         if let found = descendantID(atNamePath: path, under: id) {
-            return (found, nil)
+            return (found, nil, path)
         }
         let parsed = PropPath(path)
-        guard let field = parsed.field else { return (nil, nil) }
-        return (parsed.nodePath.isEmpty ? id : descendantID(atNamePath: parsed.nodePath, under: id), field)
+        guard let field = parsed.field else { return (nil, nil, path) }
+        return (parsed.nodePath.isEmpty ? id : descendantID(atNamePath: parsed.nodePath, under: id), field, parsed.nodePath)
     }
 
     /// One declaration, resolved as far as the document allows.
@@ -88,7 +90,7 @@ public extension EditableDocument {
         under id: String,
         claimed: Bool
     ) -> ComponentParameter {
-        let (targetID, field) = parameterTarget(of: path, under: id)
+        let (targetID, field, namePath) = parameterTarget(of: path, under: id)
         guard let targetID, let target = node(id: targetID),
               let property = ComponentParameter.property(of: target.kind, field: field)
         else {
@@ -99,6 +101,7 @@ public extension EditableDocument {
         return ComponentParameter(
             name: name,
             path: path,
+            namePath: namePath,
             nodeID: targetID,
             property: property,
             type: ComponentAnalyzer.inferPropType(from: target, field: field).type,
