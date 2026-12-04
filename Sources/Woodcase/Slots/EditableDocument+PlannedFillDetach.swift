@@ -8,10 +8,11 @@ import Foundation
 /// A planned detach of the instances a stored ref's overrides write, and how it is
 /// carried out.
 ///
-/// An override is the whole of it, unless the keys the run moves reach into the same
-/// `ref`'s overrides. Then the override and the moved keys are one write
+/// An override is the whole of it, unless the run moves keys. Then each `ref` a fill
+/// detach overrides is written once, with the override and any moved keys together
 /// (``EditableDocument/refsRekeyedFromOutside(by:fills:besides:)``): the keys are read
-/// from the `ref` as the override leaves it, so neither can undo the other.
+/// from the `ref` as the override leaves it, so neither can undo the other, and no
+/// override's target is judged while another `ref` is still to be written.
 extension EditableDocument {
     /// One override that detaches, in place, the instances of the components a delete
     /// removes that a stored ref's `descendants` entry writes, and what the connector
@@ -33,7 +34,7 @@ extension EditableDocument {
         /// How the keys naming the nodes the detached repoints were written over move.
         var moves: [RepointMove] = []
 
-        /// Whether the ref's key rewrite writes what ``override`` would, along with the
+        /// Whether the run's key rewrite writes what ``override`` would, along with any
         /// keys it moves in the same map, so the override does not run on its own.
         var isRewrittenWhole = false
     }
@@ -50,8 +51,8 @@ extension EditableDocument {
             + keyRewrites(for: [], fills: fills)
     }
 
-    /// Fill detaches with ``PlannedFillDetach/isRewrittenWhole`` set on those of each
-    /// `ref` whose own map the run's key moves reach.
+    /// Fill detaches with ``PlannedFillDetach/isRewrittenWhole`` set when the run moves
+    /// any key.
     ///
     /// - Parameter fills: The fill detaches of one run.
     /// - Returns: The same detaches, marked.
@@ -76,9 +77,11 @@ extension EditableDocument {
             guard case var .ref(data)? = result[id] ?? nodes[id]?.kind else { continue }
             var descendants = data.descendants ?? [:]
             let key = fill.override.descendantID
-            let properties = Self.merging(
-                fill.override.properties, into: descendants[key]?.properties ?? [:], removing: fill.override.unset
+            let entry = descendants[key]?.properties ?? [:]
+            let write = NodePropertyCodec.foldingNaturalOverrideKeys(
+                fill.override.properties, unset: fill.override.unset, onto: entry
             )
+            let properties = Self.merging(write.properties, into: entry, removing: write.unset)
             descendants[key] = properties.isEmpty ? nil : PenDescendantOverride(properties: properties)
             data.descendants = descendants.isEmpty ? nil : descendants
             result[id] = .ref(data)

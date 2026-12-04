@@ -86,7 +86,8 @@ extension EditableDocument {
     /// components, and by the repoints written out.
     ///
     /// The keys of a `ref` a fill detach overrides are read from it as the override
-    /// leaves it, and the kind returned holds both (``PlannedFillDetach``).
+    /// leaves it, and the kind returned holds both (``PlannedFillDetach``). Where any
+    /// key moves, every such `ref` is returned, its own keys moving or not.
     ///
     /// - Parameters:
     ///   - plans: The stored detaches.
@@ -120,10 +121,15 @@ extension EditableDocument {
             _ = read(id)
         }
         reader.moves = planned + reader.found
-        return ids.compactMap { id in
-            guard let node = nodes[id], let after = read(id), after != filled[id] ?? node.kind else { return nil }
+        let written: [RekeyedRef] = ids.compactMap { id in
+            guard let node = nodes[id], let after = read(id), filled[id] != nil || after != node.kind
+            else { return nil }
             return RekeyedRef(refID: id, before: node.kind, after: after)
         }
+        // A fill's target may exist only between a moved key and another fill, so once
+        // any key moves, every filled ref is written with the rest, no target judged.
+        let moves = written.contains { $0.after != filled[$0.refID] ?? $0.before }
+        return moves ? written : []
     }
 
     /// A stored `ref`'s kind with its keys moved, or `nil` for any other node.
