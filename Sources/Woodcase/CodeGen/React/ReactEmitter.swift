@@ -23,6 +23,10 @@ final class EmitContext {
 
     /// Maps variant node IDs to (base component name, state name) for tabBar ref resolution.
     var variantToState: [String: (componentName: String, stateName: String)] = [:]
+    /// What an instance of a variants set, or of a variant, is drawn from.
+    var refTargets = ReactRefTargets()
+    /// The component ids of the instances being drawn inline, so one that places itself ends.
+    var inlineChain: Set<String> = []
     /// nodePath → {DeltaProperty} for designer-override states needing var() substitution.
     var stateAffectedProps: [String: Set<DeltaProperty>] = [:]
     /// The wc-* CSS class name, nil if component has no states.
@@ -99,14 +103,14 @@ public enum ReactEmitter {
 
     /// Emit `.tsx` files for each component definition.
     public static func emit(
-        document _: PenDocument,
+        document: PenDocument,
         components: [ComponentDefinition],
         theme: ThemeManifest,
         options: Options = Options(),
         diagnostics: PenDiagnosticCollector? = nil
     ) -> EmitResult {
         emit(
-            document: PenDocument(version: "0", children: []),
+            document: document,
             components: components,
             pages: [],
             theme: theme,
@@ -117,7 +121,7 @@ public enum ReactEmitter {
 
     /// Emit `.tsx` files for components and pages.
     public static func emit(
-        document _: PenDocument,
+        document: PenDocument,
         components: [ComponentDefinition],
         pages: [PageDefinition],
         theme: ThemeManifest,
@@ -128,6 +132,7 @@ public enum ReactEmitter {
             uniqueKeysWithValues: components.map { ($0.id, $0) }
         )
         let variantToState = variantStates(components)
+        let refTargets = ReactRefTargets(document)
 
         var files: [GeneratedFile] = []
         var meshProperties: [String: ThemedCustomProperty] = [:]
@@ -137,7 +142,7 @@ public enum ReactEmitter {
         for component in components {
             let ctx = EmitContext()
             files.append(componentFile(
-                component, registry: registry, variantToState: variantToState,
+                component, registry: registry, variantToState: variantToState, refTargets: refTargets,
                 theme: theme, options: options, diagnostics: diagnostics, context: ctx
             ))
             meshProperties.merge(ctx.meshProperties) { first, _ in first }
@@ -148,7 +153,7 @@ public enum ReactEmitter {
         for page in pages {
             let ctx = EmitContext()
             files.append(pageFile(
-                page, registry: registry, variantToState: variantToState,
+                page, registry: registry, variantToState: variantToState, refTargets: refTargets,
                 theme: theme, options: options, diagnostics: diagnostics, context: ctx
             ))
             meshProperties.merge(ctx.meshProperties) { first, _ in first }
@@ -206,6 +211,7 @@ public enum ReactEmitter {
         _ page: PageDefinition,
         registry: [String: ComponentDefinition],
         variantToState: [String: (componentName: String, stateName: String)] = [:],
+        refTargets: ReactRefTargets = ReactRefTargets(),
         theme: ThemeManifest,
         options: Options = Options(),
         diagnostics: PenDiagnosticCollector? = nil,
@@ -214,6 +220,7 @@ public enum ReactEmitter {
         ctx.theme = theme
         ctx.componentRegistry = registry
         ctx.variantToState = variantToState
+        ctx.refTargets = refTargets
         ctx.options = options
         ctx.diagnostics = diagnostics
         ctx.ownName = page.name
@@ -284,6 +291,7 @@ public enum ReactEmitter {
         theme: ThemeManifest,
         registry: [String: ComponentDefinition] = [:],
         variantToState: [String: (componentName: String, stateName: String)] = [:],
+        refTargets: ReactRefTargets = ReactRefTargets(),
         options: Options = Options(),
         diagnostics: PenDiagnosticCollector? = nil,
         context ctx: EmitContext = EmitContext()
@@ -291,6 +299,7 @@ public enum ReactEmitter {
         ctx.theme = theme
         ctx.componentRegistry = registry
         ctx.variantToState = variantToState
+        ctx.refTargets = refTargets
         ctx.options = options
         ctx.diagnostics = diagnostics
         ctx.ownName = component.name

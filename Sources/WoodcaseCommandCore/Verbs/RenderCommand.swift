@@ -85,7 +85,7 @@ struct Render: AsyncParsableCommand {
         // Decided once for the document, not per combination: an artboard keeps the
         // same file name in every theme's subdirectory, even in a combination where
         // it happens to be the only one that matches.
-        let isMultiFrame = document.firstPageChildren.count { node in
+        let isMultiFrame = document.allPageChildren.count { node in
             if case .frame = node.kind {
                 return true
             }

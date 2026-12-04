@@ -29,8 +29,23 @@ extension ReactEmitter {
     ) -> [ReactEmitStep] {
         let pad = String(repeating: " ", count: indent)
 
-        // TabBar variant ref resolution: redirect to base component with selected prop
+        // TabBar variant ref resolution: a call pinning the state, when it draws the instance
         if let mapping = ctx.variantToState[data.ref] {
+            if let base = ctx.componentRegistry.values.first(where: { $0.name == mapping.componentName }),
+               let variant = base.states.first(where: { $0.name == mapping.stateName })?.variantNode
+            {
+                // The variant's overrides name its own tree, which no prop of the component reads.
+                var measured = base
+                measured.sourceNode = variant
+                measured.props = []
+                let overrides = InstanceOverrides(of: data, metadata: node.common.metadata, against: measured)
+                if !overrides.unmapped.isEmpty || ![overrides.rootWidth, overrides.rootHeight].allSatisfy(callCarries) {
+                    return emitInlinedRef(
+                        node, data: data, component: measured,
+                        componentName: mapping.componentName, indent: indent, ctx: ctx
+                    )
+                }
+            }
             ctx.componentRefs.insert(mapping.componentName)
             ctx.lines.append("\(pad)<\(mapping.componentName) selected=\"\(mapping.stateName)\" />")
             return []
@@ -41,6 +56,10 @@ extension ReactEmitter {
             component.name
         } else {
             CodeGenName.typeName(node.common.name ?? data.ref)
+        }
+
+        if component == nil, let steps = emitDrawnVariant(node, data: data, enclosing: enclosing, indent: indent, ctx: ctx) {
+            return steps
         }
 
         let use = instanceUse(of: node, data: data, component: component)
@@ -57,6 +76,49 @@ extension ReactEmitter {
             let call = ComponentCall(name: componentName, component: component, slots: use.slots, fills: use.fills)
             return emitComponentRef(data: data, call: call, enclosing: enclosing, indent: indent, ctx: ctx)
         }
+    }
+
+    /// Whether a call to a component draws an instance's root `sizing`: none, or filling
+    /// the parent, which the root's own placement already does.
+    private static func callCarries(_ sizing: PenSizing?) -> Bool {
+        guard let sizing else { return true }
+        if case .fillContainer = sizing {
+            return true
+        }
+        return false
+    }
+
+    /// An instance of a variants set, or of a variant, drawn as the variant it asks for
+    /// (``ReactRefTargets``), which is how it is drawn because code generation leaves sets
+    /// out: there is no component file to call. Under a comment naming the set, with a
+    /// warning.
+    ///
+    /// - Returns: The steps that draw the variant, or `nil` when the instance names no node
+    ///   or places itself, which stays a call to a name no file holds.
+    private static func emitDrawnVariant(
+        _ node: PenNode,
+        data: PenNode.RefData,
+        enclosing: ComponentDefinition,
+        indent: Int,
+        ctx: EmitContext
+    ) -> [ReactEmitStep]? {
+        guard let prepared = ctx.refTargets.prepare(node, data: data, chain: ctx.inlineChain) else { return nil }
+        let name = node.common.name ?? data.ref
+        let pad = String(repeating: " ", count: indent)
+        ctx.lines.append("\(pad){/* Inlined from variants set: \(name) */}")
+        let severity: PenDiagnostic.Severity = ctx.options.strict ? .error : .warning
+        ctx.diagnostics?.add(PenDiagnostic(
+            severity: severity,
+            stage: .codeGen,
+            message: "Inlined the variant of '\(name)' the instance draws: code generation leaves variants sets out, so there is no component to call",
+            nodeID: node.id
+        ))
+        let entered = prepared.chainVisited.subtracting(ctx.inlineChain)
+        ctx.inlineChain.formUnion(entered)
+        return [
+            .node(prepared.node, component: enclosing, indent: indent, isRoot: false, parentLayout: nil),
+            .then { ctx.inlineChain.subtract(entered) },
+        ]
     }
 
     /// How an instance uses its component: the slots a call would pass it, and whether a

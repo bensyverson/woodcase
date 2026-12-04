@@ -24,13 +24,14 @@ extension ReactEmitter {
         _ component: ComponentDefinition,
         registry: [String: ComponentDefinition],
         variantToState: [String: (componentName: String, stateName: String)],
+        refTargets: ReactRefTargets = ReactRefTargets(),
         theme: ThemeManifest,
         options: Options,
         diagnostics: PenDiagnosticCollector?,
         context: EmitContext = EmitContext()
     ) -> GeneratedFile {
         let content = emitComponent(
-            component, theme: theme, registry: registry, variantToState: variantToState,
+            component, theme: theme, registry: registry, variantToState: variantToState, refTargets: refTargets,
             options: options, diagnostics: diagnostics, context: context
         )
         return GeneratedFile(path: "components/\(component.name).tsx", content: content)
@@ -38,18 +39,19 @@ extension ReactEmitter {
 
     /// One page's file, `pages/<Name>.tsx`: the file the whole emit writes for it.
     ///
-    /// `context` is where the emission accumulates, as for ``componentFile(_:registry:variantToState:theme:options:diagnostics:context:)``.
+    /// `context` is where the emission accumulates, as for ``componentFile(_:registry:variantToState:refTargets:theme:options:diagnostics:context:)``.
     static func pageFile(
         _ page: PageDefinition,
         registry: [String: ComponentDefinition],
         variantToState: [String: (componentName: String, stateName: String)],
+        refTargets: ReactRefTargets = ReactRefTargets(),
         theme: ThemeManifest,
         options: Options,
         diagnostics: PenDiagnosticCollector?,
         context: EmitContext = EmitContext()
     ) -> GeneratedFile {
         let content = emitPage(
-            page, registry: registry, variantToState: variantToState,
+            page, registry: registry, variantToState: variantToState, refTargets: refTargets,
             theme: theme, options: options, diagnostics: diagnostics, context: context
         )
         return GeneratedFile(path: "pages/\(page.name).tsx", content: content)
@@ -58,11 +60,13 @@ extension ReactEmitter {
     /// The file of each definition in `selection`, in its order, with default options.
     static func code(
         for selection: DefinitionSelection,
+        in document: PenDocument,
         theme: ThemeManifest,
         diagnostics: PenDiagnosticCollector?
     ) -> [DefinitionCode] {
         let registry = Dictionary(selection.components.map { ($0.id, $0) }) { first, _ in first }
         let variantToState = variantStates(selection.components)
+        let refTargets = ReactRefTargets(document)
         let options = Options()
         return selection.entries.map { entry in
             switch entry {
@@ -70,7 +74,7 @@ extension ReactEmitter {
                 DefinitionCode(
                     id: component.id, role: .component, typeName: component.name,
                     file: componentFile(
-                        component, registry: registry, variantToState: variantToState,
+                        component, registry: registry, variantToState: variantToState, refTargets: refTargets,
                         theme: theme, options: options, diagnostics: diagnostics
                     )
                 )
@@ -78,7 +82,7 @@ extension ReactEmitter {
                 DefinitionCode(
                     id: page.id, role: .view, typeName: page.name,
                     file: pageFile(
-                        page, registry: registry, variantToState: variantToState,
+                        page, registry: registry, variantToState: variantToState, refTargets: refTargets,
                         theme: theme, options: options, diagnostics: diagnostics
                     )
                 )

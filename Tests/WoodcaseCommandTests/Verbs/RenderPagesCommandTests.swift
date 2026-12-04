@@ -57,6 +57,24 @@ struct RenderPagesCommandTests {
         ])
     }
 
+    @Test("Render names a file of one board per page by page, so no board overwrites another")
+    func oneBoardPerPage() throws {
+        let fixture = try CommandFixture(fixture: "batch.pen")
+        let file = fixture.root.appendingPathComponent("design.pen")
+        try Data(#"""
+        {"version":"2.26","children":[
+        {"type":"page","id":"pgOne","name":"Home","children":[
+         {"type":"frame","id":"redA1","name":"Card","width":20,"height":20,"fill":"#ff0000"}]},
+        {"type":"page","id":"pgTwo","name":"Parts","children":[
+         {"type":"frame","id":"bluB1","name":"Card","width":30,"height":30,"fill":"#0000ff"}]}]}
+        """#.utf8).write(to: file)
+        let out = fixture.root.appendingPathComponent("out", isDirectory: true)
+        let run = try fixture.run("render", file.path, "--output-dir", out.path)
+
+        #expect(run.status == 0, "\(run.stderr)")
+        #expect(try Self.files(in: out) == ["design-Home-Card@2x.png", "design-Parts-Card@2x.png"])
+    }
+
     @Test("Render to PDF holds a sheet for every board of every page")
     func rendersEveryPageToPDF() throws {
         let (fixture, file) = try Self.fixture()

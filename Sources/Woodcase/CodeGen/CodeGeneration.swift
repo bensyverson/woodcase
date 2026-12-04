@@ -56,7 +56,7 @@ public enum CodeGeneration {
         let theme = ThemeAnalyzer.analyze(document)
         return switch language {
         case .react:
-            ReactEmitter.code(for: selection, theme: theme, diagnostics: diagnostics)
+            ReactEmitter.code(for: selection, in: document, theme: theme, diagnostics: diagnostics)
         case .swiftUI:
             try SwiftUIEmitter.code(for: selection, in: document, theme: theme, diagnostics: diagnostics)
         }
