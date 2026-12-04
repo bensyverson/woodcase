@@ -315,6 +315,13 @@ plan made without a theme, places under the default theme. An instance a slot fi
 is no stored node: the planner detaches it in place, with an override on the ref that writes
 the fill, laid out under the theme the same way.
 
+A detach is carried out in an order: the instances that stay components (reusable `ref`s,
+aliases, which keep their id and take new ids for what they cloned) go last. A repoint
+written out as a replacement carries the keys of the `ref` it repoints away from, spelled
+as the component it names reads them; an alias detached first would move only the keys
+written by then, and the replacement written after it would key a node the alias no longer
+holds.
+
 ### Pages
 
 ``EditPlanner/planAddPage(name:at:in:)``, ``EditPlanner/planRenamePage(_:name:in:)``,

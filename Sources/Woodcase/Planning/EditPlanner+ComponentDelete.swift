@@ -258,7 +258,7 @@ private extension EditPlanner {
         // which then read the rewritten ends.
         let first: [EditOperation] = document.fillDetachSteps(fills)
             + document.connectorRewrites(for: fills)
-            + own.map { .detachRef(EditOperation.DetachRef(refNodeID: $0, theme: theme.isEmpty ? nil : theme)) }
+            + document.detachOrder(of: own).map { .detachRef(EditOperation.DetachRef(refNodeID: $0, theme: theme.isEmpty ? nil : theme)) }
         let connectors = plain.connectorIDs.filter { !effects.kept.contains($0) }
         let deletes = targets.map { target in
             EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: target, instances: .detach))

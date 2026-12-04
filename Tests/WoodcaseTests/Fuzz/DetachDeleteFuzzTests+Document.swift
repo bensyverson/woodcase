@@ -64,10 +64,11 @@ extension DetachDeleteFuzzTests {
         // keys a repoint or a replacement on an instance of it may name.
         var ownIDs: [[String]] = []
         var ownRefs: [[String]] = []
-        // The ones among them that carry no override of their own, which a page instance may
-        // repoint (see the known issue in DetachRepointCarriedOverrideKnownIssueTests).
-        var bareRefs: [[String]] = []
         var isAlias: [Bool] = []
+        // The ones among them that carry no repoint or replacement of their own, which a page instance
+        // may repoint: a repoint onto a ref that repoints or replaces something itself is a shape the
+        // delete does not keep yet (see DetachFuzzRegressionTests).
+        var plainRefs: [[String]] = []
         // Per component, the key paths that reach a text leaf drawn inside an instance of
         // it, through nested instances and through the slot fills they write: what an
         // override on an instance of it may name.
@@ -78,7 +79,7 @@ extension DetachDeleteFuzzTests {
             var children = ["{\"id\": \"\(leaf)\", \"type\": \"text\", \"content\": \"t\(index)\"}"]
             var ids = [leaf]
             var refs: [String] = []
-            var bare: [String] = []
+            var plainIDs: [String] = []
             for _ in 0 ..< 1 + rng.below(3) where index > 0 {
                 let targetIndex = rng.below(index)
                 let target = "K\(targetIndex)"
@@ -89,6 +90,8 @@ extension DetachDeleteFuzzTests {
                 let roll = rng.below(8)
                 // Slot fills are the shape the keys reach through, so they come up more.
                 var form = plain ? 0 : (roll < 5 ? roll : 2)
+                // An override key is an id path, so no empty one is written: a target with no node to
+                // name takes a plain instance instead.
                 if form == 1, ownRefs[targetIndex].isEmpty {
                     form = 0
                 }
@@ -96,16 +99,14 @@ extension DetachDeleteFuzzTests {
                 switch form {
                 case 0:
                     children.append("{\"id\": \"\(id)\", \"type\": \"ref\", \"ref\": \"\(target)\"}")
-                    bare.append(id)
-                    // A key through a fill of a nested instance is left out: see
-                    // DetachFuzzKnownIssueTests.
-                    paths += keyPaths[targetIndex].filter { !$0.throughFill }.prefix(2).map {
-                        LeafKey(bare: "\(id)/\($0.outward)", outward: "\(id)/\($0.outward)", throughFill: false)
+                    plainIDs.append(id)
+                    paths += keyPaths[targetIndex].prefix(2).map {
+                        LeafKey(bare: "\(id)/\($0.outward)", outward: "\(id)/\($0.outward)", throughFill: $0.throughFill)
                     }
                 case 1:
                     // Earlier than the target, so the repoint closes no cycle.
                     let other = "K\(rng.below(max(targetIndex, 1)))"
-                    let key = ownRefs[targetIndex].randomElement(using: &rng) ?? ""
+                    let key = ownRefs[targetIndex][rng.below(ownRefs[targetIndex].count)]
                     children.append("""
                     {"id": "\(id)", "type": "ref", "ref": "\(target)", "descendants": {"\(key)": {"ref": "\(other)"}}}
                     """)
@@ -116,23 +117,25 @@ extension DetachDeleteFuzzTests {
                     {"id": "\(id)", "type": "ref", "ref": "Box", "descendants": {"Hol": {"children": [
                       {"id": "\(filled)", "type": "ref", "ref": "K\(otherIndex)"}]}}}
                     """)
+                    plainIDs.append(id)
                     // A key may start at the node a fill writes.
                     paths += keyPaths[otherIndex].prefix(2).map {
                         LeafKey(bare: "\(filled)/\($0.bare)", outward: "\(id)/\(filled)/\($0.bare)", throughFill: true)
                     }
                 case 3:
                     children.append("""
-                    {"id": "\(id)", "type": "ref", "ref": "\(target)", "descendants": {"\(ownIDs[targetIndex].randomElement(using: &rng) ?? "")": {"type": "frame", "id": "\(fresh())", "width": 7, "height": 7}}}
+                    {"id": "\(id)", "type": "ref", "ref": "\(target)", "descendants": {"\(ownIDs[targetIndex][rng.below(ownIDs[targetIndex].count)])": {"type": "frame", "id": "\(fresh())", "width": 7, "height": 7}}}
                     """)
                 default:
                     children.append("{\"id\": \"\(id)\", \"type\": \"ref\", \"ref\": \"\(target)\", \"opacity\": 0.5}")
+                    plainIDs.append(id)
                 }
             }
             let alias = index > 0 && rng.chance(25)
             keyPaths.append(alias ? [] : paths)
             ownIDs.append(alias ? [] : ids)
             ownRefs.append(alias ? [] : refs)
-            bareRefs.append(alias ? [] : bare)
+            plainRefs.append(alias ? [] : plainIDs)
             isAlias.append(alias)
             if alias {
                 components.append("{\"id\": \"K\(index)\", \"type\": \"ref\", \"reusable\": true, \"ref\": \"K\(rng.below(index))\"}")
@@ -150,7 +153,8 @@ extension DetachDeleteFuzzTests {
             let target = rng.below(componentCount)
             let id = "U\(index)"
             let paths = keyPaths[target]
-            let other = "K\(rng.below(componentCount))"
+            let otherIndex = rng.below(componentCount)
+            let other = "K\(otherIndex)"
             switch rng.below(7) {
             case 1 where !paths.isEmpty:
                 // A key through nested instances, and through the fills they write.
@@ -161,8 +165,8 @@ extension DetachDeleteFuzzTests {
                 instances.append("""
                 {"id": "\(id)", "type": "ref", "ref": "K\(target)", "descendants": {"\(path)": {"content": "O\(index)"}}}
                 """)
-            case 2 where target > 0 && !bareRefs[target].isEmpty:
-                let key = bareRefs[target][rng.below(bareRefs[target].count)]
+            case 2 where target > 0 && !plainRefs[target].isEmpty:
+                let key = plainRefs[target][rng.below(plainRefs[target].count)]
                 instances.append("""
                 {"id": "\(id)", "type": "ref", "ref": "K\(target)", "descendants": {"\(key)": {"ref": "K\(rng.below(target))"}}}
                 """)
@@ -179,10 +183,9 @@ extension DetachDeleteFuzzTests {
                   {"id": "\(fresh())", "type": "frame", "width": 9, "height": 9, "children": [
                     {"id": "\(wrapped)", "type": "ref", "ref": "\(other)"}]}]}}}
                 """)
-            case 5:
+            case 5 where !keyPaths[otherIndex].isEmpty:
                 // A fill on a page instance whose own override reaches into the fill's instance.
-                let otherIndex = rng.below(componentCount)
-                let path = keyPaths[otherIndex].first?.bare ?? ""
+                let path = keyPaths[otherIndex][0].bare
                 instances.append("""
                 {"id": "\(id)", "type": "ref", "ref": "Box", "descendants": {"Hol": {"children": [
                   {"id": "\(fresh())", "type": "ref", "ref": "K\(otherIndex)", "descendants": {"\(path)": {"content": "F\(index)"}}}]}}}

@@ -210,10 +210,26 @@ extension EditableDocument {
     ) throws -> [PlannedDetach] {
         guard !stranded.isEmpty else { return [] }
         let removed = Set(doomed.filter { componentRegistry[$0] != nil })
-        let plans = try detachPlans(for: stranded, dropping: removed, releasing: Set(doomed), theme: theme)
+        let plans = try detachPlans(for: detachOrder(of: stranded), dropping: removed, releasing: Set(doomed), theme: theme)
         // A copy is written after the fills, and may hold keys that reach into a fill
         // the same delete detaches in place.
         return rekeyingSubtrees(of: plans, by: fillDetaches(removing: doomed, besides: plans))
+    }
+
+    /// Some instances in the order a run detaches them: those that keep their component
+    /// last, each otherwise in the order given.
+    ///
+    /// A detach that writes a repoint out as a replacement carries the keys of the
+    /// `ref` it repoints away from, spelled as the component the repoint names reads
+    /// them. A reusable `ref` that is that component, detached first, takes new ids for
+    /// what it cloned and moves only the keys written by then, so the replacement is
+    /// written before it and moved with the rest.
+    ///
+    /// - Parameter refIDs: The refs to detach.
+    /// - Returns: The same refs, those that stay components after the others.
+    func detachOrder(of refIDs: [String]) -> [String] {
+        let keeping = { (id: String) in self.componentRegistry[id] != nil && self.nodes[id]?.isComponentDefinition == true }
+        return refIDs.filter { !keeping($0) } + refIDs.filter(keeping)
     }
 
     /// What a detach writes in an instance's place: the instance expanded one level.

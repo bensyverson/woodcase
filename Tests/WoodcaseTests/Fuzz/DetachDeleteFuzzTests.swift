@@ -57,6 +57,8 @@ struct DetachDeleteFuzzTests {
         var rng = Generator(state: seed &* 31 &+ 7)
         var deleted: [String] = []
         for _ in 0 ..< 1 + rng.below(3) {
+            // Box, the slot component every fill goes through, is not deleted: a delete of it, with another
+            // after it, still loses keys and repeats ids (the seeds are on job H9x2Jy).
             let candidates = document.nodes.values.filter { $0.isComponentDefinition && $0.id != "Box" }.map(\.id).sorted()
             guard !candidates.isEmpty else { break }
             let target = candidates[rng.below(candidates.count)]
@@ -119,7 +121,7 @@ struct DetachDeleteFuzzTests {
     }
 
     /// Seeds that start valid: how many reach a delete, and how many of those hold each shape
-    /// the generator grew to cover (a key through a slot fill, an override or a fill on a
+    /// the generator grew to cover (a key through a slot fill, an override, a repoint or a fill on a
     /// page instance). A generator whose documents the start check rejects tests nothing.
     @Test("The generator's documents reach the deletes with fill keys and page overrides")
     func coverage() {
@@ -127,6 +129,8 @@ struct DetachDeleteFuzzTests {
         var throughFills = 0
         var pageOverrides = 0
         var pageFills = 0
+        var pageRepoints = 0
+        var emptyKeys = 0
         for seed in 1 ... UInt64(300) {
             guard Self.start(seed: seed, collaborative: false) != nil else { continue }
             reached += 1
@@ -140,9 +144,18 @@ struct DetachDeleteFuzzTests {
             if text.contains(/"id": "U\d", "type": "ref", "ref": "Box", "descendants"/) {
                 pageFills += 1
             }
+            if text.contains(/"id": "U\d", "type": "ref", "ref": "K\d+", "descendants": \{"[^"]+": \{"ref"/) {
+                pageRepoints += 1
+            }
+            // An override key is an id path (Pen's schema), so no document writes an empty one.
+            if text.contains("{\"\": ") {
+                emptyKeys += 1
+            }
         }
         #expect(throughFills >= 5)
         #expect(pageOverrides >= 20)
         #expect(pageFills >= 20)
+        #expect(pageRepoints >= 10)
+        #expect(emptyKeys == 0)
     }
 }

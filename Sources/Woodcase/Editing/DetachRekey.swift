@@ -76,7 +76,9 @@ struct DetachRekey: Friendly {
             // instance's slot the one it was written with.
             if entry.writer == PenOverrideKeyResolver.componentScope {
                 let written = entry.key.split(separator: NodeAddress.separator).last.map(String.init) ?? entry.key
-                let id = endMapping[prefix + entry.path] ?? written
+                let id = endMapping[prefix + entry.path]
+                    ?? Self.fillAddress(of: written, under: entry.path, prefixedBy: prefix, in: endMapping)
+                    ?? written
                 tails[entry.path] = id
                 tails[entry.key] = id
                 let holders = entry.path.split(separator: NodeAddress.separator).dropLast()
@@ -138,6 +140,28 @@ struct DetachRekey: Friendly {
         }
         let moved = (steps[..<start] + [tail]).joined(separator: separator)
         return inner.reduce(moved) { $1.renaming($0) }
+    }
+
+    /// The new id of a node a fill holds, when the end mapping spells it with the steps
+    /// of the nodes between it and the slot, which a key's path leaves out
+    /// (`Card/Slot/Frame/Leaf` where the key says `Slot/Leaf`).
+    ///
+    /// - Parameters:
+    ///   - written: The id the node was written with.
+    ///   - path: Its path as the placed component's override keys spell it.
+    ///   - prefix: The instance's id and a separator, which the end mapping starts with.
+    ///   - endMapping: Expanded id or instance path → new id.
+    /// - Returns: The new id, or `nil` when the mapping holds no node written so below
+    ///   the path's holders.
+    private static func fillAddress(
+        of written: String, under path: String, prefixedBy prefix: String, in endMapping: [String: String]
+    ) -> String? {
+        let separator = String(NodeAddress.separator)
+        let holders = path.split(separator: NodeAddress.separator).dropLast().map { $0 + separator }.joined()
+        let ends = endMapping.filter {
+            $0.key.hasPrefix(prefix + holders) && $0.key.hasSuffix(separator + written)
+        }
+        return ends.min { $0.key.count == $1.key.count ? $0.key < $1.key : $0.key.count < $1.key.count }?.value
     }
 
     /// The ids of the nodes an entry writes into a slot, at any depth of its `children`.
