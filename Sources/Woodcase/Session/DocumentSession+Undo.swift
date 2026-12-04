@@ -174,9 +174,9 @@ extension DocumentSession {
             return subtreeObjections(op.refNodeID, since: sequence, scope: scope)
         case let .moveNode(op):
             let parentID = step.placement?.parentID ?? op.newParentID
-            // Only a reversal's first step is weighed for a loop: for a later one, an
-            // earlier step may be what opens the way.
-            if scope.stepsBefore == 0, let parentID, let looped = loopObjections(moving: op.nodeID, under: parentID, step: step, since: sequence) {
+            // A loop is weighed against the document as it stands, so not for a step
+            // that an earlier one may open the way for.
+            if !scope.restructures, let parentID, let looped = loopObjections(moving: op.nodeID, under: parentID, step: step, since: sequence) {
                 return looped
             }
             let missing = [op.nodeID, parentID].compactMap(\.self).filter(missing)
@@ -212,10 +212,9 @@ extension DocumentSession {
             )
         case let .updatePage(op):
             return objections(missing: missingPage(op.pageID, scope: scope), written: step.keys, since: sequence)
-        // As for a move's loop, only a reversal's first step is weighed: for a later
-        // one, an earlier step may be what empties the node.
+        // As for a move's loop: an earlier step may be what empties the node.
         case let .updateKind(op)
-            where scope.stepsBefore == 0 && !op.kind.canHaveChildren && !document.childIDs(of: op.nodeID).isEmpty:
+            where !scope.restructures && !op.kind.canHaveChildren && !document.childIDs(of: op.nodeID).isEmpty:
             return occupiedObjections(op.nodeID, step: step)
         default:
             let gone = Set(step.keys.compactMap(\.nodeID)).sorted().filter(missing)

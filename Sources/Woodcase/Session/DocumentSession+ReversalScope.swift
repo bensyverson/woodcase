@@ -28,8 +28,9 @@ extension DocumentSession {
         /// Pages an earlier step deletes.
         var removedPages: Set<String> = []
 
-        /// How many steps run before the one being weighed.
-        var stepsBefore = 0
+        /// Whether an earlier step adds, removes or moves nodes, which can open the way
+        /// for a later one: break a loop it would close, or empty a node it retypes.
+        var restructures = false
 
         /// Whether a page a step needs is gone, and no earlier step puts it back.
         ///
@@ -78,7 +79,12 @@ extension DocumentSession {
         ///   - operation: The step's operation.
         ///   - document: The document as it stands before the reversal.
         mutating func advance(past operation: EditOperation, in document: EditableDocument) {
-            stepsBefore += 1
+            switch operation {
+            case .insertNode, .deleteNode, .moveNode, .replaceSubtree, .detachRef, .insertPage, .deletePage:
+                restructures = true
+            default:
+                break
+            }
             switch operation {
             case let .insertNode(op):
                 let ids = document.collectInsertedIDs(in: op.node)

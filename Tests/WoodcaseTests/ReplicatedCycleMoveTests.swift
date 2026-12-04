@@ -16,6 +16,7 @@ struct ReplicatedCycleMoveTests {
      {"type":"frame","id":"frmY1","width":10,"height":10,"children":[]},
      {"type":"frame","id":"frmD1","width":10,"height":10,"children":[]},
      {"type":"frame","id":"frmX1","width":10,"height":10,"children":[]},
+     {"type":"frame","id":"frmE1","width":10,"height":10},
      {"type":"frame","id":"frmP1","width":10,"height":10,"children":[
       {"type":"frame","id":"frmQ1","width":10,"height":10,"children":[]}]}]}
     """#
@@ -126,6 +127,23 @@ struct ReplicatedCycleMoveTests {
         #expect(Set(undone.kept.map(\.author)).contains(Self.bo))
         #expect(undone.kept.map(\.key).contains(.placement(node: "frmP1")))
         #expect(a.document.parents["frmQ1"] == nil)
+    }
+
+    @Test("Redoing a move into a frame without a children list that now loops keeps the peer's")
+    func redoKeepsALoopPastTheListStep() throws {
+        let a = try Self.session(Self.ana)
+        let b = try Self.session(Self.bo)
+        try b.submit(.remote(a.submit(.local(LocalEdit(operations: [Self.move("frmX1", into: "frmE1")]))).broadcast, from: Self.ana))
+        try b.submit(.remote(a.submit(.undo).broadcast, from: Self.ana))
+        try a.submit(.remote(b.submit(.local(LocalEdit(operations: [Self.move("frmE1", into: "frmX1")]))).broadcast, from: Self.bo))
+        let before = try Self.bytes(a.document)
+
+        let redone = try a.submit(.redo)
+
+        #expect(redone.kept.map(\.author) == [Self.bo])
+        #expect(redone.applied.isEmpty)
+        #expect(try Self.bytes(a.document) == before)
+        #expect(!a.canRedo)
     }
 
     @Test("Bringing a deleted container back under its own orphan settles as the peers do")

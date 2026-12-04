@@ -8,7 +8,8 @@ import Testing
 @testable import Woodcase
 
 /// Randomized convergence: three collaborative sessions, shuffled and duplicated
-/// delivery, and a replica that replays the whole broadcast log from the seed.
+/// delivery, and a replica that replays the whole broadcast log from the seed. The
+/// `replaceAndJoin` configurations add replacements and a replica joined mid-run.
 ///
 /// `PROBE_SEEDS` is the last seed (30), `PROBE_FROM` the first, `PROBE_CONFIG` one
 /// configuration by name.
@@ -24,6 +25,9 @@ struct CRDTConvergenceFuzzTests {
         var merge: Bool
         var undoOneIn: Int?
         var peers: Int
+        /// Whether peers also replace subtrees under their own ids, and a replica joins
+        /// from the first peer's state transfer partway through.
+        var replaceAndJoin = false
         var description: String {
             name
         }
@@ -73,7 +77,11 @@ struct CRDTConvergenceFuzzTests {
                 encoder.outputFormatting = .sortedKeys
                 let one = (try? String(data: encoder.encode(a.nodes[id]!), encoding: .utf8)) ?? "?"
                 let two = (try? String(data: encoder.encode(b.nodes[id]!), encoding: .utf8)) ?? "?"
-                lines.append("\(id) node differs: \(one) / \(two)")
+                // A replica joined from encoded state holds a whole number in an
+                // override as an integer, so nodes compare as they encode.
+                if one != two {
+                    lines.append("\(id) node differs: \(one) / \(two)")
+                }
             }
         }
         if a.rootIDs(onPage: a.firstPageID) != b.rootIDs(onPage: b.firstPageID) {
@@ -93,6 +101,7 @@ struct CRDTConvergenceFuzzTests {
         var inFlight: [[Delivery]] = Array(repeating: [], count: sessions.count)
         var log: [CRDTOperation] = []
         var problems: [String] = []
+        var joiner: EditableDocument?
 
         func deliver(_ count: Int, to index: Int) throws {
             inFlight[index].shuffle(using: &generator.rng)
@@ -123,6 +132,10 @@ struct CRDTConvergenceFuzzTests {
                         default: break
                         }
                     }
+                    if origin == nil, config.replaceAndJoin, Int.random(in: 0 ..< 5, using: &generator.rng) == 0 {
+                        origin = Self.replacement(in: session.document, rng: &generator.rng)
+                            .map { .local(LocalEdit(operations: [$0])) }
+                    }
                     if origin == nil {
                         let operation = config.merge
                             ? generator.mergeOperation(for: session.document, label: label, index: edit)
@@ -138,6 +151,13 @@ struct CRDTConvergenceFuzzTests {
             }
             for index in sessions.indices where !inFlight[index].isEmpty {
                 try deliver(Int.random(in: 0 ... inFlight[index].count, using: &generator.rng), to: index)
+            }
+            if config.replaceAndJoin, round == rounds / 2, let transfer = sessions[0].document.stateTransfer() {
+                let data = try JSONEncoder().encode(transfer)
+                joiner = try EditableDocument(
+                    joining: JSONDecoder().decode(CRDTStateTransfer.self, from: data),
+                    peerID: PeerID(rawValue: "probe_join")
+                )
             }
         }
         for index in sessions.indices {
@@ -163,7 +183,30 @@ struct CRDTConvergenceFuzzTests {
         if let diff = Self.difference(sessions[0].document, replayer) {
             problems.append("replay differs: \(diff)")
         }
+        if let joiner {
+            var late = log
+            late.shuffle(using: &generator.rng)
+            joiner.applyRemote(late)
+            if let diff = Self.difference(sessions[0].document, joiner) {
+                problems.append("joiner differs: \(diff)")
+            }
+        }
         return problems
+    }
+
+    /// A replacement of a random node under its own id: as a frame keeping some of its
+    /// children in another order, a group keeping them all, or a rectangle.
+    private static func replacement(in document: EditableDocument, rng: inout SeededRandomNumberGenerator) -> EditOperation? {
+        guard let id = document.nodes.keys.sorted().randomElement(using: &rng),
+              let subtree = try? document.materializeSubtree(rootID: id)
+        else { return nil }
+        let children = subtree.kind.inlineChildrenIfPresent ?? []
+        let kind: PenNode.Kind = switch Int.random(in: 0 ..< 3, using: &rng) {
+        case 0: .frame(PenNode.FrameData(children: Array(children.shuffled(using: &rng).dropLast(Int.random(in: 0 ... 1, using: &rng)))))
+        case 1: .group(PenNode.GroupData(children: children))
+        default: .rectangle(PenNode.RectangleData(width: .fixed(Double(Int.random(in: 1 ... 50, using: &rng)))))
+        }
+        return .replaceSubtree(.init(node: PenNode(id: id, common: subtree.common, kind: kind)))
     }
 
     private nonisolated static let configs = [
@@ -171,6 +214,8 @@ struct CRDTConvergenceFuzzTests {
         Config(name: "merge3", merge: true, undoOneIn: nil, peers: 3),
         Config(name: "crdtUndo", merge: false, undoOneIn: 6, peers: 3),
         Config(name: "mergeUndo", merge: true, undoOneIn: 6, peers: 3),
+        Config(name: "replaceJoin", merge: true, undoOneIn: nil, peers: 3, replaceAndJoin: true),
+        Config(name: "replaceJoinUndo", merge: true, undoOneIn: 5, peers: 3, replaceAndJoin: true),
     ]
 
     @Test("Randomized replicas converge", arguments: configs)
