@@ -305,6 +305,15 @@ nodes; the slot content goes first, and the choice is weighed over what that lea
 delete is refused for the only page and for one holding a locked node, and a detaching
 delete for a locked instance it would rewrite.
 
+``EditOperation/DeleteNode`` and ``EditOperation/DeletePage`` carry no theme, so the detach
+a delete makes when it applies (and when a peer replays it or an undo prepares its inverse)
+places an instance of a variants set under the default theme. A planner given a `theme:`
+(the theme the canvas is drawn under) therefore detaches every instance the delete would
+strand itself, with explicit ``EditOperation/DetachRef`` operations carrying the theme,
+ahead of the delete, which then finds nothing left to detach. A bare delete operation, or a
+plan made without a theme, places under the default theme. Instances an instance's slot
+fill writes are detached in place by the delete itself and are not themed.
+
 ### Pages
 
 ``EditPlanner/planAddPage(name:at:in:)``, ``EditPlanner/planRenamePage(_:name:in:)``,

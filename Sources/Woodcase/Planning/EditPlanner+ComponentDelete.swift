@@ -105,6 +105,7 @@ extension EditPlanner {
             let gone = Set(roots.flatMap(document.descendantIDs(of:))).subtracting(rescue.moved)
             var connectors = connectorIDs(attachedTo: gone, in: document).filter { !rescue.carried.contains($0) }
             var detached: [String] = []
+            var stranded: [EditOperation] = []
             if components == .detach {
                 let effects = try detachEffects(removing: gone, taking: connectors, address: pageID, in: document, theme: theme)
                 detached = effects.instances
@@ -113,8 +114,11 @@ extension EditPlanner {
             let page = EditOperation.deletePage(EditOperation.DeletePage(
                 pageID: pageID, instances: components == .detach ? .detach : .refuse
             ))
+            if components == .detach {
+                stranded = try themedDetaches(before: [page], after: rescue.operations, theme: theme, in: document)
+            }
             return DeletionPlan(
-                operations: rescue.operations + connectors.map(deletion(of:)) + [page],
+                operations: rescue.operations + stranded + connectors.map(deletion(of:)) + [page],
                 nodeIDs: [], connectorIDs: connectors,
                 movedComponentIDs: movers, detachedInstanceIDs: detached,
                 placed: rescue.placed,
@@ -259,10 +263,80 @@ private extension EditPlanner {
         let deletes = targets.map { target in
             EditOperation.deleteNode(EditOperation.DeleteNode(nodeID: target, instances: .detach))
         }
+        let stranded = try themedDetaches(before: deletes, after: first, theme: theme, in: document)
         return DeletionPlan(
-            operations: first + connectors.map(deletion(of:)) + deletes,
+            operations: first + stranded + connectors.map(deletion(of:)) + deletes,
             nodeIDs: targets, connectorIDs: connectors, detachedInstanceIDs: effects.instances
         )
+    }
+
+    /// The detaches, under a theme, of every instance a run of deletes would strand.
+    ///
+    /// A delete carries no theme, so the detach it makes when it applies places a copy
+    /// under the default theme. Under a theme the planner detaches each stranded
+    /// instance itself, ahead of the delete, so the delete finds none left. The deletes
+    /// are played on a scratch copy in order, since an earlier one (or a detach's own
+    /// copy, which holds nested instances of a component being removed) can strand more.
+    ///
+    /// - Parameters:
+    ///   - deletes: The ``EditOperation/deleteNode(_:)`` and ``EditOperation/deletePage(_:)``
+    ///     operations, each under ``EditOperation/DeleteNode/Instances/detach``.
+    ///   - prefix: The operations that run before the detaches.
+    ///   - theme: The theme axes the copies are placed under; none makes no detaches, as
+    ///     the delete's own detach already places under the default theme.
+    ///   - document: The document, as it stands.
+    /// - Returns: The themed detaches, in order.
+    static func themedDetaches(
+        before deletes: [EditOperation], after prefix: [EditOperation], theme: [String: String],
+        in document: EditableDocument
+    ) throws(EditRefusal) -> [EditOperation] {
+        guard !theme.isEmpty else { return [] }
+        let address = deletes.compactMap { operation in
+            switch operation {
+            case let .deleteNode(op): op.nodeID
+            case let .deletePage(op): op.pageID
+            default: nil
+            }
+        }.first ?? ""
+        do {
+            let scratch = if let peer = document.crdtDocument?.peerID {
+                EditableDocument(from: document.materialize(), peerID: peer)
+            } else {
+                EditableDocument(from: document.materialize())
+            }
+            for operation in prefix {
+                try scratch.apply(operation)
+            }
+            var detaches: [EditOperation] = []
+            for delete in deletes {
+                // A copy of an instance holds nested instances of a component the delete
+                // removes, which strand in turn; a component that nests itself would not
+                // end, so the rounds are bounded and the delete detaches what is left.
+                for _ in 0 ..< 4 {
+                    let stranded: [String] = switch delete {
+                    case let .deleteNode(op):
+                        try scratch.instancesToDetach(for: op)
+                    case let .deletePage(op):
+                        try scratch.instancesToDetach(
+                            removing: Set(scratch.rootIDs(onPage: op.pageID).flatMap(scratch.descendantIDs(of:))),
+                            target: nil, op.instances
+                        )
+                    default:
+                        []
+                    }
+                    guard !stranded.isEmpty else { break }
+                    for id in stranded {
+                        let detach = EditOperation.detachRef(EditOperation.DetachRef(refNodeID: id, theme: theme))
+                        try scratch.apply(detach)
+                        detaches.append(detach)
+                    }
+                }
+                try scratch.apply(delete)
+            }
+            return detaches
+        } catch {
+            throw EditRefusal(error, address: address, in: document)
+        }
     }
 
     /// A delete under ``ComponentDisposition/move``.

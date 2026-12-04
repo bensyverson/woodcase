@@ -186,6 +186,8 @@ extension EditableDocument {
     /// - Parameters:
     ///   - op: The delete.
     ///   - theme: Theme axes pinned over the default; see ``detachPlans(for:dropping:releasing:theme:cache:)``.
+    ///     Applying the delete passes none (it carries no theme), so a themed caller
+    ///     detaches the instances itself first (``EditPlanner``'s themed delete plans).
     /// - Returns: One plan per stranded instance; empty for a delete that strands none.
     /// - Throws: ``EditingError/componentHasInstances(componentID:instanceIDs:)`` for a
     ///   delete that strands instances it may not detach, as ``instancesToDetach(for:)``.

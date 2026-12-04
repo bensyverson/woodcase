@@ -125,8 +125,20 @@ struct VariantThemeDetachTests {
         #expect(Self.detaches(plain) == [EditOperation.DetachRef(refNodeID: "inst1")])
     }
 
-    @Test("A page delete applies the detaches it makes under the default theme")
+    @Test("A page delete planned under a theme applies to the copy placed under that theme")
     func pageDeleteApplies() throws {
+        let doc = try EditableDocument(from: Self.seed(Self.twoPages))
+        let plan = try EditPlanner.planDeletePage(
+            "p2", components: .detach, in: doc, layout: SlotScreenFixture.layout(of: doc), theme: Self.loose
+        )
+        try SlotScreenFixture.apply(plan.operations, to: doc)
+        let xs = doc.materialize().allPageChildren.compactMap { $0.common.x?.literalValue }
+        #expect(xs.contains(70))
+        #expect(!xs.contains(50))
+    }
+
+    @Test("A bare page delete op, which carries no theme, places under the default theme")
+    func bareDeletePageIsDefaultTheme() throws {
         let doc = try EditableDocument(from: Self.seed(Self.twoPages))
         try doc.apply(.deletePage(.init(pageID: "p2", instances: .detach)))
         #expect(doc.materialize().allPageChildren.contains { $0.common.x?.literalValue == 50 })
@@ -155,6 +167,16 @@ struct VariantThemeDetachTests {
         let eager = try PenBoardSource.perCombination(of: #require(editable), pins: [:])
         editable = nil
         #expect(combinations.themes == eager.map(\.theme))
+        // Independent of perCombination: the value holds the document as it was
+        // materialized, its instance still a ref, and no expanded source.
+        let held = Mirror(reflecting: combinations).children
+        #expect(!held.contains { $0.value is PenBoardSource || $0.value is [PenBoardSource] })
+        let document = try #require(held.first { $0.label == "document" }?.value as? PenDocument)
+        let instance = try #require(PenLayoutEngine.node(id: "inst1", in: document.allPageChildren))
+        guard case .ref = instance.kind else {
+            Issue.record("the held document is already expanded")
+            return
+        }
         for (theme, source) in eager {
             #expect(combinations.source(under: theme) == source)
         }

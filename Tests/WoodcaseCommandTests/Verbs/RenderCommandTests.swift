@@ -75,6 +75,22 @@ struct RenderCommandTests {
         #expect(darkFiles.count == 2)
     }
 
+    /// `render-theme-two-axes.pen` has axes `mode` (light, dark) and `size` (big, small): four
+    /// combinations, each in a subdirectory named for its option values, in axis-name order
+    /// (`mode` before `size`).
+    @Test("Two theme axes render one subdirectory per combination, named by option in axis order")
+    func twoAxesRenderFourSubdirectories() throws {
+        let fixture = try CommandFixture(fixture: "render-theme-two-axes.pen")
+        let run = try fixture.run("render", fixture.file.path)
+
+        #expect(run.status == 0)
+        #expect(run.stdout.contains("Rendered 4 file(s)"))
+        for subdirectory in ["light-big", "light-small", "dark-big", "dark-small"] {
+            let files = try fileNames(in: fixture.root.appendingPathComponent(subdirectory))
+            #expect(files == ["render-theme-two-axes@2x.png"], "\(subdirectory)")
+        }
+    }
+
     // MARK: - Reusable Definitions
 
     /// `render-reusable-visible.pen` places a `reusable: true` definition (`Component`)

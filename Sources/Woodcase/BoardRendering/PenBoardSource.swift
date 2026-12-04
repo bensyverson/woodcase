@@ -55,9 +55,6 @@ public struct PenBoardSource: Friendly {
     /// All of them are alive at once; a caller drawing many combinations holds a
     /// ``Combinations`` and asks for each as it draws it.
     ///
-    /// All of them are alive at once; a caller drawing many combinations holds a
-    /// ``Combinations`` and asks for each as it draws it.
-    ///
     /// - Parameters:
     ///   - document: The open document.
     ///   - documentURL: The `.pen` file or `.umbra` bundle it lives in, or `nil`.

@@ -1,0 +1,22 @@
+{
+  "version": "2.17",
+  "themes": {
+    "mode": [
+      "light",
+      "dark"
+    ],
+    "size": [
+      "big",
+      "small"
+    ]
+  },
+  "children": [
+    {
+      "id": "Scr01",
+      "name": "Screen",
+      "type": "frame",
+      "width": 100,
+      "height": 100
+    }
+  ]
+}
