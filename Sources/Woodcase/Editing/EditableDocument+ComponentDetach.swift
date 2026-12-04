@@ -36,12 +36,14 @@ extension EditableDocument {
         return true
     }
 
-    /// The copy a component-keeping detach writes over the ref: reusable, and with the
+    /// The copy a component-keeping detach writes over the ref: reusable as the ref was
+    /// (a variant keeps the axis values that make it a member of its set), and with the
     /// ref's own unmodeled keys beside the copied root's.
     func keepingComponent(_ subtree: PenNode, of refID: String) throws -> PenNode {
         var result = subtree
-        result.common.reusable = true
-        for (key, value) in try requireNode(refID).extras.values {
+        let node = try requireNode(refID)
+        result.common.reusable = node.common.reusable ?? .flag(true)
+        for (key, value) in node.extras.values {
             result.extras.values[key] = value
         }
         return result

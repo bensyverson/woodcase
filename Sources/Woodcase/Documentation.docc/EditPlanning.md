@@ -311,8 +311,9 @@ places an instance of a variants set under the default theme. A planner given a 
 (the theme the canvas is drawn under) therefore detaches every instance the delete would
 strand itself, with explicit ``EditOperation/DetachRef`` operations carrying the theme,
 ahead of the delete, which then finds nothing left to detach. A bare delete operation, or a
-plan made without a theme, places under the default theme. Instances an instance's slot
-fill writes are detached in place by the delete itself and are not themed.
+plan made without a theme, places under the default theme. An instance a slot fill writes
+is no stored node: the planner detaches it in place, with an override on the ref that writes
+the fill, laid out under the theme the same way.
 
 ### Pages
 

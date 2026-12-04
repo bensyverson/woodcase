@@ -229,7 +229,7 @@ private extension EditPlanner {
         let components = removed.filter { document.reusableComponent($0) != nil }.sorted()
         let stored = components.flatMap { document.instanceIDs(ofComponent: $0) }.filter { !removed.contains($0) }
         let inFills = document.appliedInstanceIDsInFills(of: Set(components), outside: removed)
-        let fills = document.fillDetaches(of: Set(components), outside: removed, avoiding: document.idsInUse)
+        let fills = document.fillDetaches(of: Set(components), outside: removed, avoiding: document.idsInUse, theme: theme)
         do {
             let kept = try document.connectorsKept(connectors, detaching: stored, fills: fills, removing: removed, theme: theme)
             return (stored + inFills, kept)
@@ -249,7 +249,7 @@ private extension EditPlanner {
         let own = targets.flatMap { document.instanceIDs(ofComponent: $0) }.filter { !removed.contains($0) }
         // An instance a slot fill writes is no stored ref to detach: its fill is rewritten
         // with the instance detached in place, before the stored detaches.
-        let fills = document.fillDetaches(of: Set(targets), outside: removed, avoiding: document.idsInUse)
+        let fills = document.fillDetaches(of: Set(targets), outside: removed, avoiding: document.idsInUse, theme: theme)
         let effects = try detachEffects(
             removing: removed, taking: plain.connectorIDs, address: targets.first ?? "", in: document, theme: theme
         )
@@ -270,7 +270,8 @@ private extension EditPlanner {
         )
     }
 
-    /// The detaches, under a theme, of every instance a run of deletes would strand.
+    /// The detaches, under a theme, of every instance a run of deletes would strand, those
+    /// written inside a slot fill included.
     ///
     /// A delete carries no theme, so the detach it makes when it applies places a copy
     /// under the default theme. Under a theme the planner detaches each stranded
@@ -309,6 +310,19 @@ private extension EditPlanner {
             }
             var detaches: [EditOperation] = []
             for delete in deletes {
+                // An instance a surviving fill writes is detached in place, by an override
+                // on the ref that writes it, under the theme as well. The apply-time
+                // detach then finds none, as for the stored instances.
+                let doomed: [String] = switch delete {
+                case let .deleteNode(op): scratch.descendantIDs(of: op.nodeID)
+                case let .deletePage(op): scratch.rootIDs(onPage: op.pageID).flatMap(scratch.descendantIDs(of:))
+                default: []
+                }
+                let fills = scratch.fillDetaches(removing: doomed, besides: [], theme: theme)
+                for step in scratch.fillDetachSteps(fills) + scratch.connectorRewrites(for: fills) {
+                    try scratch.apply(step)
+                    detaches.append(step)
+                }
                 // A copy of an instance holds nested instances of a component the delete
                 // removes, which strand in turn; a component that nests itself would not
                 // end, so the rounds are bounded and the delete detaches what is left.

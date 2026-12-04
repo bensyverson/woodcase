@@ -179,8 +179,12 @@ extension EditableDocument {
     /// - Parameters:
     ///   - ids: Every node going away.
     ///   - plans: The stored detaches of the same run.
+    ///   - theme: Theme axes pinned over the default, under which a variants set is laid
+    ///     out to place an instance that writes no position.
     /// - Returns: The overrides to write.
-    func fillDetaches(removing ids: [String], besides plans: [PlannedDetach]) -> [PlannedFillDetach] {
+    func fillDetaches(
+        removing ids: [String], besides plans: [PlannedDetach], theme: [String: String] = [:]
+    ) -> [PlannedFillDetach] {
         let doomed = Set(ids)
         let removed = doomed.filter { componentRegistry[$0] != nil }
         var taken = idsInUse
@@ -194,7 +198,7 @@ extension EditableDocument {
                 pending.append(contentsOf: node.kind.inlineChildren)
             }
         }
-        return fillDetaches(of: removed, outside: gone, avoiding: taken, holding: held)
+        return fillDetaches(of: removed, outside: gone, avoiding: taken, holding: held, theme: theme)
     }
 
     /// The overrides that detach, in place, every instance of some components a stored
@@ -206,12 +210,15 @@ extension EditableDocument {
     ///   - taken: The ids the detaches may not take.
     ///   - held: The ids written in fills that stay, which a detached copy's must not repeat;
     ///     by default those of every node not in `skipped`.
+    ///   - theme: Theme axes pinned over the default, under which a variants set is laid
+    ///     out to place an instance that writes no position.
     /// - Returns: One override per stored ref and key whose entry changes.
     func fillDetaches(
         of components: Set<String>,
         outside skipped: Set<String>,
         avoiding taken: Set<String>,
-        holding held: Set<String>? = nil
+        holding held: Set<String>? = nil,
+        theme: [String: String] = [:]
     ) -> [PlannedFillDetach] {
         guard !components.isEmpty else { return [] }
         let hosts = appliedFillHosts(outside: skipped)
@@ -223,7 +230,7 @@ extension EditableDocument {
         var detacher = FillInstanceDetacher(
             components: components,
             registry: registry,
-            cache: resolverCache(),
+            cache: resolverCache(theme: theme),
             replica: crdtDocument?.peerID,
             taken: taken,
             held: held ?? Set(nodes.values.filter { !skipped.contains($0.id) }.flatMap(SubtreeIDPlan.writtenIDs(by:)))
