@@ -27,6 +27,10 @@ public extension PenMeshGrid {
         guard columns > 0, rows > 0 else {
             throw .nonPositiveDimension(columns: columns, rows: rows)
         }
+        // Before the even grid is built, which costs `columns × rows` however few colors.
+        guard colors.count == columns * rows else {
+            throw .countMismatch(expected: columns * rows, points: fill.points?.count ?? columns * rows, colors: colors.count)
+        }
         let points = fill.points ?? (0 ..< columns * rows).map { index in
             PenMeshPoint.bare(PenMeshPoint.gridPosition(
                 column: index % columns, row: index / columns, columns: columns, rows: rows
