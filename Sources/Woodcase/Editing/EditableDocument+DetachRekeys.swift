@@ -39,17 +39,42 @@ extension EditableDocument {
     ///   - rekey: The rekey.
     ///   - nodeID: The stored node detached, or holding the fill detached.
     func scoping(_ rekey: DetachRekey, to nodeID: String) -> DetachRekey {
+        var result = rekey
+        result.reach = componentsReaching([nodeID] + ancestors(of: nodeID))
+        return result
+    }
+
+    /// How the keys naming a repointed node move: those of the instances of every
+    /// component holding the repointing `ref`.
+    ///
+    /// - Parameters:
+    ///   - repoint: Where such a key ends, and the replacement's id.
+    ///   - nodeID: The stored node that is, or whose overrides write, the repointing
+    ///     `ref`.
+    ///   - removed: For a repoint a delete detaches, the components it removes
+    ///     (``RepointMove/detachedInto``).
+    /// - Returns: The moves; empty where no instance can key the node.
+    func repointMoves(
+        of repoint: FillInstanceDetacher.Repointed, storedIn nodeID: String, detachedInto removed: Set<String> = []
+    ) -> [RepointMove] {
+        let reach = componentsReaching(ancestors(of: nodeID))
+        guard !reach.isEmpty else { return [] }
+        return [RepointMove(
+            position: repoint.position, replacementID: repoint.replacementID, reach: reach, detachedInto: removed
+        )]
+    }
+
+    /// The components among some nodes, and every component that renders one of them.
+    private func componentsReaching(_ nodeIDs: [String]) -> Set<String> {
         var reach: Set<String> = []
-        var pending = ([nodeID] + ancestors(of: nodeID)).filter { componentRegistry[$0] != nil }
+        var pending = nodeIDs.filter { componentRegistry[$0] != nil }
         while let component = pending.popLast() {
             guard reach.insert(component).inserted else { continue }
             for referrer in componentReferrers.referrers(of: component) {
                 pending += ([referrer] + ancestors(of: referrer)).filter { componentRegistry[$0] != nil }
             }
         }
-        var result = rekey
-        result.reach = reach
-        return result
+        return reach
     }
 
     /// The stored `ref`s the detaches of refs inside components rewrite, in document
@@ -65,7 +90,10 @@ extension EditableDocument {
         by plans: [PlannedDetach], fills: [PlannedFillDetach] = [], besides skipped: Set<String> = []
     ) -> [RekeyedRef] {
         let rekeys = plans.compactMap(\.outsideRekey) + fills.flatMap(\.rekeys)
-        guard !rekeys.isEmpty else { return [] }
+        let fillMoves = fills.flatMap(\.moves)
+        // The moves known before any ref is read: of the repoints already detached.
+        let planned = fillMoves + rekeys.flatMap(\.moves)
+        guard !rekeys.isEmpty || !fillMoves.isEmpty else { return [] }
         let skipped = skipped.union(plans.map(\.refID))
         var moved: [String: PenNode.Kind] = [:]
         for plan in plans {
@@ -75,21 +103,36 @@ extension EditableDocument {
             }
         }
         let reader = rekeyReader()
-        return nodeIDsInDocumentOrder().compactMap { id in
-            guard !skipped.contains(id), let node = nodes[id],
-                  case var .ref(data) = moved[id] ?? node.kind
+        let ids = nodeIDsInDocumentOrder().filter { !skipped.contains($0) }
+        // A first reading finds the repoints the detaches write out, whose keys on any
+        // ref the second then moves.
+        reader.moves = planned
+        for id in ids {
+            _ = rekeyedKind(of: id, from: moved[id], by: rekeys, reading: reader)
+        }
+        reader.moves = planned + reader.found
+        return ids.compactMap { id in
+            guard let node = nodes[id], let after = rekeyedKind(of: id, from: moved[id], by: rekeys, reading: reader),
+                  after != node.kind
             else { return nil }
-            if let descendants = data.descendants {
-                let host = PenNode(id: node.id, common: node.common, kind: .ref(data), extras: node.extras)
-                data.descendants = rekeying(descendants.mapValues(\.properties), of: host, by: rekeys, reading: reader) {
-                    appliesOverrideKey($0, ofInstance: id)
-                }.mapValues(PenDescendantOverride.init(properties:))
-            }
-            data.rootOverrides = data.rootOverrides?.mapValues { rekeying($0, by: rekeys, reading: reader) }
-            let after = PenNode.Kind.ref(data)
-            guard after != node.kind else { return nil }
             return RekeyedRef(refID: id, before: node.kind, after: after)
         }
+    }
+
+    /// A stored `ref`'s kind with its keys moved, or `nil` for any other node.
+    private func rekeyedKind(
+        of id: String, from kind: PenNode.Kind?, by rekeys: [DetachRekey], reading reader: RekeyReader
+    ) -> PenNode.Kind? {
+        guard let node = nodes[id], case var .ref(data) = kind ?? node.kind else { return nil }
+        reader.storedIn = id
+        if let descendants = data.descendants {
+            let host = PenNode(id: node.id, common: node.common, kind: .ref(data), extras: node.extras)
+            data.descendants = rekeying(descendants.mapValues(\.properties), of: host, by: rekeys, reading: reader) {
+                appliesOverrideKey($0, ofInstance: id)
+            }.mapValues(PenDescendantOverride.init(properties:))
+        }
+        data.rootOverrides = data.rootOverrides?.mapValues { rekeying($0, by: rekeys, reading: reader) }
+        return .ref(data)
     }
 
     /// The edits that rewrite the keys on other instances.
@@ -106,31 +149,58 @@ extension EditableDocument {
         }
     }
 
-    /// A raw .pen value with the keys of every `ref` written inside it moved.
-    func rekeying(_ value: AnyCodable, by rekeys: [DetachRekey]) -> AnyCodable {
-        rekeying(value, by: rekeys, reading: rekeyReader())
+    /// Moves the keys of every `ref` written inside raw .pen values the document does
+    /// not hold yet, such as the copies of other detaches.
+    func rekeying(by rekeys: [DetachRekey]) -> (AnyCodable) -> AnyCodable {
+        let reader = rekeyReader()
+        reader.moves = rekeys.flatMap(\.moves)
+        for id in nodeIDsInDocumentOrder() {
+            _ = rekeyedKind(of: id, from: nil, by: rekeys, reading: reader)
+        }
+        reader.moves += reader.found
+        reader.storedIn = nil
+        return { self.rekeying($0, by: rekeys, reading: reader) }
     }
 
-    /// What reading a repoint needs, built once per rewrite.
-    private struct RekeyReader {
-        /// Component id → component.
-        var registry: [String: PenNode]
-
+    /// What reading a repoint needs, built once per rewrite, and the moves the repoints
+    /// read make.
+    private final class RekeyReader {
         /// The override-key resolvers.
-        var cache: PenRefExpander.ResolverCache
+        let cache: PenRefExpander.ResolverCache
 
         /// The ids no replacement may take.
-        var taken: Set<String>
+        let taken: Set<String>
+
+        /// The moves the keys read now take.
+        var moves: [RepointMove] = []
+
+        /// The moves of the repoints written out so far.
+        var found: [RepointMove] = []
+
+        /// The stored node being read, or `nil` for a value the document does not hold.
+        var storedIn: String?
+
+        /// Component id → component, once a repoint asks.
+        var registry: [String: PenNode]?
+
+        init(cache: PenRefExpander.ResolverCache, taken: Set<String>) {
+            self.cache = cache
+            self.taken = taken
+        }
     }
 
     private func rekeyReader() -> RekeyReader {
-        RekeyReader(
-            registry: materializedComponents(), cache: PenRefExpander.ResolverCache(loops: componentLoopIndex),
-            taken: idsInUse
-        )
+        RekeyReader(cache: PenRefExpander.ResolverCache(loops: componentLoopIndex), taken: idsInUse)
     }
 
-    /// ``rekeying(_:by:)``, with the reader already built.
+    /// Component id → component, materialized only for a document that repoints.
+    private func components(for reader: RekeyReader) -> [String: PenNode] {
+        let registry = reader.registry ?? materializedComponents()
+        reader.registry = registry
+        return registry
+    }
+
+    /// A raw .pen value with the keys of every `ref` written inside it moved.
     private func rekeying(_ value: AnyCodable, by rekeys: [DetachRekey], reading reader: RekeyReader) -> AnyCodable {
         switch value {
         case let .array(items):
@@ -178,29 +248,45 @@ extension EditableDocument {
     ) -> [String: [String: AnyCodable]] {
         guard case let .ref(data) = host.kind else { return map }
         let reaching = rekeys.filter { $0.reach.contains(data.ref) }
-        let renamed = { (key: String) in reaching.reduce(key) { $1.renaming($0) } }
+        let detaching = { (key: String) in reaching.reduce(key) { $1.renaming($0) } }
+        let renamed = { (key: String) in
+            RepointMove.moving(key, ofInstanceOf: data.ref, by: reader.moves, renaming: detaching) ?? detaching(key)
+        }
         var remaining = map
         var result: [String: [String: AnyCodable]] = [:]
-        for key in map.keys.sorted() where !reaching.isEmpty {
+        for key in map.keys.sorted() where !reaching.isEmpty || !reader.moves.isEmpty {
             guard remaining[key] != nil, applies(key),
-                  let repoint = RepointReplacement(key: key, of: host, registry: reader.registry, cache: reader.cache)
+                  let target = data.descendants?[key].flatMap({ RepointReplacement.target(of: $0.properties) }),
+                  let repoint = RepointReplacement(
+                      key: key, of: host, registry: components(for: reader), cache: reader.cache
+                  )
             else { continue }
             let steps = key.split(separator: NodeAddress.separator).map(String.init)
-            let detached = reaching.contains { rekey in
+            let stranded = RepointMove.strands(
+                repointOf: target, under: key, ofInstanceOf: data.ref, in: reader.moves
+            )
+            let detached = stranded || reaching.contains { rekey in
                 steps.last == rekey.refID
                     || (steps.contains(rekey.refID) && rekey.expandedInTurn.contains(repoint.previous))
             }
             guard detached else { continue }
-            let moved = renamed(key)
+            // Derived from the key before any repoint under it moves it, so that every
+            // reading derives the same id.
+            let id = replacementID(for: detaching(key), of: host.id, reading: reader)
+            if let storedIn = reader.storedIn {
+                reader.found += repointMoves(
+                    of: .init(position: repoint.position, replacementID: id), storedIn: storedIn
+                )
+            }
             var replacement: [String: AnyCodable] = repoint.entry
             if case let .dictionary(inside) = rekeying(.dictionary(repoint.entry), by: rekeys, reading: reader) {
                 replacement = inside
             }
-            replacement[SlotJSON.idKey] = .string(replacementID(for: moved, of: host.id, reading: reader))
+            replacement[SlotJSON.idKey] = .string(id)
             for taken in repoint.consumed + [key] {
                 remaining[taken] = nil
             }
-            result[moved] = replacement
+            result[renamed(key)] = replacement
         }
         for (key, entry) in remaining.sorted(by: { $0.key < $1.key }) {
             guard applies(key) else {

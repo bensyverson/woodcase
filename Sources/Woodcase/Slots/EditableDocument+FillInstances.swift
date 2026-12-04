@@ -93,7 +93,7 @@ extension EditableDocument {
                 written(by: host, naming: components, reading: repoints).flatMap { fill in
                     FillInstanceDetacher.instances(
                         of: components, inEntry: fill.entry, key: fill.key, base: host.base, applies: applies,
-                        repointed: fill.repoint != nil, repoints: repoints
+                        position: fill.repoint?.position, repoints: repoints
                     )
                     .map { site in
                         let placement: FillInstance.Placement = if site.repoints {
@@ -160,6 +160,9 @@ extension EditableDocument {
         /// How the keys that reach the instances from outside move, for a fill written
         /// inside a component.
         var rekeys: [DetachRekey] = []
+
+        /// How the keys naming the nodes the detached repoints were written over move.
+        var moves: [RepointMove] = []
     }
 
     /// The overrides that detach, in place, every instance of the components a delete
@@ -241,11 +244,12 @@ extension EditableDocument {
                 var found: [String] = []
                 detacher.endMapping = [:]
                 detacher.rekeys = []
+                detacher.repointed = []
                 // The ids inside the entry follow the node's expansion path, which Pen's
                 // key may start part way along.
                 let path = descendantPath(forPenKey: fill.key, ofInstance: host.refID) ?? fill.key
                 let rewritten = detacher.detaching(
-                    entry: fill.entry, key: path, base: host.base, repointed: fill.repoint != nil, found: &found
+                    entry: fill.entry, key: path, base: host.base, position: fill.repoint?.position, found: &found
                 ) ?? [:]
                 guard !found.isEmpty else { continue }
                 let stored = host.fills.first { $0.key == fill.key }?.entry ?? [:]
@@ -260,11 +264,32 @@ extension EditableDocument {
                     ),
                     endMapping: detacher.endMapping,
                     rekeys: componentRegistry[host.refID] != nil || isInsideComponent(host.refID)
-                        ? detacher.rekeys.map { scoping($0, to: host.refID) } : []
+                        ? detacher.rekeys.map { scoping($0, to: host.refID) } : [],
+                    moves: detacher.repointed.flatMap {
+                        repointMoves(of: $0, storedIn: host.refID, detachedInto: components)
+                    }
                 ))
             }
         }
-        return result
+        return keyedAfterMoves(result)
+    }
+
+    /// Fill detaches with each override keyed as its ref's map is once the keys have
+    /// moved, which happens first: an entry over a repoint another of them detaches
+    /// moves to that copy. Those moved run last, a repoint under another before it.
+    private func keyedAfterMoves(_ fills: [PlannedFillDetach]) -> [PlannedFillDetach] {
+        let moves = fills.flatMap(\.moves)
+        guard !moves.isEmpty else { return fills }
+        let keyed = fills.map { fill -> (depth: Int, fill: PlannedFillDetach) in
+            guard case let .ref(data)? = nodes[fill.override.refNodeID]?.kind else { return (0, fill) }
+            let key = fill.override.descendantID
+            var result = fill
+            result.override.descendantID = RepointMove.moving(key, ofInstanceOf: data.ref, by: moves) { $0 } ?? key
+            return (RepointMove.depth(of: key, ofInstanceOf: data.ref, in: moves), result)
+        }
+        return keyed.enumerated()
+            .sorted { ($0.element.depth, $0.offset) < ($1.element.depth, $1.offset) }
+            .map(\.element.fill)
     }
 
     /// The overrides that remove the entries a repoint's replacement took into itself.

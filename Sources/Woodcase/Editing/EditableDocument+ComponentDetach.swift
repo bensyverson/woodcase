@@ -95,10 +95,11 @@ extension EditableDocument {
     func rekeyingSubtrees(of plans: [PlannedDetach]) -> [PlannedDetach] {
         var result = plans
         for (index, plan) in plans.enumerated() {
-            guard let outside = plan.outsideRekey else { continue }
+            guard let outside = plan.outsideRekey, plans.count > 1 else { continue }
+            let rekey = rekeying(by: [outside])
             for other in result.indices where other != index {
                 guard let written = try? SlotJSON.json(of: result[other].subtree) else { continue }
-                let moved = rekeying(written, by: [outside])
+                let moved = rekey(written)
                 guard moved != written, let decoded = SlotJSON.node(from: moved) else { continue }
                 result[other].subtree = decoded
             }

@@ -41,10 +41,7 @@ struct DetachOpenFindingTests {
         }
     }
 
-    @Test(
-        "A detach keeps what an outer instance writes over a node a component's instance repoints",
-        .disabled("review of 1701bc7: the replacement a repoint becomes takes its own id, which no outer key follows")
-    )
+    @Test("A detach keeps what an outer instance writes over a node a component's instance repoints")
     func overrideOnRepointedNode() throws {
         let document = try EditableDocument(from: PenParser.parse(Data("""
         {"version": "2.26", "children": [

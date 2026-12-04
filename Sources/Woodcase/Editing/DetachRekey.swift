@@ -30,6 +30,10 @@ struct DetachRekey: Friendly {
     /// do.
     var inner: [DetachRekey]
 
+    /// How the keys naming a node move that a repoint inside the copy was written over,
+    /// where a delete detaches that repoint too.
+    var moves: [RepointMove] = []
+
     /// The components whose nested instances the detach expands in turn, being removed.
     var expandedInTurn: Set<String> = []
 

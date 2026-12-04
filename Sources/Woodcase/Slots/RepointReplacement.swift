@@ -23,6 +23,11 @@ struct RepointReplacement: Friendly {
     /// The keys of the map that are now inside ``entry``.
     var consumed: [String]
 
+    /// The steps a key from outside ends in when it names the repointed node: the
+    /// instance, then Pen's key for the node on an instance of the component it places
+    /// (``RepointMove/position``).
+    var position: [String]
+
     /// The component an entry repoints a nested `ref` at, or `nil` for any other entry.
     static func target(of entry: [String: AnyCodable]) -> String? {
         guard entry[PenDescendantOverride.typeKey] == nil, case let .string(ref)? = entry[PenNodePatcher.refKey]
@@ -80,6 +85,8 @@ struct RepointReplacement: Friendly {
         self.entry = written
         previous = before.ref
         self.consumed = consumed
+        let parent = path.lastIndex(of: NodeAddress.separator).map { resolver.penKey(forPath: String(path[..<$0])) }
+        position = [host.id] + (parent?.split(separator: NodeAddress.separator).map(String.init) ?? []) + [last]
     }
 
     /// The `ref` at an expansion path below an instance, as the expansion holds it just

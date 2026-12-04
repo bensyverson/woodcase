@@ -59,6 +59,19 @@ struct FillInstanceDetacher {
     /// inside another's expansion is that one's ``DetachRekey/inner``.
     var rekeys: [DetachRekey] = []
 
+    /// Each repoint detached where outside keys may name the repointed node.
+    var repointed: [Repointed] = []
+
+    /// One repoint detached.
+    struct Repointed: Friendly {
+        /// The steps a key naming the repointed node ends in
+        /// (``RepointReplacement/position``).
+        var position: [String]
+
+        /// The id of the copy now written in the node's place.
+        var replacementID: String
+    }
+
     /// The JSON key naming the component an instance places.
     private static let refKey = "ref"
 
@@ -80,9 +93,14 @@ struct FillInstanceDetacher {
         /// For a replacement, the id its entry writes, which keys name it by.
         var writtenID: String?
 
-        /// Whether it is written as a repoint, read as the replacement that draws the
-        /// same.
-        var repoints = false
+        /// For one written as a repoint, read as the replacement that draws the same,
+        /// where a key naming the repointed node ends (``RepointReplacement/position``).
+        var position: [String]?
+
+        /// Whether it is written as a repoint.
+        var repoints: Bool {
+            position != nil
+        }
 
         /// Its expanded address.
         var address: String {
@@ -114,11 +132,12 @@ struct FillInstanceDetacher {
     /// - Returns: The rewritten entry, or `nil` for a replacement left out because it
     ///   would close a cycle — the node it replaced shows through again.
     ///
-    /// `repointed` says the entry is the replacement a repoint was read as.
+    /// `position` is given for the replacement a repoint was read as
+    /// (``RepointReplacement/position``).
     mutating func detaching(
-        entry: [String: AnyCodable], key: String, base: String, repointed: Bool = false, found: inout [String]
+        entry: [String: AnyCodable], key: String, base: String, position: [String]? = nil, found: inout [String]
     ) -> [String: AnyCodable]? {
-        detaching(entry: entry, key: key, base: base, repointed: repointed, chain: [], found: &found)
+        detaching(entry: entry, key: key, base: base, position: position, chain: [], found: &found)
     }
 
     /// Reads the `descendants` entries that repoint a nested `ref` at one of some
@@ -154,12 +173,12 @@ struct FillInstanceDetacher {
     static func instances(
         of components: Set<String>, inEntry entry: [String: AnyCodable], key: String, base: String,
         applies: KeyFilter = { _, _, _ in true },
-        repointed: Bool = false,
+        position: [String]? = nil,
         repoints: Repoints
     ) -> [Site] {
         var found: [Site] = []
         _ = visit(
-            entry: entry, key: key, base: base, components: components, applies: applies, repointed: repointed,
+            entry: entry, key: key, base: base, components: components, applies: applies, position: position,
             repoints: repoints
         ) { site in
             found.append(site)
@@ -184,13 +203,13 @@ struct FillInstanceDetacher {
     /// ``detaching(entry:key:base:found:)``, carrying the components already expanded on
     /// this chain, so a fill that leads back to one of them ends the walk.
     private mutating func detaching(
-        entry: [String: AnyCodable], key: String, base: String, repointed: Bool, chain: Set<String>,
+        entry: [String: AnyCodable], key: String, base: String, position: [String]?, chain: Set<String>,
         found: inout [String]
     ) -> [String: AnyCodable]? {
         let applies = applying
         let repoints = Self.repoints(of: components, registry: { [registry] in registry }, cache: cache)
         return Self.visit(
-            entry: entry, key: key, base: base, components: components, applies: applies, repointed: repointed,
+            entry: entry, key: key, base: base, components: components, applies: applies, position: position,
             repoints: repoints
         ) { site in
             found.append(site.address)
@@ -225,8 +244,10 @@ struct FillInstanceDetacher {
             )
         )
         let outer = rekeys
+        let moved = repointed
         rekeys = []
         expanded = detachingFills(within: expanded, chain: chain.union([data.ref]))
+        repointed = moved
         let inner = rekeys
         rekeys = outer
         let plan = SubtreeIDPlan.detaching(expanded, refID: site.address, replica: replica, avoiding: taken)
@@ -252,9 +273,11 @@ struct FillInstanceDetacher {
         )
         rekey.inner = inner
         rekey.expandedInTurn = components
-        // No key from outside reaches into what a repoint showed, and the replacement
-        // keeps the id of the node it replaces.
-        if !site.repoints {
+        // No key from outside reaches into what a repoint showed: only those naming the
+        // repointed node move, to the copy.
+        if let position = site.position {
+            repointed.append(Repointed(position: position, replacementID: copy.id))
+        } else {
             rekeys.append(rekey)
         }
         // Encoding a node the model holds never fails.
@@ -292,7 +315,7 @@ struct FillInstanceDetacher {
                 var found: [String] = []
                 let rewritten = detaching(
                     entry: entry, key: key, base: "\(current.id)\(NodeAddress.separator)",
-                    repointed: repoint != nil, chain: chain, found: &found
+                    position: repoint?.position, chain: chain, found: &found
                 )
                 guard !found.isEmpty else { continue }
                 for consumed in repoint?.consumed ?? [] {
@@ -342,7 +365,7 @@ struct FillInstanceDetacher {
         base: String,
         components: Set<String>,
         applies: KeyFilter = { _, _, _ in true },
-        repointed: Bool = false,
+        position: [String]? = nil,
         repoints: Repoints,
         _ outcome: (Site) -> Outcome
     ) -> [String: AnyCodable]? {
@@ -370,7 +393,7 @@ struct FillInstanceDetacher {
                 written = id
             }
             let site = Site(
-                node: node, base: entryBase, id: last, replaces: true, writtenID: written, repoints: repointed
+                node: node, base: entryBase, id: last, replaces: true, writtenID: written, position: position
             )
             switch outcome(site) {
             case .keep: return entry
@@ -385,7 +408,7 @@ struct FillInstanceDetacher {
             )
         }
         var restored = result
-        if !repointed {
+        if position == nil {
             restored[SlotJSON.idKey] = entry[SlotJSON.idKey]
         }
         return restored
@@ -469,7 +492,7 @@ struct FillInstanceDetacher {
             }
             rewritten[key] = visit(
                 entry: repoint?.entry ?? entry, key: key, base: base, components: components, applies: applies,
-                repointed: repoint != nil, repoints: repoints, outcome
+                position: repoint?.position, repoints: repoints, outcome
             ).map(AnyCodable.dictionary)
         }
         var result = node

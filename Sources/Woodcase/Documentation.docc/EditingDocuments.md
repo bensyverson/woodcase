@@ -281,8 +281,12 @@ in place. An entry that repointed the detached `ref` at another component become
 replacement that draws the same — the `ref` as the expansion held it there, whole — so the
 instance keeps showing that component; that holds too for a `ref` a delete expands in turn
 inside another's detach, and for one a fill writes. The replacement takes a derived id of
-its own, as every node of a .pen file has; what an instance further out writes over the
-repointed node does not follow it yet. Only keys of instances that can reach
+its own, as every node of a .pen file has, and what instances further out write over the
+repointed node moves to Pen's key for it: that id on an instance of the component holding
+the repointing `ref`, and further out the path to the `ref`, then that id. The same holds
+when a delete removes the component repointed *at* and detaches the entry into a copy; a
+repoint of the node written further out then has no `ref` left to repoint, so it is
+written out as a replacement too. Only keys of instances that can reach
 the detached `ref` move: another component's instance keeps a key that spells the same id.
 Every key stays
 within one document: the instances in another file that imports this one cannot be

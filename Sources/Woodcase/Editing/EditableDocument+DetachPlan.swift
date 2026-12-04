@@ -86,13 +86,16 @@ extension EditableDocument {
             try requireRef(refID)
             var expanded = try Self.removingInstances(of: dropping, from: detachExpansion(of: refID, expanding: dropping))
             var innerRekeys: [DetachRekey] = []
+            var innerRepoints: [FillInstanceDetacher.Repointed] = []
             if var detacher = fills {
                 // An instance of a dropped component in a fill one of the expansion's own
                 // instances writes would be stranded too: it is detached in that fill.
                 detacher.taken.formUnion(taken)
                 detacher.rekeys = []
+                detacher.repointed = []
                 expanded = detacher.detachingFills(within: expanded)
                 innerRekeys = detacher.rekeys
+                innerRepoints = detacher.repointed
                 taken.formUnion(detacher.taken)
                 fills = detacher
             }
@@ -121,6 +124,14 @@ extension EditableDocument {
             var outsideRekey = detachRekey(of: refID, endMapping: endMapping)
             outsideRekey?.inner = innerRekeys
             outsideRekey?.expandedInTurn = dropping
+            let reach = outsideRekey?.reach ?? []
+            outsideRekey?.moves = innerRepoints.map { repoint in
+                // The expansion's ids spell the path a key from outside takes.
+                RepointMove(
+                    position: repoint.position.flatMap { $0.split(separator: NodeAddress.separator).map(String.init) },
+                    replacementID: repoint.replacementID, reach: reach, detachedInto: dropping
+                )
+            }
             plans.append(PlannedDetach(
                 form: form,
                 refID: refID,
