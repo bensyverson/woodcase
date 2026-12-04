@@ -682,7 +682,11 @@ export function HomeCollection({
           </div>
         </div>
       </div>
-      <TabBar selected="home" />
+      <TabBar selected="home"
+        style={{
+          width: "100%",
+        }}
+      />
     </div>
   );
 }

@@ -331,7 +331,7 @@ containers* note below.
 
 ## Pages
 
-A format 2.26 document is a list of ``PenPage``s (``PenDocument/pages``), at least one and never nested; each page is a canvas of its own. Reading repairs what a file gets wrong, as Pen does, and drops nothing: a file older than 2.26, which holds only nodes, becomes one page (id `page`, named `Page 1`); nodes written beside pages move to the end of the first; nested pages move to the root, after the pages written there, in Pen's order; and a repeated id is renamed. Layout and rendering read every page (*Pages share coordinates*, below); tree listings, `find` and lint read every page; code generation and the viewer still read ``PenDocument/firstPageChildren``. ``PenDocument/allPageChildren`` is every page's. Components on any page resolve.
+A format 2.26 document is a list of ``PenPage``s (``PenDocument/pages``), at least one and never nested; each page is a canvas of its own. Reading repairs what a file gets wrong, as Pen does, and drops nothing: a file older than 2.26, which holds only nodes, becomes one page (id `page`, named `Page 1`); nodes written beside pages move to the end of the first; nested pages move to the root, after the pages written there, in Pen's order; and a repeated id is renamed. Layout and rendering read every page (*Pages share coordinates*, below); tree listings, `find` and lint read every page; code generation and the viewer read every page too, through ``PenDocument/allPageChildren``. Components on any page resolve.
 
 ### Pages share coordinates
 

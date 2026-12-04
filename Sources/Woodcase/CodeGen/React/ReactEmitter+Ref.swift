@@ -31,6 +31,7 @@ extension ReactEmitter {
 
         // TabBar variant ref resolution: a call pinning the state, when it draws the instance
         if let mapping = ctx.variantToState[data.ref] {
+            var callStyles: [(String, String)] = []
             if let base = ctx.componentRegistry.values.first(where: { $0.name == mapping.componentName }),
                let variant = base.states.first(where: { $0.name == mapping.stateName })?.variantNode
             {
@@ -45,9 +46,24 @@ extension ReactEmitter {
                         componentName: mapping.componentName, indent: indent, ctx: ctx
                     )
                 }
+                // A root that fills its parent is the call's to carry, as a plain call carries root
+                // sizing: the component's own root is fixed, so only a style lets it fill.
+                callStyles = emitRootOverrideStyles(data.rootOverrides).filter { key, _ in
+                    (key == "width" && overrides.rootWidth != nil) || (key == "height" && overrides.rootHeight != nil)
+                }
             }
             ctx.componentRefs.insert(mapping.componentName)
-            ctx.lines.append("\(pad)<\(mapping.componentName) selected=\"\(mapping.stateName)\" />")
+            if callStyles.isEmpty {
+                ctx.lines.append("\(pad)<\(mapping.componentName) selected=\"\(mapping.stateName)\" />")
+            } else {
+                ctx.lines.append("\(pad)<\(mapping.componentName) selected=\"\(mapping.stateName)\"")
+                ctx.lines.append("\(pad)  style={{")
+                for (key, value) in callStyles {
+                    ctx.lines.append("\(pad)    \(key): \(value),")
+                }
+                ctx.lines.append("\(pad)  }}")
+                ctx.lines.append("\(pad)/>")
+            }
             return []
         }
 
@@ -105,7 +121,9 @@ extension ReactEmitter {
         guard let prepared = ctx.refTargets.prepare(node, data: data, chain: ctx.inlineChain) else { return nil }
         let name = node.common.name ?? data.ref
         let pad = String(repeating: " ", count: indent)
-        ctx.lines.append("\(pad){/* Inlined from variants set: \(name) */}")
+        // A name is a designer's text: one holding `*/` would end the comment and write the rest as code.
+        let commented = name.replacing("*/", with: "* /")
+        ctx.lines.append("\(pad){/* Inlined from variants set: \(commented) */}")
         let severity: PenDiagnostic.Severity = ctx.options.strict ? .error : .warning
         ctx.diagnostics?.add(PenDiagnostic(
             severity: severity,

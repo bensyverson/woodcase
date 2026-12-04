@@ -146,7 +146,7 @@ $ woodcase tree broken.pen
 Cannot read /w/broken.pen: not a .pen document — children[0].id should be a string — check the file's JSON with `python3 -m json.tool /w/broken.pen`.
 ```
 
-A file with more than one page is read and edited page by page (<doc:WoodcaseEditor>, *Pages*): a path naming no page means the first, and a write leaves every page it does not aim at as it was. `generate` covers only its first page and says so, and the bundle verbs (convert, embed, export) refuse it.
+A file with more than one page is read and edited page by page (<doc:WoodcaseEditor>, *Pages*): a path naming no page means the first, and a write leaves every page it does not aim at as it was. `generate` and the bundle verbs (convert, embed, export) cover every page.
 
 A document whose `version` is not a `major.minor` string says so instead. A file from a newer Pen of the same major — 2.27 while this build models 2.26 — is
 **read-only**: the read verbs work, each printing one `notice: [migration]` line on
