@@ -61,3 +61,7 @@ rule: `delegation.md` ▸ Briefing template tells every subagent to read `projec
 **"plugin for module 'TestingMacros' not found" or `ld` search-path warnings** mean `xcode-select` points at CommandLineTools; point it at Xcode.app. Penumbra also needs the Metal Toolchain (`xcodebuild -downloadComponent MetalToolchain`) and the WWDR G3 intermediate certificate.
 
 **A Penumbra worktree set also needs a `pencilcase` symlink** beside Woodcase, RapidPro and PixelPeeper. Pin Woodcase and RapidPro in the set (detached worktrees) if main will change while an agent builds.
+
+## 2026-12-03 — In a subagent, plain `contextfill` reports the main session
+
+rule: `harness.md` ▸ Your context fill and the subagent 40% line assume `contextfill` reads the caller. In a subagent it printed the main session's flat 10% while the agent was near 46%; `contextfill --agents` shows each subagent's own fill. Put that in every brief.
