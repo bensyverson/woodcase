@@ -65,3 +65,7 @@ rule: `delegation.md` ▸ Briefing template tells every subagent to read `projec
 ## 2026-12-03 — In a subagent, plain `contextfill` reports the main session
 
 rule: `harness.md` ▸ Your context fill and the subagent 40% line assume `contextfill` reads the caller. In a subagent it printed the main session's flat 10% while the agent was near 46%; `contextfill --agents` shows each subagent's own fill. Put that in every brief.
+
+## 2026-12-04 — delegation.md cites a subagent.md this repo lacks
+
+rule: delegation.md (Briefing template, Traps) tells every brief to start "First read project/agents/subagent.md" and says the sync step lives in subagent.md ▸ Start, but this repo has no project/agents/subagent.md. Briefs this session carried its rules inline; either ship the file with the shared agents docs or drop the reference.
