@@ -386,13 +386,21 @@ public actor RenderCache {
         let outcome = try await PenFileTransaction.read(at: url, fonts: fonts) { document in
             (
                 document.materializeForGeneration(), document.expanded(for: .canvas, theme: theme),
-                document.documentRevision
+                document.documentRevision, PenFontRegistry.generation,
+                PenBoardSource.Combinations(of: document, documentURL: url)
             )
         }
-        let (source, expanded, revision) = outcome.value
+        let (source, firstExpansion, revision, generation, combinations) = outcome.value
+        var expanded = firstExpansion
 
-        let resolved = PenVariableResolver.resolve(expanded, theme: theme)
+        var resolved = PenVariableResolver.resolve(expanded, theme: theme)
         await fonts.prepareFonts(for: resolved, relativeTo: url)
+        // The expansion placed any unpositioned variant instance from the faces registered
+        // when it was made; a font that downloaded just now moves it, so expand again.
+        if PenFontRegistry.generation != generation {
+            expanded = combinations.source(under: theme).document
+            resolved = PenVariableResolver.resolve(expanded, theme: theme)
+        }
         await images.prepareImages(for: resolved)
         let rects = PenLayoutEngine.layout(resolved)
 

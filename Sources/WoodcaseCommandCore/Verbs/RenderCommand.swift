@@ -101,7 +101,14 @@ struct Render: AsyncParsableCommand {
         var totalFiles = 0
         var drawn: [String] = []
         for combo in combinations.themes {
-            let source = combinations.source(under: combo)
+            let source = await combinations.source(under: combo) { expanded in
+                let resolved = PenVariableResolver.resolve(
+                    expanded, theme: combo, overrides: variableOverrides
+                )
+                await GoogleFontResolver.shared.prepareFonts(
+                    for: resolved, relativeTo: inputURL, diagnostics: diagnostics
+                )
+            }
             let scene = await PenBoardRenderer.prepare(
                 source, boards: .all,
                 options: PenBoardRenderOptions(

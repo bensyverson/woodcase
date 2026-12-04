@@ -46,6 +46,12 @@ public struct PenBoardSource: Friendly {
     ///   - theme: The theme axes the board will be drawn under, which a variants set is
     ///     laid out under to place an instance that writes no `x` or `y`; the board's own
     ///     resolution (``PenBoardRenderOptions/theme``) should pin the same axes.
+    ///
+    /// The expansion places an instance of a variants set that writes no position from the
+    /// faces registered *now*. A font the renderer then downloads is too late for it, so a
+    /// caller that may download builds the source with
+    /// ``PenBoardSource/Combinations/source(under:preparing:isolation:)``, which expands
+    /// again once the fonts have arrived.
     public init(_ document: EditableDocument, documentURL: URL? = nil, theme: [String: String] = [:]) {
         self.init(expanded: document.expanded(for: .canvas, theme: theme), documentURL: documentURL)
     }

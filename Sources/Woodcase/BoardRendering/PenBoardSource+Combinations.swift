@@ -53,5 +53,32 @@ public extension PenBoardSource {
             }
             return PenBoardSource(expanded: expanded, documentURL: documentURL)
         }
+
+        /// Expands the document under one theme, then expands it again if preparing its
+        /// fonts changed which faces are registered.
+        ///
+        /// An instance of a variants set that writes no `x` or `y` is placed from text
+        /// measured in the set's faces, so an expansion made before a font was downloaded
+        /// places it from a fallback face. The download happens after expansion (it reads
+        /// the expanded document to learn which fonts it names), so the expansion is
+        /// repeated once it lands. The second pass costs nothing when no font arrived.
+        ///
+        /// - Parameters:
+        ///   - theme: The theme axes the board will be drawn under; see
+        ///     ``PenBoardSource/init(_:documentURL:theme:)``.
+        ///   - prepare: Prepares the fonts of the expanded document, downloading any that
+        ///     are missing; it is handed the document expanded for the canvas, which it
+        ///     should resolve under the same theme and overrides the render will use.
+        ///   - isolation: The caller's actor, filled in by `#isolation`.
+        /// - Returns: The source, expanded with the faces `prepare` registered in place.
+        public func source(
+            under theme: [String: String], preparing prepare: (PenDocument) async -> Void,
+            isolation _: isolated (any Actor)? = #isolation
+        ) async -> PenBoardSource {
+            let generation = PenFontRegistry.generation
+            let first = source(under: theme)
+            await prepare(first.document)
+            return PenFontRegistry.generation == generation ? first : source(under: theme)
+        }
     }
 }

@@ -33,6 +33,10 @@ final class VariantPlacement {
 
         /// The declared fonts, whose faces a set's texts are measured in.
         var fonts: [PenFontDeclaration]?
+
+        /// The font registry's generation, since a face registered after a set was
+        /// measured (a download that landed) changes where its instances are placed.
+        var fontGeneration: Int = PenFontRegistry.generation
     }
 
     private let tables: Tables

@@ -26,12 +26,21 @@ extension Shot {
             let selection = try ShotTargets.select(
                 node: request.node, outlining: request.outline, in: editable, theme: pins, editing: url
             )
-            return (selection: selection, revision: editable.documentRevision)
+            return (
+                selection: selection, revision: editable.documentRevision, generation: PenFontRegistry.generation,
+                combinations: PenBoardSource.Combinations(of: editable, documentURL: url)
+            )
         }.value
-        let selection = read.selection
+        var selection = read.selection
 
-        let document = PenVariableResolver.resolve(selection.document, theme: pins)
+        var document = PenVariableResolver.resolve(selection.document, theme: pins)
         await GoogleFontResolver.shared.prepareFonts(for: document, relativeTo: url, diagnostics: diagnostics)
+        // The expansion placed any unpositioned variant instance from the faces registered
+        // when it was made; a font that downloaded just now moves it, so expand again.
+        if PenFontRegistry.generation != read.generation {
+            selection.document = read.combinations.source(under: pins).document
+            document = PenVariableResolver.resolve(selection.document, theme: pins)
+        }
         await RemoteImageResolver.shared.prepareImages(for: document, diagnostics: diagnostics)
         if let shaders = ShaderFills.diagnostic(in: document, node: selection.nodeID) {
             diagnostics.add(shaders)

@@ -28,11 +28,12 @@ public final class ExpansionCache {
 
     public init() {}
 
-    /// The variables, themes and declared fonts the entries placed their instances under.
+    /// The variables, themes, declared fonts and registered faces the entries placed their
+    /// instances under.
     private var placementTables: VariantPlacement.Tables?
 
-    /// Drops every expansion when the variables, themes or declared fonts a variants
-    /// set's layout reads are no longer the ones the entries were made under.
+    /// Drops every expansion when the variables, themes, declared fonts or registered faces a
+    /// variants set's layout reads are no longer the ones the entries were made under.
     ///
     /// - Parameter tables: The document's, as it stands.
     func discardPlacements(unless tables: VariantPlacement.Tables) {

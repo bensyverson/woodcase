@@ -18,6 +18,27 @@ struct VariantPlacementFontTests {
     /// A document whose first variant is a text as wide as its face makes it, and an
     /// instance of the variant after it, in a directory holding the face's file.
     private static func editable(family word: String) throws -> (EditableDocument, [PenFontDeclaration]) {
+        let fixture = try deferred(family: word)
+        try fixture.data.write(to: fixture.file)
+        return (fixture.editable, fixture.fonts)
+    }
+
+    /// The document of ``editable(family:)`` with its face's file not yet on disk: the
+    /// font arrives when `install` runs, as a downloaded one does after the first read.
+    struct Deferred {
+        let editable: EditableDocument
+        let fonts: [PenFontDeclaration]
+        let file: URL
+        let data: Data
+
+        /// Writes the face's file and registers it, which moves the registry generation.
+        func install() throws {
+            try data.write(to: file)
+            PenFontRegistry.registerFont(at: file)
+        }
+    }
+
+    static func deferred(family word: String) throws -> Deferred {
         precondition(word.count == "Declared".count)
         let original = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
@@ -34,7 +55,7 @@ struct VariantPlacementFontTests {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("VariantPlacementFontTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try font.write(to: directory.appendingPathComponent("face.ttf"))
+        let file = directory.appendingPathComponent("face.ttf")
 
         let family = "Woodcase \(word) Mono"
         let json = #"{"version":"2.26","children":[{"type":"page","id":"page","name":"Page 1","children":["#
@@ -44,7 +65,9 @@ struct VariantPlacementFontTests {
             + #"{"type":"ref","id":"inst1","ref":"set01","variant":{"s":"b"}}]}]}"#
         let editable = try EditableDocument(from: PenParser.parse(Data(json.utf8)))
         editable.readContext = PenReadContext(sourceURL: directory.appendingPathComponent("doc.pen"))
-        return (editable, [PenFontDeclaration(name: family, url: "face.ttf")])
+        return Deferred(
+            editable: editable, fonts: [PenFontDeclaration(name: family, url: "face.ttf")], file: file, data: font
+        )
     }
 
     @Test("A settle places the instance where the set draws its variant, in the declared face")
@@ -77,5 +100,16 @@ struct VariantPlacementFontTests {
         let after = try #require(editable.expandRef(nodeID: "inst1").expandedNode.common.x?.literalValue)
         #expect(before < 200)
         #expect(after > 200)
+    }
+
+    @Test("A cached expansion follows a font that arrives after it was made")
+    func fontArrivesAfterExpansion() throws {
+        let fixture = try Self.deferred(family: "Delivery")
+        fixture.editable.fonts = fixture.fonts
+        let before = try #require(fixture.editable.expandRef(nodeID: "inst1").expandedNode.common.x?.literalValue)
+        try fixture.install()
+        let after = try #require(fixture.editable.expandRef(nodeID: "inst1").expandedNode.common.x?.literalValue)
+        #expect(before < 200)
+        #expect(after > 200, "the cached expansion outlived the font registry's generation: \(after)")
     }
 }

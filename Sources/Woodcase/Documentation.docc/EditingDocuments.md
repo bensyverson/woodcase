@@ -408,7 +408,9 @@ alias links included, and ``EditableDocument/effectiveRefData(of:enclosedBy:)`` 
 walk carries both down, so a row costs the same however deep its instance chain.
 
 Only ``EditableDocument/expandRef(nodeID:)`` is cached, in an ``ExpansionCache``;
-the subtree and document reads expand in one pass instead.
+the subtree and document reads expand in one pass instead. The whole cache is also
+dropped when ``PenFontRegistry/generation`` moves, since a face registered after an
+instance of a variants set was placed (a download that landed) changes where it goes.
 
 A cached expansion is a snapshot of a component's whole subtree, so any edit
 *inside* that subtree falsifies it — a text node three levels down, a child

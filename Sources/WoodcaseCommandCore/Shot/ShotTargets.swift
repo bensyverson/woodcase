@@ -21,7 +21,7 @@ enum ShotTargets {
     struct Selection {
         /// The document expanded for the canvas — imported instances included — and
         /// not yet variable-resolved.
-        let document: PenDocument
+        var document: PenDocument
 
         /// The node to render.
         let root: Box
