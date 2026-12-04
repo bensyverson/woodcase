@@ -67,7 +67,8 @@ extension PenRefExpander {
         }
 
         expanded = droppingStaleKeysOfRepointed(
-            expanded, overrides: descendants, resolver: cache.resolver(for: refData, component: component, registry: registry),
+            expanded, overrides: descendants,
+            resolver: { cache.resolver(for: refData, component: component, registry: registry) },
             registry: registry, cache: cache
         )
 

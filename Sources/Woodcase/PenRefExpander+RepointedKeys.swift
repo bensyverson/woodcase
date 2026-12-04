@@ -18,20 +18,21 @@ extension PenRefExpander {
     /// - Parameters:
     ///   - expanded: The clone, overrides applied, ids not yet prefixed.
     ///   - overrides: The instance's `descendants`.
-    ///   - resolver: The keys of the component the clone is of.
+    ///   - resolver: The keys of the component the clone is of, read only when an override repoints.
     ///   - registry: Component id → component.
     ///   - cache: The run's resolvers and component loops.
     /// - Returns: The clone, unchanged when it repoints no nested `ref`.
     static func droppingStaleKeysOfRepointed(
         _ expanded: PenNode,
         overrides: [String: PenDescendantOverride],
-        resolver: PenOverrideKeyResolver,
+        resolver: () -> PenOverrideKeyResolver,
         registry: [String: PenNode],
         cache: ResolverCache
     ) -> PenNode {
         let repointed = Set(overrides.compactMap { key, override -> String? in
-            guard !override.isObjectReplacement, override.properties[PenNodePatcher.refKey] != nil,
-                  let path = resolver.path(forKey: key), !path.contains(NodeAddress.separator)
+            guard !override.isObjectReplacement,
+                  override.properties[PenNodePatcher.refKey] != nil,
+                  let path = resolver().path(forKey: key), !path.contains(NodeAddress.separator)
             else { return nil }
             return path
         })
