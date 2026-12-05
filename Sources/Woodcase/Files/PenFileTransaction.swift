@@ -125,7 +125,7 @@ import Foundation
 ///
 /// ## New files
 ///
-/// ``create(at:document:identity:log:effect:)`` writes a file that does not exist yet,
+/// ``create(at:document:identity:log:effect:keepingLinesDrawnIn:)`` writes a file that does not exist yet,
 /// under a lock taken before the file appears at its path, and records the file's
 /// first event, ``ActivityEvent/Kind/new``. So every byte woodcase writes to a .pen
 /// file — an edit, a migration, a creation — is in the log.

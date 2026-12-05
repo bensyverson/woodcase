@@ -75,7 +75,7 @@ public extension ActivityEvent {
         case migrate
         /// The file was created — `woodcase new`. The first event a file has; its
         /// revision is the empty document's, and `undo` stops at it. Caller-supplied by
-        /// ``PenFileTransaction/create(at:document:identity:log:effect:)``.
+        /// ``PenFileTransaction/create(at:document:identity:log:effect:keepingLinesDrawnIn:)``.
         case new
         /// A session folded work that wrote no rows of its own — a file merge that kept
         /// unsaved local work, a collaborator's operations — into the document an app

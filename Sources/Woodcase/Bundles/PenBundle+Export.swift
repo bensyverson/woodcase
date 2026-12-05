@@ -83,6 +83,7 @@ extension PenBundle {
 
         let source = try await PenFileTransaction.read(at: location.document) { $0.materialize() }.value
         try source.requireWritableFormat(at: location.document)
+        let sourceBytes = try? Data(contentsOf: location.document)
         let document = droppingAppleMadeFonts(prepare(source), relativeTo: location.document)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -93,7 +94,9 @@ extension PenBundle {
         let exported = try PenAssetReferences.rewrite(document) { kind, value in
             try gathering.place(kind, value)
         }
-        let created = try await PenFileTransaction.create(at: destination, document: exported, identity: identity)
+        let created = try await PenFileTransaction.create(
+            at: destination, document: exported, identity: identity, keepingLinesDrawnIn: sourceBytes
+        )
         let historyCopied = history == .included ? try copyHistory(from: bundle, into: historyFolder) : 0
         return Report(
             document: destination,

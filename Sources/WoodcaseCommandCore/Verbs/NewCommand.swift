@@ -10,7 +10,7 @@ import Woodcase
 /// Writes the minimum a `.pen` file needs, so `add` and `cp` have something to grow.
 ///
 /// An act verb, but an unusual one: there is no existing file to parse or guard with a
-/// revision. It writes through ``Woodcase/PenFileTransaction/create(at:document:identity:log:effect:)``,
+/// revision. It writes through ``Woodcase/PenFileTransaction/create(at:document:identity:log:effect:keepingLinesDrawnIn:)``,
 /// which creates the file under its lock and records its first activity-log event,
 /// `new`. It only ever writes one shape — an empty `children` array and every optional
 /// left `nil` — encoded exactly as every other write encodes a document, so the very

@@ -338,7 +338,7 @@ lock and leave a row, so the log accounts for every byte woodcase writes:
   (``ActivityUndo/Result/migration``): history recorded by a build that read an older .pen
   format looks that way, and its rows cannot be replayed.
 - **`new`** — `woodcase new` created the file
-  (``PenFileTransaction/create(at:document:identity:log:effect:)``), under a lock taken
+  (``PenFileTransaction/create(at:document:identity:log:effect:keepingLinesDrawnIn:)``), under a lock taken
   before the file appears at its path. It is the file's first row, and `undo` stops
   there: nothing before it is this file's history.
 

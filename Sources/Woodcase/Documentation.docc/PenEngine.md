@@ -130,9 +130,11 @@ nothing that edits, lays out or draws a connection sees the path.
   ``PenConnectorRoutes/keepingLines(drawnIn:for:)``, and the path is written with that
   `x`, `y`, size, geometry and view box (``PenConnectorRoutes/Line``). Only a routable
   connection's line is replaced. A transaction, a save and a migration hand their bytes
-  over; a writer that creates a new file (``PenFileTransaction/create(at:document:identity:log:effect:)``,
-  and so a bundle convert or export and Save As) does not yet, so there such a connection
-  loses its line (issue `sSZWEc`). With no line kept it is written with no
+  over, and so does a writer that creates a new file from an old one
+  (``PenFileTransaction/create(at:document:identity:log:effect:keepingLinesDrawnIn:)``,
+  which a bundle convert and export call with the original's bytes, and an app's Save As
+  passes the old file's). With no bytes, a file made from nothing, there is no line to
+  keep. With no line kept it is written with no
   geometry, and Pen draws nothing for it, as Woodcase does not.
 - **A connection an instance override holds** (`descendants`, raw JSON in the model) is
   written as a path like any other, and read back as the `connection` object it was.
@@ -411,7 +413,7 @@ Two boards of different pages usually sit at the same `x` and `y`, so a node's r
 - **A question about a canvas takes a page**, the first when none is named: ``PenLayoutEngine/canvasRects(in:layoutRects:pageID:)``, ``PenLayoutEngine/connectionEndpointRects(in:layoutRects:pageID:)``, a whole-canvas render, ``EditableDocument/board(at:onPage:)``, ``RootOverlap/roots(in:pageID:textMeasurer:)``.
 - **Nothing joins two pages.** A selection spanning pages has no painted extent and draws no PNG or SVG; a connection naming a node of another page has no route and is not drawn; ``RootOverlap`` and the `artboard-overlap` check pair the boards of one page.
 
-The editing store holds and edits every page (<doc:EditingDocuments>, *Pages*), ``DocumentMerge`` merges them (<doc:MergingDocuments>, *Pages*), and an app's save, ``PenFileTransaction/create(at:document:identity:log:effect:)``, a migration and ``PenParser/encodeForFile(_:connectorRoutes:)`` write them. So does ``PenFileTransaction``'s `run`, and so every editing verb and script. The bundle writers (convert, embed, export) walk every page: an image or font only page two draws is copied, downloaded or exported with the rest, and every page keeps its id and name (<doc:PenBundles>). `render` and `shot` draw every page's boards. `generate` and the viewer cover every page too (the viewer lists them as tabs, <doc:WoodcaseViewer>, *Pages*), so no verb says anything about pages. Lint names what Pen changes in a page on save: keys it strips (`page-key-stripped`) and a blank name it replaces (`page-name-blank`).
+The editing store holds and edits every page (<doc:EditingDocuments>, *Pages*), ``DocumentMerge`` merges them (<doc:MergingDocuments>, *Pages*), and an app's save, ``PenFileTransaction/create(at:document:identity:log:effect:keepingLinesDrawnIn:)``, a migration and ``PenParser/encodeForFile(_:connectorRoutes:)`` write them. So does ``PenFileTransaction``'s `run`, and so every editing verb and script. The bundle writers (convert, embed, export) walk every page: an image or font only page two draws is copied, downloaded or exported with the rest, and every page keeps its id and name (<doc:PenBundles>). `render` and `shot` draw every page's boards. `generate` and the viewer cover every page too (the viewer lists them as tabs, <doc:WoodcaseViewer>, *Pages*), so no verb says anything about pages. Lint names what Pen changes in a page on save: keys it strips (`page-key-stripped`) and a blank name it replaces (`page-name-blank`).
 
 A `variants` node, an axis-map `reusable` and `ref.variant` round-trip as written, and a `ref` to a set draws one of its variants (*Variants*, under Stage 3). Code generation leaves sets out. A dash is written in format 2.26's own `strokeDash`, wherever a file kept it (<doc:PenMetadataNamespace>, *A dash is written natively*).
 

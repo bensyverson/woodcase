@@ -38,6 +38,11 @@ public extension PenFileTransaction {
     ///   - log: Where the event goes. `nil` resolves the file's own log.
     ///   - effect: ``WriteEffect/dryRun`` checks and encodes, then creates nothing and
     ///     records nothing.
+    ///   - source: The bytes of the file `document` is made from, when it is: a convert,
+    ///     an export or a Save As passes the original's. A connection Woodcase cannot
+    ///     route keeps the line those bytes draw
+    ///     (``PenConnectorRoutes/keepingLines(drawnIn:for:)``); with `nil`, as for a
+    ///     document made from nothing, it is written with no line.
     /// - Returns: The new file's ``EditableDocument/documentRevision``, and how the
     ///   transaction ended.
     /// - Throws: ``PenFileError/cannotOpen(url:reason:)`` when something already exists
@@ -50,7 +55,8 @@ public extension PenFileTransaction {
         document: PenDocument,
         identity: String?,
         log: ActivityLog? = nil,
-        effect: WriteEffect = .commit
+        effect: WriteEffect = .commit,
+        keepingLinesDrawnIn source: Data? = nil
     ) async throws -> Outcome<String> {
         // A bundle is created through its document.pen; see PenLocation.
         let url = PenLocation(url).document
@@ -58,7 +64,11 @@ public extension PenFileTransaction {
         try document.requireWritableFormat(at: url)
         let revision = EditableDocument(from: document).documentRevision
         // Routed through the libraries beside the new file, as a later write of it will be.
-        let data = try encode(document, for: url, connectorRoutes: PenConnectorRoutes.settling(document, at: url))
+        var routes = PenConnectorRoutes.settling(document, at: url)
+        if let source {
+            routes = routes.keepingLines(drawnIn: source, for: document)
+        }
+        let data = try encode(document, for: url, connectorRoutes: routes)
         guard !FileManager.default.fileExists(atPath: url.path) else {
             throw PenFileError.cannotOpen(url: url, reason: alreadyExists)
         }

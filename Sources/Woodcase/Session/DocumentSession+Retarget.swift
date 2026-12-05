@@ -32,7 +32,11 @@ public extension DocumentSession {
     ///
     /// ```swift
     /// let snapshot = session.snapshot()
-    /// try await PenFileTransaction.create(at: url, document: snapshot.document, identity: author.name)
+    /// // Save As: the bytes of the file being left keep the line of a connector Woodcase cannot route.
+    /// let old = try Data(contentsOf: oldURL)
+    /// try await PenFileTransaction.create(
+    ///     at: url, document: snapshot.document, identity: author.name, keepingLinesDrawnIn: old
+    /// )
     /// session.retarget(to: url)
     /// session.noteSynced(snapshot)
     /// ```

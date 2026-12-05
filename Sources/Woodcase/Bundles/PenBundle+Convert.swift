@@ -85,6 +85,8 @@ public extension PenBundle {
         )
         defer { lock.release() }
         let original = try PenFileTransaction.parse(lock)
+        // Read under the same lock, so the lines kept are those of the document converted.
+        let originalBytes = try Data(contentsOf: file)
         try original.requireWritableFormat(at: file)
         let originalRevision = EditableDocument(from: original).documentRevision
 
@@ -98,7 +100,9 @@ public extension PenBundle {
             let moved = try PenAssetReferences.rewrite(original) { kind, value in
                 try gathering.place(kind, value)
             }
-            let created = try await PenFileTransaction.create(at: bundle, document: moved, identity: identity)
+            let created = try await PenFileTransaction.create(
+                at: bundle, document: moved, identity: identity, keepingLinesDrawnIn: originalBytes
+            )
             let recorded = relativePath(of: file, from: bundle.deletingLastPathComponent())
             try ConvertedFrom(file: recorded, revision: originalRevision, date: Date()).write(in: bundle)
             if removingOriginal {

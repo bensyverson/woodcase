@@ -264,7 +264,7 @@ gets a new URL — the first save of an untitled document, Save As, Rename, Move
 in the Finder, a renamed bundle. It does no I/O. What follows:
 
 - **First save, Save As.** Create the file through
-  ``PenFileTransaction/create(at:document:identity:log:effect:)`` with the snapshot's
+  ``PenFileTransaction/create(at:document:identity:log:effect:keepingLinesDrawnIn:)`` with the snapshot's
   document and the author's name — so its history starts with a `new` row — then
   retarget, then ``DocumentSession/noteSynced(_:)`` with that snapshot. Edits made while
   the document was untitled wrote no rows (a session without a file records none); the
