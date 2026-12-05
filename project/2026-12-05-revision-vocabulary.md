@@ -1,7 +1,7 @@
 # One revision vocabulary: a proposal (2026-12-05)
 
 Author: Claude, for Ben. Leaf `fVgF7s` (audit F6, [the CLI agent audit](2026-10-10-cli-agent-audit.md)). The leaf
-asks for a proposal before anyone builds it. **Status: waiting for Ben.**
+asks for a proposal before anyone builds it. **Status: agreed by Ben, 2026-12-05.**
 
 ## The problem
 
