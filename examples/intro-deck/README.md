@@ -28,3 +28,7 @@ The four `clipped` warnings `lint` prints are the deliberate crops of the stack 
 | `deck.pen`, `intro-deck.pdf` | The result |
 
 How it was designed — the brief, the concept pool, the critique — is in [project/2026-09-30-intro-deck.md](../../project/2026-09-30-intro-deck.md).
+
+## Traps
+
+- **`build.sh` exits 5: "This host renders at 1x"** → run it on a Retina (2x) Mac; the slides are shot at `--scale 2`, which a 1x host refuses to upsample. (confirmed 2026-12-05)
