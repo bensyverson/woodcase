@@ -219,7 +219,7 @@ struct ViewerServerTests {
         #expect(change.artboards == ["Cnv01", "Brd01", "Cmp01"])
         #expect(change.nodes == ["Cnv01"])
         #expect(change.op == .set)
-        #expect(!change.revision.isEmpty)
+        #expect(!change.documentRevision.isEmpty)
 
         let (after, _) = try await bench.get("/files/\(bench.fileID)/artboards/Cnv01.png")
         #expect(after != before)

@@ -75,7 +75,7 @@ public struct ActivityRow: HTML {
             }
             div(.class("v-activity-detail")) {
                 p(.class("v-activity-file")) { event.file }
-                p(.class("v-activity-rev")) { "rev \(event.revision)" }
+                p(.class("v-activity-rev")) { "docrev \(event.revision)" }
                 if !event.nodes.isEmpty {
                     ul(.class("v-activity-nodes")) {
                         for (index, node) in event.nodes.enumerated() {

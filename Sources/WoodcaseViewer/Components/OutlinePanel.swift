@@ -77,7 +77,7 @@ public struct OutlinePanel: HTML {
         section(.class("v-panel v-outline"), .id(ViewerLink.Fragment.outline.target)) {
             header(.class("v-panel-head")) {
                 h2(.class("v-panel-title")) { "Outline" }
-                span(.class("v-panel-note"), .title(revision)) { "rev \(Self.shortRevision(revision))" }
+                span(.class("v-panel-note"), .title(revision)) { "docrev \(Self.shortRevision(revision))" }
             }
             if rows.isEmpty {
                 p(.class("v-empty-note")) { "This file has no nodes to list." }

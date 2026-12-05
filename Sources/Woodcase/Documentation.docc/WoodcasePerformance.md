@@ -456,8 +456,8 @@ everything it was built from is unchanged:
 - **The root's subtree and every component it draws.** That is exactly what the root's
   ``EditableDocument/revision(of:)`` pins — the node, its descendants, and through every
   `ref` the component it names, the ones its overrides repoint at and the ones its slot
-  content instantiates, transitively. A root whose revision moved is laid out again.
-- **What no revision covers:** the theme asked for, the document's variables, theme
+  content instantiates, transitively. A root whose `rev` moved is laid out again.
+- **What no `rev` covers:** the theme asked for, the document's variables, theme
   axes, imports, declared fonts, version and extras, and the document and read context
   (libraries, font resolver). Any change there lays out every root.
 - **The font set:** when ``PenFontRegistry/generation`` has moved, every root is laid out.

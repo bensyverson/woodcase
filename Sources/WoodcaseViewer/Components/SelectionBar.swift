@@ -100,7 +100,7 @@ public struct SelectionBar: HTML {
                 if clip != .none {
                     span(.class("v-clip")) { "⚠ \(clip.rawValue)ly outside its parent" }
                 }
-                span(.class("v-mono v-selection-rev")) { "rev \(OutlinePanel.shortRevision(revision))" }
+                span(.class("v-mono v-selection-rev")) { "docrev \(OutlinePanel.shortRevision(revision))" }
                 button(
                     .class("v-copy"),
                     .type(.button),

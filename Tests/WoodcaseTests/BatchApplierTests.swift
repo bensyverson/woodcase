@@ -56,7 +56,7 @@ struct BatchApplierTests {
         let message = try #require(report.lines[0].error)
         #expect(message.contains("kind.nonsense"))
         #expect(message.contains("frame"))
-        #expect(report.lines[0].isRevisionConflict == false)
+        #expect(report.lines[0].isRevConflict == false)
     }
 
     @Test("An address that matches nothing fails that line, never silently doing nothing")

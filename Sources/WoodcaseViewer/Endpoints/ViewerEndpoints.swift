@@ -98,7 +98,7 @@ public enum ViewerEndpoints {
 
         var response = HTTPResponse.png(rendering.png)
         response.headers["X-Woodcase-Scale"] = String(rendering.scale)
-        response.headers["X-Woodcase-Revision"] = rendering.revision
+        response.headers["X-Woodcase-Docrev"] = rendering.revision
         response.headers["X-Woodcase-Width"] = String(rendering.artboard.width)
         response.headers["X-Woodcase-Height"] = String(rendering.artboard.height)
         return response

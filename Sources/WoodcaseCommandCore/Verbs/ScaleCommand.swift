@@ -32,7 +32,7 @@ struct ScaleCommand: AsyncParsableCommand {
         is scaled once, with it.
 
         The report lists each bound value left unscaled. --json prints \
-        {"operations", "unscaled", "documentRevision"}.
+        {"operations", "unscaled", "nodes", "documentRevision"}.
 
         \(AddressArgument.addressForms)
 
@@ -49,6 +49,9 @@ struct ScaleCommand: AsyncParsableCommand {
 
         /// The values left unscaled because a variable supplies them.
         let unscaled: [ScalePlan.BoundValue]
+
+        /// Each node the write touched with its `rev`, or `nil` for a dry run.
+        let nodes: [TouchedNode]?
 
         /// The document revision the write left behind, or `nil` for a dry run.
         let documentRevision: String?
@@ -104,6 +107,7 @@ struct ScaleCommand: AsyncParsableCommand {
                     return Report(
                         operations: plan.operations.count,
                         unscaled: plan.unscaled,
+                        nodes: effect == .dryRun ? nil : TouchedNode.entries(for: ids, in: document),
                         documentRevision: effect == .dryRun ? nil : document.documentRevision,
                         dryRun: effect == .dryRun ? true : nil
                     )
@@ -136,6 +140,7 @@ struct ScaleCommand: AsyncParsableCommand {
         for value in report.unscaled {
             lines.append("unscaled \(value.nodeID) \(value.property)  bound to $\(value.variable)")
         }
+        lines.append(contentsOf: TouchedNode.lines(report.nodes))
         if let documentRevision = report.documentRevision {
             lines.append("docrev  \(documentRevision)")
         }

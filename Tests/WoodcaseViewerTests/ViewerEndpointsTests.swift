@@ -69,7 +69,7 @@ struct ViewerEndpointsTests {
         #expect(summary.id == bench.fileID())
         #expect(summary.name == "batch")
         #expect(summary.error == nil)
-        #expect(summary.revision?.isEmpty == false)
+        #expect(summary.documentRevision?.isEmpty == false)
         // Every top-level frame after expansion, definitions included: `Component` is
         // reusable and never placed, and it is still an artboard, because a definition
         // is what a designer edits. See ``ComponentArtboardTests``.

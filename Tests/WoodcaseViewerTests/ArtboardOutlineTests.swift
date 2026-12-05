@@ -31,7 +31,7 @@ struct ArtboardOutlineTests {
         let html = outline().render()
         #expect(html.contains("id=\"v-outline\""))
         #expect(html.contains("<h2 class=\"v-panel-title\">Artboards</h2>"))
-        #expect(html.contains("rev 3f2a…b678"))
+        #expect(html.contains("docrev 3f2a…b678"))
     }
 
     @Test("A row carries the kind mark, the settled rect and a click-to-copy id")

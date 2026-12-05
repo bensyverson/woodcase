@@ -740,7 +740,7 @@ An unknown type is a usage error (exit 2) naming the fifteen real ones.
 ### `help`
 
 The primer. `woodcase help design` teaches the loop — addressing, property paths, the
-revision handshake — in the terminal, so an agent needs no other document to start.
+`rev` and `docrev` handshake — in the terminal, so an agent needs no other document to start.
 `woodcase help schema [<type>]` is the `schema` verb reached the way an agent that has
 read only the primer reaches it; the bytes are identical. `woodcase help recipes` is
 copy-pasteable command sequences for what an agent actually does — starting a file,
@@ -1256,7 +1256,7 @@ read; `5` when the activity log cannot be written.
 | `--guard` | — | A premise checked before the first line runs; bare, it pins the whole document |
 | `--dry-run` | `false` | Run everything, write nothing, and print the findings the result would introduce |
 | `--as` | `$WOODCASE_AS` | Who to attribute the edits to |
-| `--json` | `false` | The whole run as one object: events, result, revision, commit, error |
+| `--json` | `false` | The whole run as one object: events, result, `documentRevision`, commit, error |
 
 ### `undo`
 

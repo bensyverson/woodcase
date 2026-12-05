@@ -25,7 +25,7 @@ public struct ViewerChange: Friendly {
     ///   - file: The file's ``ViewerFile/id``.
     ///   - path: The file's absolute, canonical path.
     ///   - name: The file's name without its extension.
-    ///   - revision: The document's revision after the change.
+    ///   - documentRevision: The document's revision after the change.
     ///   - artboards: The ids of the artboards the viewer re-rendered.
     ///   - changedArtboards: The ids of the artboards the edit actually touched.
     ///   - pages: The ids of the document's pages after the change.
@@ -39,7 +39,7 @@ public struct ViewerChange: Friendly {
         file: String,
         path: String,
         name: String,
-        revision: String,
+        documentRevision: String,
         artboards: [String],
         changedArtboards: [String] = [],
         pages: [String] = [],
@@ -53,7 +53,7 @@ public struct ViewerChange: Friendly {
         self.file = file
         self.path = path
         self.name = name
-        self.revision = revision
+        self.documentRevision = documentRevision
         self.artboards = artboards
         self.changedArtboards = changedArtboards
         self.pages = pages
@@ -76,7 +76,7 @@ public struct ViewerChange: Friendly {
 
     /// The document's revision after the change — the same string
     /// ``EditableDocument/documentRevision`` and the activity log carry.
-    public let revision: String
+    public let documentRevision: String
 
     /// The ids of the artboards the viewer re-rendered, so the page knows which images
     /// to re-request. Empty when the file could not be read at all.
@@ -120,7 +120,7 @@ public struct ViewerChange: Friendly {
     ///
     /// - Parameters:
     ///   - file: The file that changed.
-    ///   - revision: Its revision after the change.
+    ///   - documentRevision: Its revision after the change.
     ///   - artboards: The artboards re-rendered.
     ///   - changedArtboards: The artboards the edit touched, from the settled tree.
     ///   - pages: The ids of the document's pages.
@@ -133,7 +133,7 @@ public struct ViewerChange: Friendly {
     /// - Returns: The change to publish.
     public static func of(
         file: ViewerFile,
-        revision: String,
+        documentRevision: String,
         artboards: [String],
         changedArtboards: [String] = [],
         pages: [String] = [],
@@ -153,7 +153,7 @@ public struct ViewerChange: Friendly {
             file: file.id,
             path: file.path,
             name: file.name,
-            revision: revision,
+            documentRevision: documentRevision,
             artboards: artboards,
             changedArtboards: changedArtboards,
             pages: pages,

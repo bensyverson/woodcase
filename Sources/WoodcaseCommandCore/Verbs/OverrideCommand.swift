@@ -148,7 +148,7 @@ struct OverrideCommand: AsyncParsableCommand {
                         log: ActivityLogLocation.log(for: url),
                         file: url
                     )
-                    RevisionHintNote.say(result.revisionHints, file: url)
+                    RevisionHintNote.say(result.revHints, file: url)
                     let warnings = SpansStaleWarnings.lines(overriding: resolved, wereStale: spansWereStale, in: document)
                     return try WrittenOutcome(
                         rendered: WriteReport(

@@ -156,7 +156,7 @@ extension BatchApplier {
             else {
                 return true
             }
-            outcome.revisionHints.append(RevisionHint(option: .rev, token: expected))
+            outcome.revHints.append(RevisionHint(option: .rev, token: expected))
             return false
         }
     }

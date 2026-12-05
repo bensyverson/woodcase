@@ -16,40 +16,40 @@ public struct BatchLineResult: Friendly {
     ///   - line: The operation's 0-based index in the batch.
     ///   - status: What became of it.
     ///   - error: Why it failed or cascaded, in one sentence.
-    ///   - isRevisionConflict: Whether `error` is a stale-revision refusal.
+    ///   - isRevConflict: Whether `error` is a stale-revision refusal.
     ///   - created: The subtrees it created, in the order it made them.
     ///   - path: The full name path of the node it acted on.
     ///   - inverse: Operations that undo this line, in application order.
     ///   - id: The id of the node it acted on.
     ///   - node: That node as the line left it.
     ///   - divergences: How the result differs from the line as it was written.
-    ///   - revisionHints: The document revisions the line quoted where a node's belongs.
+    ///   - revHints: The document revisions the line quoted where a node's belongs.
     ///   - staleRevision: The token a revision-conflicted line quoted, and the node's revision now.
     public init(
         line: Int,
         status: BatchLineStatus,
         error: String? = nil,
-        isRevisionConflict: Bool = false,
+        isRevConflict: Bool = false,
         created: [CreatedNode] = [],
         path: String? = nil,
         inverse: [EditOperation] = [],
         id: String? = nil,
         node: PenNode? = nil,
         divergences: [WriteDivergence] = [],
-        revisionHints: [RevisionHint] = [],
+        revHints: [RevisionHint] = [],
         staleRevision: StaleRevision? = nil
     ) {
         self.line = line
         self.status = status
         self.error = error
-        self.isRevisionConflict = isRevisionConflict
+        self.isRevConflict = isRevConflict
         self.created = created
         self.path = path
         self.inverse = inverse
         self.id = id
         self.node = node
         self.divergences = divergences
-        self.revisionHints = revisionHints
+        self.revHints = revHints
         self.staleRevision = staleRevision
     }
 
@@ -78,7 +78,7 @@ public struct BatchLineResult: Friendly {
     /// retry"; every other failure means the batch itself is wrong. Always `false`
     /// for a line that applied or cascaded — only a line that was attempted and
     /// rejected on its own or its parent's revision sets this.
-    public var isRevisionConflict: Bool
+    public var isRevConflict: Bool
 
     /// The subtrees the line created, empty for a line that created nothing.
     ///
@@ -130,7 +130,7 @@ public struct BatchLineResult: Friendly {
     ///
     /// The write is right, only brittle, so it applied: a caller says each hint beside
     /// the answer (``RevisionHint/message(file:)``).
-    public var revisionHints: [RevisionHint]
+    public var revHints: [RevisionHint]
 
     /// The token a line refused as a stale node `rev` quoted, and the node's revision now;
     /// `nil` for any other line.

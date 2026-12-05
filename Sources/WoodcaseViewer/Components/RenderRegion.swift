@@ -87,7 +87,7 @@ public struct RenderRegion: HTML {
                 artboard: artboard,
                 artboards: artboards,
                 scale: layout.scale,
-                revision: layout.revision,
+                revision: layout.documentRevision,
                 selection: selection,
                 state: state
             )

@@ -69,7 +69,7 @@ public extension BatchApplier {
             id: outcome.id,
             node: outcome.node,
             divergences: outcome.divergences,
-            revisionHints: pinHints + outcome.revisionHints
+            revHints: pinHints + outcome.revHints
         )
     }
 }

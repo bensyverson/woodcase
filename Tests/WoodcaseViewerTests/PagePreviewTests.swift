@@ -139,7 +139,7 @@ struct PagePreviewTests {
     @Test("The layout JSON never carries a raw < that could end its script element")
     func layoutJSONIsScriptSafe() {
         let layout = ArtboardLayout(
-            artboard: "Cnv01", width: 10, height: 10, scale: 1, revision: "r",
+            artboard: "Cnv01", width: 10, height: 10, scale: 1, documentRevision: "r",
             nodes: [ArtboardLayout.Node(id: "a", path: "</script>", x: 0, y: 0, width: 1, height: 1)]
         )
         let json = ArtboardPageBuilder.json(layout)

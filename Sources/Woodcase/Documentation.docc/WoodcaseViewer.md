@@ -167,6 +167,7 @@ let report = try ViewerJSON.decoder.decode(FileListReport.self, from: data)
           "canvasPageID" : "page", "isSlot" : false, "name" : "Canvas", "width" : 400, "x" : 0, "y" : 0
         }
       ],
+      "documentRevision" : "3f2a91c0d4e5b678",
       "id" : "a1b2c3d4e5f6",
       "lastChange" : {
         "identity" : "ana", "nodes" : ["Ttl01"], "op" : "set",
@@ -174,8 +175,7 @@ let report = try ViewerJSON.decoder.decode(FileListReport.self, from: data)
       },
       "name" : "batch",
       "pages" : [{ "id" : "page", "name" : "Page 1" }],
-      "path" : "/Users/ana/Designs/batch.pen",
-      "revision" : "3f2a91c0d4e5b678"
+      "path" : "/Users/ana/Designs/batch.pen"
     }
   ]
 }
@@ -240,7 +240,7 @@ pixels back to layout points:
 X-Woodcase-Scale: 2.0        pixels per layout point
 X-Woodcase-Width: 400.0      the artboard's settled size, in points
 X-Woodcase-Height: 300.0
-X-Woodcase-Revision: 3f2a91c0d4e5b678
+X-Woodcase-Docrev: 3f2a91c0d4e5b678
 ```
 
 An artboard id may contain a slash — a top-level component instance expands to
@@ -320,14 +320,14 @@ data: {"artboards":["Cnv01","Brd01"],"changedArtboards":["Cnv01"],
 data: "changedPages":["page"],"pages":["page"],
 data: "file":"a1b2c3d4e5f6","identity":"ana","name":"batch","nodes":["Cnv01"],
 data: "op":"set","path":"/Users/ana/batch.pen","paths":["Canvas"],
-data: "revision":"3f2a91c0d4e5b678","time":"2026-08-29T16:31:04.123Z"}
+data: "documentRevision":"3f2a91c0d4e5b678","time":"2026-08-29T16:31:04.123Z"}
 ```
 
 `pages` is the ids of the document's pages after the write, and `changedPages` the pages
 holding `changedArtboards` — where the news is, one level up. Both follow the same rules as
 the artboard lists, and `changedPages` is empty for a write nobody logged.
 
-`artboards` is what to re-request; `revision` is the document's revision after the write.
+`artboards` is what to re-request; `documentRevision` is the `docrev` after the write.
 `identity`, `op`, `nodes` and `paths` come from the activity log.
 
 `changedArtboards` is a different question from `artboards`, and both are needed. The
@@ -469,7 +469,7 @@ and keeps the panel hidden rather than printing the table into the bar.
 ### The selection footer
 
 ``SelectionBar`` under the render is the page's product: the name path, the id, the settled
-rect, the revision, a copy button, and ``ArtboardSteps`` at the far end. With nothing
+rect, the `docrev`, a copy button, and ``ArtboardSteps`` at the far end. With nothing
 selected it states the artboard's size and the density it was rendered at — and nothing
 else; the line that told you to click a node was advice the outline, the render and the
 footer had all already given.

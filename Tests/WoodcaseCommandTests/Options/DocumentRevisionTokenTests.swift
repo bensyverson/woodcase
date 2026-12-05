@@ -131,7 +131,7 @@ struct DocumentRevisionTokenTests {
 
         #expect(run.status == 0)
         let report = try JSONDecoder().decode(BatchReport.self, from: Data(run.stdout.utf8))
-        #expect(report.lines[0].revisionHints == [RevisionHint(option: .rev, token: token)])
+        #expect(report.lines[0].revHints == [RevisionHint(option: .rev, token: token)])
         #expect(run.stderr.contains("--rev \(token) is a docrev"))
     }
 

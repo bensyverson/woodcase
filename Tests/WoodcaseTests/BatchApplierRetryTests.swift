@@ -123,8 +123,8 @@ struct BatchApplierRetryTests {
         #expect(message.contains(stale))
         #expect(try message.contains(#require(doc.revision(of: "Ttl01"))))
         #expect(text("Ttl01", in: doc) == "Canvas")
-        #expect(report.lines[0].isRevisionConflict == true)
-        #expect(report.lines[1].isRevisionConflict == false)
+        #expect(report.lines[0].isRevConflict == true)
+        #expect(report.lines[1].isRevConflict == false)
     }
 
     @Test("A current rev lets the line through")
@@ -148,7 +148,7 @@ struct BatchApplierRetryTests {
 
         #expect(report.lines[0].status == .failed)
         #expect(try #require(report.lines[0].error).contains(doc.documentRevision))
-        #expect(report.lines[0].isRevisionConflict == true)
+        #expect(report.lines[0].isRevConflict == true)
     }
 
     // MARK: - Report

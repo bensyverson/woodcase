@@ -31,7 +31,7 @@ struct UngroupCommand: AsyncParsableCommand {
         has instances.
 
         The report names the children and any connector removed. --json prints \
-        {"ids", "deletedConnectors", "connectorNote", "documentRevision"}.
+        {"ids", "deletedConnectors", "connectorNote", "nodes", "documentRevision"}.
 
         \(AddressArgument.addressForms)
 
@@ -51,6 +51,9 @@ struct UngroupCommand: AsyncParsableCommand {
 
         /// The sentence naming the connectors removed, or `nil` when there were none.
         let connectorNote: String?
+
+        /// Each node the write touched with its `rev`, or `nil` for a dry run.
+        let nodes: [TouchedNode]?
 
         /// The document revision the write left behind, or `nil` for a dry run.
         let documentRevision: String?
@@ -96,6 +99,7 @@ struct UngroupCommand: AsyncParsableCommand {
                         ids: children,
                         deletedConnectors: connectors.isEmpty ? nil : connectors,
                         connectorNote: Self.note(removing: names, from: group),
+                        nodes: effect == .dryRun ? nil : TouchedNode.entries(for: children, in: document),
                         documentRevision: effect == .dryRun ? nil : document.documentRevision,
                         dryRun: effect == .dryRun ? true : nil
                     )
@@ -127,6 +131,7 @@ struct UngroupCommand: AsyncParsableCommand {
         if let note = report.connectorNote {
             lines.append(note)
         }
+        lines.append(contentsOf: TouchedNode.lines(report.nodes))
         if let documentRevision = report.documentRevision {
             lines.append("docrev  \(documentRevision)")
         }

@@ -99,7 +99,7 @@ struct ReplaceCommand: AsyncParsableCommand {
                         log: ActivityLogLocation.log(for: url),
                         file: url
                     )
-                    RevisionHintNote.say(result.revisionHints, file: url)
+                    RevisionHintNote.say(result.revHints, file: url)
                     return try WriteReport(
                         created: result.created,
                         path: result.path,

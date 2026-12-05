@@ -62,7 +62,7 @@ public struct ArtboardOutline: HTML {
         section(.class("v-panel v-outline v-artboards"), .id(ViewerLink.Fragment.artboards.target)) {
             header(.class("v-panel-head")) {
                 h2(.class("v-panel-title")) { "Artboards" }
-                span(.class("v-panel-note"), .title(revision)) { "rev \(OutlinePanel.shortRevision(revision))" }
+                span(.class("v-panel-note"), .title(revision)) { "docrev \(OutlinePanel.shortRevision(revision))" }
             }
             if artboards.isEmpty {
                 p(.class("v-empty-note")) { "This file has no top-level frames to draw." }

@@ -87,7 +87,7 @@ struct ChangeCoordinatorTests {
         let change = try #require(changes.first)
         #expect(change.file == ViewerFile(url: bench.file).id)
         #expect(change.name == "batch")
-        #expect(!change.revision.isEmpty)
+        #expect(!change.documentRevision.isEmpty)
         #expect(change.artboards == ["Cnv01", "Brd01", "Cmp01"])
     }
 

@@ -30,7 +30,7 @@ public struct FileListReport: Friendly {
         ///   - id: The file's id, as it appears in every URL.
         ///   - path: Its absolute, canonical path.
         ///   - name: Its name without the extension.
-        ///   - revision: The document's revision, or `nil` if it could not be read.
+        ///   - documentRevision: The document revision, or `nil` if it could not be read.
         ///   - artboards: Its top-level frames on every page, with settled sizes.
         ///   - lastChange: The most recent activity-log event for it, if any.
         ///   - error: Why it could not be read, when it could not.
@@ -39,7 +39,7 @@ public struct FileListReport: Friendly {
             id: String,
             path: String,
             name: String,
-            revision: String?,
+            documentRevision: String?,
             artboards: [Artboard],
             lastChange: LastChange?,
             error: String?,
@@ -48,7 +48,7 @@ public struct FileListReport: Friendly {
             self.id = id
             self.path = path
             self.name = name
-            self.revision = revision
+            self.documentRevision = documentRevision
             self.artboards = artboards
             self.lastChange = lastChange
             self.error = error
@@ -62,7 +62,7 @@ public struct FileListReport: Friendly {
         /// Its name without the extension.
         public let name: String
         /// The document's revision, or `nil` if it could not be read.
-        public let revision: String?
+        public let documentRevision: String?
         /// Its top-level frames, with settled sizes. Empty when it could not be read.
         public let artboards: [Artboard]
         /// The most recent activity-log event for it, if any.

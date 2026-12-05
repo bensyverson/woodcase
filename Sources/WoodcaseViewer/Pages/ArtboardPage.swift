@@ -172,7 +172,7 @@ public struct ArtboardPage: HTML {
                 aside(.class("v-side v-side-left"), .id("v-left")) {
                     OutlinePanel(
                         rows: rows,
-                        revision: layout.revision,
+                        revision: layout.documentRevision,
                         file: file.id,
                         artboard: artboard.id,
                         state: state,

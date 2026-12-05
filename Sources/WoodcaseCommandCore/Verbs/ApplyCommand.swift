@@ -184,7 +184,7 @@ struct Apply: AsyncParsableCommand {
     /// - Returns: The hints to say.
     static func hints(of report: BatchReport, retrying previous: BatchReport?) -> [RevisionHint] {
         let carried = Set(previous?.lines.filter { $0.status == .applied }.map(\.line) ?? [])
-        return report.lines.filter { !carried.contains($0.line) }.flatMap(\.revisionHints)
+        return report.lines.filter { !carried.contains($0.line) }.flatMap(\.revHints)
     }
 
     /// The lines whose guards the transaction asserts at its door.
@@ -245,7 +245,7 @@ struct Apply: AsyncParsableCommand {
     ///   mix of failed or cascaded lines.
     static func exitCode(for report: BatchReport) -> ExitCode {
         guard !report.succeeded else { return .success }
-        let conflicted = report.lines.contains { $0.status == .failed && $0.isRevisionConflict }
+        let conflicted = report.lines.contains { $0.status == .failed && $0.isRevConflict }
         return conflicted ? .conflict : .cleanNegative
     }
 

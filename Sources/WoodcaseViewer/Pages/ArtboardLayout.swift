@@ -41,21 +41,21 @@ public struct ArtboardLayout: Friendly {
     ///   - width: Its settled width in layout points.
     ///   - height: Its settled height in layout points.
     ///   - scale: Pixels per layout point the image was rendered at.
-    ///   - revision: The document revision it was read at.
+    ///   - documentRevision: The document revision it was read at.
     ///   - nodes: Every node inside it, in document order.
     public init(
         artboard: String,
         width: Double,
         height: Double,
         scale: Double,
-        revision: String,
+        documentRevision: String,
         nodes: [Node]
     ) {
         self.artboard = artboard
         self.width = width
         self.height = height
         self.scale = scale
-        self.revision = revision
+        self.documentRevision = documentRevision
         self.nodes = nodes
     }
 
@@ -120,7 +120,7 @@ public struct ArtboardLayout: Friendly {
     /// Pixels per layout point the image was rendered at.
     public let scale: Double
     /// The document revision it was read at.
-    public let revision: String
+    public let documentRevision: String
     /// Every node inside it, in document order.
     public let nodes: [Node]
 
@@ -162,7 +162,7 @@ public struct ArtboardLayout: Friendly {
             width: artboard.width,
             height: artboard.height,
             scale: scale,
-            revision: prepared.revision,
+            documentRevision: prepared.revision,
             nodes: nodes
         )
     }

@@ -186,7 +186,7 @@ public actor ChangeCoordinator {
         let events = await attribution(for: file)
         let change = ViewerChange.of(
             file: file,
-            revision: prepared?.revision ?? "",
+            documentRevision: prepared?.revision ?? "",
             artboards: prepared?.artboards.map(\.id) ?? [],
             changedArtboards: prepared?.artboardIDs(containing: events.flatMap(\.nodes)) ?? [],
             pages: prepared?.canvasPages.map(\.id) ?? [],

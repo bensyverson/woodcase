@@ -152,7 +152,7 @@ public enum PreviewFixtures {
             id: id,
             path: "/Users/ana/Designs/\(name).pen",
             name: name,
-            revision: error == nil ? "3f2a91c0d4e5b678" : nil,
+            documentRevision: error == nil ? "3f2a91c0d4e5b678" : nil,
             artboards: (0 ..< artboards).map {
                 Artboard(id: "Cnv0\($0)", name: "Canvas \($0)", width: 400, height: 300)
             },
@@ -171,7 +171,7 @@ public enum PreviewFixtures {
             width: 400,
             height: 300,
             scale: scale,
-            revision: "3f2a91c0d4e5b678",
+            documentRevision: "3f2a91c0d4e5b678",
             nodes: [
                 ArtboardLayout.Node(id: "Cnv01", path: "Dashboard", x: 0, y: 0, width: 400, height: 300),
                 ArtboardLayout.Node(id: "Hdr01", path: "Dashboard/Header", x: 0, y: 0, width: 400, height: 64),

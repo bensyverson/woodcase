@@ -149,7 +149,7 @@ public enum BatchApplier {
         var divergences: [WriteDivergence] = []
         /// The document revisions the line quoted where a node's belongs, and was let
         /// through on.
-        var revisionHints: [RevisionHint] = []
+        var revHints: [RevisionHint] = []
     }
 
     private static func run(
@@ -191,14 +191,14 @@ public enum BatchApplier {
                     line: line, status: .applied,
                     created: outcome.created, path: outcome.path, inverse: outcome.inverse,
                     id: outcome.id, node: outcome.node, divergences: outcome.divergences,
-                    revisionHints: outcome.revisionHints
+                    revHints: outcome.revHints
                 )
                 staged.append((line, outcome.operations))
             } catch {
                 results[line] = BatchLineResult(
                     line: line, status: .failed,
                     error: BatchErrorMessage.describe(error, in: stage.document),
-                    isRevisionConflict: isRevisionConflict(error),
+                    isRevConflict: isRevConflict(error),
                     staleRevision: staleRevision(error)
                 )
                 poison.absorb(operation, in: stage.document, tags: tags)
@@ -254,7 +254,7 @@ public enum BatchApplier {
                 // in its journal and the rollback cannot refuse.
                 _ = try? session.rollback(to: checkpoint)
                 let message = BatchErrorMessage.describe(error, in: session.document)
-                let conflict = isRevisionConflict(error)
+                let conflict = isRevConflict(error)
                 for other in staged {
                     results[other.line] = BatchLineResult(
                         line: other.line,
@@ -262,7 +262,7 @@ public enum BatchApplier {
                         error: other.line == entry.line
                             ? message
                             : "discarded: the batch is atomic, and line \(entry.line) failed",
-                        isRevisionConflict: other.line == entry.line ? conflict : false
+                        isRevConflict: other.line == entry.line ? conflict : false
                     )
                 }
                 return
@@ -298,10 +298,10 @@ public enum BatchApplier {
 
     /// Whether a failure was a stale revision, as opposed to any other refusal.
     ///
-    /// This is what ``BatchLineResult/isRevisionConflict`` reports: the one
+    /// This is what ``BatchLineResult/isRevConflict`` reports: the one
     /// distinction a caller mapping the report onto an exit code needs without
     /// parsing the message's prose.
-    private static func isRevisionConflict(_ error: any Error) -> Bool {
+    private static func isRevConflict(_ error: any Error) -> Bool {
         if let editing = error as? EditingError, case .revisionConflict = editing {
             return true
         }

@@ -90,6 +90,9 @@ struct PasteCommand: AsyncParsableCommand {
         /// `nil` when none was.
         let droppedConnectorIDs: [String]?
 
+        /// Each node the write touched with its `rev`, or `nil` for a dry run.
+        let nodes: [TouchedNode]?
+
         /// The document revision the write left behind, or `nil` for a dry run.
         let documentRevision: String?
 
@@ -145,6 +148,7 @@ struct PasteCommand: AsyncParsableCommand {
                         renamedVariables: plan.renamedVariables,
                         insertedConnectorIDs: plan.insertedConnectorIDs.isEmpty ? nil : plan.insertedConnectorIDs,
                         droppedConnectorIDs: plan.droppedConnectorIDs.isEmpty ? nil : plan.droppedConnectorIDs,
+                        nodes: effect == .dryRun ? nil : TouchedNode.entries(for: plan.insertedRootIDs, in: document),
                         documentRevision: effect == .dryRun ? nil : document.documentRevision,
                         dryRun: effect == .dryRun ? true : nil
                     )
@@ -284,6 +288,7 @@ struct PasteCommand: AsyncParsableCommand {
         for rename in report.renamedVariables {
             lines.append("renamed variable $\(rename.from) → $\(rename.to)")
         }
+        lines.append(contentsOf: TouchedNode.lines(report.nodes))
         if let documentRevision = report.documentRevision {
             lines.append("docrev  \(documentRevision)")
         }

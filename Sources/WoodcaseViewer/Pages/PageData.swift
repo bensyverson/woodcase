@@ -35,7 +35,7 @@ public enum PageData {
                     id: file.id,
                     path: file.path,
                     name: file.name,
-                    revision: prepared.revision,
+                    documentRevision: prepared.revision,
                     artboards: prepared.artboards,
                     lastChange: lastChange,
                     error: nil,
@@ -46,7 +46,7 @@ public enum PageData {
                     id: file.id,
                     path: file.path,
                     name: file.name,
-                    revision: nil,
+                    documentRevision: nil,
                     artboards: [],
                     lastChange: lastChange,
                     error: String(describing: error)

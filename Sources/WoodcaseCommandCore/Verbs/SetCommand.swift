@@ -114,7 +114,7 @@ struct SetCommand: AsyncParsableCommand {
                         log: ActivityLogLocation.log(for: url),
                         file: url
                     )
-                    RevisionHintNote.say(result.revisionHints, file: url)
+                    RevisionHintNote.say(result.revHints, file: url)
                     let warnings = RootOverlapWarnings.lines(
                         since: overlapping, in: document, file: url.path
                     ) + SpansStaleWarnings.lines(for: id, wereStale: spansWereStale, in: document)

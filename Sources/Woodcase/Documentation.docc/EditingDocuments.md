@@ -925,14 +925,14 @@ node's kind is simply absent from that row.
 **Every row carries its revision.** ``TreeRow/rev`` is
 ``EditableDocument/revision(of:)`` for what the row addresses, so it pins the row's
 whole subtree in one comparison — see *Revision Tokens* below. Inside an expanded
-instance it is the instance's own revision, because an override to that target is
+instance it is the instance's own `rev`, because an override to that target is
 stored on the ref, which is the same token `woodcase get` reports for that address.
 `woodcase get`'s own `--json` is ``NodeReport``: the node, its `nodeRevision`, the `documentRevision`, and the
 parameters it publishes when it has any.
 
 ``TreeFormatter/json(_:documentRevision:pages:)`` is the machine form: a ``TreeReport`` of the same
 rows plus the ``EditableDocument/documentRevision`` they were read at, pretty-printed
-with sorted keys. Pass a row's ``TreeRow/rev`` — or that document revision — back to
+with sorted keys. Pass a row's ``TreeRow/rev`` — or that `docrev` — back to
 ``EditableDocument/apply(_:expecting:)`` and a subtree that moved underneath fails
 loudly.
 

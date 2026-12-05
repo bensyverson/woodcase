@@ -24,7 +24,7 @@ struct BatchApplierDocumentRevisionTests {
             to: document
         )
         #expect(report.lines[0].status == .applied)
-        #expect(report.lines[0].revisionHints == [RevisionHint(option: .rev, token: token)])
+        #expect(report.lines[0].revHints == [RevisionHint(option: .rev, token: token)])
         #expect(document.node(id: "Lse01")?.common.opacity == .literal(0.5))
     }
 
@@ -38,8 +38,8 @@ struct BatchApplierDocumentRevisionTests {
             to: document
         )
         #expect(report.lines[0].status == .failed)
-        #expect(report.lines[0].isRevisionConflict)
-        #expect(report.lines[0].revisionHints.isEmpty)
+        #expect(report.lines[0].isRevConflict)
+        #expect(report.lines[0].revHints.isEmpty)
     }
 
     @Test("A bare guard on the current document revision passes with a hint; a node's own rev does not")

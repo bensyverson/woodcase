@@ -267,22 +267,22 @@ that matches no node, which is a failure — never a silent no-op.
 
 ## Revisions
 
-Every line may carry `rev`, the revision the caller last read (a node's; the document's token is a `docrev`). It guards the
+Every line may carry `rev`, the node revision the caller last read (the document's token is a `docrev`). It guards the
 line's `target` where there is one, otherwise its `parent` — or the whole
 document, via ``EditableDocument/documentRevision``, when there is no parent
 either. A stale `rev` fails that line, names both revs, and changes
 nothing; see ``EditableDocument/apply(_:expecting:)``.
 
 A `rev` (or a bare `guard`) that quotes the `docrev` where a node's `rev` belongs
-holds while that revision is current, as the document as the line finds it, or is the
-revision the document had when the batch started: the batch holds the file's lock, so its
+holds while that `docrev` is current, as the document as the line finds it, or is the
+`docrev` the document had when the batch started: the batch holds the file's lock, so its
 own earlier lines are not foreign writes. The line applies and carries a ``RevisionHint``
-in ``BatchLineResult/revisionHints`` (`--json` writes it per line as `revisionHints`;
+in ``BatchLineResult/revHints`` (`--json` writes it per line as `revHints`;
 `woodcase apply` says it on stderr for the lines the run applied, so `--retry` does not
 repeat the hints of lines it carried over). A token from before a write by anything else
-no longer equals the starting revision, so it is refused as a stale `rev`. The library
+no longer equals the starting `docrev`, so it is refused as a stale `rev`. The library
 reads no log: the refused line carries ``BatchLineResult/staleRevision`` (the token and the
-node's revision now), and `woodcase apply` looks the token up in the activity log, only for
+node's `rev` now), and `woodcase apply` looks the token up in the activity log, only for
 a refused line, and says when it was a docrev.
 
 This is how two agents work the same file without a lock: they collide only when
@@ -291,7 +291,7 @@ last-writer-wins.
 
 ## Guards
 
-A line may also carry `guard` — a ``BatchGuard``, taking the same revision token.
+A line may also carry `guard` — a ``BatchGuard``, taking the same token, a `rev` or a `docrev`.
 Where `rev` asks "is this node exactly as I last saw it, right now?", a guard asks
 "has anyone **else** moved what I read?", and the difference is when it is checked.
 
@@ -301,7 +301,7 @@ Where `rev` asks "is this node exactly as I last saw it, right now?", a guard as
 {"op":"add","parent":"Files","node":{"type":"frame","name":"Row"},"guard":{"node":"document","rev":"5e83d1f0a97b6c24"}}
 ```
 
-A bare revision pins the line's own subject — the same node its `rev` would guard.
+A bare token pins the line's own subject — the same node its `rev` would guard.
 An object pins a node you name, which is how a caller says "I read this whole frame
 and composed against everything in it", or `document` for the whole file. A line may
 carry several, written as an array.
@@ -314,7 +314,7 @@ guard a frame that line 3 rewrote. That is what `rev` cannot express, because ea
 line's `rev` is checked as that line is applied.
 
 A moved premise refuses the **whole batch** before anything applies, with exit 3,
-naming the node, both revisions and — from the activity log — who moved it. Guards
+naming the node, both tokens and — from the activity log — who moved it. Guards
 are entry gates rather than line statuses, so they never appear in the report: a
 guarded batch either runs or does not exist. A guard naming a `@tag` is refused,
 because nothing a line creates exists at the door. A `--retry` checks only the
