@@ -16,6 +16,9 @@ extension PenBoxDashes {
         let reach = bounds.width + bounds.height + 1
         var mask = Path()
         for (index, polygons) in regions(lengths, rect: rect, cornerRadii: cornerRadii, reach: reach).enumerated() {
+            // SwiftUI's `intersection` hands back the other path when the receiver covers
+            // nothing: a side with no dash of length would be drawn whole.
+            guard !polygons.isEmpty else { continue }
             var covered = Path()
             for polygon in polygons {
                 covered.addLines(polygon)

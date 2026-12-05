@@ -135,6 +135,7 @@ StrokeStyle
 StrokeStyle.init(lineWidth:lineCap:lineJoin:miterLimit:dash:dashPhase:)
 StrokeStyle.lineWidth
 StrokeStyle.dash
+StrokeStyle.lineCap
 Angle.degrees(_:)
 Angle.radians(_:)
 
@@ -456,6 +457,7 @@ CGAffineTransform.concatenating(_:)
 CGAffineTransform.inverted()
 CGAffineTransform.scaledBy(x:y:)
 CGPath.boundingBoxOfPath
+CGLineCap.butt
 CGLineCap.round
 CGLineCap.square
 CGLineJoin.round

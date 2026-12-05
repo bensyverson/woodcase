@@ -51,14 +51,22 @@ struct PenDashedBoxStroke: Shape {
     }
 
     func path(in rect: CGRect) -> Path {
+        // Each corner circular and at most half the shorter side, as the dashes' sides clamp it;
+        // `roundedRect` alone would clamp each axis apart and make a pill's ends elliptical.
+        let limit = min(rect.width, rect.height) / 2
         let outline = PenSideStroke.roundedRect(rect, radii: [
             cornerRadii.topLeading, cornerRadii.topTrailing, cornerRadii.bottomTrailing, cornerRadii.bottomLeading,
-        ].map { CGSize(width: $0, height: $0) })
+        ].map { CGSize(width: max(0, min($0, limit)), height: max(0, min($0, limit))) })
         let fitted = PenBoxDashes.fits(dash, rect: rect, cornerRadii: cornerRadii)
         let source = fitted ? PenBoxDashes.outline(dash, rect: rect, cornerRadii: cornerRadii) : outline
         var stroke = style
         stroke.dash = fitted ? [] : dash
         guard alignment != .center else { return source.strokedPath(stroke) }
+        // A band of dashes that all have no length and butt caps covers nothing, and SwiftUI's
+        // boolean operations hand back the other path for a receiver that covers nothing.
+        let pattern = dash.count.isMultiple(of: 2) ? dash : dash + dash
+        let lengthless = pattern.enumerated().allSatisfy { !$0.offset.isMultiple(of: 2) || $0.element <= 0 }
+        guard style.lineWidth > 0, !lengthless || style.lineCap != .butt else { return Path() }
         stroke.lineWidth *= 2
         let band = source.strokedPath(stroke)
         return alignment == .inside ? band.intersection(outline) : band.subtracting(outline)
