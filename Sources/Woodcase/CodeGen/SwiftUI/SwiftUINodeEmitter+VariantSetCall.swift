@@ -17,7 +17,9 @@ extension SwiftUINodeEmitter {
     func setCall(
         _ node: PenNode, to component: SwiftUIComponent, data: PenNode.RefData, in container: Container
     ) -> SwiftUIPendingView<Result<SwiftUIViewCode, Refusal>> {
-        let overrides = InstanceOverrides(of: data, metadata: node.common.metadata, against: component.bindable)
+        let overrides = InstanceOverrides(
+            of: data, metadata: node.common.metadata, against: component.bindable, nested: scope.nested
+        )
         guard let reading = overrides.variant, let view = SwiftUIVariantSetView(component) else {
             return .done(.failure(.variant))
         }
@@ -32,15 +34,16 @@ extension SwiftUINodeEmitter {
         guard let height = callSize(root, resized: overrides.rootHeight, axis: .height, in: container) else {
             return .done(.failure(.size(.height)))
         }
-        var arguments: [String] = []
+        var given: [(prop: SwiftUIProp, value: String)] = []
         for argument in overrides.arguments {
             guard let prop = component.props.first(where: { $0.definition.name == argument.name }),
                   let value = self.argument(argument.value, to: prop)
             else {
                 return .done(.failure(.unmapped([argument.name])))
             }
-            arguments.append("\(prop.name): \(value)")
+            given.append((prop, value))
         }
+        var arguments = callArguments(given, forwarding: node, to: component)
         arguments += view.parameters.compactMap { view.argument($0, value: reading.arguments[$0.axis.name]) }
         var modifiers: [SwiftUIViewCode.Modifier] = []
         if let pinned = reading.pinnedState {

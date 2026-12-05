@@ -57,6 +57,14 @@ extension SwiftUINodeEmitter {
             "SwiftUI inlined the instance \"\(label)\" of \(name): \(refusal)",
             stage: .codeGen, nodeID: node.id
         )
+        if let forwarded = scope.forwards[node.id], !forwarded.isEmpty {
+            // The copy draws the nested component's own values, which nothing here replaces.
+            diagnostics?.warn(
+                "SwiftUI inlined the instance \"\(label)\", so the props \(forwarded.map(\.name).joined(separator: ", ")) "
+                    + "reach nothing: the call that would pass them on was refused",
+                stage: .codeGen, nodeID: node.id
+            )
+        }
         var emitter = self
         emitter.scope = scope.inlining(chain: prepared.chainVisited)
         return .awaiting([emitter.request(for: prepared.node, in: container)]) { views in
@@ -116,7 +124,9 @@ extension SwiftUINodeEmitter {
             measured.props = []
         }
         let slots = pinned == nil ? Set(component.slots.map(\.frame.id)) : []
-        let overrides = InstanceOverrides(of: data, metadata: node.common.metadata, against: measured, slots: slots)
+        let overrides = InstanceOverrides(
+            of: data, metadata: node.common.metadata, against: measured, slots: slots, nested: scope.nested
+        )
         guard overrides.unmapped.isEmpty else { return .done(.failure(.unmapped(overrides.unmapped))) }
         if let slot = component.slots.first(where: { !$0.holds(overrides.slotFills[$0.frame.id] ?? []) }) {
             return .done(.failure(.unmapped([slot.frame.id])))
@@ -128,15 +138,16 @@ extension SwiftUINodeEmitter {
         guard let height = callSize(root, resized: overrides.rootHeight, axis: .height, in: container) else {
             return .done(.failure(.size(.height)))
         }
-        var arguments: [String] = []
+        var given: [(prop: SwiftUIProp, value: String)] = []
         for argument in overrides.arguments {
             guard let prop = component.props.first(where: { $0.definition.name == argument.name }),
                   let value = self.argument(argument.value, to: prop)
             else {
                 return .done(.failure(.unmapped([argument.name])))
             }
-            arguments.append("\(prop.name): \(value)")
+            given.append((prop, value))
         }
+        let arguments = callArguments(given, forwarding: node, to: component)
         let view: SwiftUIPendingView<SwiftUIViewCode>
         if let pinned {
             guard let control = SwiftUIControl(component.definition),

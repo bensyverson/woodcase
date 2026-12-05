@@ -94,6 +94,9 @@ public extension EditableDocument {
         guard let targetID, let target = node(id: targetID),
               let property = ComponentParameter.property(of: target.kind, field: field)
         else {
+            if let forwarded = forwardedParameter(named: name, at: path, under: id, claimed: claimed) {
+                return forwarded
+            }
             return ComponentParameter(
                 name: name, path: path, collidesWithProperty: claimed
             )
@@ -105,6 +108,27 @@ public extension EditableDocument {
             nodeID: targetID,
             property: property,
             type: ComponentAnalyzer.inferPropType(from: target, field: field).type,
+            collidesWithProperty: claimed
+        )
+    }
+
+    /// A declaration whose path walks through a nested instance, read by the analyzer's own
+    /// rule: the parameter's node is the ID path Pen keys the override by, and its type and
+    /// property are those of the nested node the path finally reads. `nil` when the path
+    /// stays inside the component, or reaches a nested node the nested component declares
+    /// no prop for.
+    private func forwardedParameter(named name: String, at path: String, under id: String, claimed: Bool) -> ComponentParameter? {
+        guard let root = try? materializeSubtree(rootID: id) else { return nil }
+        let nested = NestedComponents(registry: materializedComponents())
+        guard case let .forwards(target) = ComponentAnalyzer.forwarding(of: path, from: root, entering: nested) else { return nil }
+        let field = ComponentAnalyzer.resolvePath(path, from: root, entering: nested).field
+        return ComponentParameter(
+            name: name,
+            path: path,
+            namePath: field == nil ? path : PropPath(path).nodePath,
+            nodeID: target.key.joined(separator: String(NodeAddress.separator)),
+            property: ComponentParameter.property(of: target.leaf.kind, field: field),
+            type: ComponentAnalyzer.inferPropType(from: target.leaf, field: field).type,
             collidesWithProperty: claimed
         )
     }

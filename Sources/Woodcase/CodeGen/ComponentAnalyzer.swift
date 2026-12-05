@@ -162,6 +162,7 @@ public enum ComponentAnalyzer {
         results = results.filter { !claimedVariantIDs.contains($0.id) }
 
         typeImageProps(of: &results, from: allNodes)
+        resolveForwardingProps(of: &results, entering: NestedComponents(document: document))
         return disambiguated(results).sorted { $0.name < $1.name }
     }
 

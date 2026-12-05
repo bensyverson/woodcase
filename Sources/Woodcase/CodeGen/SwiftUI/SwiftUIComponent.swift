@@ -57,9 +57,12 @@ struct SwiftUIComponent: Friendly {
         let inDefaults = Set(found.slots.flatMap { $0.defaultContent.flatMap { Self.nodesByID(in: $0).keys } })
         var slotted: [PropDefinition] = []
         for prop in definition.props {
-            if let target = prop.targetNodeID, inDefaults.contains(target) {
+            // A forward is inside a slot's default content when the instance it passes through is.
+            if let target = prop.forward?.refID ?? prop.targetNodeID, inDefaults.contains(target) {
                 slotted.append(prop)
-            } else if var bound = SwiftUIProp(prop, target: prop.targetNodeID.flatMap { nodes[$0] }, theme: theme, unemitted: &unemitted) {
+            } else if var bound = SwiftUIProp(
+                prop, target: prop.forward?.leaf ?? prop.targetNodeID.flatMap { nodes[$0] }, theme: theme, unemitted: &unemitted
+            ) {
                 if Self.defaultsDiffer(prop, in: definition.variantSet), bound.canDefaultPerVariant {
                     bound.nilByDefault = true
                     bound.defaultValue = "nil"

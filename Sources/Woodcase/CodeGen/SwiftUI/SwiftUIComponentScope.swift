@@ -22,6 +22,10 @@ struct SwiftUIComponentScope: Friendly {
     /// includes reusable nodes that are no analyzed component (a state variant).
     var reusable: [String: PenNode] = [:]
 
+    /// ``reusable`` as an ID path into a nested instance enters it, which judges an override
+    /// of a node inside one (``InstanceOverrides``).
+    var nested = NestedComponents.none
+
     /// The component loops among ``reusable``, which stop an inlined copy where the
     /// expansion stops (``ComponentLoop``).
     var loops = ComponentLoopIndex.empty
@@ -29,6 +33,10 @@ struct SwiftUIComponentScope: Friendly {
     /// The props of the component whose body is being written, by the id of the node each
     /// is read at; empty in a page and in an inlined copy.
     var bound: [String: [SwiftUIProp]] = [:]
+
+    /// The props of the component whose body is being written that forward into a nested
+    /// instance, by the id of that instance's `ref` node: its call passes them on.
+    var forwards: [String: [SwiftUIProp]] = [:]
 
     /// The slots of the component whose body is being written, by the id of the frame
     /// each is drawn in; empty in a page and in an inlined copy.
@@ -58,6 +66,7 @@ struct SwiftUIComponentScope: Friendly {
     init(document: PenDocument, components: [ComponentDefinition], typeNames: [String: String], theme: SwiftUITheme? = nil) {
         reusable = PenRefExpander.buildRegistry(from: document.allPageChildren)
         loops = ComponentLoopIndex(registry: reusable)
+        nested = NestedComponents(registry: reusable)
         shadowCover = SwiftUIShadowCover(document: document)
         self.theme = theme
         for definition in components {
@@ -69,6 +78,29 @@ struct SwiftUIComponentScope: Friendly {
             for state in definition.states {
                 guard let id = definition.variantIDs[state.name], let node = state.variantNode, node.id == id else { continue }
                 variants[id] = Variant(componentID: definition.id, state: state)
+            }
+        }
+        dropUnforwardableProps()
+    }
+
+    /// Leaves out the props that forward to a prop the nested component's struct does not
+    /// declare (the nested body cannot read it), so an instance that overrides one is
+    /// inlined rather than called with an argument nothing takes; repeated, since the
+    /// nested prop may itself have been a forward.
+    private mutating func dropUnforwardableProps() {
+        var changed = true
+        while changed {
+            changed = false
+            for (id, component) in components {
+                let kept = component.props.filter { prop in
+                    guard let forward = prop.definition.forward else { return true }
+                    return components[forward.componentID]?.props.contains { $0.definition.name == forward.propName } == true
+                }
+                guard kept.count != component.props.count else { continue }
+                let keptNames = Set(kept.map(\.definition.name))
+                components[id]?.unbound += component.props.map(\.definition).filter { !keptNames.contains($0.name) }
+                components[id]?.props = kept
+                changed = true
             }
         }
     }
@@ -86,6 +118,9 @@ struct SwiftUIComponentScope: Friendly {
     func drawing(_ component: SwiftUIComponent) -> Self {
         var scope = self
         scope.bound = component.propsByNodeID
+        scope.forwards = Dictionary(grouping: component.props.filter { $0.definition.forward != nil }) {
+            $0.definition.forward?.refID ?? ""
+        }
         scope.slots = component.slotsByNodeID
         scope.chain = [component.definition.id]
         return scope
@@ -95,6 +130,7 @@ struct SwiftUIComponentScope: Friendly {
     func inlining(chain: Set<String>) -> Self {
         var scope = self
         scope.bound = [:]
+        scope.forwards = [:]
         scope.slots = [:]
         scope.chain = chain
         scope.textField = nil

@@ -83,6 +83,7 @@ extension ReactEmitter {
 
         let use = instanceUse(of: node, data: data, component: component)
         if use.drawsAnew, let component {
+            warnDroppedForwards(of: node, in: enclosing, ctx: ctx)
             return emitInlinedRef(
                 node, data: data, component: component,
                 componentName: componentName, indent: indent, ctx: ctx
@@ -92,9 +93,22 @@ extension ReactEmitter {
             if component != nil {
                 ctx.componentRefs.insert(componentName)
             }
-            let call = ComponentCall(name: componentName, component: component, slots: use.slots, fills: use.fills)
+            let call = ComponentCall(name: componentName, component: component, slots: use.slots, fills: use.fills, refID: node.id)
             return emitComponentRef(data: data, call: call, enclosing: enclosing, indent: indent, ctx: ctx)
         }
+    }
+
+    /// Warns that the enclosing component's props forwarding into `node` reach nothing, because
+    /// the instance is inlined and no call is left to pass them on.
+    static func warnDroppedForwards(of node: PenNode, in enclosing: ComponentDefinition, ctx: EmitContext) {
+        let dropped = enclosing.props.filter { $0.forward?.refID == node.id }.map(\.name)
+        guard !dropped.isEmpty else { return }
+        ctx.diagnostics?.add(PenDiagnostic(
+            severity: ctx.options.strict ? .error : .warning,
+            stage: .codeGen,
+            message: "Inlined the instance '\(node.common.name ?? node.id)', so the props \(dropped.joined(separator: ", ")) reach nothing: the call that would pass them on was refused",
+            nodeID: node.id
+        ))
     }
 
     /// Whether a call to a component draws an instance's root `sizing`: none, or filling
@@ -196,6 +210,9 @@ extension ReactEmitter {
         /// The props the call writes before the ones its overrides map to: a variants set's axes
         /// and the state it pins.
         var attributes: [String] = []
+        /// The id of the `ref` node the call stands for, which the enclosing component's
+        /// forwarding props (``PropForward``) name; `nil` where none can.
+        var refID: String?
     }
 
     /// Checks whether any descendant override keys lack a prop mapping.
@@ -253,6 +270,14 @@ extension ReactEmitter {
             for prop in mapped {
                 propAttrs.append("\(prop.name)=\(jsxAttributeValue(prop.value))")
             }
+        }
+
+        // The enclosing component's props that forward into this instance are passed on, over
+        // anything the overrides gave the same prop.
+        for outer in enclosing.props {
+            guard let forward = outer.forward, forward.refID == call.refID, forward.componentID == component?.id else { continue }
+            propAttrs.removeAll { $0.hasPrefix("\(forward.propName)=") }
+            propAttrs.append("\(forward.propName)={\(outer.name)}")
         }
 
         // Map root overrides to style prop

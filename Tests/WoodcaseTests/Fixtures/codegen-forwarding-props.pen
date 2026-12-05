@@ -1,0 +1,348 @@
+{
+ "version": "2.26",
+ "children": [
+  {
+   "id": "Btn01",
+   "type": "frame",
+   "name": "ActionButton",
+   "reusable": true,
+   "x": 0,
+   "y": 0,
+   "width": 120,
+   "height": 40,
+   "layout": "vertical",
+   "justifyContent": "center",
+   "alignItems": "center",
+   "cornerRadius": 10,
+   "fill": "#2563EB",
+   "metadata": {
+    "type": "woodcase",
+    "woodcase": {
+     "props": {
+      "label": "Label",
+      "labelTint": "Label@fill",
+      "hint": "Hint"
+     }
+    }
+   },
+   "children": [
+    {
+     "id": "Lbl01",
+     "type": "text",
+     "name": "Label",
+     "content": "Go",
+     "fill": "#FFFFFF",
+     "fontFamily": "Inter",
+     "fontSize": 16
+    },
+    {
+     "id": "Hnt01",
+     "type": "text",
+     "name": "Hint",
+     "content": "tap",
+     "fill": "#CCCCCC",
+     "fontFamily": "Inter",
+     "fontSize": 16
+    },
+    {
+     "id": "Nte01",
+     "type": "text",
+     "name": "Note",
+     "content": "n/a",
+     "fill": "#999999",
+     "fontFamily": "Inter",
+     "fontSize": 16
+    }
+   ]
+  },
+  {
+   "id": "Crd01",
+   "type": "frame",
+   "name": "Card",
+   "reusable": true,
+   "x": 0,
+   "y": 100,
+   "width": 240,
+   "height": 120,
+   "layout": "vertical",
+   "gap": 8,
+   "padding": 12,
+   "fill": "#FFFFFF",
+   "metadata": {
+    "type": "woodcase",
+    "woodcase": {
+     "props": {
+      "buttonLabel": "Buy/Label",
+      "buttonTint": "Buy/Label@fill",
+      "buttonNote": "Buy/Note"
+     }
+    }
+   },
+   "children": [
+    {
+     "id": "Ttl01",
+     "type": "text",
+     "name": "Title",
+     "content": "Headline",
+     "fill": "#111111",
+     "fontFamily": "Inter",
+     "fontSize": 16
+    },
+    {
+     "id": "Buy01",
+     "type": "ref",
+     "name": "Buy",
+     "ref": "Btn01",
+     "descendants": {
+      "Lbl01": {
+       "content": "Add"
+      },
+      "Hnt01": {
+       "content": "soon"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "Pnl01",
+   "type": "frame",
+   "name": "Panel",
+   "reusable": true,
+   "x": 0,
+   "y": 300,
+   "width": 280,
+   "height": 200,
+   "layout": "vertical",
+   "gap": 8,
+   "padding": 12,
+   "fill": "#F4F4F5",
+   "metadata": {
+    "type": "woodcase",
+    "woodcase": {
+     "props": {
+      "panelLabel": "Inner/Buy/Label"
+     }
+    }
+   },
+   "children": [
+    {
+     "id": "Inn01",
+     "type": "ref",
+     "name": "Inner",
+     "ref": "Crd01"
+    }
+   ]
+  },
+  {
+   "id": "Chp01",
+   "type": "variants",
+   "name": "Chip",
+   "reusable": {
+    "size": [
+     "small",
+     "large"
+    ]
+   },
+   "x": 400,
+   "y": 0,
+   "gap": 16,
+   "padding": 16,
+   "metadata": {
+    "type": "woodcase",
+    "woodcase": {
+     "props": {
+      "label": "Label"
+     }
+    }
+   },
+   "children": [
+    {
+     "id": "ChpSm",
+     "type": "frame",
+     "name": "ChpSm",
+     "reusable": {
+      "size": "small"
+     },
+     "width": 60,
+     "height": 28,
+     "layout": "vertical",
+     "justifyContent": "center",
+     "alignItems": "center",
+     "cornerRadius": 14,
+     "fill": "#E4E4E7",
+     "children": [
+      {
+       "id": "LblSm",
+       "type": "text",
+       "name": "Label",
+       "content": "Tag",
+       "fill": "#18181B",
+       "fontFamily": "Inter",
+       "fontSize": 16
+      }
+     ]
+    },
+    {
+     "id": "ChpLg",
+     "type": "frame",
+     "name": "ChpLg",
+     "reusable": {
+      "size": "large"
+     },
+     "width": 100,
+     "height": 28,
+     "layout": "vertical",
+     "justifyContent": "center",
+     "alignItems": "center",
+     "cornerRadius": 14,
+     "fill": "#E4E4E7",
+     "children": [
+      {
+       "id": "LblLg",
+       "type": "text",
+       "name": "Label",
+       "content": "Tag",
+       "fill": "#18181B",
+       "fontFamily": "Inter",
+       "fontSize": 16
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Shl01",
+   "type": "frame",
+   "name": "Shelf",
+   "reusable": true,
+   "x": 400,
+   "y": 300,
+   "width": 200,
+   "height": 60,
+   "layout": "horizontal",
+   "gap": 8,
+   "padding": 12,
+   "fill": "#FFFFFF",
+   "metadata": {
+    "type": "woodcase",
+    "woodcase": {
+     "props": {
+      "tagLabel": "Tag/Label"
+     }
+    }
+   },
+   "children": [
+    {
+     "id": "Tag01",
+     "type": "ref",
+     "name": "Tag",
+     "ref": "Chp01",
+     "variant": {
+      "size": "large"
+     }
+    }
+   ]
+  },
+  {
+   "id": "Scr01",
+   "type": "frame",
+   "name": "Screen",
+   "x": 800,
+   "y": 0,
+   "width": 400,
+   "height": 900,
+   "layout": "vertical",
+   "gap": 16,
+   "padding": 16,
+   "fill": "#FFFFFF",
+   "children": [
+    {
+     "id": "Plain1",
+     "type": "ref",
+     "name": "Plain",
+     "ref": "Crd01"
+    },
+    {
+     "id": "Over1",
+     "type": "ref",
+     "name": "Custom",
+     "ref": "Crd01",
+     "descendants": {
+      "Buy01/Lbl01": {
+       "content": "Buy",
+       "fill": "#FF0000"
+      }
+     }
+    },
+    {
+     "id": "Same1",
+     "type": "ref",
+     "name": "Default",
+     "ref": "Crd01",
+     "descendants": {
+      "Buy01/Lbl01": {
+       "content": "Add"
+      }
+     }
+    },
+    {
+     "id": "Hint1",
+     "type": "ref",
+     "name": "Hinted",
+     "ref": "Crd01",
+     "descendants": {
+      "Buy01/Nte01": {
+       "content": "now"
+      }
+     }
+    },
+    {
+     "id": "Quiet1",
+     "type": "ref",
+     "name": "Quiet",
+     "ref": "Crd01",
+     "descendants": {
+      "Buy01/Lbl01": {
+       "x": 5,
+       "y": 7
+      }
+     }
+    },
+    {
+     "id": "Same2",
+     "type": "ref",
+     "name": "Settled",
+     "ref": "Crd01",
+     "descendants": {
+      "Buy01/Hnt01": {
+       "content": "soon"
+      }
+     }
+    },
+    {
+     "id": "Deep1",
+     "type": "ref",
+     "name": "Deep",
+     "ref": "Pnl01",
+     "descendants": {
+      "Inn01/Buy01/Lbl01": {
+       "content": "Pay"
+      }
+     }
+    },
+    {
+     "id": "Shelf1",
+     "type": "ref",
+     "name": "Tagged",
+     "ref": "Shl01",
+     "descendants": {
+      "Tag01/LblLg": {
+       "content": "New"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

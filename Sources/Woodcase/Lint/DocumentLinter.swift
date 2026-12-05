@@ -209,6 +209,9 @@ public enum DocumentLinter {
         /// materialized document.
         let components: [String: PenNode]
 
+        /// ``components`` as a `codegen.props` path enters them through a nested `ref`.
+        let nested: NestedComponents
+
         init(document: EditableDocument, settled: SettledTree, theme: [String: String]) {
             self.document = document
             self.settled = settled
@@ -216,6 +219,7 @@ public enum DocumentLinter {
                 PenVariableResolver.resolve(document.materializeWithImports(), theme: theme).allPageChildren
             )
             components = document.materializedComponents()
+            nested = NestedComponents(registry: components)
         }
 
         /// The node as the file stores it: the flat-store node behind a row.

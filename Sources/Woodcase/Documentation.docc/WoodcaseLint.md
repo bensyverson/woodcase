@@ -635,6 +635,13 @@ An entry fails on its own in two ways, and neither says anything today:
 error codegen-prop-path  Card (Cmp01)  declares the prop `title` in codegen.props as `Nope`, but no descendant of Card answers to that path, so `generate react` emits the prop with nothing wired to it and inlines every instance that overrides the descendant it meant. It contains: Label (Lbl01), Row (Row01), Row/Tag (Tag01). Run `woodcase set <file> Cmp01 codegen.props.title=<path>` with one of them.
 ```
 
+A path may walk through a nested instance (`Buy/Label`, `Buy` an instance of `ActionButton`),
+and the prop then forwards to the nested component's prop that reads the same node. The check
+resolves it with the analyzer's own rule (``ComponentAnalyzer/resolveProp(_:from:entering:)``).
+A path that reaches a node the nested component declares no prop for is an error whose message
+names the remedy: declare the prop on the nested component
+(`woodcase set <file> <nested component id> codegen.props.<name>=<path inside it>`).
+
 And two entries fail **together** when they resolve to the same descendant *and* read the
 same field of it. An override of that descendant carries one value; nothing says which
 prop the author meant it for. The emitter keeps the first by prop name, the rest are
@@ -711,6 +718,13 @@ drawn in an editor rather than written by hand — four of the seventeen finding
 unnamed wrapper frames inside
 `Component/Toggle Row`, and no amount of `codegen.props` would have silenced them
 (`woodcase lint Tests/WoodcaseTests/Fixtures/woodcase-app.pen --summary`).
+
+**A key that is an ID path into a nested instance** (`<refID>/<innerID>`) is judged as codegen
+judges it (``InstanceOverrides``): one a forwarding prop carries is declared, one that
+changes nothing in the nested component (an `x` or `y` on a node the nested component lays
+out, a value the nested instance already writes) is no finding, and one that changes a
+nested node no prop forwards to is a finding whose message says to declare the prop on the
+nested component and forward it through a path that walks through the instance.
 
 It is a `warning` where the other two are errors, on the grading in ``LintCheck/severity``:
 the emitter does produce a correct rendering for it. Only the shape of the code degrades.

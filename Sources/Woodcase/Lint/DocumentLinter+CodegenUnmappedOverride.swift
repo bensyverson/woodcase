@@ -63,16 +63,58 @@ extension DocumentLinter {
 
         let declared = Set(props.values.compactMap { value -> String? in
             guard case let .string(path) = value else { return nil }
-            return ComponentAnalyzer.resolveDescendantPath(path, from: definition)?.id
+            // A path through an instance carries the ID path of the override it forwards, where
+            // the nested component has a prop for it.
+            guard case let .forwards(target) = ComponentAnalyzer.forwarding(of: path, from: definition, entering: context.nested) else {
+                return ComponentAnalyzer.resolveDescendantPath(path, from: definition)?.id
+            }
+            return target.key.joined(separator: "/")
         })
         let inside = descendantsByID(of: definition)
         let unmapped = descendants.keys.sorted().compactMap { key -> (key: String, node: Descendant)? in
             guard !declared.contains(key), let found = inside[key] else { return nil }
             return (key, found)
         }
-        guard !unmapped.isEmpty else { return [] }
+        let nested = nestedFindings(descendants, declared: declared, definition: definition, row, context)
+        guard !unmapped.isEmpty else { return nested }
 
-        return [finding(.codegenUnmappedOverride, row, message(for: unmapped, of: definition))]
+        return [finding(.codegenUnmappedOverride, row, message(for: unmapped, of: definition))] + nested
+    }
+
+    /// The finding for the ID-path keys (`<refID>/<innerID>`) that change a node inside a nested
+    /// instance and no forwarding prop carries: the judgment ``InstanceOverrides`` makes, so
+    /// a key that changes nothing there is no finding here either.
+    private static func nestedFindings(
+        _ descendants: [String: PenDescendantOverride],
+        declared: Set<String>,
+        definition: PenNode,
+        _ row: TreeRow,
+        _ context: Context
+    ) -> [LintFinding] {
+        let placed = InstanceOverrides.placedNodes(in: definition)
+        let changing: [String] = descendants.keys.sorted().filter { key in
+            guard key.contains(NodeAddress.separator), !declared.contains(key), let override = descendants[key] else { return false }
+            let path = key.split(separator: NodeAddress.separator).map(String.init)
+            let changed = InstanceOverrides.changedProperties(of: override, at: path, in: definition, entering: context.nested)
+            return changed?.isEmpty == false
+        }
+        guard !changing.isEmpty else { return [] }
+        let component = definition.common.name ?? NodeAddress.marker(forID: definition.id)
+        let inners: [String] = changing.compactMap { key in
+            guard let first = key.split(separator: NodeAddress.separator).first,
+                  case let .ref(data)? = placed[String(first)]?.node.kind
+            else { return nil }
+            return context.components[data.ref]?.common.name ?? NodeAddress.marker(forID: data.ref)
+        }
+        let named = PenPropertyShape.list(changing.map { "`\($0)`" })
+        let into = PenPropertyShape.list(Array(Set(inners)).sorted())
+        return [finding(
+            .codegenUnmappedOverride, row,
+            "overrides \(named) inside a nested instance of \(into) in \(component), which no prop of \(component) forwards "
+                + "to, so `generate swiftui` inlines a whole copy of \(component) here instead of emitting a call. Declare the "
+                + "prop on \(into), then forward it: a codegen.props path of \(component) may walk through the instance "
+                + "(`<instance name>/<node name>`)."
+        )]
     }
 
     // MARK: - The sentence

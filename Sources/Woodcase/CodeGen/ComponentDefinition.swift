@@ -102,13 +102,15 @@ public struct PropDefinition: Friendly {
         path: String,
         type: PropType,
         defaultValue: AnyCodable?,
-        targetNodeID: String? = nil
+        targetNodeID: String? = nil,
+        forward: PropForward? = nil
     ) {
         self.name = name
         self.path = path
         self.type = type
         self.defaultValue = defaultValue
         self.targetNodeID = targetNodeID
+        self.forward = forward
     }
 
     /// Prop name (e.g., "title").
@@ -124,8 +126,14 @@ public struct PropDefinition: Friendly {
     /// Current value from the source node.
     public var defaultValue: AnyCodable?
 
-    /// The ID of the resolved descendant node, used to match ref override keys.
+    /// The ID of the resolved descendant node, used to match ref override keys. For a prop that
+    /// ``forward``s into a nested instance, the ID path Pen keys that override by:
+    /// `<refID>/<innerID>`, one id per ref crossed.
     public var targetNodeID: String?
+
+    /// The nested component's prop this one hands its value to, when the path walks through a
+    /// `ref`; `nil` for a prop that reads a node of the component itself.
+    public var forward: PropForward?
 }
 
 /// The inferred type of a component prop.

@@ -59,8 +59,8 @@ extension DocumentLinter {
               case let .dictionary(props) = metadata[woodcase: .props]
         else { return [] }
 
-        return unresolvedFindings(props, row, definition)
-            + ambiguousFindings(props, row, definition)
+        return unresolvedFindings(props, row, definition, context.nested)
+            + ambiguousFindings(props, row, definition, context.nested)
     }
 
     // MARK: - One entry at a time
@@ -69,7 +69,8 @@ extension DocumentLinter {
     private static func unresolvedFindings(
         _ props: [String: AnyCodable],
         _ row: TreeRow,
-        _ definition: PenNode
+        _ definition: PenNode,
+        _ nested: NestedComponents
     ) -> [LintFinding] {
         let component = name(of: row)
         return props.keys.sorted().compactMap { propName in
@@ -85,16 +86,42 @@ extension DocumentLinter {
                         + "the descendant it should read."
                 )
             }
-            guard ComponentAnalyzer.resolveDescendantPath(path, from: definition) == nil else { return nil }
+            guard ComponentAnalyzer.resolveDescendantPath(path, from: definition, entering: nested) == nil else {
+                guard case let .noInnerProp(missing) = ComponentAnalyzer.forwarding(of: path, from: definition, entering: nested) else {
+                    return nil
+                }
+                return finding(.codegenPropPath, row, noInnerPropMessage(propName, path, missing, row))
+            }
             return finding(
                 .codegenPropPath, row,
                 "declares the prop `\(propName)` in codegen.props as `\(path)`, but no descendant of "
                     + "\(component) answers to that path, so `generate react` emits the prop with nothing wired "
                     + "to it and inlines every instance that overrides the descendant it meant. It contains: "
-                    + "\(descendantPaths(in: definition)). Run `woodcase set <file> \(row.id) "
+                    + "\(descendantPaths(in: definition, entering: nested)). Run `woodcase set <file> \(row.id) "
                     + "codegen.props.\(propName)=<path>` with one of them."
             )
         }
+    }
+
+    /// The sentence for a path that walks through an instance to a node the nested component
+    /// has no prop for: the prop forwards to nothing, so codegen leaves it out. The remedy is
+    /// the prop on the nested component, spelled with the path inside it.
+    private static func noInnerPropMessage(
+        _ propName: String, _ path: String, _ missing: ComponentAnalyzer.NoInnerProp, _: TreeRow
+    ) -> String {
+        let ref = missing.crossing.ref
+        let instance = ref.common.name ?? NodeAddress.marker(forID: ref.id)
+        let inner = missing.crossing.entry.root.common.name ?? NodeAddress.marker(forID: missing.crossing.entry.componentID)
+        let leaf = missing.leaf.common.name ?? NodeAddress.marker(forID: missing.leaf.id)
+        // The path inside the nested component: what follows the segment that names the instance.
+        let names = missing.field == nil ? path : PropPath(path).nodePath
+        let after = names.split(separator: "/").map(String.init).drop { $0 != ref.common.name }.dropFirst().joined(separator: "/")
+        let innerPath = after + (missing.field.map { "@\($0.rawValue)" } ?? "")
+        return "declares the prop `\(propName)` in codegen.props as `\(path)`, which reaches \(leaf) (\(missing.leaf.id)) "
+            + "inside the instance \(instance) of \(inner), but \(inner) declares no prop that reads it, so a "
+            + "forwarded prop has nothing to forward to: `generate react` leaves `\(propName)` out and inlines every "
+            + "instance that overrides it. Declare the prop on the inner component: run `woodcase set <file> "
+            + "\(missing.crossing.entry.componentID) codegen.props.<name>=\(innerPath)`, then this path forwards to it."
     }
 
     // MARK: - Two entries at once
@@ -109,16 +136,20 @@ extension DocumentLinter {
     private static func ambiguousFindings(
         _ props: [String: AnyCodable],
         _ row: TreeRow,
-        _ definition: PenNode
+        _ definition: PenNode,
+        _ nested: NestedComponents
     ) -> [LintFinding] {
         var groups: [Ambiguity: [String]] = [:]
         for propName in props.keys.sorted() {
             guard case let .string(path) = props[propName] else { continue }
-            let (resolved, field) = ComponentAnalyzer.resolveProp(path, from: definition)
-            guard let target = resolved else { continue }
-            let type = ComponentAnalyzer.inferPropType(from: target, field: field).type
+            let resolved = ComponentAnalyzer.resolvePath(path, from: definition, entering: nested)
+            guard let target = resolved.node else { continue }
+            if case .noInnerProp = ComponentAnalyzer.forwarding(of: path, from: definition, entering: nested) {
+                continue
+            }
+            let type = ComponentAnalyzer.inferPropType(from: target, field: resolved.field).type
             let key = Ambiguity(
-                nodeID: target.id,
+                nodeID: resolved.key.joined(separator: "/"),
                 nodeName: target.common.name ?? NodeAddress.marker(forID: target.id),
                 type: type
             )
@@ -129,7 +160,7 @@ extension DocumentLinter {
             .filter { $0.value.count > 1 }
             .sorted { ($0.value.first ?? "") < ($1.value.first ?? "") }
             .map { group, names in
-                finding(.codegenPropPath, row, message(for: names, sharing: group, row, definition))
+                finding(.codegenPropPath, row, message(for: names, sharing: group, row, definition, nested))
             }
     }
 
@@ -150,7 +181,8 @@ extension DocumentLinter {
         for names: [String],
         sharing group: Ambiguity,
         _ row: TreeRow,
-        _ definition: PenNode
+        _ definition: PenNode,
+        _ nested: NestedComponents
     ) -> String {
         let kept = names[0]
         let dropped = Array(names.dropFirst())
@@ -163,7 +195,7 @@ extension DocumentLinter {
             + "nothing wired to \(one ? "it" : "them"). Point \(one ? "it" : "them") at "
             + "\(one ? "another descendant" : "other descendants"): run `woodcase set <file> "
             + "\(row.id) \(remedies.joined(separator: " "))`. \(name(of: row)) contains: "
-            + "\(descendantPaths(in: definition))."
+            + "\(descendantPaths(in: definition, entering: nested))."
     }
 
     /// A conjunctive list — "a", "a and b", "a, b and c".
@@ -187,8 +219,8 @@ extension DocumentLinter {
     /// Capped, because a component with forty descendants would otherwise print all
     /// forty into one sentence; the cap says how many it did not list rather than
     /// trailing off.
-    private static func descendantPaths(in definition: PenNode) -> String {
-        let paths = descendants(of: definition)
+    private static func descendantPaths(in definition: PenNode, entering nested: NestedComponents) -> String {
+        let paths = descendants(of: definition, entering: nested)
         guard !paths.isEmpty else { return "nothing — it has no children" }
         let listed = paths.prefix(descendantListLimit).map { "\($0.path) (\($0.id))" }
         let rest = paths.count - listed.count
@@ -210,7 +242,7 @@ extension DocumentLinter {
     /// Walked with ``ComponentAnalyzer/childNodes(of:)``, the same step the path
     /// resolution takes, so this lists exactly the nodes a path can reach — a node
     /// with no name among them is skipped, because no path spells it.
-    private static func descendants(of definition: PenNode) -> [(path: String, id: String)] {
+    private static func descendants(of definition: PenNode, entering nested: NestedComponents = .none) -> [(path: String, id: String)] {
         var found: [(path: String, id: String)] = []
         func walk(_ node: PenNode, prefix: String) {
             for child in ComponentAnalyzer.childNodes(of: node) {
@@ -218,6 +250,10 @@ extension DocumentLinter {
                 let path = prefix.isEmpty ? name : "\(prefix)/\(name)"
                 found.append((path, child.id))
                 walk(child, prefix: path)
+                // A path continues through an instance into the component it names.
+                if case let .ref(data) = child.kind, let entry = nested.entry(for: data) {
+                    walk(entry.root, prefix: path)
+                }
             }
         }
         walk(definition, prefix: "")

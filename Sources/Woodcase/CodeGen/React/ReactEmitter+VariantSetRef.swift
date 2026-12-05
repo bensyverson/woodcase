@@ -140,6 +140,7 @@ extension ReactEmitter {
             }
         }
         if use.drawsAnew || reason != nil {
+            warnDroppedForwards(of: node, in: enclosing, ctx: ctx)
             return emitInlinedRef(
                 node, data: data, component: call.drawn, componentName: name,
                 reason: use.drawsAnew ? nil : reason, indent: indent, ctx: ctx
@@ -147,7 +148,7 @@ extension ReactEmitter {
         }
         ctx.componentRefs.insert(name)
         let componentCall = ComponentCall(
-            name: name, component: call.drawn, slots: use.slots, fills: use.fills, attributes: call.attributes
+            name: name, component: call.drawn, slots: use.slots, fills: use.fills, attributes: call.attributes, refID: node.id
         )
         return emitComponentRef(data: data, call: componentCall, enclosing: enclosing, indent: indent, ctx: ctx)
     }

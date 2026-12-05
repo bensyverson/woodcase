@@ -33,6 +33,10 @@ Pen keys a nested override by an ID path: on an instance of Card, `descendants: 
    component draws: the nested ref's own override of that field, if it has one, and otherwise the inner prop's
    default. The leaf's criterion says "default from the inner component"; reading the ref's override first is the
    refinement, since a Card whose button already says "Add" should default to "Add".
+
+> **Correction (2026-12-04, at integration):** in decision 4 below, "deeper paths join every ref id" means the ID path
+> holds only the ids of the refs crossed, then the leaf's id. Frames between them do not appear, because Pen keys a
+> descendant by its id within the component that holds it.
 4. **The override key is the ID path.** A forwarding prop's target is `<refID>/<innerID>` (deeper paths join every
    ref id), which is exactly the key Pen writes. So `ComponentDefinition.propsByNodeID` and `PropMapper` match an
    instance's override with no new matching rule, and `InstanceOverrides` counts that override as carried.
@@ -53,3 +57,35 @@ Pen keys a nested override by an ID path: on an instance of Card, `descendants: 
 - Nested overrides that change nothing (an `x` on a laid-out node of the inner component). Today any key into a
   nested instance is unmapped, so these inline too. That is a separate leaf: judge a nested override against the
   inner component's node.
+
+## Landed
+
+`TrwRMy` (forwarding) and `xwz0xZ` (no-op nested overrides), 2026-12-04. The pieces: `NestedComponents` (a path
+enters a ref; a set ref enters the variant it draws), `ComponentAnalyzer.resolvePath`/`forwarding(of:...)` (the one
+rule, node-space, used by the analyzer, `codegen-prop-path`, `codegen-unmapped-override` and `ComponentParameter`),
+`PropForward` on `PropDefinition`, `InstanceOverrides.changedProperties` for the no-op judgment. Fixture
+`Tests/WoodcaseTests/Fixtures/codegen-forwarding-props.pen`.
+
+Choices made while building:
+
+- A path that crosses a ref to a node the inner component has no prop for **drops the prop** from the analyzed
+  component (both emitters), rather than leaving it declared with nothing wired; the lint still reports it.
+- The forwarding resolution is by *node and field category* (content, fill, icon), found by resolving each of the
+  inner component's declared paths, so it needs no analyzed inner component and the lint can run it.
+- A nested call the SwiftUI/React emitter refuses (so the instance is inlined) cannot pass the forwarded prop on;
+  both emitters warn that the outer prop reaches nothing there.
+- No-op judgment applies only where `InstanceOverrides` is given the document's components (SwiftUI does; React's
+  key-level `hasUnmapped` is unchanged and still inlines any key no prop names, as for direct descendants).
+- The lint reports an ID-path key that changes a nested node no prop forwards to (new: before, such keys were
+  never reported), only for definitions that declare `codegen.props`.
+
+### Measured
+
+The brief's command, `.build/debug/woodcase generate swiftui Tests/WoodcaseTests/Fixtures/woodcase-app.pen --output
+<dir> --name WoodcaseApp`, then `grep -r "woodcase: inlined from" <dir>/Sources | wc -l`: **0 before and 0 after.**
+The fixture's screen instances are top-level `ref`s, which the page analyzer does not emit, so that command cannot
+see them. The effect is measured at the model level instead: a temporary test (not kept) looped over every `ref`
+of `woodcase-app.pen` with an ID-path key and built `InstanceOverrides` against its analyzed component, without
+and with `nested: NestedComponents(document:)`. Of 41 refs, 14 have ID-path keys (270 keys; x 106, y 192, width 98,
+height 84): **14 unmapped before, 2 after**. Reproduce by restoring such a probe in `Tests/WoodcaseTests`;
+`swift test --filter <probe>`.

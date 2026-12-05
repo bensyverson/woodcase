@@ -9,7 +9,9 @@ import Foundation
 ///
 /// A `codegen.props` entry is `{"<prop name>": "<path>"}`, and the path is a run of `/`-separated
 /// child *names* starting at the component's own children — `"Label"`, `"Row/Title"`.
-/// ``ComponentAnalyzer`` resolves it as it extracts a component's props, to give each
+/// A path may walk through a `ref` into the component it names (`"Buy/Label"`, where `Buy`
+/// is an instance of `ActionButton`): the prop then forwards to that component's prop
+/// (``PropForward``). ``ComponentAnalyzer`` resolves it as it extracts a component's props, to give each
 /// prop its target node; `codegen-prop-path` (`DocumentLinter+CodegenPropPath.swift`)
 /// resolves it to ask whether it lands anywhere at all. Both call this, so a path the
 /// lint calls good is a path
@@ -22,51 +24,109 @@ public extension ComponentAnalyzer {
     ///   - path: The path as written: `/`-separated child names relative to `node`'s own
     ///     children, optionally ending in an `@field` (``PropPath``).
     ///   - node: The component's root, materialized with its children.
+    ///   - nested: The document's components, which a segment that names a `ref` is entered
+    ///     through; with none, a path stops at the first `ref`.
     /// - Returns: The node the last segment names; `node` itself for an empty path or a
     ///   bare `@field`; `nil` when any segment names no child of the one before it.
-    static func resolveDescendantPath(_ path: String, from node: PenNode) -> PenNode? {
-        resolveProp(path, from: node).node
+    static func resolveDescendantPath(_ path: String, from node: PenNode, entering nested: NestedComponents = .none) -> PenNode? {
+        resolvePath(path, from: node, entering: nested).node
     }
 
     /// The node a `codegen.props` path names, and the field it picks.
     ///
     /// A node whose name is the path whole wins over a trailing `@field`, so a node called
     /// `Odd@fill` stays reachable; the field is `nil` then, and for a path with none.
-    static func resolveProp(_ path: String, from node: PenNode) -> (node: PenNode?, field: PropPath.Field?) {
-        if path.isEmpty {
-            return (node, nil)
-        }
-        if let found = resolveNames(path, from: node) {
-            return (found, nil)
-        }
-        let parsed = PropPath(path)
-        guard let field = parsed.field else { return (nil, nil) }
-        return (parsed.nodePath.isEmpty ? node : resolveNames(parsed.nodePath, from: node), field)
-    }
-
-    /// The descendant a run of child names reaches, `nil` for none or an empty run.
-    private static func resolveNames(_ path: String, from node: PenNode) -> PenNode? {
-        let segments = path.split(separator: "/").map(String.init)
-        var current: PenNode?
-        var searchChildren: [PenNode] = childNodes(of: node)
-        for segment in segments {
-            current = searchChildren.first { $0.common.name == segment }
-            guard let found = current else { return nil }
-            searchChildren = childNodes(of: found)
-        }
-        return current
+    static func resolveProp(
+        _ path: String, from node: PenNode, entering nested: NestedComponents = .none
+    ) -> (node: PenNode?, field: PropPath.Field?) {
+        let resolved = resolvePath(path, from: node, entering: nested)
+        return (resolved.node, resolved.field)
     }
 
     /// A node's inline children, empty for a kind that holds none.
     ///
-    /// A `ref` holds none: an instance's children come from the component it names, and
-    /// neither the analyzer nor the linter expands one while resolving a path, so a
-    /// `codegen.props` path never reaches into a nested component.
+    /// A `ref` holds none: an instance's children come from the component it names, which
+    /// ``resolvePath(_:from:entering:)`` enters through ``NestedComponents`` and nothing
+    /// else does.
     static func childNodes(of node: PenNode) -> [PenNode] {
         switch node.kind {
         case let .frame(data): data.children ?? []
         case let .group(data): data.children ?? []
         default: []
         }
+    }
+}
+
+extension ComponentAnalyzer {
+    /// What a path resolves to.
+    struct ResolvedPath: Friendly {
+        /// The node the path names, `nil` when it names none.
+        var node: PenNode?
+
+        /// The field the path picks, `nil` for the node's first offer.
+        var field: PropPath.Field?
+
+        /// The `ref`s the path walked through, outermost first.
+        var crossings: [Crossing] = []
+
+        /// The id path Pen keys an override of the node by: the id of each `ref` crossed, then
+        /// the node's own — frames in between do not appear, as Pen keys a descendant by its id
+        /// within the component that holds it. Empty when nothing resolved.
+        var key: [String] {
+            guard let node else { return [] }
+            return crossings.map(\.ref.id) + [node.id]
+        }
+    }
+
+    /// A `ref` a path walked through.
+    struct Crossing: Friendly {
+        /// The `ref` node, in the tree being walked.
+        var ref: PenNode
+
+        /// What it entered.
+        var entry: NestedComponents.Entry
+
+        /// The `ref`'s payload.
+        var data: PenNode.RefData
+    }
+
+    /// Resolves `path` from `node`, through `ref`s where `nested` can enter them.
+    static func resolvePath(_ path: String, from node: PenNode, entering nested: NestedComponents) -> ResolvedPath {
+        if path.isEmpty {
+            return ResolvedPath(node: node)
+        }
+        if let found = resolveNames(path, from: node, entering: nested) {
+            return found
+        }
+        let parsed = PropPath(path)
+        guard let field = parsed.field else { return ResolvedPath() }
+        var resolved = parsed.nodePath.isEmpty
+            ? ResolvedPath(node: node)
+            : resolveNames(parsed.nodePath, from: node, entering: nested) ?? ResolvedPath()
+        resolved.field = field
+        return resolved
+    }
+
+    /// The descendant a run of child names reaches, `nil` for none or an empty run.
+    private static func resolveNames(_ path: String, from node: PenNode, entering nested: NestedComponents) -> ResolvedPath? {
+        var current: PenNode?
+        var crossings: [Crossing] = []
+        var searchChildren: [PenNode] = childNodes(of: node)
+        for segment in path.split(separator: "/").map(String.init) {
+            current = searchChildren.first { $0.common.name == segment }
+            guard let found = current else { return nil }
+            if case let .ref(data) = found.kind, let entry = nested.entry(for: data) {
+                crossings.append(Crossing(ref: found, entry: entry, data: data))
+                searchChildren = childNodes(of: entry.root)
+            } else {
+                searchChildren = childNodes(of: found)
+            }
+        }
+        guard let current else { return nil }
+        // A path that ends at a `ref` names the instance, not something inside it.
+        if case .ref = current.kind, crossings.last?.ref.id == current.id {
+            crossings.removeLast()
+        }
+        return ResolvedPath(node: current, crossings: crossings)
     }
 }

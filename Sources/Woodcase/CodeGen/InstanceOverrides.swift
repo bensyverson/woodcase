@@ -19,7 +19,10 @@ import Foundation
 /// where they size the root differently, are its ``rootWidth`` and ``rootHeight``: whether
 /// a call can place a resized root is the target's to say. The `children` an override writes into a
 /// frame the emitter declares as a slot are that slot's **fill**, which a call passes as
-/// the slot's content. Anything else — a path into a nested instance, a whole-node
+/// the slot's content. An ID path into a nested instance (`<refID>/<innerID>`) is carried by the
+/// prop that forwards to it (``PropForward``), or changes nothing in the nested component
+/// (``changedProperties(of:at:in:entering:)``). Anything else — a path into a nested instance that
+/// changes it and no prop carries, a whole-node
 /// replacement, children written anywhere else, a node the component does not hold — is
 /// **unmapped**.
 ///
@@ -55,10 +58,12 @@ struct InstanceOverrides: Friendly {
 
     /// Sort the overrides of a `ref`, its payload `data` and its own `metadata`, against
     /// `component`, whose ``ComponentDefinition/props`` are the props its emitted code can
-    /// take and whose frames `slots`, by id, the slots its emitted code can fill.
+    /// take and whose frames `slots`, by id, the slots its emitted code can fill. `nested` lets an
+    /// ID path into a nested instance be judged against the nested component; with none, only
+    /// a forwarding prop carries one.
     init(
         of data: PenNode.RefData, metadata: PenMetadata?, against component: ComponentDefinition,
-        slots: Set<String> = []
+        slots: Set<String> = [], nested: NestedComponents = .none
     ) {
         // A set's instance is judged against the variant it draws, whose tree and props these
         // overrides name.
@@ -95,6 +100,24 @@ struct InstanceOverrides: Friendly {
 
         let placed = Self.placedNodes(in: root)
         for (id, override) in descendants {
+            if placed[id] == nil, id.contains(NodeAddress.separator) {
+                // An ID path into a nested instance: the props that forward to it carry what they
+                // read, and what is left must change nothing in the nested component.
+                let leaf = props.values.first { $0.targetNodeID == id }?.forward?.leaf
+                let isCarried = { (key: String) -> Bool in
+                    carried.contains(Field(nodeID: id, key: key))
+                        && (key != PropertyKey.fill || (leaf.flatMap(Self.fillCount(of:)) ?? 0) <= 1)
+                }
+                let path = id.split(separator: NodeAddress.separator).map(String.init)
+                // With no nested components to look into, only the forwarding props can carry it.
+                let forwarded: [String]? = leaf == nil || override.isObjectReplacement ? nil : Array(override.properties.keys)
+                let leftover = Self.changedProperties(of: override, at: path, in: root, entering: nested) ?? forwarded
+                let carriedWhole = leftover?.allSatisfy(isCarried) ?? false
+                if !carriedWhole {
+                    unmapped.insert(id)
+                }
+                continue
+            }
             guard let (node, inFlow) = placed[id], !override.isObjectReplacement else {
                 unmapped.insert(id)
                 continue
@@ -167,7 +190,7 @@ struct InstanceOverrides: Friendly {
     }
 
     /// Whether setting `key` to `value` on `node` changes nothing Pen draws.
-    private static func isNoOp(_ key: String, _ value: AnyCodable, on node: PenNode, inFlow: Bool) -> Bool {
+    static func isNoOp(_ key: String, _ value: AnyCodable, on node: PenNode, inFlow: Bool) -> Bool {
         if inFlow, key == PropertyKey.x || key == PropertyKey.y {
             return true
         }
@@ -214,7 +237,7 @@ struct InstanceOverrides: Friendly {
 
     /// Every node the component's own tree holds, by id, with whether its parent lays it
     /// out — nodes inside nested instances are the nested components', and not here.
-    private static func placedNodes(in root: PenNode) -> [String: (node: PenNode, inFlow: Bool)] {
+    static func placedNodes(in root: PenNode) -> [String: (node: PenNode, inFlow: Bool)] {
         var nodes: [String: (node: PenNode, inFlow: Bool)] = [:]
         var pending: [(node: PenNode, inFlow: Bool)] = [(root, false)]
         while let (node, inFlow) = pending.popLast() {
