@@ -25,8 +25,9 @@ struct ViewLoggingCommandTests {
 
     private func id(of address: String, _ fixture: CommandFixture) throws -> String {
         let run = try fixture.run("get", fixture.file.path, address)
+        // get opens with the ack's `path  id` (row shape, leaf 3HsmAU): the id is the last cell.
         let header = try #require(run.stdoutLines.first)
-        return String(header.split(separator: " ")[0])
+        return try #require(RowCell.cells(in: header).last ?? nil)
     }
 
     @Test("An attributed get records the node and the document revision")

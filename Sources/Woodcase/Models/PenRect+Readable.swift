@@ -6,7 +6,8 @@
 import Foundation
 
 public extension PenRect {
-    /// The rect as a reader sees it in a tree row or a lint finding: `x,y w×h`.
+    /// The rect as a reader sees it in a sentence — a lint finding, a refusal: `x,y w×h`.
+    /// A tree row's cell drops the space (`x,y,w×h`), since no bare cell holds one.
     ///
     /// Integral values print without a decimal point and everything else to two
     /// places, so a settled rect reads as the round number it almost always is and a

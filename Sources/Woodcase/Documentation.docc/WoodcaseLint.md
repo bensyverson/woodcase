@@ -14,13 +14,16 @@ let findings = try await PenFileTransaction.read(at: url) { document in
     try DocumentLinter.findings(in: document, theme: ["mode": "dark"])
 }
 print(LintFormatter.text(findings.value))
-// warning clipped  Card/Title (x9Kqp)  20,80 160×24 sits partly outside Card (200×100).
+// warning  clipped  "20,80 160×24 sits partly outside Card (200×100)."  Card/Title  x9Kqp
 ```
 
 The `woodcase lint` verb is a thin wrapper over exactly this: it prints
 ``LintFormatter/text(_:)`` (or ``LintFormatter/json(_:)``) and exits 1 when there is
 anything to report, so `woodcase lint design.pen && woodcase render design.pen`
-renders only a file that passed.
+renders only a file that passed. The text is the row shape every listing shares
+(<doc:WoodcaseCLI>, *Rows*): a `severity  check  message  path  id` header, then one
+row per finding with the sentence JSON-quoted and the node's address last — `-  -` for
+a finding about the document. The examples below show the rows without the header.
 
 Two reads are about the *checks* rather than about one file. `lint --list` prints the
 catalog — every ``LintCheck`` with its severity and its ``LintCheck/summary`` — and
@@ -43,7 +46,8 @@ warning clipped  57
 error unknown-icon  2
 ```
 
-Both keep ``LintFormatter``'s line shape (severity, check id, two spaces, payload), both
+Both lead with severity and check id, as a finding's row does, so `grep '^error'`
+selects the same checks in all three; both
 take `--json` (an array of ``LintCheckDescription`` for `--list`, an object keyed by
 check id for `--summary`), and both narrow with `--exclude` and `--severity`. `--list`
 refuses a file, a subtree and `--theme`, and refuses to run with `--summary`: it settles
@@ -181,7 +185,7 @@ unannotated one — a row that spills sideways as well as down is not what the
 annotation described:
 
 ```text
-warning clipped  List/Row12 (Rw012)  0,600 320×48 sits partly outside List (320×400). Part of it is cut off if the parent clips.
+warning  clipped  "0,600 320×48 sits partly outside List (320×400). Part of it is cut off if the parent clips."  List/Row12  Rw012
 ```
 
 **An unannotated clipping frame that stacks its children** — `layout: vertical` or
@@ -191,7 +195,7 @@ sixty-bar histogram or a long list produces one finding, not sixty, and the find
 proposes the exact fix:
 
 ```text
-warning clipped  List (Lst01)  57 children continue 2280pt past the fold on the vertical axis, and List clips them. A designed scroll? Run `woodcase set <file> List codegen.scroll=vertical` to say so.
+warning  clipped  "57 children continue 2280pt past the fold on the vertical axis, and List clips them. A designed scroll? Run `woodcase set <file> List codegen.scroll=vertical` to say so."  List  Lst01
 ```
 
 "Past the fold" is measured from the farthest child, not summed across all of
@@ -206,7 +210,7 @@ own finding, on whatever node carries it, on top of whichever behavior above app
 as though the key were absent:
 
 ```text
-warning clipped  List (Lst01)  declares codegen.scroll="diagonal", which is not a designed scroll axis. Valid values are "vertical" and "horizontal".
+warning  clipped  "declares codegen.scroll=\"diagonal\", which is not a designed scroll axis. Valid values are \"vertical\" and \"horizontal\"."  List  Lst01
 ```
 
 **The check id stays `clipped`.** Every finding here — suppressed, collapsed, or
@@ -226,7 +230,7 @@ a remedy moves, and the one a caller most likely just wrote — naming both root
 rects, and the first `x` that clears the other by ``RootOverlap/margin``:
 
 ```text
-warning artboard-overlap  Checkout (Chk01)  150,40 200×100 overlaps Home (Home1) 0,0 200×100. Artboards do not overlap: run `woodcase set <file> Chk01 common.x=300` to put it clear by 100pt.
+warning  artboard-overlap  "150,40 200×100 overlaps Home (Home1) 0,0 200×100. Artboards do not overlap: run `woodcase set <file> Chk01 common.x=300` to put it clear by 100pt."  Checkout  Chk01
 ```
 
 The `<file>` in that command is literal: a lint is handed a document, not a path, and a
@@ -252,7 +256,7 @@ extra segment to reach for: every path that reaches one reaches the other, howev
 back it starts, and only a rename or an id fixes it.
 
 ```text
-warning duplicate-name  Files/TopBar (FL002)  shares the name "TopBar" with its sibling Files/TopBar (FL001); siblings are the one case no name path separates, because every address that reaches one reaches the other. Rename one, or address either directly by id (`#FL001` / `#FL002`). Two same-named nodes under different parents are fine — an address may start at any node, so one more segment tells those apart.
+warning  duplicate-name  "shares the name \"TopBar\" with its sibling Files/TopBar (FL001); siblings are the one case no name path separates, because every address that reaches one reaches the other. Rename one, or address either directly by id (`#FL001` / `#FL002`). Two same-named nodes under different parents are fine — an address may start at any node, so one more segment tells those apart."  Files/TopBar  FL002
 ```
 
 One finding per node after the first occurrence of a name among one parent's children,
@@ -290,7 +294,7 @@ The check re-measures the settled text at the settled width, with the same
 points along with both fixes:
 
 ```text
-warning text-overflow  Card/Body (Bdy01)  needs 57pt of height for its text at 200pt wide, but its box is 40pt tall and cannot grow: 17pt of text falls outside it. A renderer composes whole lines and drops the ones past the bottom edge, so the overflow does not show at all. Run `woodcase set <file> Bdy01 kind.height=57` for a box that fits, or `woodcase set <file> Bdy01 kind.height=fit_content kind.textGrowth=fixed-width` to let it grow with its content.
+warning  text-overflow  "needs 57pt of height for its text at 200pt wide, but its box is 40pt tall and cannot grow: 17pt of text falls outside it. A renderer composes whole lines and drops the ones past the bottom edge, so the overflow does not show at all. Run `woodcase set <file> Bdy01 kind.height=57` for a box that fits, or `woodcase set <file> Bdy01 kind.height=fit_content kind.textGrowth=fixed-width` to let it grow with its content."  Card/Body  Bdy01
 ```
 
 A box "cannot grow" in two ways, and the layout engine draws the line at both: a
@@ -324,7 +328,7 @@ text is real; the box is not, and a renderer composes into a frame with no room 
 draw it, showing at most a sliver of a glyph.
 
 ```text
-warning collapsed-text  Card/Title (Ttl01)  settles to 0pt wide because kind.textGrowth=fixed-width holds its width to kind.width, and kind.width=fit_content has nothing to fall back on, so the layout engine resolves it to 0 instead of measuring the text. Run `woodcase set <file> Ttl01 kind.width=<value>` with a number, or `woodcase set <file> Ttl01 kind.textGrowth=auto` to let width follow the text.
+warning  collapsed-text  "settles to 0pt wide because kind.textGrowth=fixed-width holds its width to kind.width, and kind.width=fit_content has nothing to fall back on, so the layout engine resolves it to 0 instead of measuring the text. Run `woodcase set <file> Ttl01 kind.width=<value>` with a number, or `woodcase set <file> Ttl01 kind.textGrowth=auto` to let width follow the text."  Card/Title  Ttl01
 ```
 
 `auto` growth never collapses either axis — it is the growth that always measures both
@@ -346,7 +350,7 @@ no room, so the sibling after it lands on its children. `collapsed-absolute-fram
 the axes that collapse:
 
 ```text
-warning collapsed-absolute-frame  Board/Layer (Frm01)  is layout:none with no width or height, so it settles at 0×0, as Pen settles it: fit_content on an absolute frame is its fallback, not its children's union. Its children still draw, but its fill is invisible, clip hides its children, and it takes no space in a flow. Give it a size: `woodcase set <file> Frm01 kind.width=<value> kind.height=<value>`.
+warning  collapsed-absolute-frame  "is layout:none with no width or height, so it settles at 0×0, as Pen settles it: fit_content on an absolute frame is its fallback, not its children's union. Its children still draw, but its fill is invisible, clip hides its children, and it takes no space in a flow. Give it a size: `woodcase set <file> Frm01 kind.width=<value> kind.height=<value>`."  Board/Layer  Frm01
 ```
 
 A fallback other than 0 (`fit_content(120)`) is clean: the author chose the size. A frame
@@ -367,9 +371,9 @@ falls back to the *unpatched* node rather than refuse to render a file Woodcase 
 write. These three checks are the read side of that tolerance:
 
 ```text
-error override-value-rejected  Root/BadValue (Rf001)  stores `content` on Root/BadValue/Label as an override, but it takes a string or a $variable and the stored value is an object. An override a node cannot take is dropped silently when the instance expands, so it never draws. Run `woodcase override <file> Rf001/Lbl01 content=<value>` with one it can take.
-error override-target-not-found  Root/Invalid (Rf002)  stores an override keyed `NoSuch`, but NoSuch is not in the component Invalid instantiates; the override is stored and never applies. It contains: Root/Invalid/Component (Rf002/Cmp01), Root/Invalid/Label (Rf002/Lbl01). Run `woodcase override <file> Rf002/<name> key=value` to address one of them.
-error override-key-unread  Root/Stale (Rf001)  stores `kind.content` on Root/Stale/Label as an override, but a `descendants` map is keyed by the raw .pen name, not a property path — the merge does not read `kind.content` and silently drops it. Run `woodcase override <file> Rf001/Lbl01 content=<value>` to store it under the name the merge reads.
+error  override-value-rejected  "stores `content` on Root/BadValue/Label as an override, but it takes a string or a $variable and the stored value is an object. An override a node cannot take is dropped silently when the instance expands, so it never draws. Run `woodcase override <file> Rf001/Lbl01 content=<value>` with one it can take."  Root/BadValue  Rf001
+error  override-target-not-found  "stores an override keyed `NoSuch`, but NoSuch is not in the component Invalid instantiates; the override is stored and never applies. It contains: Root/Invalid/Label (Rf002/Lbl01). Run `woodcase override <file> Rf002/<name> key=value` to address one of them."  Root/Invalid  Rf002
+error  override-key-unread  "stores `kind.content` on Root/Stale/Label as an override, but a `descendants` map is keyed by the raw .pen name, not a property path — the merge does not read `kind.content` and silently drops it. Run `woodcase override <file> Rf001/Lbl01 content=<value>` to store it under the name the merge reads."  Root/Stale  Rf001
 ```
 
 `override-key-unread` catches a third fault neither write-time guard does: a property
@@ -434,10 +438,10 @@ check's case, and its fix is the same kind: the finding quotes the point and the
 Pen draws, which is the value to write. A disabled mesh is skipped.
 
 ```text
-error mesh-gradient-dropped  Hero (Msh01)  has a mesh gradient fill with 3 points for a 2×2 grid of 4 vertices; Pen removes the whole fill when it opens the file. Write `columns × rows` points and colors, at least 2×2.
-warning mesh-gradient-distorted  Hero (Msh01)  has a mesh gradient fill Pen paints wrong: colors Pen's mesh reads as nothing (it reads 3, 6 or 8 hex digits), at vertex 2 `#0F0F` (write `#00FF00FF`).
-error mesh-gradient-dropped  Hero (Msh01)  has a mesh gradient fill with vertex 2 `[1]`, which Pen cannot read as a position or handle; Pen keeps the fill and paints nothing. Write each point as `[x, y]` or `{"position": [x, y], …}` with two-number handles.
-warning mesh-gradient-distorted  Hero (Msh01)  has a mesh gradient fill Pen paints wrong: points in neither `[x, y]` nor object form, which Pen draws its own way and rewrites on save: vertex 2 `"oops"` as `[0.5,0]`; write what Pen draws.
+error  mesh-gradient-dropped  "has a mesh gradient fill with 3 points for a 2×2 grid of 4 vertices; Pen removes the whole fill when it opens the file. Write `columns × rows` points and colors, at least 2×2."  Hero  Msh01
+warning  mesh-gradient-distorted  "has a mesh gradient fill Pen paints wrong: colors Pen's mesh reads as nothing (it reads 3, 6 or 8 hex digits), at vertex 2 `#0F0F` (write `#00FF00FF`)."  Hero  Msh01
+error  mesh-gradient-dropped  "has a mesh gradient fill with vertex 2 `[1]`, which Pen cannot read as a position or handle; Pen keeps the fill and paints nothing. Write each point as `[x, y]` or `{\"position\": [x, y], …}` with two-number handles."  Hero  Msh01
+warning  mesh-gradient-distorted  "has a mesh gradient fill Pen paints wrong: points in neither `[x, y]` nor object form, which Pen draws its own way and rewrites on save: vertex 2 `\"oops\"` as `[0.5,0]`; write what Pen draws."  Hero  Msh01
 ```
 
 `text-style-stripped` is a warning, one finding per case. Pen strips a text node's
@@ -455,7 +459,7 @@ it. `underline: false` loses nothing and is clean.
 > a warning that a save in Pen loses it.
 
 ```text
-notice text-style-stripped  Board/Terms (Txt01)  sets underline: true, which Pen strips from text when it opens the file and draws none. It is protected: Woodcase keeps it in metadata.woodcase.textDecoration, which Pen keeps, and restores it when it next reads the file, so only Pen's own render goes without it.
+notice  text-style-stripped  "sets underline: true, which Pen strips from text when it opens the file and draws none. It is protected: Woodcase keeps it in metadata.woodcase.textDecoration, which Pen keeps, and restores it when it next reads the file, so only Pen's own render goes without it."  Board/Terms  Txt01
 ```
 
 `shader-not-drawn` is a warning, one finding per enabled shader, fills first, then
@@ -468,8 +472,8 @@ paint out and draw a node with a shader effect unprocessed, so their output will
 match Pen's. A disabled shader is clean.
 
 ```text
-warning shader-not-drawn  Swatch (Rct01)  has a shader fill (`./shader-uv.frag`) that Pen runs and Woodcase does not draw: render, shot and generated code leave that paint out, so they will not match Pen.
-warning shader-not-drawn  Glow (Glo01)  has a shader effect 2 of 2 (`./shader-post.frag`) that Pen runs and Woodcase does not draw: render, shot and generated code draw the node without it, so they will not match Pen.
+warning  shader-not-drawn  "has a shader fill (`./shader-uv.frag`) that Pen runs and Woodcase does not draw: render, shot and generated code leave that paint out, so they will not match Pen."  Swatch  Rct01
+warning  shader-not-drawn  "has a shader effect 2 of 2 (`./shader-post.frag`) that Pen runs and Woodcase does not draw: render, shot and generated code draw the node without it, so they will not match Pen."  Glow  Glo01
 ```
 
 `per-side-stroke-on-shape` is a warning, one finding per node. Pen lays a per-side
@@ -484,7 +488,7 @@ Every Woodcase target draws what Pen draws (``PenStrokable/drawn(on:)``), so the
 is consistent — only not with the widths the file writes. The fix is one `strokeWidth`.
 
 ```text
-warning per-side-stroke-on-shape  Ring (Shp01)  has a per-side strokeWidth (top 12, right 2, bottom 6, left 0), but Pen strokes an ellipse at its top width alone, all round (12); Woodcase draws it the same. Write one strokeWidth.
+warning  per-side-stroke-on-shape  "has a per-side strokeWidth (top 12, right 2, bottom 6, left 0), but Pen strokes an ellipse at its top width alone, all round (12); Woodcase draws it the same. Write one strokeWidth."  Ring  Shp01
 ```
 
 `note-unsized` is a notice, one finding per note, naming each axis left to the default.
@@ -495,7 +499,7 @@ but the file says 0 while the canvas shows 200; writing the size makes them agre
 `--severity notice` shows it, and it never makes `lint` exit 1.
 
 ```text
-notice note-unsized  Board/Device check (JDkm6)  lays out at the post-it default of 200pt because kind.width and kind.height are unset or 0. Run `woodcase set <file> JDkm6 kind.width=200 kind.height=200` to write the size it draws at.
+notice  note-unsized  "lays out at the post-it default of 200pt because kind.width and kind.height are unset or 0. Run `woodcase set <file> JDkm6 kind.width=200 kind.height=200` to write the size it draws at."  "Board/Device check"  JDkm6
 ```
 
 `metadata-old-style` is a notice, one finding per node, naming every key the node keeps
@@ -505,7 +509,7 @@ row inside an instance is skipped; the component's own node carries the finding.
 legacy `kind` is not named: it is no longer Woodcase's key.
 
 ```text
-notice metadata-old-style  Button (Btn01)  keeps Woodcase metadata under its old spelling (`_props`, `_role`), which is still read. Run `woodcase migrate <file>` to move it under `metadata.woodcase`.
+notice  metadata-old-style  "keeps Woodcase metadata under its old spelling (`_props`, `_role`), which is still read. Run `woodcase migrate <file>` to move it under `metadata.woodcase`."  Button  Btn01
 ```
 
 `pen-drops-override` is a notice, one finding per instance, naming each Woodcase-owned
@@ -519,7 +523,7 @@ from Pen to Penumbra, so the notice only says what a save through Pen would lose
 inside another instance is skipped.
 
 ```text
-notice pen-drops-override  Board/Inst (Ins01)  overrides common.locked, Box kind.strokeMiterLimit, which Woodcase keeps in metadata and Pen drops when it saves the file. It draws as written here; nothing to fix.
+notice  pen-drops-override  "overrides common.locked, Box kind.strokeMiterLimit, which Woodcase keeps in metadata and Pen drops when it saves the file. It draws as written here; nothing to fix."  Board/Inst  Ins01
 ```
 
 `spans-stale` is a warning, one finding per text node whose spans
@@ -540,8 +544,8 @@ instance that changed the words are still not reported there. An `override` that
 instance's own spans stale prints the line on standard error, as a `set` does.
 
 ```text
-warning spans-stale  Board/Stale (Stl01)  has 1 styled run made for "Make this bold", not its content, so it draws plain. Restate `kind.spans` for the new words, or remove it with `woodcase set <file> Stl01 kind.spans=null`.
-warning spans-stale  First/Title (Ins01/Ttl01)  has 1 styled run made for "Make this bold", not its content, so it draws plain. Restate `kind.spans` for the new words, or remove the instance's own with `woodcase override <file> Ins01/Ttl01 --unset kind.spans`.
+warning  spans-stale  "has 1 styled run made for \"Make this bold\", not its content, so it draws plain. Restate `kind.spans` for the new words, or remove it with `woodcase set <file> Stl01 kind.spans=null`."  Board/Stale  Stl01
+warning  spans-stale  "has 1 styled run made for \"Make this bold\", not its content, so it draws plain. Restate `kind.spans` for the new words, or remove the instance's own with `woodcase override <file> Ins01/Ttl01 --unset kind.spans`."  First/Title  Ins01/Ttl01
 ```
 
 `stroke-dash-ignored` is a warning, one finding per node with a stroke paint whose
@@ -552,7 +556,7 @@ on every target. An edit refuses both (<doc:EditPlanning>); a file written by ha
 another tool can still hold one.
 
 ```text
-warning stroke-dash-ignored  Board/Card (Rct01)  has a dash on a per-side strokeWidth, so its stroke draws solid: dashes flow round the whole outline, which per-side bands are not. Write one strokeWidth, or remove kind.strokeDash.
+warning  stroke-dash-ignored  "has a dash on a per-side strokeWidth, so its stroke draws solid: dashes flow round the whole outline, which per-side bands are not. Write one strokeWidth, or remove kind.strokeDash."  Board/Card  Rct01
 ```
 
 There is no `pen-deletes-connection` check any more (retired 2026-12-05): Woodcase writes
@@ -579,7 +583,7 @@ straight, or no arrowhead at that end. An edit refuses one; a file written by ha
 another tool can still hold it.
 
 ```text
-warning connection-style-ignored  elbow, arrow at the target (Step)  has a kind.routing of "curved", which Woodcase does not draw, so it draws straight. Write one of straight, elbow.
+warning  connection-style-ignored  "has a kind.routing of \"curved\", which Woodcase does not draw, so it draws straight. Write one of straight, elbow."  "elbow, arrow at the target"  Step
 ```
 
 `shadow-spread-stale` is a warning, one finding per node holding a
@@ -592,7 +596,7 @@ out is a write of `kind.effects` with `spread` on each shadow that should have o
 restates every spread and drops the stale entry (<doc:PenMetadataNamespace>).
 
 ```text
-warning shadow-spread-stale  Board/Card (Rct01)  has a shadow spread for effect 0 made for a shadow it no longer has there, so it casts without it. Write `kind.effects` again with `spread` on each shadow that should have one; a write of `kind.effects` drops every spread it does not name.
+warning  shadow-spread-stale  "has a shadow spread for effect 0 made for a shadow it no longer has there, so it casts without it. Write `kind.effects` again with `spread` on each shadow that should have one; a write of `kind.effects` drops every spread it does not name."  Board/Card  Rct01
 ```
 
 `paint-blend-lowest` is a warning, one finding per node whose lowest drawn paint blends.
@@ -610,7 +614,7 @@ no command: the paint's blend does nothing, so remove it. A row inside an instan
 skipped, as for `spans-stale`.
 
 ```text
-warning paint-blend-lowest  #bg/#a (a)  has a multiply blend on fill 0, its lowest paint, which blends with nothing beneath it in the node's own paints, so Woodcase draws it as normal; Pen blends it with what lies behind the node. To draw it as Pen does, move the blend to the node: `woodcase set <file> a kind.blendMode=multiply kind.fills='{"color":"#0000FF","type":"color"}'`.
+warning  paint-blend-lowest  "has a multiply blend on fill 0, its lowest paint, which blends with nothing beneath it in the node's own paints, so Woodcase draws it as normal; Pen blends it with what lies behind the node. To draw it as Pen does, move the blend to the node: `woodcase set <file> a kind.blendMode=multiply kind.fills='{\"color\":\"#0000FF\",\"type\":\"color\"}'`."  #bg/#a  a
 ```
 
 ## What `generate react` will choke on
@@ -640,7 +644,7 @@ An entry fails on its own in two ways, and neither says anything today:
   the author meant is inlined (see `codegen-unmapped-override`, below).
 
 ```text
-error codegen-prop-path  Card (Cmp01)  declares the prop `title` in codegen.props as `Nope`, but no descendant of Card answers to that path, so `generate react` emits the prop with nothing wired to it and inlines every instance that overrides the descendant it meant. It contains: Label (Lbl01), Row (Row01), Row/Tag (Tag01). Run `woodcase set <file> Cmp01 codegen.props.title=<path>` with one of them.
+error  codegen-prop-path  "declares the prop `title` in codegen.props as `Nope`, but no descendant of Card answers to that path, so `generate react` emits the prop with nothing wired to it and inlines every instance that overrides the descendant it meant. It contains: Label (Lbl01), Row (Row01), Row/Tag (Tag01). Run `woodcase set <file> Cmp01 codegen.props.title=<path>` with one of them."  Card  Cmp01
 ```
 
 A path may walk through a nested instance (`Buy/Label`, `Buy` an instance of `ActionButton`),
@@ -657,7 +661,7 @@ declared with nothing wired to them, and the finding names the pair, the node th
 and the edit that separates them:
 
 ```text
-error codegen-prop-path  StatCard (Stc01)  declares the props `label` and `width` in codegen.props as paths that resolve to Title (Ttl01), and each reads the same string value from it, so `generate react` cannot tell them apart: it keeps `label` — the first by name — and `width` is declared with nothing wired to it. Point it at another descendant: run `woodcase set <file> Stc01 codegen.props.width=<path>`. StatCard contains: Body (Bdy01), Body/Title (Ttl01), Body/Swatch (Swt01).
+error  codegen-prop-path  "declares the props `label` and `width` in codegen.props as paths that resolve to Title (Ttl01), and each reads the same string value from it, so `generate react` cannot tell them apart: it keeps `label` — the first by name — and `width` is declared with nothing wired to it. Point it at another descendant: run `woodcase set <file> Stc01 codegen.props.width=<path>`. StatCard contains: Body (Bdy01), Body/Title (Ttl01), Body/Swatch (Swt01)."  StatCard  Stc01
 ```
 
 Sharing a descendant is not itself the fault: a `label` reading a text node's content and
@@ -683,7 +687,7 @@ unrecognized role gets no default action and no binding. What generates is a pla
 `<div>` with no semantic element, no `wc-*` class and no state rules.
 
 ```text
-error codegen-role  Card (Cmp01)  declares codegen.role="buton", which is not a role `generate react` knows, so the declaration is read and dropped: the component emits a plain <div>, with no semantic element, no interactive states and no state rules. The roles are button, link, toggle, textInput, select, or tabBar. Run `woodcase set <file> Cmp01 codegen.role=<role>` with one of them, or drop the key.
+error  codegen-role  "declares codegen.role=\"buton\", which is not a role `generate react` knows, so the declaration is read and dropped: the component emits a plain <div>, with no semantic element, no interactive states and no state rules. The roles are button, link, toggle, textInput, select, or tabBar. Run `woodcase set <file> Cmp01 codegen.role=<role>` with one of them, or drop the key."  Card  Cmp01
 ```
 
 **Scope is exactly what codegen reads.** ``ComponentAnalyzer`` enters `walkDescendants`
@@ -702,7 +706,7 @@ right and the reuse is gone; a dozen such instances generate a dozen copies of o
 component.
 
 ```text
-warning codegen-unmapped-override  Root/Chip (Rf001)  overrides `Sub01` (Subtitle) on Card, which declares props in codegen.props but none that reads that descendant, so `generate react` inlines a whole copy of Card here instead of emitting a `<Card />` tag. Declare it: run `woodcase set <file> Cmp01 codegen.props.subtitle=Subtitle`.
+warning  codegen-unmapped-override  "overrides `Sub01` (Subtitle) on Card, which declares props in codegen.props but none that reads that descendant, so `generate react` inlines a whole copy of Card here instead of emitting a `<Card />` tag. Declare it: run `woodcase set <file> Cmp01 codegen.props.subtitle=Subtitle`."  Root/Chip  Rf001
 ```
 
 Two silences are deliberate. **A definition that declares no `codegen.props` at all is never a
@@ -718,7 +722,7 @@ names, so ``ComponentAnalyzer/resolveDescendantPath(_:from:)`` has nothing to ma
 and the message asks for the name first:
 
 ```text
-warning codegen-unmapped-override  Root/Chip (Rf001)  overrides `Unn01` on Row, which declares props in codegen.props but none that reads that descendant, so `generate react` inlines a whole copy of Row here instead of emitting a `<Row />` tag. `Unn01` has no name, and a codegen.props path is a run of child names, so no entry can reach it until it is named: run `woodcase set <file> Unn01 common.name=<name>`, then declare the prop the same way.
+warning  codegen-unmapped-override  "overrides `Unn01` on Row, which declares props in codegen.props but none that reads that descendant, so `generate react` inlines a whole copy of Row here instead of emitting a `<Row />` tag. `Unn01` has no name, and a codegen.props path is a run of child names, so no entry can reach it until it is named: run `woodcase set <file> Unn01 common.name=<name>`, then declare the prop the same way."  Root/Chip  Rf001
 ```
 
 That is not a corner case. On `Tests/WoodcaseTests/Fixtures/woodcase-app.pen` — a file

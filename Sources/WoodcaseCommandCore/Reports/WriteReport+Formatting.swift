@@ -16,7 +16,8 @@ extension WriteReport {
     /// The outline form: the tree or the acted-on node, what diverged, then the
     /// revisions.
     ///
-    /// Two spaces between a name and its id, one row per fact, no trailing newline —
+    /// Two spaces between a name path and its id — the path JSON-quoted when it holds a
+    /// space (``Woodcase/RowCell``) — one row per fact, no trailing newline —
     /// the same bytes every time, so a golden test can pin them. A write whose result
     /// is what was asked for prints no divergence line at all, so the common case is
     /// byte-for-byte what it was before the echo existed.
@@ -33,7 +34,7 @@ extension WriteReport {
         if let created {
             lines.append(CreatedTreeFormatter.text(created))
         } else if let path, let id {
-            lines.append("\(path)  \(id)")
+            lines.append("\(RowCell.text(path))  \(id)")
         }
         lines.append(contentsOf: divergences?.map(\.reportLine) ?? [])
         if let nodeRevision {

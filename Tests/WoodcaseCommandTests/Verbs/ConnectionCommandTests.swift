@@ -25,7 +25,7 @@ struct ConnectionCommandTests {
 
         #expect(run.status == 0)
         let row = try #require(run.stdoutLines.first { $0.hasSuffix(" Step") })
-        #expect(row.contains("[Start.bottom → Below.left]"), "the row reads \(row)")
+        #expect(row.contains("Start.bottom→Below.left") /* the flags cell (row shape, leaf 3HsmAU) */, "the row reads \(row)")
     }
 
     @Test("tree --json carries each end's path, anchor and name")
@@ -52,7 +52,7 @@ struct ConnectionCommandTests {
         #expect(run.status == 0, "find failed: \(run.stderr)")
         let rows = run.stdoutLines.filter { $0.hasSuffix(" Nested") }
         #expect(rows.count == 1, "\(run.stdout)")
-        #expect(rows.first?.contains("[Below.right → Dot.top]") == true)
+        #expect(rows.first?.contains("Below.right→Dot.top") == true)
     }
 
     @Test("add of a top-level connection writes no artboard position")

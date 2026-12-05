@@ -26,7 +26,7 @@ struct FindCommandTests {
         #expect(lines.count == 4)
         #expect(lines[0].hasPrefix("rev "))
         #expect(lines[0].hasSuffix("2 rows"))
-        #expect(lines[1].split(separator: " ") == ["name", "type", "rect", "id"])
+        #expect(lines[1].split(separator: " ") == ["name", "type", "rect", "flags", "id"]) // Row shape, leaf 3HsmAU.
         #expect(lines[2].hasSuffix("Ttl01"))
         #expect(lines[3].hasSuffix("Lbl01"))
     }

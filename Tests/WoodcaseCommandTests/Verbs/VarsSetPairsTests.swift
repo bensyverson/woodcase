@@ -5,6 +5,7 @@
 
 import Foundation
 import Testing
+import Woodcase
 @testable import WoodcaseCommandCore
 
 /// `vars set` with more than one `name=value` on the line.
@@ -77,7 +78,9 @@ struct VarsSetPairsTests {
             #expect(values.last?["theme"] as? [String: String] == ["mode": "dark"], "\(name) did not take --theme")
         }
         #expect(object["themes"] as? [String: [String]] == ["mode": ["dark"]])
-        #expect(run.stdout.contains("axis mode: dark"), "the axis was registered once but not reported")
+        // Row shape (leaf 3HsmAU): the axis is an `options  name` row, not an `axis X:` sentence.
+        #expect(run.stdoutLines.contains { RowCell.cells(in: $0) == ["dark", "mode"] },
+                "the axis was registered once but not reported")
     }
 
     @Test("A pair that fails its type takes the whole call with it")

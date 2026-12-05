@@ -28,7 +28,7 @@ struct TreeCommandTests {
         #expect(lines.count == 11)
         #expect(lines[0].hasPrefix("rev "))
         #expect(lines[0].hasSuffix("9 rows"))
-        #expect(lines[1].split(separator: " ") == ["name", "type", "rect", "id"])
+        #expect(lines[1].split(separator: " ") == ["name", "type", "rect", "flags", "id"]) // Row shape, leaf 3HsmAU.
         for name in ["Canvas", "Title", "Cards", "First", "Second", "Board", "Chip", "Component", "Label"] {
             #expect(lines.dropFirst(2).contains { $0.contains(name) }, "no row for \(name)")
         }
@@ -41,7 +41,7 @@ struct TreeCommandTests {
 
         let canvas = try #require(run.stdoutLines.first { $0.contains("Canvas") })
         #expect(canvas.contains("frame"))
-        #expect(canvas.contains("0,0 400×300"))
+        #expect(canvas.contains("0,0,400×300")) // The rect lost its space (row shape, leaf 3HsmAU).
         #expect(canvas.hasSuffix("Cnv01"))
     }
 
@@ -53,9 +53,9 @@ struct TreeCommandTests {
         #expect(run.status == 0)
         #expect(run.stdoutLines.count == 6)
         let overflowing = try #require(run.stdoutLines.first { $0.contains("overflows") })
-        #expect(overflowing.contains("⚠ partial"))
+        #expect(overflowing.contains("⚠partial")) // Flags are one token (row shape, leaf 3HsmAU).
         let outside = try #require(run.stdoutLines.first { $0.contains("Out01") })
-        #expect(outside.contains("⚠ clipped"))
+        #expect(outside.contains("⚠clipped"))
         let fitting = try #require(run.stdoutLines.first { $0.contains("fits") })
         #expect(!fitting.contains("⚠"))
     }

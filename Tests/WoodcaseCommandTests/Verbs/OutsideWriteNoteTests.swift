@@ -144,12 +144,13 @@ struct OutsideWriteNoteTests {
         let run = try fixture.run("activity", fixture.file.path)
         #expect(run.status == 0)
         let row = try #require(run.stdoutLines.first { $0.contains("external") })
-        // time | identity | verb | path — nobody wrote it and it touched no node.
-        let columns = row.components(separatedBy: " | ")
-        #expect(columns.count == 4)
-        #expect(columns[1].isEmpty)
-        #expect(columns[2].trimmingCharacters(in: .whitespaces) == "external")
-        #expect(columns[3] == "-")
+        // The row shape changed (leaf 3HsmAU): cells under a header, `-` for absent rather
+        // than an empty `|` column. Nobody wrote it and it touched no node.
+        let cells = RowCell.cells(in: row)
+        #expect(cells.count == 6)
+        #expect(cells[1] == nil)
+        #expect(cells[2] == "external")
+        #expect(cells.suffix(3) == ["0", nil, nil])
     }
 
     // MARK: - Undo stops there

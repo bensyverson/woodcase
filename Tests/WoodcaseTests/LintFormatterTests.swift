@@ -24,27 +24,35 @@ struct LintFormatterTests {
         message: "[migration] Format version 2.13 has never been observed"
     )
 
-    @Test("A finding is one line: severity, check, path, id, message")
+    /// The shape changed with the one row shape (leaf 3HsmAU): a header row, the message
+    /// JSON-quoted because it holds spaces, and the address last — path, then id — so a
+    /// row splits the same way every other listing's does.
+    @Test("A finding is one row under a header: severity, check, message, path, id")
     func textNamesTheNode() {
         #expect(
-            LintFormatter.text([nodeFinding])
-                == "warning clipped  Root/Overflows (Ovr01)  160,20 80×40 sits partly outside Root (200×100)"
+            LintFormatter.text([nodeFinding]) == """
+            severity  check  message  path  id
+            warning  clipped  "160,20 80×40 sits partly outside Root (200×100)"  Root/Overflows  Ovr01
+            """
         )
     }
 
-    @Test("A document-level finding says so where the path would be")
+    /// Shape change (leaf 3HsmAU): `document` became `-` in both address cells.
+    @Test("A document-level finding has no address: - in both of its cells")
     func textOfDocumentFinding() {
         #expect(
-            LintFormatter.text([documentFinding])
-                == "error pipeline  document  [migration] Format version 2.13 has never been observed"
+            LintFormatter.text([documentFinding]).split(separator: "\n").last
+                == #"error  pipeline  "[migration] Format version 2.13 has never been observed"  -  -"#
         )
     }
 
-    @Test("Findings are one per line, in the order given")
+    @Test("Findings are one row each under one header, in the order given")
     func textJoinsLines() {
         let text = LintFormatter.text([documentFinding, nodeFinding])
-        #expect(text.components(separatedBy: "\n").count == 2)
-        #expect(text.hasPrefix("error pipeline"))
+        let lines = text.components(separatedBy: "\n")
+        #expect(lines.count == 3)
+        #expect(lines[1].hasPrefix("error  pipeline"))
+        #expect(lines.map { RowCell.cells(in: $0).count } == [5, 5, 5])
         #expect(!text.hasSuffix("\n"))
     }
 

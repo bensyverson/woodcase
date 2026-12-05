@@ -259,7 +259,8 @@ struct NewerMinorCommandTests {
         let run = try fixture.run("lint", clean.path, "--severity", "notice")
 
         #expect(run.status == 0, "\(run.stdout)\(run.stderr)")
-        #expect(run.stdout.hasPrefix("notice pipeline"))
+        // Row shape (leaf 3HsmAU): lint rows are `severity  check  "message"  path  id` under a header.
+        #expect(run.stdoutLines.dropFirst().first?.hasPrefix("notice  pipeline") == true)
         #expect(run.stdout.contains(Self.newer))
     }
 

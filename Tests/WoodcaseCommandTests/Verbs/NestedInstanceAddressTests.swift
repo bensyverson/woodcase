@@ -36,7 +36,7 @@ struct NestedInstanceAddressTests {
         for row in insideInstances {
             let run = try fixture.run("get", fixture.file.path, row.id)
             #expect(run.status == 0, "get \(row.id) failed: \(run.stderr)")
-            #expect(run.stdoutLines.first?.hasPrefix("\(row.id)  ") == true)
+            #expect(run.stdoutLines.first?.hasSuffix("  \(row.id)") == true) // get opens with the ack's two lines, `path  id` then `rev  <rev>` (row shape, leaf 3HsmAU).
         }
     }
 

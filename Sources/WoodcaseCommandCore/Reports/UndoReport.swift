@@ -10,16 +10,16 @@ import Woodcase
 /// and the revision the file now holds.
 ///
 /// ```text
-/// set  ana  2026-08-29T18:41:07.123Z  Canvas/Title
-/// add  ana  2026-08-29T18:40:55.900Z  Canvas/Badge
+/// time  who  op  nodes  path  id
+/// 2026-08-29T18:41:07.123Z  ana  set  1  Canvas/Title  Ttl01
+/// 2026-08-29T18:40:55.900Z  ana  add  1  Canvas/Badge  Bdg01
 /// revision 6c1f0a72b48d3e91
 /// ```
 ///
 /// A row is one *event*, not one operation: an event's inverse may be several
-/// operations, and the thing the reader undid is the event. The columns are the verb,
-/// the identity, the time and the name path — the free-text path last, so that
-/// splitting a row on whitespace still yields the three fields an agent branches on
-/// even when a node's name contains spaces.
+/// operations, and the thing the reader undid is the event. The rows are `activity`'s
+/// own (``ActivityRowFormatter``) — so what `activity` showed is what `undo` names —
+/// under the same header, with the address last and a path with a space JSON-quoted.
 ///
 /// The trailing `revision` line is the token a following command passes back, per
 /// `project/agents/cli-design.md`: anything an agent might reason about and then
@@ -57,13 +57,13 @@ struct UndoReport: Friendly {
         /// a row and its log line read the same.
         let time: String
 
-        /// The row as one line of the text form.
+        /// The row as one line of the text form, in `activity`'s shape.
         var line: String {
-            "\(op)  \(identity)  \(time)  \(paths.first ?? Self.noTarget)"
+            AlignedTable.text(
+                [ActivityRowFormatter.cells(time: time, identity: identity, op: op, nodes: nodes, paths: paths)],
+                aligned: false
+            )
         }
-
-        /// The path column for an event that changed the document rather than a node.
-        static let noTarget = "-"
     }
 
     /// Describes a finished undo.
@@ -114,6 +114,9 @@ struct UndoReport: Friendly {
     /// and follows with the findings it would introduce.
     var text: String {
         var lines: [String] = dryRun == true ? [DryRunOption.marker] : []
+        if !undone.isEmpty {
+            lines.append(ActivityRowFormatter.header)
+        }
         lines += undone.map(\.line)
         if let revision {
             lines.append("revision \(revision)")

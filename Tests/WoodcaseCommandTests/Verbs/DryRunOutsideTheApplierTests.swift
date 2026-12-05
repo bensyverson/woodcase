@@ -231,7 +231,7 @@ struct DryRunOutsideTheApplierTests {
         )
 
         #expect(run.status == 0)
-        #expect(run.stdout.contains("error unresolved-variable"))
+        #expect(run.stdout.contains("error  unresolved-variable")) // Row shape (leaf 3HsmAU): lint rows are `severity  check  "message"  path  id` under a header.
         #expect(run.stdout.contains("$primaryColor"))
     }
 

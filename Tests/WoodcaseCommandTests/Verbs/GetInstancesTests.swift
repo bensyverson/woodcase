@@ -21,9 +21,11 @@ struct GetInstancesTests {
         let run = try fixture.run("get", fixture.file.path, "Chip", "--instances")
 
         #expect(run.status == 0)
-        let rows = run.stdoutLines.dropFirst()
+        // Row shape (leaf 3HsmAU): two header lines, the count and a header row, then
+        // `rev  placement  path  id`.
+        let rows = run.stdoutLines.dropFirst(4)
         #expect(rows.count == 3)
-        let ids: [String] = rows.map { (row: String) -> String in String(row.split(separator: " ")[1]) }
+        let ids = rows.compactMap { RowCell.cells(in: $0).last ?? nil }
         #expect(ids == ["Zta01", "Alp01", "Mid01"])
         #expect(!run.stdout.contains("Oth01"))
     }
@@ -35,7 +37,8 @@ struct GetInstancesTests {
         let run = try fixture.run("get", fixture.file.path, "Chip", "--instances")
         let revision = try Self.revision(of: "Cmp01", in: fixture)
 
-        #expect(run.stdoutLines[0] == "Cmp01  Chip  rev \(revision)  3 instances")
+        // Row shape (leaf 3HsmAU): get's own two header lines, then the count.
+        #expect(run.stdoutLines.prefix(3) == ["Chip  Cmp01", "rev  \(revision)", "3 instances"])
     }
 
     @MainActor
@@ -45,10 +48,9 @@ struct GetInstancesTests {
         let run = try fixture.run("get", fixture.file.path, "Chip", "--instances")
         let revision = try Self.revision(of: "Zta01", in: fixture)
 
-        let first = try #require(run.stdoutLines.dropFirst().first)
-        #expect(first.hasPrefix("Board/Zeta"))
-        #expect(first.contains("Zta01"))
-        #expect(first.hasSuffix("rev \(revision)"))
+        // Row shape (leaf 3HsmAU): `rev  placement  path  id`, under a header row.
+        let first = try #require(run.stdoutLines.dropFirst(4).first)
+        #expect(RowCell.cells(in: first) == [revision, "stored", "Board/Zeta", "Zta01"])
     }
 
     @Test("A definition nothing points at says so rather than printing nothing")
@@ -57,8 +59,9 @@ struct GetInstancesTests {
         let run = try fixture.run("get", fixture.file.path, "Lonely", "--instances")
 
         #expect(run.status == 0)
-        #expect(run.stdoutLines.count == 1)
-        #expect(run.stdoutLines[0].hasSuffix("no instances"))
+        // Row shape (leaf 3HsmAU): get's two header lines, then the count.
+        #expect(run.stdoutLines.count == 3)
+        #expect(run.stdoutLines[2] == "no instances")
     }
 
     // MARK: - JSON

@@ -27,9 +27,10 @@ struct CopyTimesTests {
         let lines = run.stdoutLines
         // 3 created roots (each a leaf, so one line each) + the document line.
         try #require(lines.count == 4)
-        #expect(lines[0].hasPrefix("Bar 1  "))
-        #expect(lines[1].hasPrefix("Bar 2  "))
-        #expect(lines[2].hasPrefix("Bar 3  "))
+        // A created name with a space is JSON-quoted (row shape, leaf 3HsmAU).
+        #expect(lines[0].hasPrefix(#""Bar 1"  "#))
+        #expect(lines[1].hasPrefix(#""Bar 2"  "#))
+        #expect(lines[2].hasPrefix(#""Bar 3"  "#))
         #expect(lines[3].hasPrefix("document  "))
 
         let probe = try PenFileProbe(fixture.file)

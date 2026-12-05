@@ -70,7 +70,8 @@ struct PenFileFollowerContractTests {
         let view = try #require(event?.view)
         #expect(view.identity == "claude")
         #expect(view.verb == .get)
-        #expect(view.nodes == [String(run.stdoutLines[0].split(separator: " ")[0])])
+        // get's header is the ack's `path  id` now (row shape, leaf 3HsmAU): the id is last.
+        #expect(view.nodes == [RowCell.cells(in: run.stdoutLines[0]).last ?? nil].compactMap(\.self))
         let header = try #require(try fixture.run("tree", fixture.file.path, "--depth", "0").stdoutLines.first)
         #expect(view.revision == String(header.split(separator: " ")[1]))
     }

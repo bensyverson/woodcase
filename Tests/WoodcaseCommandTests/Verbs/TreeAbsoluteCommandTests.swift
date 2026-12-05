@@ -28,7 +28,7 @@ struct TreeAbsoluteCommandTests {
 
         #expect(run.status == 0)
         let leaf = try #require(run.stdoutLines.first { $0.hasSuffix("gaLFu") })
-        #expect(leaf.contains("0,0 30×20"))
+        #expect(leaf.contains("0,0,30×20")) // The rect lost its space (row shape, leaf 3HsmAU).
     }
 
     @Test("--absolute prints the same rect in document space")
@@ -38,7 +38,7 @@ struct TreeAbsoluteCommandTests {
 
         #expect(run.status == 0)
         let leaf = try #require(run.stdoutLines.first { $0.hasSuffix("gaLFu") })
-        #expect(leaf.contains("209,24 30×20"))
+        #expect(leaf.contains("209,24,30×20")) // The rect lost its space (row shape, leaf 3HsmAU).
     }
 
     @Test("The header says the listing is absolute, so a saved outline is unambiguous")

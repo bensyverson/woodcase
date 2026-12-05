@@ -69,3 +69,7 @@ rule: `harness.md` ▸ Your context fill and the subagent 40% line assume `conte
 ## 2026-12-04 — delegation.md cites a subagent.md this repo lacks
 
 rule: delegation.md (Briefing template, Traps) tells every brief to start "First read project/agents/subagent.md" and says the sync step lives in subagent.md ▸ Start, but this repo has no project/agents/subagent.md. Briefs this session carried its rules inline; either ship the file with the shared agents docs or drop the reference.
+
+## 2026-12-05 — cli-design.md has no rule for a row's cells
+
+rule: cli-design.md ▸ Output says "rows over documents" but not how a cell is written, so every verb invented its own and names, sentences and `--props` values with spaces broke row parsing (audit F5/F7, leaf 3HsmAU). Proposed rule for Rows: one shape for every listing — a header row, one row per item, the address (path, then id) last, padding cosmetic; and one cell rule — a cell with whitespace is JSON-quoted, `-` is absent, a literal `-` (or empty string, or a leading `"`) is quoted, everything else bare; a cell that names a value prints the form the write verb takes back, so it round-trips. Woodcase's is `RowCell`.

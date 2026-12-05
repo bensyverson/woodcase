@@ -134,7 +134,7 @@ struct ActivityCommandTests {
         let run = try fixture.run("activity", "--file", fixture.file.path)
 
         #expect(run.status == 0)
-        #expect(run.stdoutLines.count == 1)
+        #expect(run.stdoutLines.count == 2) // The header row, then the one event (row shape, leaf 3HsmAU).
         #expect(run.stdout.contains("first"))
         #expect(!run.stdout.contains("mode"))
     }
@@ -149,7 +149,7 @@ struct ActivityCommandTests {
         let run = try fixture.run("activity", "--file", path)
 
         #expect(run.status == 0)
-        #expect(run.stdoutLines.count == 1)
+        #expect(run.stdoutLines.count == 2) // The header row, then the one event (row shape, leaf 3HsmAU).
         #expect(run.stdout.contains("renamed"))
     }
 
@@ -165,7 +165,7 @@ struct ActivityCommandTests {
         let run = try fixture.run("activity", fixture.file.path)
 
         #expect(run.status == 0)
-        #expect(run.stdoutLines.count == 1)
+        #expect(run.stdoutLines.count == 2) // The header row, then the one event (row shape, leaf 3HsmAU).
         #expect(run.stdout.contains("first"))
         #expect(!run.stdout.contains("mode"))
     }
@@ -178,7 +178,7 @@ struct ActivityCommandTests {
         let run = try fixture.run("activity", fixture.file.path, "--file", fixture.file.path)
 
         #expect(run.status == 0)
-        #expect(run.stdoutLines.count == 1)
+        #expect(run.stdoutLines.count == 2) // The header row, then the one event (row shape, leaf 3HsmAU).
         #expect(run.stdout.contains("first"))
     }
 
@@ -205,7 +205,7 @@ struct ActivityCommandTests {
         let run = try fixture.run("activity", path)
 
         #expect(run.status == 0)
-        #expect(run.stdoutLines.count == 1)
+        #expect(run.stdoutLines.count == 2) // The header row, then the one event (row shape, leaf 3HsmAU).
         #expect(run.stdout.contains("renamed"))
     }
 
@@ -220,7 +220,7 @@ struct ActivityCommandTests {
         let run = try fixture.run("activity", "--as", "ana")
 
         #expect(run.status == 0)
-        #expect(run.stdoutLines.count == 1)
+        #expect(run.stdoutLines.count == 2) // The header row, then the one event (row shape, leaf 3HsmAU).
         #expect(run.stdout.contains("ana"))
         #expect(!run.stdout.contains("ben-did-this"))
     }
@@ -237,7 +237,7 @@ struct ActivityCommandTests {
         let run = try fixture.run("activity", "-n", "1")
 
         #expect(run.status == 0)
-        #expect(run.stdoutLines.count == 1)
+        #expect(run.stdoutLines.count == 2) // The header row, then the one event (row shape, leaf 3HsmAU).
         #expect(run.stdout.contains("third"))
     }
 

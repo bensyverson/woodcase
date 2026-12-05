@@ -25,11 +25,11 @@ struct GetInstancesFillTests {
         let run = try fixture.run("get", fixture.file.path, "Chip", "--instances")
 
         #expect(run.status == 0)
-        #expect(run.stdoutLines[0].hasSuffix("4 instances"))
-        let rows = Array(run.stdoutLines.dropFirst())
-        let ids: [String] = rows.map { (row: String) -> String in
-            String(row.split(separator: " ", omittingEmptySubsequences: true)[1])
-        }
+        // Row shape (leaf 3HsmAU): two header lines, the count, a header row, then rows
+        // of `rev  placement  path  id`.
+        #expect(run.stdoutLines[2] == "4 instances")
+        let rows = Array(run.stdoutLines.dropFirst(4))
+        let ids = rows.compactMap { RowCell.cells(in: $0).last ?? nil }
         #expect(ids == Self.ids)
     }
 
@@ -41,13 +41,12 @@ struct GetInstancesFillTests {
         let holder = try Self.revision(of: "Hld01", in: fixture)
         let swapper = try Self.revision(of: "Swp01", in: fixture)
 
-        let rows = Array(run.stdoutLines.dropFirst())
+        // Row shape (leaf 3HsmAU): `rev  placement  path  id`, every row placed.
+        let rows = Array(run.stdoutLines.dropFirst(4)).map(RowCell.cells(in:))
         try #require(rows.count == 4)
-        #expect(rows[1].hasPrefix("Board/Holder/Body/Filled"))
-        #expect(rows[1].hasSuffix("Hld01/Fil01  rev \(holder)  fill"))
-        #expect(rows[2].hasPrefix("Board/Swapper/#Pin01"))
-        #expect(rows[2].hasSuffix("Swp01/Pin01  rev \(swapper)  replacement"))
-        #expect(!rows[0].hasSuffix("fill") && !rows[3].hasSuffix("fill"), "a stored instance carries no marker")
+        #expect(rows[1] == [holder, "fill", "Board/Holder/Body/Filled", "Hld01/Fil01"])
+        #expect(rows[2] == [swapper, "replacement", "Board/Swapper/#Pin01", "Swp01/Pin01"])
+        #expect(rows[0][1] == "stored" && rows[3][1] == "stored")
     }
 
     @MainActor
@@ -77,7 +76,8 @@ struct GetInstancesFillTests {
 
         let run = try fixture.run("get", fixture.file.path, fill.id)
         #expect(run.status == 0, "\(run.stderr)")
-        #expect(run.stdoutLines.first == "\(fill.id)  \(fill.address)  rev \(fill.rev)")
+        // get's header is the ack's two lines (row shape, leaf 3HsmAU).
+        #expect(run.stdoutLines.prefix(2) == ["\(fill.address)  \(fill.id)", "rev  \(fill.rev)"])
     }
 
     @MainActor
@@ -90,7 +90,7 @@ struct GetInstancesFillTests {
 
         let run = try fixture.run("get", fixture.file.path, replacement.id)
         #expect(run.status == 0, "\(run.stderr)")
-        #expect(run.stdoutLines.first == "\(replacement.id)  \(replacement.address)  rev \(replacement.rev)")
+        #expect(run.stdoutLines.prefix(2) == ["\(replacement.address)  \(replacement.id)", "rev  \(replacement.rev)"])
     }
 
     // MARK: - Helpers

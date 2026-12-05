@@ -11,8 +11,9 @@ import Woodcase
 ///
 /// ```text
 /// $ woodcase activity demo.pen -n 5
-/// 16:31:04 | ana | set      | layout-vertical/first
-/// 16:31:05 | ana | theme    | -
+/// time  who  op  nodes  path  id
+/// 2026-08-29T16:31:04.120Z  ana  set  1  layout-vertical/first  Fst01
+/// 2026-08-29T16:31:05.004Z  ana  theme  0  -  -
 /// ```
 ///
 /// The file and `--as` narrow the feed. The file may be written as the first argument,
@@ -35,9 +36,11 @@ struct Activity: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "Read: the activity log of edits applied to .pen files.",
         discussion: """
-        Prints the most recent events, newest last, as one line each — time, identity, \
-        verb, path — or every matching event as JSON (--json), one event per line in \
-        the same form the log stores, so it round-trips.
+        Prints the most recent events, newest last, under a header row: one row each \
+        — the log's UTC time, who, the verb, how many nodes it touched, and the first \
+        node's path and id, last; a path with a space is JSON-quoted and - is absent. \
+        Or every matching event as JSON (--json), one event per line in the same form \
+        the log stores, so it round-trips.
 
         A read verb: it opens no .pen file at all, only the log. A bundle's log is \
         its own history/, one file per writer, merged by time; a bare file's is the \
@@ -134,13 +137,15 @@ struct Activity: AsyncParsableCommand {
 
             do {
                 let page = try reader.read(file: fileURL, identity: who)
-                try Self.printEvents(Array(page.events.suffix(count)), json: output.json)
+                let initial = Array(page.events.suffix(count))
+                try Self.printEvents(initial, json: output.json, withHeader: true)
 
                 guard follow else { return }
                 try await Self.printFollowing(
                     // A cursor, not a byte offset: a bundle's history is one file per writer.
                     reader.follow(after: page.cursor ?? .start, file: fileURL, identity: who),
                     json: output.json,
+                    headed: !initial.isEmpty,
                     until: parentWatch
                 )
             } catch let error as PenFileError {
@@ -162,15 +167,19 @@ struct Activity: AsyncParsableCommand {
     /// - Parameters:
     ///   - events: The feed of newly appended events.
     ///   - json: Whether to print each event's own JSON line instead of a row.
+    ///   - headed: Whether the header row is already out, above the rows printed before
+    ///     following began.
     ///   - parentWatch: The launcher to outlive, recorded before anything was printed.
-    /// - Throws: Whatever ``printEvents(_:json:)`` throws.
+    /// - Throws: Whatever ``printEvents(_:json:withHeader:)`` throws.
     private static func printFollowing(
-        _ events: ActivityReader.Follow, json: Bool, until parentWatch: ParentProcessWatch
+        _ events: ActivityReader.Follow, json: Bool, headed: Bool, until parentWatch: ParentProcessWatch
     ) async throws {
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask {
+                var headed = headed
                 for await event in events {
-                    try printEvents([event], json: json)
+                    try printEvents([event], json: json, withHeader: !headed)
+                    headed = true
                 }
             }
             group.addTask {
@@ -252,8 +261,13 @@ struct Activity: AsyncParsableCommand {
     /// - Parameters:
     ///   - events: The events to print, in the order to print them.
     ///   - json: Whether to print each event's own JSON line instead of a row.
+    ///   - withHeader: Whether to print the header row above the rows — once per run,
+    ///     before the first row, and never over nothing or above JSON lines.
     /// - Throws: Whatever ``ActivityEvent/jsonLine()`` throws.
-    private static func printEvents(_ events: [ActivityEvent], json: Bool) throws {
+    private static func printEvents(_ events: [ActivityEvent], json: Bool, withHeader: Bool) throws {
+        if withHeader, !json, !events.isEmpty {
+            print(ActivityRowFormatter.header)
+        }
         for event in events {
             if json {
                 try print(String(decoding: event.jsonLine(), as: UTF8.self))

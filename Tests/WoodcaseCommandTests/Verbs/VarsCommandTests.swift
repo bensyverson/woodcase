@@ -31,34 +31,36 @@ struct VarsCommandTests {
 
     // MARK: - Listing
 
-    @Test("A bare `vars <file>` lists each variable's name, type, reference count and value")
+    /// Row shape (leaf 3HsmAU): a header, then `type  refs  vars  theme  value  name` per value.
+    @Test("A bare `vars <file>` lists each variable's type, reference counts, value and name")
     func listsSimpleVariables() throws {
         let fixture = try CommandFixture(fixture: "parser-variables.pen")
         let run = try fixture.run("vars", fixture.file.path)
         #expect(run.status == 0)
         #expect(run.stdout == """
         variables
-          headline      string   1 ref   Breaking News
-          primaryColor  color    1 ref   #FF6600
-          showSubtitle  boolean  0 refs  true
-          spacing       number   0 refs  16
+        type     refs  vars  theme  value            name
+        string   1     0     -      "Breaking News"  headline
+        color    1     0     -      #FF6600          primaryColor
+        boolean  0     0     -      true             showSubtitle
+        number   0     0     -      16               spacing
 
         """)
     }
 
-    @Test("A themed variable shows one indented row per variant, and the axes follow")
+    /// Row shape (leaf 3HsmAU): a header, then `type  refs  vars  theme  value  name` per value.
+    @Test("A themed variable shows one row per variant, and the axes follow")
     func listsThemedVariablesAndAxes() throws {
         let fixture = try CommandFixture(fixture: "parser-themed-variables.pen")
         let run = try fixture.run("vars", fixture.file.path)
         #expect(run.status == 0)
-        #expect(run.stdout.contains("  bgColor   color   1 ref\n"))
-        #expect(run.stdout.contains("    mode=light  #FFFFFF\n"))
-        #expect(run.stdout.contains("    mode=dark   #1A1A1A\n"))
-        #expect(run.stdout.contains("    *"))
-        #expect(run.stdout.contains("#F0F0F0"))
+        let rows = run.stdoutLines.map(RowCell.cells(in:))
+        #expect(rows.contains(["color", "1", "0", "mode=light", "#FFFFFF", "bgColor"]))
+        #expect(rows.contains(["color", "1", "0", "mode=dark", "#1A1A1A", "bgColor"]))
+        #expect(rows.contains(["color", "1", "0", "*", "#F0F0F0", "bgColor"]))
         #expect(run.stdout.contains("axes\n"))
-        #expect(run.stdout.contains("  density  compact, regular\n"))
-        #expect(run.stdout.contains("  mode     light, dark\n"))
+        #expect(rows.contains(["compact,regular", "density"]))
+        #expect(rows.contains(["light,dark", "mode"]))
     }
 
     @Test("`--json` carries the variants, the axes and the document revision")
@@ -104,7 +106,7 @@ struct VarsCommandTests {
         let fixture = try CommandFixture(fixture: "parser-variables.pen")
         let run = try fixture.run("vars", "set", fixture.file.path, "brand=#123456", "--as", "ana")
         #expect(run.status == 0)
-        #expect(run.stdout.contains("brand  color  0 refs  #123456"))
+        #expect(run.stdoutLines.contains { RowCell.cells(in: $0) == ["color", "0", "0", nil, "#123456", "brand"] }) // Row shape (leaf 3HsmAU): a header, then `type  refs  vars  theme  value  name` per value.
         #expect(run.stdout.contains("revision "))
         let stored = try #require(variable("brand", in: fixture.file))
         #expect(stored["type"] as? String == "color")
@@ -164,7 +166,7 @@ struct VarsCommandTests {
             "--theme", "mode=dark", "--add-option", "--as", "ana"
         )
         #expect(run.status == 0)
-        #expect(run.stdout.contains("axis mode: dark"))
+        #expect(run.stdoutLines.contains { RowCell.cells(in: $0) == ["dark", "mode"] }) // Row shape (leaf 3HsmAU): an axis is an `options  name` row under a header.
 
         let themes = try #require(document(fixture.file)["themes"] as? [String: [String]])
         #expect(themes == ["mode": ["dark"]])
@@ -313,7 +315,7 @@ struct VarsCommandTests {
             "vars", "axis", "add", fixture.file.path, "mode=light,dark", "--as", "ana"
         )
         #expect(run.status == 0)
-        #expect(run.stdout.contains("mode  light, dark"))
+        #expect(run.stdoutLines.contains { RowCell.cells(in: $0) == ["light,dark", "mode"] }) // Row shape (leaf 3HsmAU): an axis is an `options  name` row under a header.
         #expect(run.stdout.contains("revision "))
         let themes = try #require(document(fixture.file)["themes"] as? [String: [String]])
         #expect(themes == ["mode": ["light", "dark"]])

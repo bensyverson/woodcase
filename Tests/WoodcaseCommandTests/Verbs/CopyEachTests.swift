@@ -54,9 +54,10 @@ struct CopyEachTests {
         #expect(run.stderr.isEmpty)
         let lines = run.stdoutLines
         try #require(lines.count == 4, "expected three created roots and a document line: \(run.stdout)")
-        #expect(lines[0].hasPrefix("Chip A  "))
-        #expect(lines[1].hasPrefix("Chip B  "))
-        #expect(lines[2].hasPrefix("Chip C  "))
+        // A created name with a space is JSON-quoted (row shape, leaf 3HsmAU).
+        #expect(lines[0].hasPrefix(#""Chip A"  "#))
+        #expect(lines[1].hasPrefix(#""Chip B"  "#))
+        #expect(lines[2].hasPrefix(#""Chip C"  "#))
         #expect(lines[3].hasPrefix("document  "))
 
         let probe = try PenFileProbe(fixture.file)

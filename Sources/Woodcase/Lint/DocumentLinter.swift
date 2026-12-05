@@ -500,7 +500,7 @@ public enum DocumentLinter {
         axes.joined(separator: " and ")
     }
 
-    /// A rect as `x,y w×h`, matching what a tree row prints.
+    /// A rect as `x,y w×h`, the form a finding's sentence reads it in.
     private static func describe(_ rect: PenRect) -> String {
         "\(number(rect.x)),\(number(rect.y)) \(number(rect.width))×\(number(rect.height))"
     }

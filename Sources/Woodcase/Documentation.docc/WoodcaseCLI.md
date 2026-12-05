@@ -233,6 +233,31 @@ Card  ALu8G
   Title  x9Kqp
 ```
 
+### Rows
+
+Every listing — `tree`, `find`, `lint`, `vars`, `activity`, `undo`, `get --instances` —
+prints rows of one shape: a header row naming the columns, one row per item, and the
+item's address last (its name path, then its id). Cells follow one rule (``RowCell``):
+
+| The value | The cell |
+|---|---|
+| absent | `-` |
+| holding whitespace | JSON-quoted: `"Good morning"`, `"banking-home / Dark"` |
+| the literal `-`, the empty string, or opening with `"` | JSON-quoted: `"-"`, `""` |
+| anything else | bare, byte for byte: `Card`, `\$24,562.80` |
+
+So no cell outside quotes holds a space: split a row on runs of spaces, decode a cell
+that opens with `"` as a JSON string, read `-` as absent, and the cells line up with the
+header. The padding between cells is cosmetic — `lint`, `activity` and `undo` print none
+at all, so a row is the same bytes whatever else the listing holds — and the one place
+whitespace means something is `tree`'s leading indentation, which is depth.
+
+A `--props` cell goes one step further: it prints a value the way `set` takes it back,
+so a string that would read as a number, a keyword or JSON is quoted too (`"240"`,
+`"true"`), and copying the cell into `set … key=<cell>` writes the value it came from.
+A write's acknowledgment (`Canvas/Title  Ttl01`) and `get`'s first two lines follow the
+same rule.
+
 ### `--dry-run`
 
 Every write verb takes `--dry-run`, which rehearses the write instead of making it:
@@ -251,8 +276,9 @@ both of its refusals — the path already exists (exit 3), the parent directory 
 $ woodcase set design.pen Cards/First kind.width=900 --dry-run
 dry run  nothing written
 Canvas/Cards/First  Cd101
-warning clipped  Canvas/Cards/First (Cd101)  0,0 900×60 sits partly outside Cards (380×200). …
-warning clipped  Canvas/Cards/Second (Cd201)  900,0 100×60 sits entirely outside Cards (380×200). …
+severity  check  message  path  id
+warning  clipped  "0,0 900×60 sits partly outside Cards (380×200). Part of it is cut off if the parent clips."  Canvas/Cards/First  Cd101
+warning  clipped  "900,0 100×60 sits entirely outside Cards (380×200). None of it is visible."  Canvas/Cards/Second  Cd201
 ```
 
 Three things differ from the real write's answer.
@@ -263,8 +289,8 @@ Three things differ from the real write's answer.
   edit would have made names nothing on disk; printing it would be the plausible wrong
   answer `rm` already declines to give for the node it deleted. Rehearse, then run the
   verb for real, and read the revision from that.
-- **The findings the write would introduce** follow the report, in `lint`'s own line
-  format, so `--dry-run | grep '^error'` reads the same as `lint | grep '^error'`. Only
+- **The findings the write would introduce** follow the report, in `lint`'s own rows
+  under its header, so `--dry-run | grep '^error'` reads the same as `lint | grep '^error'`. Only
   the *new* ones: a node that already tripped a check still trips it, so a file that
   already lints dirty does not bury the answer. `--json` carries them under `lint`.
 
@@ -290,11 +316,13 @@ that puts them together into a working loop, with a real transcript for each.
 
 Print the settled node tree, one row per node — the read that replaces most
 screenshots. The first line carries the document revision and the second names the
-columns; each row is the node's name indented by depth, its type, the settled rect as
-`x,y w×h`, any `--props` columns, and its id. Markers ride on the name: `*` for a
-reusable component definition, `+N` for children the listing left out, `⚠ partial` /
-`⚠ clipped` for a node that leaves its parent. The last field of a row is always an
-address every other verb accepts.
+columns; each row is the node's name indented by depth (JSON-quoted when it holds a
+space), its type, the settled rect as `x,y,w×h`, its flags, any `--props` columns, and
+its id. A `*` before the name marks a reusable component definition. The flags cell is
+`-`, or a comma-joined list: `+N` for children the listing left out, `1run` / `3runs` for
+a text styled by runs (`⚠stale-runs` when they were made for other words), a
+connection's ends, and `⚠partial` / `⚠clipped` for a node that leaves its parent. The
+last cell of a row is always an address every other verb accepts; see *Rows* above.
 
 ```bash
 woodcase tree design.pen
@@ -376,13 +404,15 @@ the predicate is already given, so a lone operand is the subtree.
 
 ### `get`
 
-Print one node as canonical `.pen` JSON, with its revision on the header line. The node
+Print one node as canonical `.pen` JSON, under the two lines a write answers with — its
+name path and id, then `rev` and its revision. The node
 is printed as the file *stores* it, children stripped — `tree` is the structural read.
 `--expand` prints it as it renders instead: instances expanded, overrides applied.
 
 `--instances` asks the opposite question of a reusable component — which `ref` nodes
 draw it, those slot fills and replacing overrides write included — and prints one row
-per instance instead of a node. See <doc:WoodcaseEditor>.
+per instance instead of a node: its revision, its placement (`stored`, `fill`,
+`replacement` or `repoint`), its path and its id. See <doc:WoodcaseEditor>.
 
 ```bash
 woodcase get design.pen Dashboard/Header/Title
@@ -424,7 +454,9 @@ container keeps, and its `boardID` and `boardOffset` from that board's corner.
 
 Report what is wrong with the file, from its settled layout: broken refs, unresolved
 variables, text with no fill, containers that cannot size themselves, clipped nodes.
-Exits 1 when it finds anything, so it composes as an assertion. See <doc:WoodcaseLint>.
+Exits 1 when it finds anything, so it composes as an assertion. Each finding is a row
+under a header — severity, check, the sentence JSON-quoted, then the node's path and
+id (`-` and `-` for a finding about the document). See <doc:WoodcaseLint>.
 
 ```bash
 woodcase lint design.pen && woodcase render design.pen
@@ -561,8 +593,16 @@ threads there are; a node that does not resolve, with its near misses.
 
 ### `activity`
 
-Show the log of committed edits, newest last, one line each — time, identity, verb,
-path. `--follow` keeps printing as new events arrive. See <doc:WoodcaseActivityLog>.
+Show the log of committed edits, newest last, under a header row: one row each — the
+log's UTC time, who, the verb, how many nodes it touched, and the first node's path and
+id. `--follow` keeps printing as new events arrive. See <doc:WoodcaseActivityLog>.
+
+```text
+$ woodcase activity banking.pen -n 2
+time  who  op  nodes  path  id
+2026-12-05T15:30:45.475Z  ana  add  2  banking-home/header/Pill  SH7Tz
+2026-12-05T15:30:45.476Z  ana  set  1  banking-home/header/Pill  SH7Tz
+```
 
 ```bash
 woodcase activity --file design.pen -n 20
@@ -1228,7 +1268,9 @@ is stepped over rather than replayed — `undo` is not `redo`.
 
 One step is one **transaction**: every event of one command shares a batch id, so a
 batch, a `cp --times 3` or an `apply` goes back with a single `undo`, and `-n` counts
-commands rather than log rows. `--event` reverses one row instead.
+commands rather than log rows. `--event` reverses one row instead. It answers with the
+rows it reversed, newest first, in `activity`'s shape under its header, then the
+revision the file is now at.
 
 ```bash
 woodcase undo design.pen --as ana
@@ -1260,7 +1302,9 @@ since the migrate undo as usual.
 ### `vars`
 
 List, set and remove the document's variables and theme axes. A bare `vars <file>`
-lists — variables with a reference count each, then the axes.
+lists — the variables, one row per value under a header (type, how many nodes and
+variables reference it, the theme pin — `-` for a plain value, `*` for a themed
+variable's default — the value, and the name last), then the axes (options, name).
 
 ```bash
 woodcase vars design.pen

@@ -217,8 +217,9 @@ struct DryRunTests {
         let run = try fixture.run("set", fixture.file.path, "Cards/First", "kind.width=900", "--dry-run")
 
         #expect(run.status == 0)
-        #expect(run.stdout.contains("warning clipped  Canvas/Cards/First (Cd101)"))
-        #expect(run.stdout.contains("warning clipped  Canvas/Cards/Second (Cd201)"))
+        // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
+        #expect(run.stdoutLines.contains { $0.hasPrefix("warning  clipped  ") && $0.hasSuffix("  Canvas/Cards/First  Cd101") })
+        #expect(run.stdoutLines.contains { $0.hasPrefix("warning  clipped  ") && $0.hasSuffix("  Canvas/Cards/Second  Cd201") })
     }
 
     @Test("A dry run does not repeat findings the file already had")
@@ -229,7 +230,7 @@ struct DryRunTests {
 
         // The fixture trips `text-without-fill` twice and `clipped` once on its own.
         #expect(!run.stdout.contains("text-without-fill"))
-        #expect(!run.stdout.contains("warning clipped  Canvas/Cards (Crd01)"))
+        #expect(!run.stdout.contains("  Canvas/Cards  Crd01"))
     }
 
     @Test("Findings do not change the exit code: a dry run that would lint dirty still exits 0")

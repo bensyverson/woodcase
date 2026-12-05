@@ -869,17 +869,17 @@ pre-order, with the geometry the layout engine actually produced.
 ```swift
 let rows = try TreeView.rows(of: editable, depth: 2)
 print(TreeFormatter.text(rows))
-// name                   type       rect           id
-// Card                   frame      0,0 200×100    Card1
-//   fits                 rectangle  10,10 50×50    Fit01
-//   overflows ⚠ partial  rectangle  160,20 80×40   Ovr01
-//   #Out01 ⚠ clipped     rectangle  260,120 20×20  Out01
+// name         type       rect           flags     id
+// Card         frame      0,0,200×100    -         Card1
+//   fits       rectangle  10,10,50×50    -         Fit01
+//   overflows  rectangle  160,20,80×40   ⚠partial  Ovr01
+//   #Out01     rectangle  260,120,20×20  ⚠clipped  Out01
 ```
 
 **Settled, not authored.** Every read runs the pipeline first — materialize, expand
 refs, resolve variables for the chosen `theme`, lay out — so a rect is what renders,
-not what the file typed. Rects are already parent-local, so a row's `x,y w×h` is
-directly comparable with its parent's `0,0 w×h`; ``TreeRow/clip`` is that comparison,
+not what the file typed. Rects are already parent-local, so a row's `x,y,w×h` is
+directly comparable with its parent's `0,0,w×h`; ``TreeRow/clip`` is that comparison,
 flagging a child that crosses its parent's edge (`partial`) or misses it entirely
 (`full`). The pipeline is side-effect-free: it does not touch the document's layout
 cache. Unlike ``EditableDocument/computeLayout(textMeasurer:)`` it keeps reusable

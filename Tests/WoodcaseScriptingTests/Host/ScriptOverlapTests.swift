@@ -48,9 +48,10 @@ struct ScriptOverlapTests {
         let findings = overlaps(of: run)
         #expect(findings.count == 1)
         #expect(
-            LintFormatter.text(findings) == "warning artboard-overlap  Checkout (Chk01)  "
-                + "100,0 200×100 overlaps Home (Home1) 0,0 200×100. Artboards do not overlap: "
-                + "run `woodcase set design.pen Chk01 common.x=300` to put it clear by 100pt."
+            // Row shape (leaf 3HsmAU): the finding is lint's row — message quoted, address last.
+            LintFormatter.row(findings[0]) == #"warning  artboard-overlap  "100,0 200×100 overlaps Home (Home1) "#
+                + #"0,0 200×100. Artboards do not overlap: run `woodcase set design.pen Chk01 common.x=300` "#
+                + #"to put it clear by 100pt."  Checkout  Chk01"#
         )
     }
 

@@ -10,11 +10,11 @@ import Woodcase
 ///
 /// Artboards do not overlap. A write that creates an overlap is still applied — the
 /// caller may be mid-edit, and refusing would cost more than it saved — but it says so:
-/// one line on standard error per pair it created, in exactly the form `lint` prints
-/// the same finding, so the two are recognizably one fact.
+/// one line on standard error per pair it created, in exactly the row `lint` prints
+/// for the same finding, so the two are recognizably one fact.
 ///
 /// ```text
-/// warning artboard-overlap  Checkout (Chk01)  100,0 200×100 overlaps Home (Home1) …
+/// warning  artboard-overlap  "100,0 200×100 overlaps Home (Home1) …"  Checkout  Chk01
 /// ```
 ///
 /// Only pairs the write **created** are reported. An overlap that was already in the
@@ -48,12 +48,12 @@ enum RootOverlapWarnings {
             .map { line(of: $0.finding(in: document, file: file)) }
     }
 
-    /// One finding's line, as `lint` prints it.
+    /// One finding's line: the row `lint` prints for it, without `lint`'s header.
     ///
     /// - Parameter finding: The finding to render.
     /// - Returns: The line.
     static func line(of finding: LintFinding) -> String {
-        LintFormatter.text([finding])
+        LintFormatter.row(finding)
     }
 
     /// Writes the lines to standard error, where everything a verb says about its work

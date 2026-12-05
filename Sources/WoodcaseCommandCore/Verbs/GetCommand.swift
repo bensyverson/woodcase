@@ -19,9 +19,10 @@ struct Get: AsyncParsableCommand {
         A read verb: it takes a shared lock, writes nothing, and leaves the file's \
         bytes and modification date alone.
 
-        The first line is the node's id-form address, its name path, and its \
-        revision — quote that back with --rev on the write that follows (it is the \
-        node's, not the document's). The JSON is \
+        The first two lines are the ones a write answers with: the node's name path \
+        (JSON-quoted when it holds a space) and its id-form address, then `rev` and \
+        the node's revision — quote that back with --rev on the write that follows (it \
+        is the node's, not the document's). The JSON is \
         the node as the file stores it, without its children: `woodcase tree` is the \
         structural read.
 
@@ -37,20 +38,22 @@ struct Get: AsyncParsableCommand {
         every id prefixed by the instance's own. Those descendant ids \
         (`Nav01/Bdg01/Cnt01`) are addresses every other verb accepts; the instance's \
         own root is an expansion artifact (`Nav01/Btn01`) and is still addressed as \
-        the ref, which is what the header line prints. An address that points \
+        the ref, which is what the header lines print. An address that points \
         *inside* an instance is always answered this way, because it names no stored \
         node; its revision is the instance's, since that is where an override to it \
         is written. Variables are left as written — `woodcase tree --props` reports \
         resolved values.
 
         --instances asks the opposite question of a reusable component: which `ref` \
-        nodes draw it. One row per instance — address, id and its own revision, in \
-        document order — under the same header line, so an agent about to override \
+        nodes draw it. Under the same two header lines and a count, one row per \
+        instance in document order — its own revision, how it is placed, its address \
+        and its id, under a header row — so an agent about to override \
         one already holds the pin that write needs. An instance written inside a slot \
         fill, or as an override replacing a node or repointing a nested ref, has no id \
         of its own: its row names it by expanded address (`Card1/Btn2`), carries the \
-        revision of the ref whose override writes it, and ends `fill`, `replacement` \
-        or `repoint` — a `set` on it is an override on that ref. These are the instances `rm` counts too. It prints no \
+        revision of the ref whose override writes it, and is placed `fill`, \
+        `replacement` or `repoint` rather than `stored` — a `set` on it is an override \
+        on that ref. These are the instances `rm` counts too. It prints no \
         node, so it does not combine with --expand, and a node that is not reusable is \
         refused rather than answered with an empty list.
 
@@ -119,7 +122,7 @@ struct Get: AsyncParsableCommand {
 
     // MARK: - Output
 
-    /// The bytes the verb prints: the wrapped report, or the header line and the node.
+    /// The bytes the verb prints: the wrapped report, or the two header lines and the node.
     ///
     /// - Parameter found: The node and its revision.
     /// - Returns: The whole of stdout, without a trailing newline.
@@ -128,14 +131,14 @@ struct Get: AsyncParsableCommand {
         guard !output.json else {
             return try CanonicalJSON.text(found.report)
         }
-        let header = "\(found.address)  \(found.path)  rev \(found.revision)"
+        let header = "\(RowCell.text(found.path))  \(found.address)\nrev  \(found.revision)"
         let json = try CanonicalJSON.text(found.node)
         let props = ParameterListFormatter.text(found.parameters)
         let natural = NaturalPathListFormatter.text(found.report.properties)
         return [header, props, natural, json].compactMap(\.self).joined(separator: "\n")
     }
 
-    /// The bytes `--instances` prints: the definition's header line and one row per
+    /// The bytes `--instances` prints: the definition's header lines and one row per
     /// `ref` that draws it.
     ///
     /// - Parameter report: The definition and its instances, from ``InstanceLookup``.

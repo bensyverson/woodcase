@@ -63,7 +63,7 @@ struct TextSpansOverrideCommandTests {
         #expect(run.stderr.contains("--unset kind.spans"), "\(run.stderr)")
 
         let lint = try fixture.run("lint", fixture.file.path)
-        #expect(lint.stdout.contains("spans-stale  First/Title (Ins01/Ttl01)"), "\(lint.stdout)")
+        #expect(lint.stdout.contains("  First/Title  Ins01/Ttl01"), "\(lint.stdout)") // Row shape (leaf 3HsmAU): lint rows are `severity  check  "message"  path  id` under a header.
     }
 
     @Test("override says nothing when the instance gives the text no spans of its own")

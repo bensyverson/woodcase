@@ -81,7 +81,7 @@ enum ScriptRunFormatter {
         case .warning:
             return Transcript(stdout: [], stderr: ["warning  \(event.text ?? "")"])
         case .overlap:
-            // Already a lint line — `warning artboard-overlap  …` — so it carries its own
+            // Already a lint row — `warning  artboard-overlap  …` — so it carries its own
             // severity where the others take the gutter, and prints byte for byte what
             // `apply` prints for the same pair.
             return Transcript(stdout: [], stderr: [event.text ?? ""])

@@ -72,6 +72,11 @@ struct UndoCommandTests {
         }
     }
 
+    /// The path cell of one reversed row: the cell before the id.
+    private static func path(of row: String) -> String? {
+        RowCell.cells(in: row).dropLast().last ?? nil
+    }
+
     /// Renames a node, logging one `set` event.
     private static func rename(
         _ nodeID: String, to name: String, in fixture: CommandFixture, as identity: String
@@ -116,11 +121,13 @@ struct UndoCommandTests {
         #expect(try Data(contentsOf: fixture.file) == before)
 
         // The answer says what was reversed, and where the document now is.
+        // Row shape (leaf 3HsmAU): activity's header, then `time  who  op  nodes  path  id`.
         let lines = run.stdoutLines
-        #expect(lines.count == 2)
-        #expect(lines[0].hasPrefix("add  ana  "))
-        #expect(lines[0].hasSuffix("  Canvas/Badge"))
-        #expect(lines[1].hasPrefix("revision "))
+        #expect(lines.count == 3)
+        #expect(lines[0] == ActivityRowFormatter.header)
+        #expect(RowCell.cells(in: lines[1])[1 ... 2] == ["ana", "add"])
+        #expect(Self.path(of: lines[1]) == "Canvas/Badge")
+        #expect(lines[2].hasPrefix("revision "))
     }
 
     // MARK: - Criterion: another identity's later edit is a conflict
@@ -160,7 +167,8 @@ struct UndoCommandTests {
         let run = try fixture.run("undo", fixture.file.path, "--as", "ana", "--all")
         #expect(run.status == 0)
         #expect(try await Self.name(of: Self.titleID, in: fixture.file) == "Ana")
-        #expect(run.stdoutLines.first?.hasPrefix("set  bo  ") == true)
+        // Row shape (leaf 3HsmAU): activity's header, then `time  who  op  nodes  path  id`.
+        #expect(RowCell.cells(in: run.stdoutLines[1])[1 ... 2] == ["bo", "set"])
     }
 
     // MARK: - Walking back through history
@@ -176,11 +184,11 @@ struct UndoCommandTests {
 
         let first = try fixture.run("undo", fixture.file.path, "--as", "ana")
         #expect(first.status == 0)
-        #expect(first.stdoutLines.first?.hasSuffix("  Canvas/Second") == true)
+        #expect(Self.path(of: first.stdoutLines[1]) == "Canvas/Second") // Row shape (leaf 3HsmAU): activity's header, then `time  who  op  nodes  path  id`.
 
         let second = try fixture.run("undo", fixture.file.path, "--as", "ana")
         #expect(second.status == 0)
-        #expect(second.stdoutLines.first?.hasSuffix("  Canvas/First") == true)
+        #expect(Self.path(of: second.stdoutLines[1]) == "Canvas/First")
         #expect(try Data(contentsOf: fixture.file) == before)
 
         // A third has nothing left: undo does not turn into redo.
@@ -200,9 +208,10 @@ struct UndoCommandTests {
 
         let run = try fixture.run("undo", fixture.file.path, "-n", "2", "--as", "ana")
         #expect(run.status == 0)
-        #expect(run.stdoutLines.count == 3)
-        #expect(run.stdoutLines[0].hasSuffix("  Canvas/Second"))
-        #expect(run.stdoutLines[1].hasSuffix("  Canvas/First"))
+        // Row shape (leaf 3HsmAU): activity's header, then `time  who  op  nodes  path  id`.
+        #expect(run.stdoutLines.count == 4)
+        #expect(Self.path(of: run.stdoutLines[1]) == "Canvas/Second")
+        #expect(Self.path(of: run.stdoutLines[2]) == "Canvas/First")
         #expect(try Data(contentsOf: fixture.file) == before)
     }
 
@@ -215,8 +224,9 @@ struct UndoCommandTests {
 
         let run = try fixture.run("undo", fixture.file.path, "-n", "3", "--as", "ana")
         #expect(run.status == 0)
-        #expect(run.stdoutLines.count == 2)
-        #expect(run.stdoutLines[0].hasSuffix("  Canvas/Second"))
+        // Row shape (leaf 3HsmAU): activity's header, then `time  who  op  nodes  path  id`.
+        #expect(run.stdoutLines.count == 3)
+        #expect(Self.path(of: run.stdoutLines[1]) == "Canvas/Second")
         #expect(run.stderr.contains("bo"))
 
         // Bo's rename and ana's first add both survive.

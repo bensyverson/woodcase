@@ -23,9 +23,10 @@ struct GetCommandTests {
 
         #expect(run.status == 0)
         let lines = run.stdoutLines
-        #expect(lines[0] == "Ttl01  Canvas/Title  rev \(revision)")
+        // get opens with the ack's two lines (row shape, leaf 3HsmAU).
+        #expect(lines.prefix(2) == ["Canvas/Title  Ttl01", "rev  \(revision)"])
 
-        let body = lines.dropFirst().joined(separator: "\n")
+        let body = lines.dropFirst(2).joined(separator: "\n")
         let node = try JSONDecoder().decode(PenNode.self, from: Data(body.utf8))
         #expect(node.id == "Ttl01")
         #expect(node.common.name == "Title")
@@ -36,7 +37,7 @@ struct GetCommandTests {
         let fixture = try CommandFixture(fixture: "batch.pen")
         let run = try fixture.run("get", fixture.file.path, "Title")
 
-        #expect(run.stdoutLines[1] == "{")
+        #expect(run.stdoutLines[2] == "{") // After get's two header lines (row shape, leaf 3HsmAU).
         #expect(run.stdoutLines.contains(#"  "id": "Ttl01","#))
         #expect(run.stdoutLines.last == "}")
         // Sorted keys: content, id, name, type.

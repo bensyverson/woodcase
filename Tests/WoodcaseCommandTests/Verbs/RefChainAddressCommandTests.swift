@@ -46,7 +46,8 @@ struct RefChainAddressCommandTests {
         for row in inside {
             let run = try fixture.run("get", fixture.file.path, row.id)
             #expect(run.status == 0, "get \(row.id) failed: \(run.stderr)")
-            #expect(run.stdoutLines.first?.hasPrefix("\(row.id)  ") == true,
+            // get opens with the ack's two lines, `path  id` then `rev  <rev>` (row shape, leaf 3HsmAU).
+            #expect(run.stdoutLines.first?.hasSuffix("  \(row.id)") == true,
                     "get \(row.id) answered \(run.stdoutLines.first ?? "")")
         }
     }
@@ -58,7 +59,9 @@ struct RefChainAddressCommandTests {
         let run = try fixture.run("get", fixture.file.path, "Page/Primary/Stack/Icon")
 
         #expect(run.status == 0, "\(run.stderr)")
-        #expect((run.stdoutLines.first ?? "").hasPrefix("Inst2/Ico04  Page/Primary/Stack/Icon  rev "))
+        // get opens with the ack's two lines, `path  id` then `rev  <rev>` (row shape, leaf 3HsmAU).
+        #expect(run.stdoutLines.first == "Page/Primary/Stack/Icon  Inst2/Ico04")
+        #expect(run.stdoutLines.dropFirst().first?.hasPrefix("rev  ") == true)
     }
 
     // MARK: - Writing

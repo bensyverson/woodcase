@@ -32,9 +32,11 @@ struct LintCommandTests {
         let run = try fixture.run("lint", fixture.file.path)
         let lines = run.stdoutLines
         #expect(run.status == 1)
-        #expect(lines.count == 2)
-        #expect(lines.first?.hasPrefix("warning clipped  Root/Overflows (Ovr01)  ") == true)
-        #expect(lines.dropFirst().first?.hasPrefix("warning clipped  Root/Outside (Out01)  ") == true)
+        // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
+        #expect(lines.count == 3)
+        #expect(lines.first == "severity  check  message  path  id")
+        #expect(lines[1].hasPrefix("warning  clipped  ") && lines[1].hasSuffix("  Root/Overflows  Ovr01"))
+        #expect(lines[2].hasPrefix("warning  clipped  ") && lines[2].hasSuffix("  Root/Outside  Out01"))
     }
 
     @Test("--json prints the findings array a caller can decode")
@@ -52,7 +54,7 @@ struct LintCommandTests {
         let fixture = try CommandFixture(fixture: "lint/clipped-trips.pen")
         let whole = try fixture.run("lint", fixture.file.path, "Root")
         #expect(whole.status == 1)
-        #expect(whole.stdoutLines.count == 2)
+        #expect(whole.stdoutLines.count == 3) // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
 
         let leaf = try fixture.run("lint", fixture.file.path, "Root/Overflows")
         #expect(leaf.status == 0)
@@ -97,9 +99,11 @@ struct LintCommandTests {
         let run = try fixture.run("lint", fixture.file.path)
         let lines = run.stdoutLines
         #expect(run.status == 1)
-        #expect(lines.count == 1)
-        #expect(lines.first?.hasPrefix("warning pipeline  document  ") == true)
-        #expect(lines.first?.contains("2.13") == true)
+        // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
+        #expect(lines.count == 2)
+        #expect(lines.last?.hasPrefix("warning  pipeline  ") == true)
+        #expect(lines.last?.hasSuffix("  -  -") == true)
+        #expect(lines.last?.contains("2.13") == true)
     }
 
     @Test("A file that is not a .pen document is a target failure")
@@ -137,8 +141,9 @@ struct LintCommandTests {
         let run = try fixture.run("lint", fixture.file.path, "--exclude", "clipped")
         #expect(run.status == 1)
         let lines = run.stdoutLines
-        #expect(lines.count == 1)
-        #expect(lines.first?.hasPrefix("error broken-ref  ") == true)
+        // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
+        #expect(lines.count == 2)
+        #expect(lines.last?.hasPrefix("error  broken-ref  ") == true)
     }
 
     @Test("An unknown --exclude check id is a usage error listing the valid ones")
@@ -159,8 +164,9 @@ struct LintCommandTests {
         let run = try fixture.run("lint", fixture.file.path, "--severity", "error")
         #expect(run.status == 1)
         let lines = run.stdoutLines
-        #expect(lines.count == 1)
-        #expect(lines.first?.hasPrefix("error broken-ref  ") == true)
+        // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
+        #expect(lines.count == 2)
+        #expect(lines.last?.hasPrefix("error  broken-ref  ") == true)
     }
 
     @Test("--severity error on an all-warning file exits 0 with nothing to print")
@@ -176,7 +182,7 @@ struct LintCommandTests {
         let fixture = try CommandFixture(fixture: "lint/mixed-severity-trips.pen")
         let run = try fixture.run("lint", fixture.file.path)
         #expect(run.status == 1)
-        #expect(run.stdoutLines.count == 2)
+        #expect(run.stdoutLines.count == 3) // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
     }
 
     @Test("An unknown --severity level is a usage error listing the valid ones")
@@ -209,7 +215,9 @@ struct LintCommandTests {
         let run = try fixture.run("lint", fixture.file.path)
         #expect(run.status == 1)
         let line = run.stdoutLines.first { $0.contains("codegen-prop-path") && $0.contains("`title`") }
-        #expect(line?.hasPrefix("error codegen-prop-path  Card (Cmp01)  ") == true)
+        // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
+        #expect(line?.hasPrefix("error  codegen-prop-path  ") == true)
+        #expect(line?.hasSuffix("  Card  Cmp01") == true)
         #expect(line?.contains("woodcase set <file> Cmp01 codegen.props.title=") == true)
     }
 
@@ -219,7 +227,9 @@ struct LintCommandTests {
         let run = try fixture.run("lint", fixture.file.path)
         #expect(run.status == 1)
         let line = run.stdoutLines.first { $0.contains("codegen-unmapped-override") }
-        #expect(line?.hasPrefix("warning codegen-unmapped-override  Root/Chip (Rf001)  ") == true)
+        // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
+        #expect(line?.hasPrefix("warning  codegen-unmapped-override  ") == true)
+        #expect(line?.hasSuffix("  Root/Chip  Rf001") == true)
         #expect(line?.contains("woodcase set <file> Cmp01 codegen.props.subtitle=Subtitle") == true)
     }
 }

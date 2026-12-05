@@ -31,7 +31,9 @@ struct RootOverlapWarningTests {
         let warnings = run.stderr.split(separator: "\n").filter { $0.contains("artboard-overlap") }
         #expect(warnings.count == 1)
         let line = try #require(warnings.first).description
-        #expect(line.hasPrefix("warning artboard-overlap  Checkout (Chk01)  "))
+        // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
+        #expect(line.hasPrefix("warning  artboard-overlap  "))
+        #expect(line.hasSuffix("  Checkout  Chk01"))
         #expect(line.contains("100,0 200×100"))
         #expect(line.contains("Home (Home1) 0,0 200×100"))
         #expect(line.contains("woodcase set \(fixture.file.path) Chk01 common.x=300"))
@@ -89,7 +91,7 @@ struct RootOverlapWarningTests {
         let run = try fixture.run("add", fixture.file.path, "document", "-F", subtree.path)
 
         #expect(run.status == 0)
-        #expect(run.stderr.contains("warning artboard-overlap"))
+        #expect(run.stderr.contains("warning  artboard-overlap"))
         #expect(run.stderr.contains("Home (Home1)"))
     }
 
@@ -101,7 +103,7 @@ struct RootOverlapWarningTests {
         )
 
         #expect(run.status == 0)
-        #expect(run.stderr.contains("warning artboard-overlap"))
+        #expect(run.stderr.contains("warning  artboard-overlap"))
         #expect(run.stderr.contains("Home Copy"))
     }
 
@@ -120,8 +122,8 @@ struct RootOverlapWarningTests {
         let run = try fixture.run("mv", fixture.file.path, "Home/Panel", "document")
 
         #expect(run.status == 0)
-        #expect(run.stderr.contains("warning artboard-overlap"))
-        #expect(run.stderr.contains("Panel (Pnl01)"))
+        #expect(run.stderr.contains("warning  artboard-overlap"))
+        #expect(run.stderr.contains("  Panel  Pnl01") /* address last (row shape, leaf 3HsmAU) */ )
     }
 
     // MARK: - apply
@@ -135,11 +137,11 @@ struct RootOverlapWarningTests {
         let run = try fixture.run("apply", fixture.file.path, "-F", ops.path, "--json")
 
         #expect(run.status == 0)
-        #expect(run.stderr.contains("warning artboard-overlap"))
+        #expect(run.stderr.contains("warning  artboard-overlap"))
         let report = try JSONDecoder().decode(BatchReport.self, from: Data(run.stdout.utf8))
         let warnings = try #require(report.warnings)
         #expect(warnings.count == 1)
-        #expect(warnings[0].contains("Checkout (Chk01)"))
+        #expect(warnings[0].hasSuffix("  Checkout  Chk01") /* address last (row shape, leaf 3HsmAU) */ )
     }
 
     @Test("A batch that ends with the roots clear warns about nothing")
@@ -168,6 +170,6 @@ struct RootOverlapWarningTests {
 
         let lint = try fixture.run("lint", fixture.file.path)
         #expect(lint.status == 1)
-        #expect(lint.stdout.contains("warning artboard-overlap  Checkout (Chk01)"))
+        #expect(lint.stdoutLines.contains { $0.hasPrefix("warning  artboard-overlap  ") && $0.hasSuffix("  Checkout  Chk01") })
     }
 }

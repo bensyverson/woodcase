@@ -14,28 +14,37 @@ import Foundation
 /// widest cell and joined by two spaces:
 ///
 /// ```text
-/// name                   type       rect           id
-/// Card                   frame      0,0 200×100    Card1
-///   fits                 rectangle  10,10 50×50    Fit01
-///   overflows ⚠ partial  rectangle  160,20 80×40   Ovr01
-///   #Out01 ⚠ clipped     rectangle  260,120 20×20  Out01
+/// name         type       rect           flags     id
+/// Card         frame      0,0,200×100    -         Card1
+///   fits       rectangle  10,10,50×50    -         Fit01
+///   overflows  rectangle  160,20,80×40   ⚠partial  Ovr01
+///   #Out01     rectangle  260,120,20×20  ⚠clipped  Out01
 /// ```
 ///
-/// The columns are the name indented by depth, the type, the rect as `x,y w×h`, and
-/// the id. The name leads so that a row's depth is its leading indentation: were a
-/// variable-width column first, depth would be the gap after it, and a reader that
-/// sees runs of spaces rather than aligned columns — an agent — would have to do
-/// arithmetic to recover the tree. The id is always last, so it is the last field of
-/// a row even when a name or a property value contains spaces.
+/// The columns are the name indented by depth, the type, the rect as `x,y,w×h`, the
+/// flags, any `--props` columns, and the id. The name leads so that a row's depth is its
+/// leading indentation: were a variable-width column first, depth would be the gap
+/// after it, and a reader that sees runs of spaces rather than aligned columns — an
+/// agent — would have to do arithmetic to recover the tree. The id is always last.
 ///
-/// Markers ride on the name: a `*` before it marks a reusable component definition, a
-/// `+N` after it counts children the listing left out (a depth limit, or an
-/// unexpanded instance), `[N runs]` marks a text styled by N runs (<doc:PenRichText>) and
-/// `⚠ stale runs` one whose runs were made for other words, and `⚠ partial` /
-/// `⚠ clipped` marks a node that falls outside its parent. An unnamed node shows its id marker (`#Out01`), which is also
-/// what its address uses. No line ever ends in a space, so the output is byte-stable.
+/// Every cell follows ``RowCell``'s rule: a name with a space prints JSON-quoted after
+/// its indentation (`  "banking-home / Dark"`), `-` is absent, and no other cell holds
+/// whitespace — so a row splits on runs of spaces into exactly the header's columns
+/// (``RowCell/cells(in:)``), and the padding between cells means nothing.
 ///
-/// Requested property columns sit between the rect and the id, labeled by the header.
+/// A `*` before the name marks a reusable component definition; an unnamed node shows
+/// its id marker (`#Out01`), which is also what its address uses. The flags cell joins
+/// with commas whichever of these apply, or is `-`: `+N` counts children the listing left
+/// out (a depth limit, or an unexpanded instance), `1run` / `3runs` marks a text styled
+/// by runs (<doc:PenRichText>) and `⚠stale-runs` one whose runs were made for other
+/// words, `Start.bottom→Below.left` names a connection's ends, and `⚠partial` /
+/// `⚠clipped` marks a node that falls outside its parent. No line ever ends in a space,
+/// so the output is byte-stable.
+///
+/// A property column prints the value in the form `set` takes back
+/// (``RowCell/value(_:)``): `\$24,562.80` is the escaped literal as stored, a string
+/// with spaces is JSON-quoted, and copying the cell into `set … key=<cell>` writes the
+/// value it came from.
 ///
 /// ## Coordinates
 ///
@@ -61,8 +70,8 @@ public enum TreeFormatter {
     ///
     /// - Parameters:
     ///   - rows: The rows to render, in the order they should appear.
-    ///   - properties: Property paths to add as columns before the id, in the order
-    ///     given.
+    ///   - properties: Property paths to add as columns between the flags and the id,
+    ///     in the order given.
     ///   - absolute: Whether the rect column carries ``TreeRow/absRect`` — document
     ///     space — rather than ``TreeRow/rect``. The column keeps its name and its
     ///     place either way: one listing is in one coordinate system, so a reader
@@ -83,7 +92,7 @@ public enum TreeFormatter {
     ) -> String {
         guard !rows.isEmpty || !pages.isEmpty else { return "" }
 
-        var table: [[String]] = [["name", "type", absolute ? "absRect" : "rect"] + properties + ["id"]]
+        var table: [[String]] = [["name", "type", absolute ? "absRect" : "rect", "flags"] + properties + ["id"]]
         var headings = pages[...]
         // Heads every page up to the one with this id, or all that are left for `nil`.
         func head(through pageID: String?) {
@@ -137,8 +146,9 @@ public enum TreeFormatter {
 
     /// The line that heads one page's rows.
     private static func heading(_ page: TreeReport.Page, properties: [String]) -> [String] {
-        let name = page.name.flatMap { $0.isEmpty ? nil : oneLine($0) } ?? NodeAddress.marker(forID: page.id)
-        return [name, "page", ""] + properties.map { _ in "" } + [page.id]
+        let name = page.name.flatMap { $0.isEmpty ? nil : $0 } ?? NodeAddress.marker(forID: page.id)
+        return [RowCell.text(name), "page", RowCell.absent, RowCell.absent]
+            + properties.map { _ in RowCell.absent } + [page.id]
     }
 
     /// Whether the row at `index` has children that this listing does not show.
@@ -161,27 +171,35 @@ public enum TreeFormatter {
     ) -> [String] {
         let indent = String(repeating: " ", count: depth * 2)
         let label = (row.isReusable ? "*" : "") + (row.name ?? NodeAddress.marker(forID: row.id))
-        let hidden = hidesChildren ? " +\(row.childCount)" : ""
-        let clip = switch row.clip {
-        case .none: ""
-        case .partial: " ⚠ partial"
-        case .full: " ⚠ clipped"
-        }
-        let spans = row.spans.map { spans in
-            spans.isStale ? " ⚠ stale runs" : spans.runs == 1 ? " [1 run]" : " [\(spans.runs) runs]"
-        } ?? ""
-        let ends = row.connection.map { " [\(oneLine($0.summary))]" } ?? ""
-        let columns = properties.map { path in
-            row.properties?[path].map(display) ?? "-"
-        }
-        return [indent + label + hidden + spans + ends + clip, row.type, rect(absolute ? row.absRect : row.rect)]
-            + columns + [row.id]
+        let columns = properties.map { path in RowCell.value(row.properties?[path]) }
+        return [indent + RowCell.text(label), row.type, rect(absolute ? row.absRect : row.rect),
+                flags(for: row, hidesChildren: hidesChildren)] + columns + [row.id]
     }
 
-    /// A rect as `x,y w×h`, or `-` when the layout engine produced none.
+    /// The flags cell: every marker that applies, joined by commas, or `-`.
+    private static func flags(for row: TreeRow, hidesChildren: Bool) -> String {
+        var flags: [String] = []
+        if hidesChildren {
+            flags.append("+\(row.childCount)")
+        }
+        if let spans = row.spans {
+            flags.append(spans.isStale ? "⚠stale-runs" : spans.runs == 1 ? "1run" : "\(spans.runs)runs")
+        }
+        if let ends = row.connection {
+            flags.append("\(ends.source.path).\(ends.source.anchor)→\(ends.target.path).\(ends.target.anchor)")
+        }
+        switch row.clip {
+        case .none: break
+        case .partial: flags.append("⚠partial")
+        case .full: flags.append("⚠clipped")
+        }
+        return RowCell.text(flags.isEmpty ? nil : flags.joined(separator: ","))
+    }
+
+    /// A rect as `x,y,w×h`, or `-` when the layout engine produced none.
     private static func rect(_ rect: PenRect?) -> String {
-        guard let rect else { return "-" }
-        return "\(number(rect.x)),\(number(rect.y)) \(number(rect.width))×\(number(rect.height))"
+        guard let rect else { return RowCell.absent }
+        return "\(number(rect.x)),\(number(rect.y)),\(number(rect.width))×\(number(rect.height))"
     }
 
     /// A number with no decimal point when it is integral, and two places when it is not.
@@ -189,18 +207,6 @@ public enum TreeFormatter {
         guard value.isFinite else { return value.isNaN ? "nan" : (value > 0 ? "inf" : "-inf") }
         guard value.rounded() == value, abs(value) < 1e15 else { return String(format: "%.2f", value) }
         return String(Int64(value))
-    }
-
-    /// A property value on one line: scalars bare, containers as compact JSON.
-    private static func display(_ value: AnyCodable) -> String {
-        switch value {
-        case .null: "-"
-        case let .bool(flag): flag ? "true" : "false"
-        case let .int(whole): String(whole)
-        case let .double(fraction): number(fraction)
-        case let .string(text): oneLine(text)
-        case .array, .dictionary: compactJSON(value)
-        }
     }
 
     /// A string with its line breaks and tabs escaped, so a value can never split a row.
@@ -211,13 +217,5 @@ public enum TreeFormatter {
             .replacingOccurrences(of: "\n", with: "\\n")
             .replacingOccurrences(of: "\r", with: "\\n")
             .replacingOccurrences(of: "\t", with: "\\t")
-    }
-
-    /// A container value as compact JSON with sorted keys.
-    private static func compactJSON(_ value: AnyCodable) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        guard let data = try? encoder.encode(value) else { return "?" }
-        return oneLine(String(decoding: data, as: UTF8.self))
     }
 }

@@ -19,11 +19,11 @@ struct BrowserNodeCommandTests {
         #expect(run.status == 0)
         let web = try #require(run.stdoutLines.first { $0.hasSuffix("BrWeb") })
         #expect(web.contains("browser"))
-        #expect(web.contains("10,60 300×120"))
+        #expect(web.contains("10,60,300×120")) // The rect lost its space (row shape, leaf 3HsmAU).
         let device = try #require(run.stdoutLines.first { $0.hasSuffix("BrDev") })
-        #expect(device.contains("10,190 300×90"))
+        #expect(device.contains("10,190,300×90"))
         let root = try #require(run.stdoutLines.first { $0.hasSuffix("BrRt0") })
-        #expect(root.contains("0,0 320×390"))
+        #expect(root.contains("0,0,320×390"))
     }
 
     @Test("`set` writes a browser's url and `get` reads it back")

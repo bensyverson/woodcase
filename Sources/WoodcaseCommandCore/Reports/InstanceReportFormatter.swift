@@ -8,42 +8,41 @@ import Woodcase
 
 /// Renders an ``InstanceReport`` as the text `woodcase get --instances` prints.
 ///
-/// The header line is exactly the one a plain `woodcase get` prints for the same node
-/// — id, name path, revision — with the count on the end, so a reader who knows one
-/// verb reads the other. The instances follow as rows in the shape `woodcase tree`
-/// uses: address and id padded to the widest cell, joined by two spaces, no line
-/// ending in a space, so the output is byte-stable and `awk`-able. An instance a stored ref's
-/// overrides write ends with how — `fill` or `replacement` — so a reader knows a write
-/// to it is an override on that ref, whose revision the row carries.
+/// The two header lines are exactly the ones a plain `woodcase get` prints for the same
+/// node — name path then id, then `rev` and its revision — and the count follows, so a
+/// reader who knows one verb reads the other. The instances follow under a header row
+/// in the shape every row listing shares: the instance's own revision, its placement,
+/// its address and its id last, cells under ``Woodcase/RowCell``'s rule, padded to the
+/// widest cell, no line ending in a space. An instance a stored ref's overrides write is
+/// placed `fill`, `replacement` or `repoint` rather than `stored`, so a reader knows a
+/// write to it is an override on that ref, whose revision the row carries.
 ///
 /// ```text
-/// Cmp01  Chip  rev 3f2a19c0be47d581  4 instances
-/// Board/Zeta              Zta01        rev 6b1d0a94f2c37e58
-/// Board/Holder/Body/Chip  Hld01/Chp01  rev 0c2e91d4a7b35f68  fill
-/// Board/Alpha             Alp01        rev 6b1d0a94f2c37e58
-/// Second/Middle           Mid01        rev c07e5b3319aa8f42
+/// Chip  Cmp01
+/// rev  3f2a19c0be47d581
+/// 4 instances
+/// rev               placement  path                    id
+/// 6b1d0a94f2c37e58  stored     Board/Zeta              Zta01
+/// 0c2e91d4a7b35f68  fill       Board/Holder/Body/Chip  Hld01/Chp01
+/// 6b1d0a94f2c37e58  stored     Board/Alpha             Alp01
+/// c07e5b3319aa8f42  stored     Second/Middle           Mid01
 /// ```
 enum InstanceReportFormatter {
     /// Renders the report as text.
     ///
     /// - Parameter report: The definition and its instances.
     /// - Returns: The whole of stdout, with no trailing newline. A definition nothing
-    ///   points at is the header line alone, ending `no instances` — never a blank
-    ///   answer a reader could mistake for a failed read.
+    ///   points at is the header lines and `no instances` — never a blank answer a
+    ///   reader could mistake for a failed read.
     static func text(_ report: InstanceReport) -> String {
         let definition = report.definition
-        let header = "\(definition.id)  \(definition.address)  rev \(definition.rev)  \(count(report))"
+        let header = "\(RowCell.text(definition.address))  \(definition.id)\nrev  \(definition.rev)\n\(count(report))"
         guard !report.instances.isEmpty else { return header }
 
-        let width = report.instances.map(\.address.count).max() ?? 0
-        let idWidth = report.instances.map(\.id.count).max() ?? 0
         let rows = report.instances.map { instance in
-            let padding = String(repeating: " ", count: max(0, width - instance.address.count))
-            let idPadding = String(repeating: " ", count: max(0, idWidth - instance.id.count))
-            let row = "\(instance.address)\(padding)  \(instance.id)\(idPadding)  rev \(instance.rev)"
-            return instance.placement == .stored ? row : "\(row)  \(instance.placement.rawValue)"
+            [instance.rev, instance.placement.rawValue, RowCell.text(instance.address), RowCell.text(instance.id)]
         }
-        return ([header] + rows).joined(separator: "\n")
+        return header + "\n" + AlignedTable.text([["rev", "placement", "path", "id"]] + rows)
     }
 
     /// Renders the report as the `--json` object.

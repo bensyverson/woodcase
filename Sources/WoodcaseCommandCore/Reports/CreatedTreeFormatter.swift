@@ -48,7 +48,7 @@ enum CreatedTreeFormatter {
     private static func lines(for node: CreatedNode, depth: Int) -> [String] {
         let indent = String(repeating: " ", count: depth * 2)
         let label = node.name ?? NodeAddress.marker(forID: node.id)
-        return [indent + label + "  " + node.id]
+        return [indent + RowCell.text(label) + "  " + node.id]
             + node.children.flatMap { lines(for: $0, depth: depth + 1) }
     }
 }

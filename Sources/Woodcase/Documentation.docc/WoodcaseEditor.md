@@ -35,28 +35,31 @@ ids and revisions differ on every insert, so yours will differ.
 ## The loop
 
 **Read.** `tree` prints a header naming its columns, then one row per node: the name
-indented by depth, the type, the settled rect, and the id — always last, so it is a
-row's last field even when a name has spaces. The first line carries the *document*
-revision.
+indented by depth, the type, the settled rect, the flags, and the id — always the last
+cell. A cell with a space is JSON-quoted (`"banking-home / Dark"`) and `-` is absent, so
+a row splits on runs of spaces into exactly the header's columns. The first line carries
+the *document* revision.
 
 ```text
 $ woodcase tree banking.pen --depth 1
-rev 7cf8d84e7b6b9b23  25 rows
-name                    type    rect              id
-#j4hLC                  note    3053,-288 200×200 j4hLC
-*banking-home           frame   3053,-10 402×874  nSNTs
-  status-bar +2         frame   0,0 402×33        DLRXo
-  header +2             frame   0,33 402×72       6m90O
-  card-section +1       frame   0,105 402×240     m0GAt
-  quick-actions +4      frame   0,345 402×73      X0xcX
+rev dc6b9085906499ba  25 rows
+name                        type   rect               flags        id
+#j4hLC                      note   3053,-288,200×200  -            j4hLC
+*banking-home               frame  3053,-10,402×874   -            nSNTs
+  status-bar                frame  0,0,402×32         +2           DLRXo
+  header                    frame  0,32,402×70        +2           6m90O
+  card-section              frame  0,102,402×240      +1           m0GAt
+  quick-actions             frame  0,342,402×73       +4           X0xcX
 …
-*component/QuickAction  frame   3600,-10 42×65    msdSu
-banking-home / Dark +7  ref     4520,-10 402×874  YGJ0d
+*component/QuickAction      frame  3600,-10,42×65     -            msdSu
+…
+"banking-home / Dark"       ref    4520,-10,402×874   +7           YGJ0d
 ```
 
-Markers ride on the name: a `*` marks a reusable component definition, `+N` counts
-children the listing left out, and `⚠ clipped` / `⚠ partial` marks a node that falls
-outside its parent. Depth is the line's leading indentation and nothing else.
+A `*` before the name marks a reusable component definition. The flags cell is `-` or a
+comma-joined list: `+N` counts children the listing left out, `⚠clipped` / `⚠partial`
+marks a node that falls outside its parent, and a styled text says how many runs it has
+(`2runs`). Depth is the line's leading indentation and nothing else.
 
 **Coordinates are parent-relative.** A row's `x,y` is its offset inside its *own*
 parent, which is the layout engine's convention: only a top-level node's rect is in
@@ -68,13 +71,13 @@ is never ambiguous:
 
 ```text
 $ woodcase tree banking.pen banking-home/header --absolute
-rev 7cf8d84e7b6b9b23  5 rows  absolute
-name          type   absRect         id
-header        frame  3053,23 402×72  6m90O
-  hdrG        frame  3077,43 95×52   CcYdb
-    hdrL      text   3077,43 95×18   DhDsc
-    hdrN      text   3077,63 51×32   4YeMj
-  bellBtn +2  ref    3389,48 42×42   E97qI
+rev dc6b9085906499ba  5 rows  absolute
+name       type   absRect         flags  id
+header     frame  3053,22,402×70  -      6m90O
+  hdrG     frame  3077,42,95×50   -      CcYdb
+    hdrL   text   3077,42,95×17   -      DhDsc
+    hdrN   text   3077,61,54×31   -      4YeMj
+  bellBtn  ref    3389,46,42×42   +2     E97qI
 ```
 
 `--json` needs no flag: every row carries `rect` and `absRect` both.
@@ -85,14 +88,18 @@ Narrow to a subtree and ask for the properties you care about as columns — or 
 
 ```text
 $ woodcase tree banking.pen banking-home/header --props kind.content
-rev 7cf8d84e7b6b9b23  5 rows
-name          type   rect          kind.content  id
-header        frame  0,33 402×72   -             6m90O
-  hdrG        frame  24,20 95×52   -             CcYdb
-    hdrL      text   0,0 95×18     Good morning  DhDsc
-    hdrN      text   0,20 51×32    Alex          4YeMj
-  bellBtn +2  ref    336,25 42×42  -             E97qI
+rev dc6b9085906499ba  5 rows
+name       type   rect          flags  kind.content    id
+header     frame  0,32,402×70   -      -               6m90O
+  hdrG     frame  24,20,95×50   -      -               CcYdb
+    hdrL   text   0,0,95×17     -      "Good morning"  DhDsc
+    hdrN   text   0,19,54×31    -      Alex            4YeMj
+  bellBtn  ref    336,24,42×42  +2     -               E97qI
 ```
+
+A property cell is the value as `set` takes it back: `"Good morning"` is quoted because
+it holds a space, and a caption stored as the literal `$24,562.80` prints `\$24,562.80`,
+its escaped form — copy either into `set … kind.content=<cell>` and the text is unchanged.
 
 `--json` prints the same rows as a decodable report, and there every row carries a
 `rev` of its own — the node's revision, the token a write to that row quotes back. The
@@ -111,12 +118,13 @@ $ woodcase tree banking.pen --json
       …
 ```
 
-`get` prints one node as the file stores it, children stripped, with that *node's*
-revision on the header line:
+`get` prints one node as the file stores it, children stripped, under the two lines a
+write answers with — its name path and id, then that *node's* revision:
 
 ```text
 $ woodcase get banking.pen hdrL
-DhDsc  banking-home/header/hdrG/hdrL  rev fc0db203760457c2
+banking-home/header/hdrG/hdrL  DhDsc
+rev  fc0db203760457c2
 {
   "content": "Good morning",
   "fill": "$ink-soft",
@@ -137,7 +145,7 @@ with the name → id tree of what it touched and both revisions.
 $ woodcase set banking.pen hdrL kind.content="Good evening" --rev fc0db203760457c2
 banking-home/header/hdrG/hdrL  DhDsc
 rev  8fbaa75444b5a51e
-document  71108d83bc08a28b
+document  835597b6f3326942
 ```
 
 Three lines and no more is the write saying *what you asked for is what it stored*.
@@ -182,13 +190,13 @@ just reported, which is how you know you are looking at your own edit.
 
 ```text
 $ woodcase tree banking.pen banking-home/header --props kind.content
-rev 71108d83bc08a28b  5 rows
-name          type   rect          kind.content  id
-header        frame  0,33 402×72   -             6m90O
-  hdrG        frame  24,20 92×52   -             CcYdb
-    hdrL      text   0,0 92×18     Good evening  DhDsc
-    hdrN      text   0,20 51×32    Alex          4YeMj
-  bellBtn +2  ref    336,25 42×42  -             E97qI
+rev 835597b6f3326942  5 rows
+name       type   rect          flags  kind.content    id
+header     frame  0,32,402×70   -      -               6m90O
+  hdrG     frame  24,20,92×50   -      -               CcYdb
+    hdrL   text   0,0,92×17     -      "Good evening"  DhDsc
+    hdrN   text   0,19,54×31    -      Alex            4YeMj
+  bellBtn  ref    336,24,42×42  +2     -               E97qI
 ```
 
 Note the settled width moved from 95 to 92: the read reports layout, not just data.
@@ -258,13 +266,13 @@ those nodes take:
 
 ```text
 $ woodcase tree banking.pen banking-home/quick-actions --expand --depth 2 --props kind.content
-rev 71108d83bc08a28b  13 rows
-name                 type   rect            kind.content  id
-quick-actions        frame  0,345 402×73    -             X0xcX
-  qa1                ref    46.75,4 42×65   -             zHahn
-    #zHahn/M7RGT +2  ref    0,0 42×42       -             zHahn/M7RGT
-    label            text   6,50 30×15      Send          zHahn/M5gJu
-  qa2                ref    134.25,4 46×65  -             5qeyz
+rev 835597b6f3326942  13 rows
+name              type   rect            flags  kind.content  id
+quick-actions     frame  0,342,402×73    -      -             X0xcX
+  qa1             ref    46.75,4,42×65   -      -             zHahn
+    #zHahn/M7RGT  ref    0,0,42×42       +2     -             zHahn/M7RGT
+    label         text   6,50,30×15      -      Send          zHahn/M5gJu
+  qa2             ref    134.25,4,46×65  -      -             5qeyz
 …
 ```
 
@@ -616,9 +624,9 @@ line per pair on standard error, and `--json` carries the same lines in the repo
 ```text
 $ woodcase set design.pen Chk01 common.x=100
 Checkout  Chk01
-rev  4f2a1b0c9d8e7f60
-document  a1b2c3d4e5f60718
-warning artboard-overlap  Checkout (Chk01)  100,0 200×100 overlaps Home (Home1) 0,0 200×100. Artboards do not overlap: run `woodcase set design.pen Chk01 common.x=300` to put it clear by 100pt.
+rev  14dd63dffcbe1a8b
+document  ccda9abcd2c4bc85
+warning  artboard-overlap  "100,0 200×100 overlaps Home (Home1) 0,0 200×100. Artboards do not overlap: run `woodcase set design.pen Chk01 common.x=300` to put it clear by 100pt."  Checkout  Chk01
 ```
 
 Only overlaps the write *created* are warned about — one already in the file is
@@ -653,10 +661,10 @@ when it does not:
 
 ```text
 $ woodcase cp batch.pen Canvas/Cards/First Canvas/Cards common.name='Card {n}' --times 3
-Card 1  kmucG
-Card 2  oOwV3
-Card 3  UTB9Q
-document  50e8fe3366ef6a5f
+"Card 1"  Q8R6g
+"Card 2"  rH9MB
+"Card 3"  27QaM
+document  8cfcb98d74bf3962
 ```
 
 `{n}` is replaced with `1`, `2`, … `N` in every property that carries it, not only
@@ -670,12 +678,13 @@ insert and, because `--times` always sets a name, a property set:
 
 ```text
 $ woodcase activity --file batch.pen
-01:32:26 | ana | add      | Canvas/Cards/First +1
-01:32:26 | ana | set      | Canvas/Cards/Card 1
-01:32:26 | ana | add      | Canvas/Cards/First +1
-01:32:26 | ana | set      | Canvas/Cards/Card 2
-01:32:26 | ana | add      | Canvas/Cards/First +1
-01:32:26 | ana | set      | Canvas/Cards/Card 3
+time  who  op  nodes  path  id
+2026-12-05T15:19:36.481Z  ana  add  2  Canvas/Cards/First  Q8R6g
+2026-12-05T15:19:36.481Z  ana  set  1  "Canvas/Cards/Card 1"  Q8R6g
+2026-12-05T15:19:36.482Z  ana  add  2  Canvas/Cards/First  rH9MB
+2026-12-05T15:19:36.482Z  ana  set  1  "Canvas/Cards/Card 2"  rH9MB
+2026-12-05T15:19:36.482Z  ana  add  2  Canvas/Cards/First  27QaM
+2026-12-05T15:19:36.482Z  ana  set  1  "Canvas/Cards/Card 3"  27QaM
 ```
 
 One `cp --times` is one command, so one `undo` takes the whole of it back however
@@ -934,7 +943,9 @@ activity log are what they were.
 $ woodcase set design.pen Cards/First kind.width=900 --dry-run
 dry run  nothing written
 Canvas/Cards/First  Cd101
-warning clipped  Canvas/Cards/First (Cd101)  0,0 900×60 sits partly outside Cards (380×200). …
+severity  check  message  path  id
+warning  clipped  "0,0 900×60 sits partly outside Cards (380×200). Part of it is cut off if the parent clips."  Canvas/Cards/First  Cd101
+warning  clipped  "900,0 100×60 sits entirely outside Cards (380×200). None of it is visible."  Canvas/Cards/Second  Cd201
 ```
 
 Three things differ from the real answer. A marker leads standard output, so a rehearsal
@@ -1050,24 +1061,31 @@ file's.
 
 ```text
 $ woodcase activity banking.pen -n 6
-10:47:20 | ana | add      | banking-home/header/Notice +1
-10:47:21 | ana | override | banking-home/quick-actions/qa1
-10:47:21 | ana | var      | -
-10:47:21 | ana | set      | banking-home/header/hdrG/hdrN
-10:47:21 | ana | add      | banking-home/header/Pill +1
-10:47:21 | ana | set      | banking-home/header/Pill
+time  who  op  nodes  path  id
+2026-12-05T15:30:45.320Z  ana  add  2  banking-home/header/Notice  cKNN5
+2026-12-05T15:30:45.372Z  ana  override  1  banking-home/quick-actions/qa1  zHahn
+2026-12-05T15:30:45.414Z  ana  var  0  -  -
+2026-12-05T15:30:45.474Z  ana  set  1  banking-home/header/hdrG/hdrN  4YeMj
+2026-12-05T15:30:45.475Z  ana  add  2  banking-home/header/Pill  SH7Tz
+2026-12-05T15:30:45.476Z  ana  set  1  banking-home/header/Pill  SH7Tz
 ```
+
+A header row, then one row per event: the time as the log stores it (UTC), who, the
+verb, how many nodes the event touched, and the first of them by path and by id — the
+address last, as in every listing. `-` is absent: a variable write touches no node, and
+an unattributed write has no identity.
 
 Each event carries the operations that reverse it, which is what makes `undo` exact
 rather than a guess:
 
 ```text
 $ woodcase undo banking.pen -n 2
-set  ana  2026-09-26T15:47:21.765Z  banking-home/header/Pill
-add  ana  2026-09-26T15:47:21.761Z  banking-home/header/Pill
-set  ana  2026-09-26T15:47:21.727Z  banking-home/header/hdrG/hdrN
-var  ana  2026-09-26T15:47:21.362Z  -
-revision f4144cc3b4900df4
+time  who  op  nodes  path  id
+2026-12-05T15:30:45.476Z  ana  set  1  banking-home/header/Pill  SH7Tz
+2026-12-05T15:30:45.475Z  ana  add  2  banking-home/header/Pill  SH7Tz
+2026-12-05T15:30:45.474Z  ana  set  1  banking-home/header/hdrG/hdrN  4YeMj
+2026-12-05T15:30:45.414Z  ana  var  0  -  -
+revision 38da156fd468f8c5
 ```
 
 **One step is one command.** Every event of one write shares a batch id, and `undo`
@@ -1109,10 +1127,10 @@ on:
 
 ```text
 $ woodcase set banking.pen hdrN kind.content=New --as ana
-note  banking.pen was rewritten outside woodcase since rev 1ce327f4 (ana, 10:48); the log has no record of that change
+note  banking.pen was rewritten outside woodcase since rev 38da156f (ana, 09:30); the log has no record of that change
 banking-home/header/hdrG/hdrN  4YeMj
 rev  bfbf43f5f0f4afe0
-document  4e965df92d501bb2
+document  d78e4d34963d2078
 ```
 
 It is a note, not a refusal — the outside edit may be perfectly good. The write records
@@ -1127,13 +1145,12 @@ with no inverse:
 
 ```text
 $ woodcase undo banking.pen --as ana
-set  ana  2026-09-26T15:48:43.202Z  banking-home/header/hdrG/hdrN
-revision 27f7aae3f421b70f
+time  who  op  nodes  path  id
+2026-12-05T15:30:45.616Z  ana  set  1  banking-home/header/hdrG/hdrN  4YeMj
+revision 786ee22cf94ad1cb
 
 $ woodcase undo banking.pen --as ana
-Cannot undo banking.pen: cannot undo past an edit made outside woodcase at 10:48, which
-left it at revision 27f7aae3f421b70f. Nothing woodcase did produced that change, so there
-is no inverse to replay. See the history with `woodcase activity --file banking.pen`.
+Cannot undo banking.pen: cannot undo past an edit made outside woodcase at 09:30, which left it at revision 786ee22cf94ad1cb. Nothing woodcase did produced that change, so there is no inverse to replay. See the history with `woodcase activity --file banking.pen`.
 [exit 3]
 ```
 
@@ -1283,7 +1300,8 @@ the name path of the node the value belongs to:
 ```text
 $ woodcase set design.pen StatCard codegen.props.label=Body/Title
 $ woodcase get design.pen StatCard
-Stc01  StatCard  rev 91b0c2d3e4f50617
+StatCard  Stc01
+rev  91b0c2d3e4f50617
 props
   label  Body/Title/kind.content  string
 { … }
@@ -1355,12 +1373,12 @@ A run may set `fontFamily`, `fontSize`, `fontWeight` (`"700"`, or a keyword such
 `"bold"`), `fontStyle` (`"italic"` or `"normal"`), `fill` (`#RRGGBB` or `#RRGGBBAA`),
 `underline` and `strikethrough`; anything else is refused, with the reason, before the
 file is touched. `add` and `replace` take the same object inside a subtree's `metadata`.
-`tree` marks a styled text `[2 runs]`, `tree --json` and `find` rows carry
+`tree` flags a styled text `2runs`, `tree --json` and `find` rows carry
 `spans: {runs, isStale}`, and `get` prints the spans with the node.
 
 **Changing the words leaves the spans stale.** The runs record the text they were made
 for, so a `set` of `kind.content` that does not restate the spans in the same write
-leaves them in place and ignored: the text draws plain, `tree` marks it `⚠ stale runs`,
+leaves them in place and ignored: the text draws plain, `tree` flags it `⚠stale-runs`,
 `lint` reports `spans-stale`, and the `set` itself prints that finding on standard
 error. The write is not refused and the runs are not moved — guessing where a bold word
 went after an edit would style the wrong characters. Restate both in one write, or clear
@@ -1556,17 +1574,21 @@ and leave an override *named* `rootOverrides`, patching a property no node has �
 edit that applies, reads back, and does nothing.
 
 **Who instances this component?** `get <definition> --instances` is the read side of
-the guard `rm` and `replace` enforce. One row per `ref` that draws it — address, id and
-its own revision, in document order — under the same header line a plain `get` prints,
-so the pin for the write that follows is already in hand:
+the guard `rm` and `replace` enforce. Under the same two header lines a plain `get`
+prints and a count, one row per `ref` that draws it, in document order — its own
+revision, how it is placed, its address and its id — so the pin for the write that
+follows is already in hand:
 
 ```text
 $ woodcase get banking.pen '#msdSu' --instances
-msdSu  #msdSu  rev 2682c83b7d405b3a  4 instances
-banking-home/quick-actions/qa1  zHahn  rev aced155966a27569
-banking-home/quick-actions/qa2  5qeyz  rev eeaddf7ce1ea702f
-banking-home/quick-actions/qa3  C9ojc  rev d292abe2de0a74e2
-banking-home/quick-actions/qa4  e0uPH  rev 54a4884b2b5fc9ef
+#msdSu  msdSu
+rev  2682c83b7d405b3a
+4 instances
+rev               placement  path                            id
+6540fdabf053fe1c  stored     banking-home/quick-actions/qa1  zHahn
+eeaddf7ce1ea702f  stored     banking-home/quick-actions/qa2  5qeyz
+d292abe2de0a74e2  stored     banking-home/quick-actions/qa3  C9ojc
+54a4884b2b5fc9ef  stored     banking-home/quick-actions/qa4  e0uPH
 ```
 
 The definition's own name contains a `/` (`component/QuickAction`), so it too shows as
@@ -1667,23 +1689,27 @@ answered "no".
 
 ## Variables and themes
 
-`vars` lists what the document defines, with a reference count per variable, and the
-axes underneath:
+`vars` lists what the document defines — one row per value, so a themed variable has a
+row per variant: its type, how many nodes and other variables reference it, the theme
+pin (`*` for a themed variable's default, `-` for a plain value), the value, and the
+name last — and the axes underneath:
 
 ```text
 $ woodcase vars banking.pen
 variables
-  accent          color   1 ref, 1 var
-    *                       #3d5a80
-    tint=sand               #b7791f
-    scheme=night            #8fb0dc
-    …
-  ink             color   15 refs
-    …
+type    refs  vars  theme                       value      name
+color   1     1     *                           #3d5a80    accent
+color   1     1     tint=sand                   #b7791f    accent
+color   1     1     tint=moss                   #3f7d4e    accent
+…
+color   0     0     -                           $accent    focus
+…
+
 axes
-  contrast  normal, high
-  scheme    day, night
-  tint      slate, sand, moss, clay
+options               name
+normal,high           contrast
+day,night             scheme
+slate,sand,moss,clay  tint
 ```
 
 `vars set` adds or changes one, registering a theme axis or option on the fly if the
@@ -1698,12 +1724,14 @@ you are least likely to remember it.
 $ woodcase vars set banking.pen --theme scheme=night -- accent=#22c55e
 accent already existed with 1 ref, 1 var, as color * #3d5a80, tint=sand #b7791f, tint=moss #3f7d4e, tint=clay #b5543c, scheme=night #8fb0dc, scheme=night,tint=sand #e0b062, scheme=night,tint=moss #7cc48f, scheme=night,tint=clay #e38b72 — this
 write changes what all 2 of them resolve to.
-  accent  color  1 ref, 1 var
-    *                       #3d5a80
-    tint=sand               #b7791f
-    scheme=night            #22c55e
-    …
-revision 581f0f28f3481a6b
+type   refs  vars  theme                   value    name
+color  1     1     *                       #3d5a80  accent
+color  1     1     tint=sand               #b7791f  accent
+color  1     1     tint=moss               #3f7d4e  accent
+color  1     1     tint=clay               #b5543c  accent
+color  1     1     scheme=night            #22c55e  accent
+…
+revision cc831b64e3c8e2f1
 ```
 
 `set` adds *or* changes, and the outline is the same either way — so a name the document
@@ -1754,7 +1782,7 @@ It exits 1 when it finds something, so it composes as an assertion.
 
 ```text
 $ woodcase lint banking.pen Dt9Jv --severity error
-error unknown-icon  #Dt9Jv/icon (qbtkE)  uses icon `home` from library `lucide`, which has no icon of that name. No similar name was found in `lucide`.
+error  unknown-icon  "uses icon `home` from library `lucide`, which has no icon of that name. No similar name was found in `lucide`."  #Dt9Jv/icon  qbtkE
 [exit 1]
 ```
 

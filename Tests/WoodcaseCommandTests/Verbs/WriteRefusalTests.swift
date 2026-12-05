@@ -5,6 +5,7 @@
 
 import Foundation
 import Testing
+import Woodcase
 
 /// `override`, `vars set --theme` and `imports set` refuse a write whose result would
 /// be wrong, and write nothing (audit F2). Creating a theme option or pointing at a
@@ -69,7 +70,8 @@ struct WriteRefusalTests {
             "vars", "set", fixture.file.path, "accent=#fff", "--theme", "scheme=dusk", "--add-option", "--as", "ana"
         )
         #expect(run.status == 0, "\(run.stderr)")
-        #expect(run.stdout.contains("axis scheme: day, night, dusk"), "\(run.stdout)")
+        // Row shape (leaf 3HsmAU): the axis is an `options  name` row, not an `axis X:` sentence.
+        #expect(run.stdoutLines.contains { RowCell.cells(in: $0) == ["day,night,dusk", "scheme"] }, "\(run.stdout)")
     }
 
     // MARK: - imports set

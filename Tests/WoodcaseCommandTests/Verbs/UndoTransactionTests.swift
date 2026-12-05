@@ -55,7 +55,7 @@ struct UndoTransactionTests {
         #expect(run.status == 0)
         // One row per event still — the log's rows are what was reversed — but one
         // command's worth of them, and one revision line.
-        #expect(run.stdoutLines.count == 7)
+        #expect(run.stdoutLines.count == 8) // Row shape (leaf 3HsmAU): one more line, the header row above the reversed rows.
         #expect(run.stdoutLines.last?.hasPrefix("revision ") == true)
         #expect(try Data(contentsOf: fixture.file) == before)
     }
@@ -75,8 +75,9 @@ struct UndoTransactionTests {
         let run = try fixture.run("undo", fixture.file.path, "-n", "2", "--as", "ana")
         #expect(run.status == 0)
         // The `set` (one event) and the copy (six), newest first, then the revision.
-        #expect(run.stdoutLines.count == 8)
-        #expect(run.stdoutLines[0].hasPrefix("set  ana  "))
+        // Row shape (leaf 3HsmAU): one more line, the header row above the reversed rows.
+        #expect(run.stdoutLines.count == 9)
+        #expect(RowCell.cells(in: run.stdoutLines[1])[1 ... 2] == ["ana", "set"])
         #expect(try Data(contentsOf: fixture.file) == before)
     }
 
@@ -92,15 +93,16 @@ struct UndoTransactionTests {
 
         let run = try fixture.run("undo", fixture.file.path, "--event", "--as", "ana")
         #expect(run.status == 0)
-        #expect(run.stdoutLines.count == 2)
+        // Row shape (leaf 3HsmAU): one more line, the header row above the reversed rows.
+        #expect(run.stdoutLines.count == 3)
         // The newest event of the copy is the third copy's rename.
-        #expect(run.stdoutLines[0].hasPrefix("set  ana  "))
+        #expect(RowCell.cells(in: run.stdoutLines[1])[1 ... 2] == ["ana", "set"])
         #expect(try Data(contentsOf: fixture.file) != before)
 
         // Five rows of that one command are left, and a plain undo takes them together.
         let rest = try fixture.run("undo", fixture.file.path, "--as", "ana")
         #expect(rest.status == 0)
-        #expect(rest.stdoutLines.count == 6)
+        #expect(rest.stdoutLines.count == 7) // Row shape (leaf 3HsmAU): one more line, the header row above the reversed rows.
         #expect(try Data(contentsOf: fixture.file) == before)
     }
 
@@ -124,7 +126,7 @@ struct UndoTransactionTests {
 
         let run = try fixture.run("undo", fixture.file.path, "--as", "ana")
         #expect(run.status == 0)
-        #expect(run.stdoutLines.count == 4)
+        #expect(run.stdoutLines.count == 5) // Row shape (leaf 3HsmAU): one more line, the header row above the reversed rows.
         #expect(try Data(contentsOf: fixture.file) == before)
     }
 }

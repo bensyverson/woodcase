@@ -132,7 +132,8 @@ public struct OutlineRow: HTML {
         }
     }
 
-    /// The settled rect, as the tree verb spells it: `x,y w×h`.
+    /// The settled rect, as a sentence spells it: `x,y w×h` (the tree verb's cell
+    /// writes `x,y,w×h`, since no bare row cell holds a space).
     ///
     /// Shared with ``ArtboardRow``, the only row that still shows one — a row here no
     /// longer does, but the format the CLI's `tree` verb prints stays one formatter.

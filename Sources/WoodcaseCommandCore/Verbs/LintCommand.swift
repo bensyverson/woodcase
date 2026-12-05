@@ -10,9 +10,11 @@ struct Lint: AsyncParsableCommand {
         file is clean, so `woodcase lint design.pen && woodcase render design.pen` \
         renders only a file that passed.
 
-        One line per finding, in document order:
+        A header row, then one row per finding in document order — the sentence \
+        JSON-quoted, the node's path and id last (`-  -` for the document):
 
-            warning clipped  Card/Title (x9Kqp)  20,80 160×24 sits partly outside Card (200×100)
+            severity  check  message  path  id
+            warning  clipped  "20,80 160×24 sits partly outside Card (200×100)"  Card/Title  x9Kqp
 
         The checks are the pipeline's own diagnostics plus, from the layout as it \
         settles for the chosen theme: a text node with no fill, a fill_container node \

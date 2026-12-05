@@ -193,10 +193,10 @@ enum HelpTopic: String, CaseIterable, ExpressibleByArgument {
       woodcase tree Card --props kind.content,common.name   properties as columns
       woodcase tree Card --absolute rects in document space
       woodcase shot Home --out h.png --json   every rect it drew, --outline targets too
-      A rect is parent-relative — an offset inside its own parent — unless --absolute;
-      --json carries rect and absRect both. Pass a vision model's own longest-edge limit
-      as `shot --max`, read pixels=, and tile a board too tall for one look with
-      `shot --crop x,y,w,h`; `shot --extent painted` frames strokes, shadows, overhangs.
+      A rect is parent-relative unless --absolute; --json carries rect and absRect both.
+      Every listing's rows end in the id: a cell with a space is JSON-quoted, - is absent,
+      and a --props cell is what `set` takes back. Pass a vision model's longest-edge limit
+      as `shot --max`, read pixels=; tile with `--crop x,y,w,h`; `--extent painted` adds overhangs.
 
     FONTS AND WIDTHS
       A family neither installed nor cached measures in SF Pro, and the read says so on

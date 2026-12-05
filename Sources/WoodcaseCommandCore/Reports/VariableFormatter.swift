@@ -8,26 +8,31 @@ import Woodcase
 
 /// Renders a document's variables and theme axes, as rows and as JSON.
 ///
-/// One row per variable — name, type, how many things reference it, and its value —
-/// with a themed variable's variants on indented rows beneath it, because a variable
-/// with four theme variants is four facts, not one:
+/// One row per value under a header row — a themed variable has a row per variant,
+/// because a variable with four theme variants is four facts, not one — in the shape
+/// every row listing shares: the type, how many nodes reference it, how many other
+/// variables resolve through it, the theme pin, the value, and the name last, since the
+/// name is the variable's address:
 ///
 /// ```text
 /// variables
-///   bgColor   color   1 ref
-///     mode=light  #FFFFFF
-///     mode=dark   #1A1A1A
-///     *           #F0F0F0
-///   headline  string  2 refs  Breaking News
+/// type    refs  vars  theme       value            name
+/// color   1     0     mode=light  #FFFFFF          bgColor
+/// color   1     0     mode=dark   #1A1A1A          bgColor
+/// color   1     0     *           #F0F0F0          bgColor
+/// string  2     0     -           "Breaking News"  headline
 ///
 /// axes
-///   mode  light, dark
+/// options     name
+/// light,dark  mode
 /// ```
 ///
-/// `*` is the variant with no `theme`: the value the resolver falls back to. Variants
-/// keep the order the file stores them in, since that is the order the resolver reads
-/// them in. Every mutating `vars` verb prints its result through the same row, so what
-/// a write answers with is what the next `vars` will show.
+/// Cells follow ``Woodcase/RowCell``'s rule: a value with a space is JSON-quoted. `-` in
+/// the theme cell is a variable with one plain value; `*` is a themed variable's variant
+/// with no `theme`: the value the resolver falls back to. Variants keep the order the
+/// file stores them in, since that is the order the resolver reads them in. Every
+/// mutating `vars` verb prints its result through the same rows, so what a write answers
+/// with is what the next `vars` will show.
 enum VariableFormatter {
     /// Everything `vars` reports about a document.
     struct Listing: Friendly {
@@ -209,36 +214,38 @@ enum VariableFormatter {
         return blocks.joined(separator: "\n\n")
     }
 
-    /// Variable rows, and one indented row per variant of a themed variable.
+    /// The header row and one row per variant.
     ///
     /// - Parameter rows: The variables to render.
-    /// - Returns: One line per row plus one per variant, indented two and four spaces.
+    /// - Returns: The header line and one line per variant; none for no variables.
     static func lines(for rows: [Row]) -> [String] {
-        let nameWidth = rows.map(\.name.count).max() ?? 0
-        let typeWidth = rows.map(\.type.rawValue.count).max() ?? 0
-        let referenceWidth = rows.map { text(for: $0.references).count }.max() ?? 0
-        return rows.flatMap { row -> [String] in
-            var head = "  " + padded(row.name, to: nameWidth)
-                + "  " + padded(row.type.rawValue, to: typeWidth)
-                + "  " + padded(text(for: row.references), to: referenceWidth)
-            if let plain = row.values.first, row.values.count == 1, plain.theme == nil {
-                return [trimmed(head + "  " + display(plain.value))]
-            }
-            head = trimmed(head)
-            let pinWidth = row.values.map { pin(row: $0.theme).count }.max() ?? 0
-            return [head] + row.values.map { variant in
-                "    " + padded(pin(row: variant.theme), to: pinWidth) + "  " + display(variant.value)
+        guard !rows.isEmpty else { return [] }
+        let table = rows.flatMap { row -> [[String]] in
+            let plain = row.values.count == 1 && row.values.first?.theme == nil
+            return row.values.map { variant in
+                [
+                    row.type.rawValue,
+                    String(row.references.nodes),
+                    String(row.references.variables),
+                    plain ? RowCell.absent : RowCell.text(pin(row: variant.theme)),
+                    RowCell.text(display(variant.value)),
+                    RowCell.text(row.name),
+                ]
             }
         }
+        return AlignedTable.text([["type", "refs", "vars", "theme", "value", "name"]] + table)
+            .components(separatedBy: "\n")
     }
 
-    /// Axis rows.
+    /// The header row and one row per axis.
     ///
     /// - Parameter axes: The axes to render.
-    /// - Returns: One line per axis, indented two spaces.
+    /// - Returns: The header line and one line per axis — its options joined by commas,
+    ///   then its name; none for no axes.
     static func lines(for axes: [Axis]) -> [String] {
-        let width = axes.map(\.name.count).max() ?? 0
-        return axes.map { "  " + padded($0.name, to: width) + "  " + $0.options.joined(separator: ", ") }
+        guard !axes.isEmpty else { return [] }
+        let table = axes.map { [RowCell.text($0.options.joined(separator: ",")), RowCell.text($0.name)] }
+        return AlignedTable.text([["options", "name"]] + table).components(separatedBy: "\n")
     }
 
     /// Anything `vars` answers with, as JSON.
@@ -281,7 +288,8 @@ enum VariableFormatter {
         return theme.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
     }
 
-    /// A reference count as it appears in a row.
+    /// A reference count as a sentence says it — the line a `vars set` over an existing
+    /// name prints; the rows carry the two numbers in cells of their own.
     ///
     /// - Parameter references: The counts.
     /// - Returns: `"2 refs"`, and `"2 refs, 1 var"` when other variables resolve
@@ -303,19 +311,5 @@ enum VariableFormatter {
         case let .simple(plain): [PenThemedValue(value: plain, theme: nil)]
         case let .themed(variants): variants
         }
-    }
-
-    private static func padded(_ text: String, to width: Int) -> String {
-        text + String(repeating: " ", count: max(0, width - text.count))
-    }
-
-    /// A line with no trailing spaces, so the same row is the same bytes whether or not
-    /// a later column happened to be empty.
-    private static func trimmed(_ line: String) -> String {
-        var line = line
-        while line.hasSuffix(" ") {
-            line.removeLast()
-        }
-        return line
     }
 }

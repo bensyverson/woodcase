@@ -24,10 +24,13 @@ struct Tree: AsyncParsableCommand {
         anywhere in the file — to guard a write, quote a node's `rev` (`get`, or --json \
         here) with --rev, so a node that changed underneath fails loudly instead of \
         being edited blind. A second line names the columns. Each row is the \
-        node's name indented by depth, its type, the settled rect as `x,y w×h`, any \
-        --props columns, and its id — always the last field. Markers ride on the name: \
-        `*` for a reusable component definition, `+N` for children the listing left \
-        out, and `⚠ partial` / `⚠ clipped` for a node that leaves its parent.
+        node's name indented by depth, its type, the settled rect as `x,y,w×h`, its \
+        flags, any --props columns, and its id — always the last cell. A `*` before \
+        the name marks a reusable component definition. Flags are `-` or joined by \
+        commas: `+N` for children the listing left out, `3runs` for a text styled by \
+        runs, a connection's ends, and `⚠partial` / `⚠clipped` for a node that leaves \
+        its parent. A cell with a space is JSON-quoted and `-` is absent, so a row \
+        splits on runs of spaces; a --props cell is the value as `set` takes it back.
 
         --json carries a per-node `rev` on every row: a content hash of everything that \
         node renders — what the file stores under it, and, through each component \

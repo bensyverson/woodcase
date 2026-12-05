@@ -97,10 +97,11 @@ struct RootOverlapIntroducedTests {
         #expect(finding.nodeID == "Bbb01")
         #expect(finding.path == doc.namePath(of: "Bbb01"))
         #expect(
-            LintFormatter.text([finding]) == "warning artboard-overlap  Root Bbb01 (Bbb01)  "
+            // Row shape (leaf 3HsmAU): header, then the message quoted and the address last.
+            LintFormatter.text([finding]) == "severity  check  message  path  id\nwarning  artboard-overlap  \""
                 + "50,0 100×100 overlaps Root Aaa01 (Aaa01) 0,0 100×100. Artboards do not "
                 + "overlap: run `woodcase set design.pen Bbb01 common.x=200` to put it clear "
-                + "by 100pt."
+                + "by 100pt.\"  \"Root Bbb01\"  Bbb01"
         )
     }
 }

@@ -105,9 +105,10 @@ struct TextSpansCommandTests {
         let run = try fixture.run("tree", fixture.file.path)
         #expect(run.status == 0)
         let lines = run.stdout.split(separator: "\n").map(String.init)
-        #expect(lines.first { $0.contains("Sty01") }?.contains("Styled [2 runs]") == true, "\(run.stdout)")
-        #expect(lines.first { $0.contains("Stl01") }?.contains("Stale ⚠ stale runs") == true, "\(run.stdout)")
-        #expect(lines.first { $0.contains("Pln01") }?.contains("[") == false)
+        // The markers moved from the name to the flags cell (row shape, leaf 3HsmAU).
+        #expect(lines.first { $0.contains("Sty01") }?.contains("  2runs  ") == true, "\(run.stdout)")
+        #expect(lines.first { $0.contains("Stl01") }?.contains("  ⚠stale-runs  ") == true, "\(run.stdout)")
+        #expect(lines.first { $0.contains("Pln01") }?.contains("run") == false)
     }
 
     @Test("tree --json carries each text's spans")

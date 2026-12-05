@@ -5,6 +5,7 @@
 
 import Foundation
 import Testing
+import Woodcase
 @testable import WoodcaseCommandCore
 
 /// What `vars set` says when the name it was given already exists.
@@ -29,7 +30,9 @@ struct VarsSetExistingTests {
             run.stdout.contains("1 ref"),
             "the reference count is not named: \(run.stdout)"
         )
-        #expect(run.stdout.contains("primaryColor  color  1 ref  #00FF00"), "the outline is missing")
+        // Row shape (leaf 3HsmAU): a header, then `type  refs  vars  theme  value  name` per value.
+        #expect(run.stdoutLines.contains { RowCell.cells(in: $0) == ["color", "1", "0", nil, "#00FF00", "primaryColor"] },
+                "the outline is missing")
     }
 
     @Test("A fresh name prints nothing extra")
@@ -38,7 +41,9 @@ struct VarsSetExistingTests {
         let run = try fixture.run("vars", "set", fixture.file.path, "brand=#123456", "--as", "ana")
         #expect(run.status == 0)
         #expect(!run.stdout.contains("already"), "a fresh variable was announced as existing: \(run.stdout)")
-        #expect(run.stdoutLines.first == "  brand  color  0 refs  #123456", "the outline did not lead")
+        // Row shape (leaf 3HsmAU): a header, then `type  refs  vars  theme  value  name` per value.
+        #expect(run.stdoutLines.first == "type   refs  vars  theme  value    name", "the outline did not lead")
+        #expect(RowCell.cells(in: run.stdoutLines[1]) == ["color", "0", "0", nil, "#123456", "brand"])
     }
 
     @Test("A themed old value shows every option's value")

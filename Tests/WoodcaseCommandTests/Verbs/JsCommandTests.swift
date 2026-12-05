@@ -449,8 +449,9 @@ struct JsCommandTests {
         #expect(run.status == 0)
         #expect(run.stdoutLines.first == DryRunOption.marker)
         #expect(run.stdout.contains("measuring"))
-        #expect(run.stdout.contains("warning clipped  Canvas/Cards/First (Cd101)"))
-        #expect(run.stdout.contains("warning clipped  Canvas/Cards/Second (Cd201)"))
+        // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
+        #expect(run.stdoutLines.contains { $0.hasPrefix("warning  clipped  ") && $0.hasSuffix("  Canvas/Cards/First  Cd101") })
+        #expect(run.stdoutLines.contains { $0.hasPrefix("warning  clipped  ") && $0.hasSuffix("  Canvas/Cards/Second  Cd201") })
         // A rehearsal made no revision, so it names none — as every other verb's does.
         #expect(!run.stdout.contains("document  "))
         try #expect(Data(contentsOf: fixture.file) == before)

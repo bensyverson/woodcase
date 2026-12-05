@@ -104,9 +104,7 @@ extension Generate {
                 for: result.fontFaces, declaredIn: document, relativeTo: inputURL
             )
             let textFonts = try Self.copy(bundle.files, into: resources)
-            for diagnostic in diagnostics.diagnostics {
-                StandardErrorLine.write("\(diagnostic.severity.rawValue): \(diagnostic.nodeID.map { "\($0): " } ?? "")\(diagnostic.message)")
-            }
+            StandardError.write(diagnostics)
             for missing in bundle.missing {
                 StandardErrorLine.write("warning: \(missing.reason)")
             }

@@ -15,8 +15,9 @@ import Foundation
 /// ```swift
 /// let rows = try TreeView.rows(of: document, depth: 2)
 /// print(TreeFormatter.text(rows))
-/// // frame      Card         0,0 200×100               Card1
-/// // rectangle    overflows  160,20 80×40   ⚠ partial  Ovr01
+/// // name         type       rect          flags     id
+/// // Card         frame      0,0,200×100   -         Card1
+/// //   overflows  rectangle  160,20,80×40  ⚠partial  Ovr01
 /// ```
 ///
 /// Component instances are one row by default — a `ref` is a node like any other.

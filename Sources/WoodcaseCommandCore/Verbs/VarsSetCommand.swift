@@ -212,7 +212,7 @@ struct VarsSet: AsyncParsableCommand {
         var lines: [String] = report.dryRun == true ? [DryRunOption.marker] : []
         lines += (report.previous ?? []).map(displaced)
         lines += VariableFormatter.lines(for: report.variables)
-        lines += report.axes.map { "axis \($0.name): \($0.options.joined(separator: ", "))" }
+        lines += VariableFormatter.lines(for: report.axes)
         if let revision = report.revision {
             lines.append("revision \(revision)")
         }

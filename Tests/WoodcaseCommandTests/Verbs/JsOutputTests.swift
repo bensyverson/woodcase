@@ -210,7 +210,7 @@ struct JsOutputTests {
 
         let text = try fixture.run("js", fixture.file.path, "-F", path, "--as", "ana")
         #expect(text.status == 0)
-        #expect(text.stderr.contains("warning artboard-overlap"))
+        #expect(text.stderr.contains("warning  artboard-overlap") /* lint's row (row shape, leaf 3HsmAU) */ )
 
         let second = try CommandFixture(fixture: "batch.pen")
         let secondPath = try script(
@@ -234,7 +234,9 @@ struct JsOutputTests {
         #expect(text.status == 0)
         let printed = text.stderr.split(separator: "\n").filter { $0.contains("artboard-overlap") }
         #expect(printed.count == 1)
-        #expect(printed.first?.hasPrefix("warning artboard-overlap  Checkout (Chk01)  ") == true)
+        // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
+        #expect(printed.first?.hasPrefix("warning  artboard-overlap  ") == true)
+        #expect(printed.first?.hasSuffix("  Checkout  Chk01") == true)
 
         let second = try CommandFixture(fixture: "lint/artboard-overlap-clean.pen")
         let secondPath = try script(body, named: "slide.js", in: second)

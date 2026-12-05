@@ -8,9 +8,8 @@ import Foundation
 /// The two reads that are about the *checks* rather than about one file's findings:
 /// the catalog `lint --list` prints, and the per-check counts `lint --summary` prints.
 ///
-/// Both keep ``LintFormatter``'s house shape — severity, then check id, then two spaces,
-/// then the payload — so a reader who has seen one finding line can read either without
-/// learning a second layout, and `grep '^error'` selects the same things in all three.
+/// Both lead as a finding's row does — severity, then check id — then two spaces and the
+/// payload, so `grep '^error'` selects the same things in all three.
 ///
 /// ```text
 /// $ woodcase lint --list

@@ -44,7 +44,7 @@ struct DifferentMajorCommandTests {
 
         let run = try fixture.run("lint", fixture.file.path)
 
-        #expect(run.stdout.contains("warning pipeline"))
+        #expect(run.stdout.contains("warning  pipeline")) // Row shape (leaf 3HsmAU): lint rows are `severity  check  "message"  path  id` under a header.
         #expect(run.stdout.contains(Self.major))
     }
 

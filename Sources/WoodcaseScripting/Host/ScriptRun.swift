@@ -105,7 +105,7 @@
             /// so there is no overlap on disk to warn about.
             ///
             /// It carries the finding rather than a rendered line so a caller decides how
-            /// to show it: ``Woodcase/LintFormatter/text(_:)`` gives the line every verb
+            /// to show it: ``Woodcase/LintFormatter/row(_:)`` gives the line every verb
             /// prints, and an editor can put the same fact next to the artboard.
             case overlap(LintFinding)
         }

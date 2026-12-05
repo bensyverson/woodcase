@@ -94,9 +94,10 @@ struct TreeAbsoluteRectTests {
         let relative = TreeFormatter.text(rows)
         let absolute = TreeFormatter.text(rows, absolute: true)
 
-        #expect(relative.contains("0,0 30×20"))
-        #expect(absolute.contains("209,24 30×20"))
-        #expect(!absolute.contains("209,24 30×20\n209,24"))
+        // The rect lost its space (row shape, leaf 3HsmAU).
+        #expect(relative.contains("0,0,30×20"))
+        #expect(absolute.contains("209,24,30×20"))
+        #expect(!absolute.contains("209,24,30×20\n209,24"))
     }
 
     @Test("The column header names the coordinate system the column is in")

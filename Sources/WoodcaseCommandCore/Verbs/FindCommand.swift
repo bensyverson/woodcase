@@ -42,7 +42,7 @@ struct Find: AsyncParsableCommand {
 
         OUTPUT is `tree`'s, filtered: the same headers, the same columns, the same \
         --json report, so `find` pipes wherever `tree` does. The rows print flush, with \
-        no `+N`: matches come from anywhere in the tree, so indentation would imply a \
+        no `+N` flag: matches come from anywhere in the tree, so indentation would imply a \
         nesting the listing does not show. Matches exit 0; no matches \
         exit 1 and print nothing, so `woodcase find … && …` branches on the answer. A \
         predicate that will not parse, or throws, exits 2 naming the row it threw on.
