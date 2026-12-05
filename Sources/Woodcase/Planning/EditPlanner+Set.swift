@@ -25,6 +25,9 @@ extension EditPlanner {
         in document: EditableDocument
     ) throws -> EditPlan {
         try NodePropertyCodec.checkNoStoragePaths(properties, nodeID: target.targetID)
+        try refuseRetiredDashOffset(
+            in: properties, stored: retiredDashOffset(on: document.node(id: target.targetID)), address: written
+        )
         switch target {
         case let .node(id):
             return try planNodeSet(properties, on: id, written: written, in: document)
@@ -42,7 +45,6 @@ extension EditPlanner {
         written: String,
         in document: EditableDocument
     ) throws -> EditPlan {
-        try refuseRetiredDashOffset(in: properties, address: written)
         guard let node = document.node(id: id) else {
             return EditPlan(
                 operations: [.setProperties(EditOperation.SetProperties(nodeID: id, properties: properties))],

@@ -195,7 +195,10 @@ into, as its own step, so a later write of the dash by another author is kept.
 - **The offset is retired** (leaf QeGWPo). Pen's schema has no dash offset, so Woodcase draws,
   writes and offers none. A file that still holds `metadata.woodcase.strokeDashOffset` keeps
   it untouched as an unknown key, `stroke-dash-ignored` names it as ignored, and a write of
-  `kind.strokeDashOffset` is refused; `common.metadata.woodcase.strokeDashOffset=null` removes it.
+  it is refused, by `kind.strokeDashOffset` or by its storage path
+  (`common.metadata.woodcase.strokeDashOffset`, or the `woodcase` or `metadata` object holding
+  it), in `set` and in `override`, on a node or inside an instance;
+  `common.metadata.woodcase.strokeDashOffset=null` removes it.
 - **A value the native key cannot hold**, anything but a list of numbers, stays in metadata,
   where `stroke-dash-ignored` names it. So does a dash on a type Woodcase does not dash, such
   as a text.

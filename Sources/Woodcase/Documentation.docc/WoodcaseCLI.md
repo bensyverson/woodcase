@@ -1087,7 +1087,7 @@ woodcase scale design.pen Hero/Logo Hero/Title --by 0.5 --anchor center --as ana
 |--------|---------|-------------|
 | `--by` | — | The factor: a positive number (`2`, `0.5`) or a percentage (`200%`, `50%`) |
 | `--anchor` | `top-left` | The point of the nodes' union that stays still: `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom`, `bottom-right` |
-| `--json` | `false` | `{"operations":…,"unscaled":[…],"nodes":[{"id":…,"path":…,"nodeRevision":…}],"documentRevision":…}`: each named node's `rev`, which text prints as `rev  <id>  <rev>` |
+| `--json` | `false` | `{"operations":…,"unscaled":[…],"nodes":[{"id":…,"path":…,"nodeRevision":…}],"documentRevision":…}`: each named node's `rev`, which text prints as `rev  <id>  <rev>`; a node inside an instance is named by its expanded id and carries the outer instance's `rev`, as `set` reports it there |
 
 ### `rm`
 

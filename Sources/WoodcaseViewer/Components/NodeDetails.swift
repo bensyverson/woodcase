@@ -76,7 +76,9 @@ public struct NodeDetails: Friendly, Identifiable {
     /// The node's type, as the format spells it.
     public let type: String
 
-    /// The revision a write against this node must quote.
+    /// The node revision a write against this node must quote: its own, or for a node
+    /// inside an instance the outermost instance's, which is the node the write is stored
+    /// on. Never the document revision (the `docrev`), which is a different token.
     public let revision: String
 
     /// The instance this node sits inside — the `ref` whose overrides reach it.
@@ -115,6 +117,11 @@ public struct NodeDetails: Friendly, Identifiable {
             throw EditingError.addressNotFound(address: id, nearMisses: [])
         }
         let rendered = first(in: resolved.allPageChildren, id: id) ?? node
+        // Never the document's: a guard pins the stored node an edit lands on, which for a
+        // node inside an instance is the outermost instance (`targetID`).
+        guard let revision = document.revision(of: target.targetID) else {
+            throw EditingError.nodeNotFound(id: target.targetID)
+        }
         let definition = definition(of: id, in: document)
         let instance = instance(of: target, in: document)
 
@@ -124,7 +131,7 @@ public struct NodeDetails: Friendly, Identifiable {
             path: document.namePath(of: target),
             name: node.common.name,
             type: node.kind.typeName,
-            revision: document.revision(of: target.targetID) ?? document.documentRevision,
+            revision: revision,
             instance: instance,
             rows: rows(
                 of: node,

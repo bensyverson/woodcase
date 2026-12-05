@@ -40,6 +40,31 @@ struct NodeDetailsTests {
         }.value
     }
 
+    // MARK: - Revision
+
+    @MainActor
+    @Test("The revision is the node revision a guard takes: the node's own, or the outer instance's, never the docrev")
+    func revisionIsTheGuardToken() async throws {
+        let scratch = try ViewerFixtures.scratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let url = try ViewerFixtures.copy("addressing.pen", into: scratch)
+        let (plain, inside, own, outer, docrev) = try await PenFileTransaction.read(at: url) { document in
+            let expanded = PenRefExpander.expand(document.materialize(), for: .canvas)
+            let resolved = PenVariableResolver.resolve(expanded)
+            func revision(_ address: String) throws -> String {
+                try NodeDetails.of(address: address, in: document, expanded: expanded, resolved: resolved).revision
+            }
+            return try (
+                revision("Ttl01"), revision("Nav01/Lbl01"),
+                document.revision(of: "Ttl01"), document.revision(of: "Nav01"), document.documentRevision
+            )
+        }.value
+
+        #expect(plain == own)
+        #expect(inside == outer)
+        #expect(plain != docrev && inside != docrev)
+    }
+
     // MARK: - Literals
 
     @MainActor

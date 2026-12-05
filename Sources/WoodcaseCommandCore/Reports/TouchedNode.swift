@@ -21,17 +21,25 @@ struct TouchedNode: Friendly {
     /// The node's revision after the write.
     let nodeRevision: String
 
-    /// The entries for ids, skipping any the document holds no revision for (a node
-    /// inside an instance has none of its own).
+    /// The entries for ids.
+    ///
+    /// A node inside an instance has no revision of its own: a guard on it pins the
+    /// outermost instance that stores its overrides, so the entry carries that
+    /// instance's revision, as `set` and `override` report at the same address.
     ///
     /// - Parameters:
-    ///   - ids: The node ids, in report order.
+    ///   - ids: The node ids, in report order; an id inside an instance is its expanded id.
     ///   - document: The document as the write left it.
-    /// - Returns: One entry per id that has a revision, or `nil` when none does.
+    /// - Returns: One entry per id the document still holds, or `nil` when none.
     static func entries(for ids: [String], in document: EditableDocument) -> [TouchedNode]? {
         let nodes = ids.compactMap { id -> TouchedNode? in
-            guard let revision = document.revision(of: id) else { return nil }
-            return TouchedNode(id: id, path: document.namePath(of: id), nodeRevision: revision)
+            if let revision = document.revision(of: id) {
+                return TouchedNode(id: id, path: document.namePath(of: id), nodeRevision: revision)
+            }
+            guard let resolved = try? document.resolve(id),
+                  let revision = document.revision(of: resolved.targetID)
+            else { return nil }
+            return TouchedNode(id: id, path: document.namePath(of: resolved), nodeRevision: revision)
         }
         return nodes.isEmpty ? nil : nodes
     }
