@@ -166,10 +166,11 @@ extension ReactEmitter {
         _ data: PenNode.TextData, isRoot: Bool, placement: ChildPlacement, parentLayout: PenLayoutDirection?
     ) -> [(String, String)] {
         guard !isRoot, placement == .flow else { return [] }
+        // An unwritten layout is Pen's default row, which Pen's save leaves unwritten.
         let main: PenNode.TextData.SizeAxis? = switch parentLayout {
-        case .horizontal?: .width
+        case .horizontal?, nil: .width
         case .vertical?: .height
-        case .some(.none), nil: nil
+        case .some(.none): nil
         }
         guard let main, data.ignoredFills.contains(main) else { return [] }
         return [(main.rawValue, "\"100%\"")]

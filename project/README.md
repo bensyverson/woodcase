@@ -52,7 +52,8 @@ Findings about Pen's own behavior, measured through the `pen` CLI. Read the one 
   - [2026-12-03-pen-variants.md](2026-12-03-pen-variants.md) — read before touching variant resolution or override keys: how Pen picks a variant, carries overrides, and where Woodcase differs; [2026-12-04-variant-set-codegen.md](2026-12-04-variant-set-codegen.md) before generating code from a variants set.
   - [2026-12-03-pen-0.3.22-parity.md](2026-12-03-pen-0.3.22-parity.md) — read before regenerating a Pen reference or matching 0.3.22's layout or drawing: what moved, what is kept, and the open gaps (`scripts/pen-parity` re-runs it).
   - [2026-12-05-pen-2.0-real-file-pass.md](2026-12-05-pen-2.0-real-file-pass.md) — what a Woodcase save and then a Pen 0.3.22 save do to every fixture and to real files, each difference explained (`scripts/pen-roundtrip` re-runs it), and the performance budgets at the close.
-  - The build was handed off wave by wave: `2026-12-0*-pen-2.0-wave-*-handoff.md`, the newest [wave thirteen](2026-12-05-pen-2.0-wave-thirteen-handoff.md).
+  - The build was handed off wave by wave: `2026-12-0*-pen-2.0-wave-*-handoff.md`, the newest [wave fifteen](2026-12-05-pen-2.0-wave-fifteen-handoff.md).
+  - [2026-12-05-release-0.2.0-notes.md](2026-12-05-release-0.2.0-notes.md) — the 0.2.0 release notes, Pen 2.0's user-facing summary and its breaking changes.
   - Older steps: [Pen CLI 0.3.13](2026-10-23-pen-cli-0.3.13.md) and [format 2.21](2026-10-08-pen-1.2.16-format-2.21.md).
 - **Format versions** — `YYYY-MM-DD-pen-<app version>-*.md` (such as `2026-10-03-pen-1.2.15-format-2.20.md` and `2026-09-26-pen-1.2.14-compatibility.md`) and [the 2.17 migration](2026-08-29-pen-2.17-migration.md): what each Pen release changed and how Woodcase followed.
 - [2026-03-23-pencil-rendering-quirks.md](2026-03-23-pencil-rendering-quirks.md) — where Pen's renderer departs from SVG and CSS, as first found.

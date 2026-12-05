@@ -199,7 +199,9 @@
 
             // Render via Woodcase pixel renderer (use resolvedOnly — refs not expanded,
             // so reusable component definitions still exist with their original IDs)
-            let rootID = pixelRootNodeID ?? componentDef.id
+            // A variants set's own id draws every variant side by side; React draws the
+            // first resting variant when no prop asks for another, so compare against that.
+            let rootID = pixelRootNodeID ?? componentDef.variantSet?.variants.first?.node.id ?? componentDef.id
             let rects: [String: PenRect] = fixture.componentRects
             guard let componentRect = rects[rootID] else {
                 throw RegressionError.noLayoutRect(componentName)

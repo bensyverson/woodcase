@@ -22,22 +22,23 @@ struct TextIgnoredFillCodeGenTests {
 
     private static let fixedRect = ##"{"type": "rectangle", "id": "R", "name": "Bar", "width": 50, "height": 50, "fill": "#FF0000"}"##
 
-    /// A document whose `Card` component and `Board` page are each a frame of `layout`,
-    /// holding `sibling` — a filling rectangle unless told otherwise — and a text with
-    /// `properties`.
-    private func document(layout: String, text properties: String, sibling: String = rect) throws -> PenDocument {
-        try PenParser.parse(Data("""
+    /// A document whose `Card` component and `Board` page are each a frame of `layout` —
+    /// unwritten when `nil`, Pen's default row, as Pen saves every row — holding `sibling`
+    /// (a filling rectangle unless told otherwise) and a text with `properties`.
+    private func document(layout: String?, text properties: String, sibling: String = rect) throws -> PenDocument {
+        let written = layout.map { #""layout": "\#($0)", "# } ?? ""
+        return try PenParser.parse(Data("""
         {"version": "2.26", "children": [
-          {"type": "frame", "id": "Card1", "name": "Card", "reusable": true, "layout": "\(layout)", "width": 300, "height": 200,
+          {"type": "frame", "id": "Card1", "name": "Card", "reusable": true, \(written)"width": 300, "height": 200,
            "children": [\(sibling), {"type": "text", "id": "Lbl01", "name": "Label", "content": "Label", "fill": "#000000", \(properties)}]},
-          {"type": "frame", "id": "Board1", "name": "Board", "x": 400, "y": 0, "layout": "\(layout)", "width": 300, "height": 200,
+          {"type": "frame", "id": "Board1", "name": "Board", "x": 400, "y": 0, \(written)"width": 300, "height": 200,
            "children": [\(sibling), {"type": "text", "id": "Txt01", "name": "Words", "content": "Words", "fill": "#000000", \(properties)}]}
         ]}
         """.utf8))
     }
 
     /// The `style` the React emitter writes for the text of ``document(layout:text:sibling:)``.
-    private func reactStyle(layout: String, text properties: String, sibling: String = rect) throws -> String {
+    private func reactStyle(layout: String?, text properties: String, sibling: String = rect) throws -> String {
         let document = try document(layout: layout, text: properties, sibling: sibling)
         let files = ReactEmitter.emit(
             document: document, components: ComponentAnalyzer.analyze(document), theme: ThemeAnalyzer.analyze(document)
@@ -49,7 +50,7 @@ struct TextIgnoredFillCodeGenTests {
     }
 
     /// The SwiftUI source of the `Board` page of ``document(layout:text:sibling:)``.
-    private func swiftUIPage(layout: String, text properties: String, sibling: String = rect) throws -> String {
+    private func swiftUIPage(layout: String?, text properties: String, sibling: String = rect) throws -> String {
         let document = try document(layout: layout, text: properties, sibling: sibling)
         let result = try SwiftUIEmitter.emit(
             document: document, components: [], pages: PageAnalyzer.analyze(document), theme: ThemeAnalyzer.analyze(document)
@@ -69,6 +70,12 @@ struct TextIgnoredFillCodeGenTests {
         #expect(across.contains(##"width: "100%""##) && !across.contains("height:"), "\(across)")
         // An ignored number is no share, and still not written.
         #expect(try !reactStyle(layout: "horizontal", text: ##""width": 60"##).contains("width:"))
+    }
+
+    @Test("React: in a row whose layout is unwritten, as Pen saves every row, the text takes the share too")
+    func reactDefaultRowShare() throws {
+        let style = try reactStyle(layout: nil, text: ##""width": "fill_container""##)
+        #expect(style.contains(##"width: "100%""##), "\(style)")
     }
 
     @Test("React: an auto text's ignored fill height in a column takes a fill's share")
