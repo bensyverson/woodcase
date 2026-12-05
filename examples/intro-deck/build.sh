@@ -139,6 +139,8 @@ for n in 1 2 3 4 5 6 7 8; do
 done
 # In UTC, so its times agree with the undo dry-run's timestamps beside it.
 TZ=UTC $W activity deck.pen -n 1000 > build/raw/log.txt
+# The slide holds one column of the newest rows; log.txt above gives the total.
+TZ=UTC $W activity deck.pen -n 22 > build/raw/log-tail.txt
 { echo '$ woodcase undo deck.pen --dry-run'
   $W undo deck.pen --dry-run --as $AS; } > build/raw/undo.txt
 python3 lib/log.py $DIR > build/log.js
