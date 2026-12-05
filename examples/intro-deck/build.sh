@@ -58,7 +58,7 @@ cp $FIX/banking.pen $R/banking.pen.txt
   cd $S
   { echo '$ woodcase tree banking.pen banking-home/header --props kind.content'
     $W tree banking.pen banking-home/header --props kind.content; } > $R/tree-header.txt
-  rev=$($W get banking.pen hdrN --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["revision"])')
+  rev=$($W get banking.pen hdrN --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["nodeRevision"])')
   { echo "\$ woodcase set banking.pen hdrN kind.content=Sam --rev $rev"
     $W set banking.pen hdrN kind.content=Sam --rev $rev --as $AS; } > $R/set.txt
   { echo '$ woodcase shot banking.pen banking-home --out home.png'
