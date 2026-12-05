@@ -119,8 +119,18 @@ extension PenLayoutEngine {
     }
 
     struct NodeLayoutProperties {
+        /// The sizing the node's own width is laid out by.
         let widthSizing: PenSizing
+        /// The sizing the node's own height is laid out by.
         let heightSizing: PenSizing
+        /// The sizing a flex parent counts the node's width by: whether it is a fill that
+        /// takes a share of the main axis and is left out of a `fit_content` parent's size.
+        /// ``widthSizing`` but for a text whose growth ignores a written `fill_container`,
+        /// which Pen still counts as a fill (``PenLayoutEngine/flowWidthSizing(of:)``).
+        let flowWidthSizing: PenSizing
+        /// The sizing a flex parent counts the node's height by.
+        /// - SeeAlso: ``flowWidthSizing``
+        let flowHeightSizing: PenSizing
         let layout: PenLayoutDirection
         let gap: Double
         let padding: PenPadding.Edges
@@ -144,6 +154,10 @@ extension PenLayoutEngine {
         var crossSize: Double
         let isFlexibleMain: Bool
         let isFlexibleCross: Bool
+        /// Whether a cross-axis fill sizes the child's own box: not for a text whose growth
+        /// ignores the fill its parent still counts (``isFlexibleCross``), which keeps its
+        /// own size.
+        let takesCrossFill: Bool
         let mainFallback: Double?
         let crossFallback: Double?
         var measuredWidth: Double

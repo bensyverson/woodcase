@@ -1,0 +1,41 @@
+#!/bin/bash
+# swiftui-box-dash-probe — run the SwiftUI support's box dashes beside Woodcase's.
+#
+# Builds a throwaway package from scripts/swiftui-box-dash-probe.swift and copies of the
+# support templates that draw a box's dashes (PenSupport+BoxDashes, +BoxDashSegment,
+# +BoxDashRegions, +DashedBoxStroke, +Stroke), linked against this checkout's Woodcase, and
+# runs it with the arguments given (default `check`; the .swift file's header lists the modes).
+# The package lives in a temp folder, so nothing is written to the repo; the first build
+# compiles Woodcase (a few minutes). Needs the sandbox disabled.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+templates="$root/Sources/Woodcase/CodeGen/SwiftUITemplates"
+package="${TMPDIR:-/tmp}/swiftui-box-dash-probe"
+sources="$package/Sources/BoxDashProbe"
+
+rm -rf "$sources"
+mkdir -p "$sources"
+cp "$root/scripts/swiftui-box-dash-probe.swift" "$sources/main.swift"
+for name in BoxDashes BoxDashSegment BoxDashRegions DashedBoxStroke Stroke; do
+    cp "$templates/PenSupport+$name.swift" "$sources/"
+done
+cat >"$package/Package.swift" <<EOF
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+    name: "BoxDashProbe",
+    platforms: [.macOS(.v15)],
+    dependencies: [.package(path: "$root")],
+    targets: [
+        .executableTarget(
+            name: "BoxDashProbe",
+            dependencies: [.product(name: "Woodcase", package: "$(basename "$root")")],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+    ]
+)
+EOF
+swift build --package-path "$package" -q
+"$package/.build/debug/BoxDashProbe" "$@"

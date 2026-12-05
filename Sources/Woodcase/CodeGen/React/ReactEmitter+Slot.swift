@@ -30,7 +30,8 @@ extension ReactEmitter {
         ctx.lines.append("\(pad){\(slot.name) === undefined ? (")
         ctx.lines.append("\(pad)  <>")
         var steps = childSteps(
-            slot.defaultContent, component: component, indent: indent + 4, ctx: ctx,
+            IgnoredTextFillShares.children(slot.defaultContent, layout: slot.layout),
+            component: component, indent: indent + 4, ctx: ctx,
             wrapped: slot.layout == .none, parentLayout: slot.layout
         ) { ctx.turnedFillSizes = turnedFillSizes }
         steps.append(.then {
@@ -62,7 +63,8 @@ extension ReactEmitter {
             ctx.childPlacement = slot.layout == .none ? .free : .flow
         }]
         steps += childSteps(
-            content, component: enclosing, indent: indent + 4, ctx: ctx,
+            IgnoredTextFillShares.children(content, layout: slot.layout),
+            component: enclosing, indent: indent + 4, ctx: ctx,
             wrapped: slot.layout == .none, parentLayout: slot.layout
         ) { ctx.turnedFillSizes = turnedFillSizes }
         steps.append(.then {

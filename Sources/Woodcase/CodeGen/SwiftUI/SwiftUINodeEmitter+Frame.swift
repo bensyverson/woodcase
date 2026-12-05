@@ -27,7 +27,8 @@ extension SwiftUINodeEmitter {
         }
         // A slot's stack draws the content a caller passes in place of the frame's children.
         let slot = scope.slots[node.id]
-        let flowNodes = slot == nil ? turnedFillsSized(inFlow, of: data) : []
+        let flowNodes = slot == nil
+            ? turnedFillsSized(IgnoredTextFillShares.children(inFlow, layout: layout), of: data) : []
         let overlaidNodes = layout == .none || slot != nil ? [] : children.filter { $0.common.layoutPosition == .absolute }
         let requests = flowNodes.map { request(for: $0, in: childContainer) } + overlaidNodes.map { request(for: $0, in: .absolute) }
         return views(requests).flatMap { (views: [SwiftUIViewCode?]) -> SwiftUIPendingView<SwiftUIViewCode> in
@@ -52,7 +53,7 @@ extension SwiftUINodeEmitter {
             let outset = FlatOutset(width: width, height: height, stroke: data)
             var stroke = strokeView(
                 data, shape: outset.map { shape.outset($0) } ?? shape, box: box, dash: node.strokeDash,
-                miterLimit: Self.writtenMiterLimit(of: node), nodeID: node.id, overFills: !layers.isEmpty, unemitted: &unemitted
+                miterLimit: Self.writtenMiterLimit(of: node), overFills: !layers.isEmpty, unemitted: &unemitted
             )
             if let outset {
                 stroke = stroke?.modified(outset.padding)

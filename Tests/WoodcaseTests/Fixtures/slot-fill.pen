@@ -22,7 +22,7 @@
           "fontSize": 16,
           "fill": "#111111",
           "width": 160,
-          "height": 20
+          "textGrowth": "fixed-width"
         },
         {
           "id": "CSlt0",
@@ -63,7 +63,8 @@
           "fontSize": 10,
           "fill": "#ffffff",
           "width": 40,
-          "height": 12
+          "height": 12,
+          "textGrowth": "fixed-width-height"
         }
       ]
     },

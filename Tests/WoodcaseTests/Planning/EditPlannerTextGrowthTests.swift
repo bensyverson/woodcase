@@ -149,6 +149,61 @@ struct EditPlannerTextGrowthTests {
         ))])
     }
 
+    @Test("Auto to fixed width keeps the width an auto text wrote, which it then wraps at")
+    func ignoredWidthTakesEffect() throws {
+        let document = try WrapFixture.document("""
+        {"version": "2.26", "children": [
+          {"type": "frame", "id": "Board", "x": 0, "y": 0, "width": 800, "height": 600, "layout": "none", "children": [
+            {"type": "text", "id": "Narrow", "x": 10, "y": 10, "width": 60,
+             "content": "A longer sentence that wraps", "fontFamily": "Inter", "fontSize": 16}
+          ]}
+        ]}
+        """)
+        #expect(try drawn(.node(id: "Narrow"), in: document).width > 60, "an auto text is set at its own size")
+        let node = try setGrowth("fixed-width", on: "Narrow", in: document)
+        #expect(try number("kind.width", of: node) == 60)
+        #expect(try drawn(.node(id: "Narrow"), in: document).width == 60)
+    }
+
+    /// Texts writing `fit_content(N)`, which Pen 0.3.22 holds at N under a fixed growth
+    /// (`fixed-width-height` with `height: fit_content(50)` lays out 50 tall), and one
+    /// writing a bare `fit_content`, which says only what `auto` does.
+    private static let fitJSON = """
+    {"version": "2.26", "children": [
+      {"type": "frame", "id": "Board", "x": 0, "y": 0, "width": 800, "height": 600, "layout": "none", "children": [
+        {"type": "text", "id": "FitTall", "x": 10, "y": 10, "textGrowth": "fixed-width", "width": 100,
+         "height": "fit_content(50)", "content": "Short", "fontFamily": "Inter", "fontSize": 16},
+        {"type": "text", "id": "FitBoth", "x": 10, "y": 100, "width": "fit_content(150)", "height": "fit_content(50)",
+         "content": "Short", "fontFamily": "Inter", "fontSize": 16},
+        {"type": "text", "id": "Bare", "x": 10, "y": 200, "width": "fit_content", "content": "Hello world",
+         "fontFamily": "Inter", "fontSize": 16}
+      ]}
+    ]}
+    """
+
+    @Test("Fixed width to fixed size keeps a written fit_content(N) height, which Pen holds at N")
+    func fitContentHeightKept() throws {
+        let document = try WrapFixture.document(Self.fitJSON)
+        #expect(try drawn(.node(id: "FitTall"), in: document).height < 50, "a fixed-width text grows to its lines")
+        let node = try setGrowth("fixed-width-height", on: "FitTall", in: document)
+        #expect(try value("kind.height", of: node) == .string("fit_content(50)"))
+        #expect(try drawn(.node(id: "FitTall"), in: document).height == 50)
+    }
+
+    @Test("Auto to fixed size keeps both fit_content(N) sizes")
+    func fitContentBothKept() throws {
+        let document = try WrapFixture.document(Self.fitJSON)
+        let node = try setGrowth("fixed-width-height", on: "FitBoth", in: document)
+        #expect(try value("kind.width", of: node) == .string("fit_content(150)"))
+        #expect(try value("kind.height", of: node) == .string("fit_content(50)"))
+        let after = try drawn(.node(id: "FitBoth"), in: document)
+        #expect(after.width == 150 && after.height == 50)
+        // A bare fit_content names no number, so the drawn width replaces it.
+        let before = try drawn(.node(id: "Bare"), in: document)
+        let bare = try setGrowth("fixed-width", on: "Bare", in: document)
+        #expect(try abs((number("kind.width", of: bare) ?? 0) - before.width) < 1e-3)
+    }
+
     @Test("A fill width does not follow the text, so it stays when the growth fixes the width")
     func fillWidthStays() throws {
         let document = try WrapFixture.document(Self.json)

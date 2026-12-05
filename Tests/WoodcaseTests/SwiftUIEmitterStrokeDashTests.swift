@@ -38,9 +38,10 @@ struct SwiftUIEmitterStrokeDashTests {
         #expect(!code.contains("dashPhase"), "\(code)")
     }
 
-    /// Changed in leaf jCIsgI: a box's dash is fitted to each side, as Pen draws it, so a
-    /// centered one of a known size strokes the dashes themselves; it was a dasharray.
-    @Test("A dashed centered stroke on a box of known size strokes its dashes fitted to each side",
+    /// A box's dashes are fitted to each side at run time, by the support's `PenDashedBoxStroke`
+    /// (leaf zIv1Jh), so one call draws them whatever the box's size and alignment; before it, a
+    /// centered stroke of a box of known size baked them into a declared shape.
+    @Test("A dashed centered stroke on a box names its dash to PenDashedBoxStroke, which fits it to each side",
           arguments: [
               #""type": "rectangle", "width": 80, "height": 40, "cornerRadius": 8"#,
               #""type": "frame", "width": 80, "height": 40, "layout": "none""#,
@@ -49,19 +50,54 @@ struct SwiftUIEmitterStrokeDashTests {
         let code = try page(child: """
         {\(keys), "id": "s", "name": "Shape", "stroke": "#FF0000", "strokeWidth": 2, "strokeLinecap": "round", \(Self.dashed)}
         """)
-        #expect(code.contains("StrokeStyle(lineWidth: 2, lineCap: .round)"), "\(code)")
-        #expect(!code.contains("dash: [8, 4]"), "\(code)")
-        #expect(code.contains("dashes, fitted to each side"), "a shape of its dashes: \(code)")
+        #expect(
+            code.contains("PenDashedBoxStroke(.center, style: StrokeStyle(lineWidth: 2, lineCap: .round), dash: [8, 4]"), "\(code)"
+        )
+        #expect(!code.contains("fitted to each side"), "no baked shape: \(code)")
+        #expect(!code.contains("path.addLine"), "\(code)")
     }
 
-    @Test("A dashed inner stroke dashes the band it is drawn as")
-    func inner() throws {
+    @Test("A box's dash carries the corner radii the box rounds")
+    func boxDashCarriesCorners() throws {
+        let code = try page(child: """
+        {"type": "rectangle", "width": 80, "height": 40, "cornerRadius": 8, "id": "s", "name": "Shape", "stroke": "#FF0000",
+         "strokeWidth": 2, \(Self.dashed)}
+        """)
+        #expect(
+            code.contains("cornerRadii: RectangleCornerRadii(topLeading: 8, bottomLeading: 8, bottomTrailing: 8, topTrailing: 8)"),
+            "\(code)"
+        )
+    }
+
+    @Test("A dashed box whose size is only known at layout time is dashed at run time too")
+    func unknownSizeBox() throws {
+        let code = try page(child: """
+        {"type": "rectangle", "width": "fill_container", "height": 40, "id": "s", "name": "Shape", "stroke": "#FF0000",
+         "strokeWidth": 2, \(Self.dashed)}
+        """)
+        #expect(code.contains("PenDashedBoxStroke(.center, lineWidth: 2, dash: [8, 4]"), "\(code)")
+        #expect(!code.contains("StrokeStyle(lineWidth: 2, dash:"), "not SwiftUI's continuous dash: \(code)")
+    }
+
+    @Test("A dashed inner or outer stroke on a box is PenDashedBoxStroke, which clips the dashes to the outline",
+          arguments: [("inner", "inside"), ("outer", "outside")])
+    func alignedBox(alignment: String, name: String) throws {
         let code = try page(child: """
         {"type": "rectangle", "width": 80, "height": 40, "id": "s", "name": "Shape", "stroke": "#FF0000",
+         "strokeWidth": 2, "strokeAlignment": "\(alignment)", \(Self.dashed)}
+        """)
+        #expect(code.contains("PenDashedBoxStroke(.\(name), lineWidth: 2, dash: [8, 4]"), "\(code)")
+        #expect(!code.contains("dashPhase"), "\(code)")
+    }
+
+    @Test("A dashed inner stroke on a shape that is not a box keeps SwiftUI's dash in the band it is drawn as")
+    func innerEllipse() throws {
+        let code = try page(child: """
+        {"type": "ellipse", "width": 80, "height": 40, "id": "s", "name": "Shape", "stroke": "#FF0000",
          "strokeWidth": 2, "strokeAlignment": "inner", \(Self.dashed)}
         """)
         #expect(code.contains("dash: [8, 4]"), "\(code)")
-        #expect(!code.contains("dashPhase"), "\(code)")
+        #expect(!code.contains("PenDashedBoxStroke"), "\(code)")
     }
 
     @Test("A dashed box under a point wide draws its fitted dashes where its outline is, not stretched to the grown box")
@@ -70,32 +106,50 @@ struct SwiftUIEmitterStrokeDashTests {
         {"type": "rectangle", "width": 0.5, "height": 60, "id": "s", "name": "Shape", "stroke": "#FF0000",
          "strokeWidth": 2, \(Self.dashed)}
         """)
-        #expect(code.contains("dashes, fitted to each side"), "a shape of its dashes: \(code)")
-        #expect(code.contains("SDashesShape().penOutset(dx: 2, dy: 0)"), "\(code)")
+        #expect(code.contains("PenDashedBoxStroke(.center, lineWidth: 2, dash: [8, 4]"), "\(code)")
+        #expect(code.contains(".penOutset(dx: 2, dy: 0)"), "\(code)")
     }
 
-    @Test("A box whose sides hold more dashes than the most fitted keeps SwiftUI's continuous dash")
-    func overCapBoxKeepsContinuousDash() throws {
-        // [0.1, 0.1] round 400 × 300: 2000 + 1500 + 2000 + 1500 periods, 7004 dashes.
-        let code = try page(child: """
-        {"type": "rectangle", "width": 400, "height": 300, "id": "s", "name": "Shape", "stroke": "#FF0000",
-         "strokeWidth": 2, "metadata": {"type": "woodcase", "woodcase": {"strokeDash": [0.1, 0.1]}}}
-        """)
-        #expect(code.contains("dash: [0.1, 0.1]"), "\(code)")
-        #expect(!code.contains("fitted to each side"), "\(code)")
-        #expect(code.components(separatedBy: "path.addLine").count < 10)
+    @Test("A dense dash is one call, however many dashes the box holds")
+    func denseDashIsOneCall() throws {
+        // [0.1, 0.1] round 400 × 300 is 7004 dashes, past the most a box is fitted with, so the
+        // support draws it continuously; [0.5, 0.5] is 1404, fitted. Either is one line of code.
+        for lengths in ["0.1, 0.1", "0.5, 0.5"] {
+            let code = try page(child: """
+            {"type": "rectangle", "width": 400, "height": 300, "id": "s", "name": "Shape", "stroke": "#FF0000",
+             "strokeWidth": 2, "metadata": {"type": "woodcase", "woodcase": {"strokeDash": [\(lengths)]}}}
+            """)
+            #expect(code.contains("PenDashedBoxStroke(.center, lineWidth: 2, dash: [\(lengths)]"), "\(code)")
+            #expect(code.components(separatedBy: "\n").count < 80, "\(code)")
+        }
     }
 
-    @Test("A dense dash under the most fitted is fitted, a statement or two per dash")
-    func denseDashUnderCapIsFitted() throws {
-        // [0.5, 0.5] round 400 × 300: 401 + 301 + 401 + 301 = 1404 dashes, under 4096, so it
-        // is drawn exactly, in about 2800 lines of path: the cost the cap bounds.
+    @Test("A dashed per-side stroke on a box names the dash to PenSideStroke, which cuts the band into it",
+          arguments: [("inner", "inside"), ("center", "center"), ("outer", "outside")])
+    func perSide(alignment: String, name: String) throws {
         let code = try page(child: """
-        {"type": "rectangle", "width": 400, "height": 300, "id": "s", "name": "Shape", "stroke": "#FF0000",
-         "strokeWidth": 2, "metadata": {"type": "woodcase", "woodcase": {"strokeDash": [0.5, 0.5]}}}
+        {"type": "rectangle", "width": 80, "height": 40, "cornerRadius": 6, "id": "s", "name": "Shape", "stroke": "#FF0000",
+         "strokeWidth": {"top": 2, "right": 4, "bottom": 6, "left": 8}, "strokeAlignment": "\(alignment)", \(Self.dashed)}
         """)
-        #expect(code.contains("fitted to each side"), "\(code)")
-        let lines = code.components(separatedBy: "\n").filter { $0.hasPrefix("path.") }.count
-        #expect(lines > 1404 && lines <= 2 * 1404 + 8, "\(lines) path lines")
+        #expect(code.contains("alignment: .\(name)"), "\(code)")
+        #expect(code.contains("), dash: [8, 4])"), "\(code)")
+    }
+
+    @Test("A solid per-side stroke names no dash")
+    func solidPerSide() throws {
+        let code = try page(child: """
+        {"type": "rectangle", "width": 80, "height": 40, "id": "s", "name": "Shape", "stroke": "#FF0000",
+         "strokeWidth": {"top": 2, "right": 4, "bottom": 6, "left": 8}}
+        """)
+        #expect(code.contains("PenSideStroke("), "\(code)")
+        #expect(!code.contains("dash:"), "\(code)")
+    }
+
+    /// The support is emitted source, not compiled by the library, so its copy of the cap is
+    /// pinned to the library's: past it a box dashes continuously on every target.
+    @Test("The support's cap on a box's fitted dashes is the library's")
+    func supportCapMatchesLibrary() throws {
+        let support = try #require(SwiftUIEmitter.supportTemplates()["PenSupport+BoxDashes.swift"])
+        #expect(support.contains("maximumFittedDashes = \(PenStrokeDash.maximumFittedDashes)"))
     }
 }

@@ -31,7 +31,10 @@ enum SwiftUIVocabularyExemptions {
         "Sequence.min()", "Sequence.min(by:)", "UInt32.init(_:)", "FloatingPoint.squareRoot()",
         "CustomStringConvertible", "ExpressibleByStringLiteral", "ExpressibleByExtendedGraphemeClusterLiteral",
         "ExpressibleByUnicodeScalarLiteral", "ExpressibleByIntegerLiteral", "ExpressibleByFloatLiteral",
-        "String.init(describing:)", "Sequence.joined(separator:)",
+        "String.init(describing:)", "Sequence.joined(separator:)", "ClosedRange", "ClosedRange.lowerBound",
+        "ClosedRange.upperBound", "Sequence.enumerated()", "BidirectionalCollection.reversed()", "BidirectionalCollection.last",
+        "FloatingPoint.isFinite", "BinaryInteger.isMultiple(of:)", "FloatingPoint.isMultiple(of:)",
+        "FloatingPointRoundingRule.toNearestOrAwayFromZero", "FloatingPoint.leastNonzeroMagnitude",
     ]
 
     /// Swift concurrency's global actor, which emitted code names only in `main.swift`.
@@ -45,7 +48,7 @@ enum SwiftUIVocabularyExemptions {
         "CGFloat", "CGFloat.init(_:)", "CGPoint", "CGSize", "CGRect", "CGRect.init(origin:size:)",
         "CGAffineTransform.a", "CGAffineTransform.b", "CGAffineTransform.c", "CGAffineTransform.d",
         "CGAffineTransform.init(a:b:c:d:tx:ty:)",
-        "CFString", "CFDictionary", "CFURL", "CFError", "CFErrorGetCode(_:)", "exit(_:)", "cos(_:)", "sin(_:)",
+        "CFString", "CFDictionary", "CFURL", "CFError", "CFErrorGetCode(_:)", "exit(_:)", "cos(_:)", "sin(_:)", "hypot(_:_:)", "ceil(_:)",
         "Bundle.module",
     ]
 }

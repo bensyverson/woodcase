@@ -20,7 +20,8 @@
           "y": 10,
           "width": 100,
           "height": 20,
-          "content": "Hello"
+          "content": "Hello",
+          "textGrowth": "fixed-width-height"
         }
       ]
     }

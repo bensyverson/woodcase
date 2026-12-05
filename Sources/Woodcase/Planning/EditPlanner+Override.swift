@@ -45,6 +45,12 @@ extension EditPlanner {
             }
             (refID, descendantKey) = (id, nil)
         }
+        try refuseRetiredDashOffset(
+            in: properties,
+            stored: descendantKey.map { retiredDashOffset(inOverride: overrideEntry(of: refID, at: $0, in: document)) }
+                ?? retiredDashOffset(on: document.node(id: refID)),
+            address: written
+        )
         // A key the component publishes as a parameter is routed to the node that
         // parameter names before the vocabularies are reconciled, so `label=Hi` and
         // `Body/Title content=Hi` produce the same descendants entry.

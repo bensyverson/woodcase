@@ -150,6 +150,7 @@ struct OverrideCommand: AsyncParsableCommand {
                     )
                     RevisionHintNote.say(result.revHints, file: url)
                     let warnings = SpansStaleWarnings.lines(overriding: resolved, wereStale: spansWereStale, in: document)
+                        + TextSizeIgnoredWarnings.lines(overriding: resolved, writing: properties.keys, in: document)
                     return try WrittenOutcome(
                         rendered: WriteReport(
                             path: result.path ?? document.namePath(of: instanceID),

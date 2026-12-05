@@ -19,10 +19,9 @@ extension ReactEmitter {
     ///   whatever the point size, where a browser picks the cut for the size (Inter above
     ///   14 pt is narrower). Every text writes it, so no stylesheet a project could leave
     ///   out is needed.
-    /// - `white-space`: Pen keeps a text's newlines and spaces, and wraps only a text whose
-    ///   width is set — a fixed-width growth, or a width that is not `fit_content` — as
-    ///   `PenLayoutEngine` measures it; an auto-width text is one line per newline (`pre`),
-    ///   any other wraps too (`pre-wrap`).
+    /// - `white-space`: Pen keeps a text's newlines and spaces, and wraps only a text with a
+    ///   fixed growth, as `PenLayoutEngine` measures it; an `auto` text is one line per
+    ///   newline whatever width it writes (`pre`), any other wraps too (`pre-wrap`).
     /// - `textAlignVertical`: `middle` and `bottom` make the element a column that centers
     ///   or sinks its lines; `top` is the normal flow.
     /// - A top-aligned text whose font is known here is moved so its first baseline lands
@@ -150,13 +149,11 @@ extension ReactEmitter {
         return first
     }
 
-    /// Whether Pen wraps a text's lines at its width: a fixed-width growth, or a width
-    /// that is set rather than `fit_content` (`PenLayoutEngine.layoutLeafNode`).
+    /// Whether Pen wraps a text's lines at its width: only a fixed growth does. An `auto`
+    /// text is one line per paragraph whatever width it writes
+    /// (``PenNode/TextData/laidOutWidth``).
     private static func textWraps(_ data: PenNode.TextData) -> Bool {
-        switch data.textGrowth {
-        case .fixedWidth?, .fixedWidthHeight?: true
-        case .auto?, nil: !(data.width ?? .fitContent(fallback: nil)).isFitContent
-        }
+        data.wrapsAtWidth
     }
 
     /// The column's `justify-content` for a vertical alignment, or `nil` for the top.

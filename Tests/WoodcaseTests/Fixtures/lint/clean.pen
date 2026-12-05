@@ -31,7 +31,8 @@
           "width": 100,
           "height": 20,
           "content": "Hello",
-          "fill": "#000000"
+          "fill": "#000000",
+          "textGrowth": "fixed-width-height"
         },
         {
           "id": "Br001",

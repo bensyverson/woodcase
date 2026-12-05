@@ -118,6 +118,7 @@ struct SetCommand: AsyncParsableCommand {
                     let warnings = RootOverlapWarnings.lines(
                         since: overlapping, in: document, file: url.path
                     ) + SpansStaleWarnings.lines(for: id, wereStale: spansWereStale, in: document)
+                        + TextSizeIgnoredWarnings.lines(for: id, writing: properties.keys, in: document)
                     return try WrittenOutcome(
                         rendered: WriteReport(
                             path: result.path ?? document.namePath(of: id),

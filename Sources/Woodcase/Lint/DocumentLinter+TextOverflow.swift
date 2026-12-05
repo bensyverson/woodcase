@@ -26,7 +26,8 @@ import Foundation
 /// `fixed-width` node's text rewraps to fit and pushes the height instead. So there is
 /// exactly one question to ask — is the box tall enough for the text at the width it
 /// actually has — and both a declared `kind.height` and a `fill_container` height
-/// settled by a parent are answered by it.
+/// settled by a parent are answered by it. Only a `fixed-width-height` text has a height
+/// that holds: any other grows to its lines.
 ///
 /// A zero-width box is skipped: there is no wrap width to measure against, and the
 /// answer would be an arbitrarily large number rather than a useful one.
@@ -44,7 +45,7 @@ extension DocumentLinter {
         guard case let .text(data) = node.kind,
               let content = data.content?.literalValue, !content.isEmpty,
               let rect = row.rect, rect.width > 0,
-              boxCannotGrow(data, node: node)
+              boxCannotGrow(data)
         else { return [] }
 
         let needed = PenLayoutEngine.defaultTextMeasurer(PenTextMeasureRequest(
@@ -63,9 +64,8 @@ extension DocumentLinter {
         guard overflow > TreeRow.clipTolerance else { return [] }
 
         let fits = number(needed.rounded(.up))
-        let grow = data.textGrowth == .fixedWidthHeight
-            ? "kind.height=fit_content kind.textGrowth=\(PenTextGrowth.fixedWidth.rawValue)"
-            : "kind.height=fit_content"
+        // Fixed width grows the text to its lines; the planner drops the height it then ignores.
+        let grow = "kind.textGrowth=\(PenTextGrowth.fixedWidth.rawValue)"
         return [LintFinding(
             check: .textOverflow,
             nodeID: row.id,
@@ -79,20 +79,15 @@ extension DocumentLinter {
         )]
     }
 
-    /// Whether the node's height is one the text cannot push.
+    /// Whether the node's height is one the text cannot push: only `fixed-width-height`
+    /// holds it, and the layout engine skips measurement altogether there, so even a
+    /// `fit_content` height stays at whatever it resolves to with nothing measured. An
+    /// `auto` or `fixed-width` text's written height does not take effect — the text grows
+    /// to its lines (``PenNode/TextData/laidOutHeight``) — so it never overflows.
     ///
-    /// Two ways in, and the layout engine draws the line at both: a
-    /// `fixed-width-height` growth skips measurement altogether, so even a
-    /// `fit_content` height stays at whatever it resolves to with nothing measured;
-    /// and any height that is not `fit_content` — a number, a `fill_container` a
-    /// parent settles — is the file's answer rather than the text's.
-    ///
-    /// - Parameters:
-    ///   - data: The text node's data.
-    ///   - node: The node itself, so the height sizing comes from the layout engine
-    ///     (defaults included) rather than from the raw property.
+    /// - Parameter data: The text node's data.
     /// - Returns: Whether the box height is fixed against its content.
-    private static func boxCannotGrow(_ data: PenNode.TextData, node: PenNode) -> Bool {
-        data.textGrowth == .fixedWidthHeight || !PenLayoutEngine.heightSizing(of: node).isFitContent
+    private static func boxCannotGrow(_ data: PenNode.TextData) -> Bool {
+        data.textGrowth == .fixedWidthHeight
     }
 }

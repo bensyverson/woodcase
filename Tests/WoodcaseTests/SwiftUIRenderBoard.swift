@@ -109,6 +109,16 @@
             return names.map { SwiftUIRenderBoard(fixture: fixture, artboard: $0) }
         }()
 
+        /// The box boards of `render-stroke-dash`: rectangles and frames dashed uniformly, centered,
+        /// inner and outer, and per side, whose dashes Pen fits to each side (leaf zIv1Jh,
+        /// `PenStrokeDashSnapshotTests` for the CG renderer). The ellipse, path, line and polygon
+        /// boards are left out: SwiftUI starts their continuous dash where it chooses.
+        static let strokeDashBoards: [SwiftUIRenderBoard] = [
+            "rect", "rect-fit", "rect-round", "rect-round-big", "rect-mixed-radii", "rect-translucent", "rect-inner", "rect-outer",
+            "rect-dashdot", "rect-odd-count", "rect-long", "rect-dots", "frame", "perside-rect", "perside-frame", "perside-round",
+            "perside-outer",
+        ].map { SwiftUIRenderBoard(fixture: "render-stroke-dash", artboard: $0) }
+
         /// The boards of `render-turned-fill`: a turned `fill_container` flex child — on the main
         /// axis, the cross axis and both, in rows and columns, at 30°, 60° and 90° — whose unturned
         /// box Pen fills and whose turned bounds are its slot (leaf ozlazY,
@@ -150,7 +160,7 @@
                 return names.map { SwiftUIRenderBoard(fixture: fixture, artboard: $0) }.filter { $0.referenceName != nil }
             }
             return single + boards + transformBoards + groupBoards + sizelessBoards + strokeShadowBoards + turnedFillBoards + effectProbeBoards
-                + imageCropBoards + darkBoards
+                + imageCropBoards + strokeDashBoards + darkBoards
         }()
 
         /// The name the harness writes the render under, and the baselines key it by.

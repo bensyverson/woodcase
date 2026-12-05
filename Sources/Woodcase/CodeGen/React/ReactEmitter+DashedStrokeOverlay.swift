@@ -15,7 +15,7 @@ extension ReactEmitter {
     /// a box strokes its outline with a dasharray, and a per-side band is solid, as the
     /// renderer draws them. A CSS ellipse strokes the renderer's own
     /// outline (``PenShapeGeometry``), which starts where the renderer's dashes start, with
-    /// `stroke-dasharray` and `stroke-dashoffset`.
+    /// `stroke-dasharray` alone, since Pen has no dash offset.
     /// An inner or outer stroke is drawn at twice its width and cut to the shape or its
     /// complement, as every SVG stroke is (``emitPaintedSVGShape(_:fills:stroke:indent:ctx:)``).
     ///

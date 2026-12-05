@@ -96,7 +96,7 @@ struct PenPaintedExtentTests {
     func emptyTextKeepsItsBox() throws {
         let json = """
         {"version": "2.19", "children": [{"type": "text", "id": "t", "x": 10, "y": 20,
-          "width": 40, "height": 15, "fill": "#000000"}]}
+          "width": 40, "height": 15, "textGrowth": "fixed-width-height", "fill": "#000000"}]}
         """
         #expect(try Self.extent(json, "t") == PenRect(x: 10, y: 20, width: 40, height: 15))
     }

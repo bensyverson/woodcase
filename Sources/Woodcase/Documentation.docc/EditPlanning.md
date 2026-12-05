@@ -55,7 +55,13 @@ following the words as the number it was drawn at — auto to `fixed-width` writ
 width; to `fixed-width-height`, the width and the height — and drops the number of each
 that starts following them again (a set removes it, an override writes `fit_content`, to
 outweigh the component's). A dimension written in the same edit, or one that fills its
-container, is left alone. Without this a text set from auto to fixed width turned 0 wide
+container, is left alone, and so is a size a text wrote and was not laid out by
+(an auto text is set at its own size whatever it writes, a fixed-width one at its lines, <doc:PenEngine>) — a number, or a
+`fit_content(N)`, whose `N` Pen holds a fixed growth at (Pen 0.3.22 lays `fixed-width` with
+`fit_content(150)` out 150 wide, and `fixed-width-height` with `height: fit_content(50)` 50
+tall): the fixed growth now wraps at it, which is what `text-size-ignored`'s remedy
+promises. Only a bare `fit_content` is replaced by the drawn size. The planner reads the
+written sizes for this, not the laid-out ones. Without this a text set from auto to fixed width turned 0 wide
 (the integrator's ruling of 2026-10-15, Penumbra spec §4.4, leaf `Q2hXKO`). The planner
 lays the document out for it, and only for a write that changes `textGrowth`.
 
@@ -468,7 +474,7 @@ plan.unscaled   // [BoundValue(nodeID: "Card", property: "kind.gap", variable: "
   and a descendant's in its parent; fixed widths and heights, and the fallback in
   `fit_content(n)`; `fontSize` (as drawn, so an unset one is written as 16 × the factor),
   `letterSpacing` and each rich-text run's size; `strokeWidth`, uniform or per side, and
-  the dash and its offset; `cornerRadius`, `gap`, `padding`; a shadow's offset, blur and
+  the dash; `cornerRadius`, `gap`, `padding`; a shadow's offset, blur and
   spread (the spread's shadow snapshot too, so it stays fresh), a layer blur's and a
   background blur's radius. A note scales its box and its type size.
 - **What does not**: sizing modes (an `auto` text keeps fitting its words, a

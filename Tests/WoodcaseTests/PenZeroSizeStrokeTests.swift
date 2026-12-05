@@ -81,4 +81,46 @@ struct PenZeroSizeStrokeTests {
         #expect(painted(alphas, 72, 72))
         #expect(!painted(alphas, 80, 80))
     }
+
+    /// The alphas after rendering a 0×0 frame at (50, 50) whose stroke is `width` and dash is
+    /// `dash`, as a file writes them.
+    private func dashedAlphas(width: String) throws -> [UInt8] {
+        let json = """
+        {"version": "2.26", "children": [{"type": "frame", "id": "point", "x": 50, "y": 50, "layout": "none",
+         "stroke": "#FF0000", "strokeWidth": \(width), "strokeDash": [4, 4]}]}
+        """
+        let doc = try PenParser.parse(json)
+        let image = try #require(PenRenderer.render(
+            doc, layoutRects: ["point": PenRect(x: 50, y: 50, width: 0, height: 0)],
+            size: CGSize(width: Self.canvas, height: Self.canvas)
+        ))
+        var pixels = [UInt8](repeating: 0, count: Self.canvas * Self.canvas * 4)
+        let context = try #require(CGContext(
+            data: &pixels, width: Self.canvas, height: Self.canvas, bitsPerComponent: 8,
+            bytesPerRow: Self.canvas * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        ))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: Self.canvas, height: Self.canvas))
+        return stride(from: 3, to: pixels.count, by: 4).map { pixels[$0] }
+    }
+
+    // Pen draws a dash on a 0×0 box as a solid square, uniform width or per side alike
+    // (`scripts/pen-oracle` on a sizeless frame, 2026-12-05, leaf Kmk3NO): a box with no sides
+    // has no dashes to fit.
+
+    @Test("A dashed per-side stroke on a 0×0 box is solid, as Pen draws it")
+    func dashedPerSideStrokeIsSolid() throws {
+        let alphas = try dashedAlphas(width: #"{"top": 6, "right": 6, "bottom": 6, "left": 6}"#)
+        #expect(painted(alphas, 47, 47))
+        #expect(painted(alphas, 52, 52))
+        #expect(!painted(alphas, 44, 50))
+    }
+
+    @Test("A dashed uniform stroke on a 0×0 box is solid, as Pen draws it")
+    func dashedUniformStrokeIsSolid() throws {
+        let alphas = try dashedAlphas(width: "6")
+        #expect(painted(alphas, 47, 47))
+        #expect(painted(alphas, 52, 52))
+        #expect(!painted(alphas, 44, 50))
+    }
 }

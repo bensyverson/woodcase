@@ -70,6 +70,7 @@ no document, so accepting any of those would be accepting an argument it ignores
 | `text-without-fill` | warning | A text node declares no fill, so it draws nothing, as Pen draws it |
 | `text-overflow` | warning | A text node's box cannot grow and is too short for its content |
 | `collapsed-text` | warning | A text node's settled width or height is zero while its content is not |
+| `text-size-ignored` | warning | A text writes a size its growth ignores: an `auto` text's width or height, a `fixed-width` text's height |
 | `fill-in-fit-parent` | warning | `fill_container` under a `fit_content` parent on the same axis |
 | `empty-fit-content` | warning | A `fit_content` container that is not a slot has no children |
 | `collapsed-absolute-frame` | warning | A `layout: none` frame with children has no width or height, so it settles at 0 on that axis, as Pen settles it |
@@ -294,15 +295,17 @@ The check re-measures the settled text at the settled width, with the same
 points along with both fixes:
 
 ```text
-warning  text-overflow  "needs 57pt of height for its text at 200pt wide, but its box is 40pt tall and cannot grow: 17pt of text falls outside it. A renderer composes whole lines and drops the ones past the bottom edge, so the overflow does not show at all. Run `woodcase set <file> Bdy01 kind.height=57` for a box that fits, or `woodcase set <file> Bdy01 kind.height=fit_content kind.textGrowth=fixed-width` to let it grow with its content."  Card/Body  Bdy01
+warning  text-overflow  "needs 57pt of height for its text at 200pt wide, but its box is 40pt tall and cannot grow: 17pt of text falls outside it. A renderer composes whole lines and drops the ones past the bottom edge, so the overflow does not show at all. Run `woodcase set <file> Bdy01 kind.height=57` for a box that fits, or `woodcase set <file> Bdy01 kind.textGrowth=fixed-width` to let it grow with its content."  Card/Body  Bdy01
 ```
 
 A box "cannot grow" in two ways, and the layout engine draws the line at both: a
 `fixed-width-height` growth skips measurement altogether, and any height that is not
 `fit_content` — a number, or a `fill_container` a parent settles — is the file's answer
-rather than the text's. `kind.textGrowth` alone is not the fix for the first case,
-which is why the remedy names both paths: a `fit_content` height with
-`fixed-width-height` growth still resolves without measuring.
+rather than the text's, but only under `fixed-width-height`: an `auto` text is set at its
+own size and a `fixed-width` text grows to its lines whatever height it writes (*Sizes a
+text's growth ignores*, below), so neither overflows. `kind.textGrowth` alone is not the fix for the first case,
+which is why the growing remedy switches the growth to `fixed-width`, which grows the
+text to its lines (the planner drops the height it then ignores).
 
 **Only height.** Width alone can never overflow, because the renderer wraps at the box
 width: a `fixed-width` node's text rewraps to fit and pushes the height instead. A
@@ -337,6 +340,43 @@ remedy is always a number on the axis that collapsed. A `fit_content` axis that
 carries a numeric fallback (`fit_content(200)`) is clean for the same reason
 `empty-fit-content` leaves one alone: the engine has something to fall back on, so it
 never resolves to 0 in the first place.
+
+## Sizes a text's growth ignores
+
+`text-size-ignored` names the `width` and `height` an `auto` text writes — the growth
+written as `auto`, or absent — and the `height` a `fixed-width` text writes. Pen's schema says `textGrowth` is "required before
+width/height take effect": Pen, and Woodcase with it, sets such a text at its own size,
+one line per paragraph, so a `width: 60` does not wrap it and a `fill_container` does not
+stretch it or hold it to its column; a `fixed-width` text wraps at its width and grows to
+its lines (<doc:PenEngine>, *Leaf nodes*). The drawing is right;
+the value only reads as if it did something, and Pen drops it when it saves the file. An
+ignored `fill_container` is the exception to "does nothing": until the save drops it, the
+parent still counts it as a fill, so it takes a fill's share from the text's siblings and
+leaves the text out of a `fit_content` parent's size, and the finding says so.
+`fill-container-in-fit-parent` reads the text's own sizing, which such a fill does not
+set, so it does not report the same fill again.
+
+```text
+warning  text-size-ignored  "kind.width=60 does not take effect: it has no kind.textGrowth, which is auto, so Pen sets the text at its own size, one line per paragraph. Run `woodcase set <file> Tfx kind.textGrowth=fixed-width` to wrap it at that width, or `woodcase set <file> Tfx kind.width=null` to drop it."  Board/Tfx  Tfx
+```
+
+With a height as well, the remedy adds `kind.textGrowth=fixed-width-height` to hold both;
+with a height alone, it names that growth with a width, since a fixed box with no width
+collapses (`collapsed-text`, above). On a `fixed-width` text the remedy is
+`kind.textGrowth=fixed-width-height` to hold it to that height, or `kind.height=null`. A bare `fit_content` is not named: it says what
+`auto` does anyway. Setting the growth keeps a written width — the planner's growth rule
+writes the drawn size only for a dimension the text never wrote or wrote as a bare
+`fit_content`, and keeps the `N` of a `fit_content(N)`, which Pen holds a fixed growth at
+(<doc:EditPlanning>) — so the first remedy wraps the text at exactly the width the file
+names.
+
+An instance's override that writes a size its text's growth ignores is reported on the
+instance's row against that text, with an `override` remedy in raw keys
+(`textGrowth=fixed-width`, `--unset width`). It names only the sizes the override writes: a
+size the component writes is the component's row's finding, and no `--unset` on the
+instance would drop it. A `set` or an `override` that writes such a width or height prints
+this finding on standard error as it applies the write; the write never changes the growth
+on its own.
 
 ## Absolute frames with no size
 
