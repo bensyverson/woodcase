@@ -95,7 +95,7 @@ struct Apply: AsyncParsableCommand {
         let effect = preview.effect
         let outcome = try await runReportingFailures(
             editing: url
-        ) { () async throws -> PenFileTransaction.Outcome<BatchReport> in
+        ) { () async throws -> PenFileTransaction.Outcome<(report: BatchReport, hints: [RevisionHint])> in
             let operations = try Apply.readOperations(from: opsPath)
             let previousReport = try retry.map(Apply.readReport(from:))
             return try await CommandTransaction.run(
@@ -135,13 +135,15 @@ struct Apply: AsyncParsableCommand {
                 }
                 let warnings = RootOverlapWarnings.lines(since: overlapping, in: document, file: url.path)
                 report.warnings = warnings.isEmpty ? nil : warnings
-                guard let findings else { return report }
-                return try report.previewing(lint: findings.introduced(in: document))
+                let hints = Apply.hints(of: report, retrying: previousReport)
+                guard let findings else { return (report, hints) }
+                return try (report.previewing(lint: findings.introduced(in: document)), hints)
             }
         }
 
-        let report = outcome.value
-        RevisionHintNote.say(report.lines.flatMap(\.revisionHints), file: url)
+        var (report, hints) = outcome.value
+        Apply.nameDocumentRevisions(in: &report, editing: url)
+        RevisionHintNote.say(hints, file: url)
         OutsideWriteNote.report(outcome, json: output.json)
         try print(output.json ? BatchReportFormatter.json(report) : BatchReportFormatter.text(report))
         RootOverlapWarnings.report(report.warnings ?? [])
@@ -149,6 +151,40 @@ struct Apply: AsyncParsableCommand {
         let code = Apply.exitCode(for: report)
         guard code != .success else { return }
         throw code
+    }
+
+    /// Says, on each line refused as a stale `rev`, when its token was a document revision.
+    ///
+    /// The activity log is read only for a line that was refused, so a batch that works
+    /// pays nothing. A token the log does not hold as a document revision leaves the
+    /// plain conflict.
+    ///
+    /// - Parameters:
+    ///   - report: The run's report, whose refused lines gain the note.
+    ///   - file: The .pen file the batch acted on.
+    static func nameDocumentRevisions(in report: inout BatchReport, editing file: URL) {
+        for index in report.lines.indices {
+            guard report.lines[index].status == .failed,
+                  let stale = report.lines[index].staleRevision,
+                  let note = StaleDocumentRevisionNote.sentence(for: stale, editing: file),
+                  let message = report.lines[index].error
+            else { continue }
+            report.lines[index].error = "\(message). \(note)"
+        }
+    }
+
+    /// The revision hints of the lines this run applied.
+    ///
+    /// A retry's report carries the lines it did not re-run over from the previous one, hints
+    /// included; those were said when they applied, so they are not said again.
+    ///
+    /// - Parameters:
+    ///   - report: This run's report.
+    ///   - previous: The previous run's report, for a retry.
+    /// - Returns: The hints to say.
+    static func hints(of report: BatchReport, retrying previous: BatchReport?) -> [RevisionHint] {
+        let carried = Set(previous?.lines.filter { $0.status == .applied }.map(\.line) ?? [])
+        return report.lines.filter { !carried.contains($0.line) }.flatMap(\.revisionHints)
     }
 
     /// The lines whose guards the transaction asserts at its door.

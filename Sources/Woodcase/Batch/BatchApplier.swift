@@ -174,6 +174,7 @@ public enum BatchApplier {
         var results: [Int: BatchLineResult] = [:]
         var staged: [(line: Int, operations: [EditOperation])] = []
         var culprit: Int?
+        let batchStart = stage.document.documentRevision
 
         for line in lines {
             let operation = operations[line]
@@ -185,7 +186,7 @@ public enum BatchApplier {
             }
 
             do {
-                let outcome = try perform(operation, on: stage, tags: &tags)
+                let outcome = try perform(operation, on: stage, tags: &tags, batchStart: batchStart)
                 results[line] = BatchLineResult(
                     line: line, status: .applied,
                     created: outcome.created, path: outcome.path, inverse: outcome.inverse,
@@ -197,7 +198,8 @@ public enum BatchApplier {
                 results[line] = BatchLineResult(
                     line: line, status: .failed,
                     error: BatchErrorMessage.describe(error, in: stage.document),
-                    isRevisionConflict: isRevisionConflict(error)
+                    isRevisionConflict: isRevisionConflict(error),
+                    staleRevision: staleRevision(error)
                 )
                 poison.absorb(operation, in: stage.document, tags: tags)
                 if atomic {
@@ -284,6 +286,14 @@ public enum BatchApplier {
             return recorder.session
         }
         return DocumentSession(editing: document, author: .unattributed(peer: PeerID.generate()), file: nil)
+    }
+
+    /// The token and node revision of a stale node `rev`, or `nil` for any other failure.
+    private static func staleRevision(_ error: any Error) -> StaleRevision? {
+        guard let editing = error as? EditingError, case let .revisionConflict(_, expected, actual) = editing else {
+            return nil
+        }
+        return StaleRevision(token: expected, nodeRevision: actual)
     }
 
     /// Whether a failure was a stale revision, as opposed to any other refusal.

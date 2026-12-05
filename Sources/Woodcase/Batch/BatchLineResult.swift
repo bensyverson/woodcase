@@ -24,6 +24,7 @@ public struct BatchLineResult: Friendly {
     ///   - node: That node as the line left it.
     ///   - divergences: How the result differs from the line as it was written.
     ///   - revisionHints: The document revisions the line quoted where a node's belongs.
+    ///   - staleRevision: The token a revision-conflicted line quoted, and the node's revision now.
     public init(
         line: Int,
         status: BatchLineStatus,
@@ -35,7 +36,8 @@ public struct BatchLineResult: Friendly {
         id: String? = nil,
         node: PenNode? = nil,
         divergences: [WriteDivergence] = [],
-        revisionHints: [RevisionHint] = []
+        revisionHints: [RevisionHint] = [],
+        staleRevision: StaleRevision? = nil
     ) {
         self.line = line
         self.status = status
@@ -48,6 +50,7 @@ public struct BatchLineResult: Friendly {
         self.node = node
         self.divergences = divergences
         self.revisionHints = revisionHints
+        self.staleRevision = staleRevision
     }
 
     /// The operation's 0-based index in the batch it came from.
@@ -128,4 +131,11 @@ public struct BatchLineResult: Friendly {
     /// The write is right, only brittle, so it applied: a caller says each hint beside
     /// the answer (``RevisionHint/message(file:)``).
     public var revisionHints: [RevisionHint]
+
+    /// The token a line refused as a stale node `rev` quoted, and the node's revision now;
+    /// `nil` for any other line.
+    ///
+    /// The token may have been the *document's* revision quoted where a node's belongs;
+    /// only the activity log can say, so the caller looks it up.
+    public var staleRevision: StaleRevision?
 }

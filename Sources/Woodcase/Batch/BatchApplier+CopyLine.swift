@@ -25,6 +25,7 @@ extension BatchApplier {
     ///   - op: The `cp` line.
     ///   - session: The session the copies are submitted to.
     ///   - tags: Tag name → node id, for addressing what earlier lines created.
+    ///   - batchStart: The document's revision when the batch began.
     ///   - undo: The line's undo stack, extended with every edit applied.
     ///   - outcome: The line's answer, extended with each copy's created tree.
     /// - Throws: ``BatchError/copyPathNotInSource(row:key:source:)`` for a key that names
@@ -35,6 +36,7 @@ extension BatchApplier {
         _ op: BatchOperation.CopyOp,
         on session: DocumentSession,
         tags: [String: String],
+        batchStart: String,
         undo: inout [[EditOperation]],
         into outcome: inout LineOutcome
     ) throws {
@@ -56,7 +58,7 @@ extension BatchApplier {
             )
             let rootID = insert.rootID
             try EditPlanner.checkLocks(insert.plan.operations, in: document)
-            try apply(insert.plan, to: session, undo: &undo, into: &outcome)
+            try apply(insert.plan, to: session, batchStart: batchStart, undo: &undo, into: &outcome)
 
             // The assignments write inside the copy this line just made, which no lock
             // covered when the line began; a copy of a locked node is locked itself.
@@ -64,7 +66,7 @@ extension BatchApplier {
                 guard let target = CopyAssignment.address(inside: rootID, path: path) else { continue }
                 let assignment = CopyAssignment.assignment(to: target, props: props, in: document)
                 let inner = try plan(assignment, in: document, tags: [:])
-                try apply(inner, to: session, undo: &undo, into: &outcome, insideCopy: rootID)
+                try apply(inner, to: session, batchStart: batchStart, undo: &undo, into: &outcome, insideCopy: rootID)
             }
 
             // Read back *after* the assignments: a key may have renamed a node inside

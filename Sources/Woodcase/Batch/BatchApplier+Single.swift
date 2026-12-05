@@ -59,7 +59,7 @@ public extension BatchApplier {
         let pinHints = try checkGuards([operation], in: document, log: log, file: file)
         var tags: [String: String] = [:]
         let session = writingSession(editing: document, recorder: recorder)
-        let outcome = try perform(operation, on: session, tags: &tags)
+        let outcome = try perform(operation, on: session, tags: &tags, batchStart: document.documentRevision)
         return BatchLineResult(
             line: 0,
             status: .applied,

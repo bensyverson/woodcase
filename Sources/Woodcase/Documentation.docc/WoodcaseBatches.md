@@ -274,11 +274,16 @@ either. A stale `rev` fails that line, names both revisions, and changes
 nothing; see ``EditableDocument/apply(_:expecting:)``.
 
 A `rev` (or a bare `guard`) that quotes the document's revision where a node's belongs
-holds while that revision is current, as the document as the line finds it: the line
-applies and carries a ``RevisionHint`` in ``BatchLineResult/revisionHints`` (`--json`
-writes it per line as `revisionHints`; `woodcase apply` also says it on stderr). Once an
-earlier line of the same batch has written, the document's revision has moved, so a later
-line's `rev` is held to its node and fails; quote the node's `rev`.
+holds while that revision is current, as the document as the line finds it, or is the
+revision the document had when the batch started: the batch holds the file's lock, so its
+own earlier lines are not foreign writes. The line applies and carries a ``RevisionHint``
+in ``BatchLineResult/revisionHints`` (`--json` writes it per line as `revisionHints`;
+`woodcase apply` says it on stderr for the lines the run applied, so `--retry` does not
+repeat the hints of lines it carried over). A token from before a write by anything else
+no longer equals the starting revision, so it is refused as a stale `rev`. The library
+reads no log: the refused line carries ``BatchLineResult/staleRevision`` (the token and the
+node's revision now), and `woodcase apply` looks the token up in the activity log, only for
+a refused line, and says when it was the document's revision.
 
 This is how two agents work the same file without a lock: they collide only when
 they touch the same node, and then they get an error rather than a silent

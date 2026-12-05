@@ -24,9 +24,23 @@ enum StaleDocumentRevisionNote {
     /// - Returns: The sentence, or `nil` when `error` is not a node-scoped stale token or
     ///   the log does not hold the token as a document revision.
     static func sentence(for error: any Error, editing file: URL?) -> String? {
-        guard let file, let conflict = Conflict(error), isDocumentRevision(conflict.token, of: file) else {
-            return nil
-        }
+        guard let conflict = Conflict(error) else { return nil }
+        return sentence(for: conflict, editing: file)
+    }
+
+    /// The sentence to append to a refused batch line, if its token was a document revision.
+    ///
+    /// - Parameters:
+    ///   - stale: The token the line quoted and the node's revision now.
+    ///   - file: The .pen file the batch acted on, whose log is read.
+    /// - Returns: The sentence, or `nil` when the log does not hold the token as a
+    ///   document revision.
+    static func sentence(for stale: StaleRevision, editing file: URL?) -> String? {
+        sentence(for: Conflict(token: stale.token, nodeRevision: stale.nodeRevision), editing: file)
+    }
+
+    private static func sentence(for conflict: Conflict, editing file: URL?) -> String? {
+        guard let file, isDocumentRevision(conflict.token, of: file) else { return nil }
         return """
         \(conflict.token) is the document's revision, not the node's, so it moves under any \
         write in the file. Quote the node's rev instead, \(conflict.nodeRevision) now, from \
@@ -40,6 +54,11 @@ enum StaleDocumentRevisionNote {
         var token: String
         /// The node's revision now.
         var nodeRevision: String
+
+        init(token: String, nodeRevision: String) {
+            self.token = token
+            self.nodeRevision = nodeRevision
+        }
 
         init?(_ error: any Error) {
             switch error {

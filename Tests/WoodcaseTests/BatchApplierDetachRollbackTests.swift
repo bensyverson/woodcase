@@ -46,7 +46,7 @@ struct BatchApplierDetachRollbackTests {
         var outcome = BatchApplier.LineOutcome()
 
         #expect(throws: (any Error).self) {
-            try BatchApplier.apply(line, to: session, undo: &undo, into: &outcome)
+            try BatchApplier.apply(line, to: session, batchStart: session.document.documentRevision, undo: &undo, into: &outcome)
         }
         try session.rollback(to: checkpoint)
 
