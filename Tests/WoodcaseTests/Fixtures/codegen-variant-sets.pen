@@ -1,0 +1,511 @@
+{
+  "version": "2.26",
+  "children": [
+    {
+      "type": "page",
+      "id": "pageKit",
+      "name": "Kit",
+      "children": [
+        {
+          "type": "variants",
+          "id": "setButton",
+          "name": "Button",
+          "reusable": {
+            "size": [
+              "regular",
+              "large"
+            ],
+            "state": [
+              "default",
+              "hover",
+              "pressed"
+            ]
+          },
+          "x": 0,
+          "y": 0,
+          "gap": 16,
+          "padding": 16,
+          "metadata": {
+            "type": "woodcase",
+            "woodcase": {
+              "role": "button",
+              "props": {
+                "label": "Label"
+              }
+            }
+          },
+          "children": [
+            {
+              "type": "frame",
+              "id": "btnRegularDefault",
+              "name": "btnRegularDefault",
+              "reusable": {
+                "size": "regular",
+                "state": "default"
+              },
+              "width": 120,
+              "height": 40,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "cornerRadius": 10,
+              "fill": "#2563EB",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "lblRegDef",
+                  "name": "Label",
+                  "content": "Continue",
+                  "fill": "#FFFFFF",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontWeight": "600"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "btnRegularHover",
+              "name": "btnRegularHover",
+              "reusable": {
+                "size": "regular",
+                "state": "hover"
+              },
+              "width": 120,
+              "height": 40,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "cornerRadius": 10,
+              "fill": "#3B82F6",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "lblRegHov",
+                  "name": "Label",
+                  "content": "Continue",
+                  "fill": "#FFFFFF",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontWeight": "600"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "btnRegularPressed",
+              "name": "btnRegularPressed",
+              "reusable": {
+                "size": "regular",
+                "state": "pressed"
+              },
+              "width": 120,
+              "height": 40,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "cornerRadius": 10,
+              "fill": "#1E3A8A",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "lblRegPre",
+                  "name": "Label",
+                  "content": "Continue",
+                  "fill": "#FFFFFF",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontWeight": "600"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "btnLargeDefault",
+              "name": "btnLargeDefault",
+              "reusable": {
+                "size": "large",
+                "state": "default"
+              },
+              "width": 160,
+              "height": 56,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "cornerRadius": 14,
+              "fill": "#2563EB",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "lblLarDef",
+                  "name": "Label",
+                  "content": "Continue",
+                  "fill": "#FFFFFF",
+                  "fontFamily": "Inter",
+                  "fontSize": 20,
+                  "fontWeight": "600"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "btnLargeHover",
+              "name": "btnLargeHover",
+              "reusable": {
+                "size": "large",
+                "state": "hover"
+              },
+              "width": 160,
+              "height": 56,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "cornerRadius": 14,
+              "fill": "#3B82F6",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "lblLarHov",
+                  "name": "Label",
+                  "content": "Continue",
+                  "fill": "#FFFFFF",
+                  "fontFamily": "Inter",
+                  "fontSize": 20,
+                  "fontWeight": "600"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "variants",
+          "id": "setCard",
+          "name": "InfoCard",
+          "reusable": {
+            "density": [
+              "compact",
+              "detailed"
+            ]
+          },
+          "x": 0,
+          "y": 120,
+          "gap": 16,
+          "padding": 16,
+          "metadata": {
+            "type": "woodcase",
+            "woodcase": {
+              "props": {
+                "title": "Title",
+                "subtitle": "Subtitle"
+              }
+            }
+          },
+          "children": [
+            {
+              "type": "frame",
+              "id": "cardCompact",
+              "name": "cardCompact",
+              "reusable": {
+                "density": "compact"
+              },
+              "width": 200,
+              "height": 48,
+              "layout": "vertical",
+              "gap": 4,
+              "padding": 12,
+              "cornerRadius": 12,
+              "fill": "#F1F5F9",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "ttlCompact",
+                  "name": "Title",
+                  "content": "Revenue",
+                  "fill": "#0F172A",
+                  "fontFamily": "Inter",
+                  "fontSize": 18,
+                  "fontWeight": "600"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "cardDetailed",
+              "name": "cardDetailed",
+              "reusable": {
+                "density": "detailed"
+              },
+              "width": 200,
+              "height": 72,
+              "layout": "vertical",
+              "gap": 4,
+              "padding": 12,
+              "cornerRadius": 12,
+              "fill": "#F1F5F9",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "ttlDetailed",
+                  "name": "Title",
+                  "content": "Revenue",
+                  "fill": "#0F172A",
+                  "fontFamily": "Inter",
+                  "fontSize": 18,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "text",
+                  "id": "subDetailed",
+                  "name": "Subtitle",
+                  "content": "Up 12% this month",
+                  "fill": "#475569",
+                  "fontFamily": "Inter",
+                  "fontSize": 13
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "variants",
+          "id": "setBadge",
+          "name": "Badge",
+          "reusable": {
+            "tone": [
+              "info",
+              "warn"
+            ],
+            "size": [
+              "s",
+              "m"
+            ]
+          },
+          "x": 0,
+          "y": 280,
+          "gap": 16,
+          "padding": 16,
+          "children": [
+            {
+              "type": "frame",
+              "id": "badgeInfoAny",
+              "name": "badgeInfoAny",
+              "reusable": {
+                "tone": "info"
+              },
+              "width": 60,
+              "height": 24,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "cornerRadius": 12,
+              "fill": "#0EA5E9",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "txtInfoAny",
+                  "name": "Text",
+                  "content": "Info",
+                  "fill": "#FFFFFF",
+                  "fontFamily": "Inter",
+                  "fontSize": 12
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "badgeWarnS",
+              "name": "badgeWarnS",
+              "reusable": {
+                "tone": "warn",
+                "size": "s"
+              },
+              "width": 56,
+              "height": 24,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "cornerRadius": 12,
+              "fill": "#F59E0B",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "txtWarnS",
+                  "name": "Text",
+                  "content": "Warn",
+                  "fill": "#FFFFFF",
+                  "fontFamily": "Inter",
+                  "fontSize": 12
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "badgeWarnM",
+              "name": "badgeWarnM",
+              "reusable": {
+                "tone": "warn",
+                "size": "m"
+              },
+              "width": 80,
+              "height": 24,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "cornerRadius": 12,
+              "fill": "#D97706",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "txtWarnM",
+                  "name": "Text",
+                  "content": "Warning",
+                  "fill": "#FFFFFF",
+                  "fontFamily": "Inter",
+                  "fontSize": 12
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "badgeInfoM",
+              "name": "badgeInfoM",
+              "reusable": {
+                "tone": "info",
+                "size": "m"
+              },
+              "width": 80,
+              "height": 24,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "cornerRadius": 12,
+              "fill": "#0369A1",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "txtInfoM",
+                  "name": "Text",
+                  "content": "Shadowed",
+                  "fill": "#FFFFFF",
+                  "fontFamily": "Inter",
+                  "fontSize": 12
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "screen",
+          "name": "Screen",
+          "x": 400,
+          "y": 0,
+          "width": 480,
+          "height": 560,
+          "layout": "vertical",
+          "gap": 12,
+          "padding": 20,
+          "fill": "#FFFFFF",
+          "children": [
+            {
+              "type": "ref",
+              "id": "instDefault",
+              "name": "instDefault",
+              "ref": "setButton"
+            },
+            {
+              "type": "ref",
+              "id": "instLarge",
+              "name": "instLarge",
+              "ref": "setButton",
+              "variant": {
+                "size": "large"
+              }
+            },
+            {
+              "type": "ref",
+              "id": "instHover",
+              "name": "instHover",
+              "ref": "setButton",
+              "variant": {
+                "state": "hover"
+              }
+            },
+            {
+              "type": "ref",
+              "id": "instVariantNode",
+              "name": "instVariantNode",
+              "ref": "btnLargeHover"
+            },
+            {
+              "type": "ref",
+              "id": "instLabel",
+              "name": "instLabel",
+              "ref": "setButton",
+              "descendants": {
+                "lblRegDef": {
+                  "content": "Go"
+                }
+              }
+            },
+            {
+              "type": "ref",
+              "id": "instUnmapped",
+              "name": "instUnmapped",
+              "ref": "setButton",
+              "descendants": {
+                "lblRegDef": {
+                  "fill": "#FF0000"
+                }
+              }
+            },
+            {
+              "type": "ref",
+              "id": "instUndrawn",
+              "name": "instUndrawn",
+              "ref": "setButton",
+              "variant": {
+                "size": "large",
+                "state": "pressed"
+              }
+            },
+            {
+              "type": "ref",
+              "id": "instCompact",
+              "name": "instCompact",
+              "ref": "setCard"
+            },
+            {
+              "type": "ref",
+              "id": "instDetailed",
+              "name": "instDetailed",
+              "ref": "setCard",
+              "variant": {
+                "density": "detailed"
+              },
+              "descendants": {
+                "ttlDetailed": {
+                  "content": "Churn"
+                },
+                "subDetailed": {
+                  "content": "Down 3%"
+                }
+              }
+            },
+            {
+              "type": "ref",
+              "id": "instBadgeWarn",
+              "name": "instBadgeWarn",
+              "ref": "setBadge",
+              "variant": {
+                "tone": "warn",
+                "size": "m"
+              }
+            },
+            {
+              "type": "ref",
+              "id": "instBadgeInfo",
+              "name": "instBadgeInfo",
+              "ref": "setBadge",
+              "variant": {
+                "tone": "info",
+                "size": "m"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

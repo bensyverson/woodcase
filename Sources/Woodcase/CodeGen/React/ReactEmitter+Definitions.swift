@@ -64,7 +64,7 @@ extension ReactEmitter {
         theme: ThemeManifest,
         diagnostics: PenDiagnosticCollector?
     ) -> [DefinitionCode] {
-        let selection = readable(selection)
+        let selection = readable(emittable(selection))
         let registry = Dictionary(selection.components.map { ($0.id, $0) }) { first, _ in first }
         let variantToState = variantStates(selection.components)
         let refTargets = ReactRefTargets(document)

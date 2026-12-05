@@ -26,6 +26,7 @@ public enum ViewerScaffolder {
         pages: [PageDefinition],
         packageName: String
     ) throws -> [GeneratedFile] {
+        let components = ReactEmitter.emittable(components)
         var files: [GeneratedFile] = []
 
         // Scaffold-once files loaded from bundled templates

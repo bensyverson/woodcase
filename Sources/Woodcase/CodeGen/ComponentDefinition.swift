@@ -17,7 +17,8 @@ public struct ComponentDefinition: Friendly {
         bindings: [BindingDefinition],
         role: ComponentRole? = nil,
         states: [StateDefinition] = [],
-        variantIDs: [String: String] = [:]
+        variantIDs: [String: String] = [:],
+        variantSet: VariantSetDefinition? = nil
     ) {
         self.id = id
         self.name = name
@@ -28,6 +29,7 @@ public struct ComponentDefinition: Friendly {
         self.role = role
         self.states = states
         self.variantIDs = variantIDs
+        self.variantSet = variantSet
     }
 
     /// The source node ID.
@@ -65,6 +67,12 @@ public struct ComponentDefinition: Friendly {
 
     /// Maps state name to variant node ID for tabBar ref resolution (e.g., "home" -> "YabBu").
     public var variantIDs: [String: String] = [:]
+
+    /// The variants set this component is, read as one component; `nil` for a plain component.
+    ///
+    /// For a set, ``sourceNode`` is the set node, ``props`` are typed from the first
+    /// variant that resolves each, and ``states`` is empty: see ``VariantSetDefinition``.
+    public var variantSet: VariantSetDefinition?
 
     /// Fast lookup from node ID to the props that read that node, for matching ref
     /// override keys.

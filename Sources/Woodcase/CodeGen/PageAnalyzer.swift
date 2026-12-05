@@ -88,6 +88,17 @@ public enum PageAnalyzer {
         return ids
     }
 
+    /// The IDs of the components a page's refs name: a ref to a variants set, or to one of
+    /// its variants, names the set.
+    ///
+    /// - Parameters:
+    ///   - node: The page's root.
+    ///   - components: The analyzed components, which say which ids are variants of a set.
+    /// - Returns: The component ids, each once.
+    public static func referencedComponentIDs(in node: PenNode, among components: [ComponentDefinition]) -> Set<String> {
+        Set(referencedComponentIDs(in: node).map { ComponentDefinition.named(by: $0, in: components)?.id ?? $0 })
+    }
+
     // MARK: - Private
 
     private static func collectRefIDs(from node: PenNode, into ids: inout Set<String>) {

@@ -23,10 +23,15 @@ public enum ComponentAnalyzer {
         let allNodes = flattenNodes(document.allPageChildren)
         let nodeByID = Dictionary(allNodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let topLevelNonReusable = document.allPageChildren.filter { $0.common.reusable != true }
-        let reusableNames = Set(results.map(\.name))
+        let reusableNames = Set(results.filter { !$0.isVariantSet }.map(\.name))
 
         // Pass 2-4: Resolve roles, discover variants, fill smart defaults
         for i in results.indices {
+            // A set holds its roles and states itself; siblings named like it are ignored.
+            if results[i].isVariantSet {
+                noteIgnoredSiblings(of: &results[i], among: topLevelNonReusable)
+                continue
+            }
             // Pass 2: Resolve role from root codegen.role metadata
             if let metadata = results[i].sourceNode.common.metadata,
                case let .string(roleString) = metadata[woodcase: .role]
@@ -193,19 +198,18 @@ public enum ComponentAnalyzer {
         into results: inout [ComponentDefinition],
         siblingScope: inout [String: [PenNode]]
     ) {
-        var pending: [(node: PenNode, siblings: [PenNode])] = nodes.reversed().map { ($0, nodes) }
-        while let (node, siblings) = pending.popLast() {
-            // No code is generated for a variants set or anything inside it.
-            if node.isVariantSet {
-                continue
-            }
-            if node.common.reusable == true {
-                let definition = buildDefinition(for: node)
+        var pending: [(node: PenNode, siblings: [PenNode], insideSet: Bool)] = nodes.reversed().map { ($0, nodes, false) }
+        while let (node, siblings, insideSet) = pending.popLast() {
+            // A variants set is one component, and its variants are not: only a set nested
+            // in one is a component of its own.
+            let isSet = node.isVariantSet
+            if isSet || (!insideSet && node.common.reusable == true) {
+                let definition = isSet ? buildVariantSet(for: node) : buildDefinition(for: node)
                 results.append(definition)
                 siblingScope[definition.id] = siblings
             }
             let nodeChildren = children(of: node)
-            pending.append(contentsOf: nodeChildren.reversed().map { ($0, nodeChildren) })
+            pending.append(contentsOf: nodeChildren.reversed().map { ($0, nodeChildren, insideSet || isSet) })
         }
     }
 
@@ -340,7 +344,7 @@ public enum ComponentAnalyzer {
 
     // MARK: - Actions & Bindings
 
-    private static func walkDescendants(
+    static func walkDescendants(
         of node: PenNode,
         actions: inout [ActionDefinition],
         bindings: inout [BindingDefinition]
@@ -350,7 +354,7 @@ public enum ComponentAnalyzer {
         }
     }
 
-    private static func extractInteractiveMetadata(
+    static func extractInteractiveMetadata(
         from node: PenNode,
         actions: inout [ActionDefinition],
         bindings: inout [BindingDefinition]

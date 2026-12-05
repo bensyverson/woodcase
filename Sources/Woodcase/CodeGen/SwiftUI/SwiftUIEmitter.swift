@@ -65,6 +65,7 @@ public enum SwiftUIEmitter {
         options: Options = Options(),
         diagnostics: PenDiagnosticCollector? = nil
     ) throws -> EmitResult {
+        let components = emittable(components)
         let templates = try supportTemplates()
         let typeNames = componentTypeNames(components)
         let theme = SwiftUITheme(themeManifest)

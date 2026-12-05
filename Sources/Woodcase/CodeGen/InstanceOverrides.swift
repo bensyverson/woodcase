@@ -38,6 +38,10 @@ struct InstanceOverrides: Friendly {
     /// (``drawnRootKeys(of:on:)``).
     var unmapped: [String] = []
 
+    /// How the instance reads against a variants set, when its component is one: the
+    /// variant drawn, which the overrides are judged against, and the call arguments.
+    var variant: VariantSetInstance?
+
     /// The nodes the overrides write into the component's slots, by slot frame id.
     var slotFills: [String: [PenNode]] = [:]
 
@@ -56,6 +60,13 @@ struct InstanceOverrides: Friendly {
         of data: PenNode.RefData, metadata: PenMetadata?, against component: ComponentDefinition,
         slots: Set<String> = []
     ) {
+        // A set's instance is judged against the variant it draws, whose tree and props these
+        // overrides name.
+        var component = component
+        if let instance = component.variantInstance(of: data) {
+            variant = instance
+            component = component.drawing(instance)
+        }
         let root = component.sourceNode
         let descendants = data.descendants ?? [:]
         let rootOverrides = data.rootOverrides ?? [:]

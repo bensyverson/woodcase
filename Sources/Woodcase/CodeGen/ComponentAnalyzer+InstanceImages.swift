@@ -28,6 +28,10 @@ extension ComponentAnalyzer {
             }
         }
         for index in components.indices {
+            if components[index].isVariantSet {
+                typeImageProps(ofSet: &components[index], passed: passed)
+                continue
+            }
             guard let targets = passed[components[index].id] else { continue }
             for prop in components[index].props.indices {
                 let definition = components[index].props[prop]
