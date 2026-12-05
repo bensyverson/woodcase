@@ -51,22 +51,25 @@ public enum RowCell {
     /// - Parameter line: One row, as a listing printed it.
     /// - Returns: The cells in order, `nil` where the row says `-`.
     public static func cells(in line: String) -> [String?] {
+        // Scalars, not characters: a cell opening with a combining mark would otherwise
+        // join the space before it into one character and be read as padding.
+        let scalars = line.unicodeScalars
         var cells: [String?] = []
-        var index = line.startIndex
-        while index < line.endIndex {
-            if line[index].isWhitespace {
-                index = line.index(after: index)
+        var index = scalars.startIndex
+        while index < scalars.endIndex {
+            if isWhitespace(scalars[index]) {
+                index = scalars.index(after: index)
                 continue
             }
-            if line[index] == "\"" {
-                let end = closingQuote(in: line, from: index)
-                let literal = String(line[index ..< end])
+            if scalars[index] == "\"" {
+                let end = closingQuote(in: scalars, from: index)
+                let literal = String(scalars[index ..< end])
                 cells.append((try? JSONDecoder().decode(String.self, from: Data(literal.utf8))) ?? literal)
                 index = end
                 continue
             }
-            let end = line[index...].firstIndex { $0.isWhitespace } ?? line.endIndex
-            let cell = String(line[index ..< end])
+            let end = scalars[index...].firstIndex(where: isWhitespace) ?? scalars.endIndex
+            let cell = String(scalars[index ..< end])
             cells.append(cell == absent ? nil : cell)
             index = end
         }
@@ -77,35 +80,54 @@ public enum RowCell {
 
     /// Whether a text value would read back as something else if printed bare.
     static func needsQuoting(_ value: String) -> Bool {
-        value.isEmpty || value == absent || value.hasPrefix("\"") || value.contains { $0.isWhitespace }
+        value.isEmpty || value == absent || value.hasPrefix("\"") || value.unicodeScalars.contains(where: isWhitespace)
     }
 
-    /// A string as a JSON string literal, slashes left alone.
+    /// A string as a JSON string literal, slashes left alone, and the line breaks JSON
+    /// leaves bare (U+0085, U+2028, U+2029) escaped, so a reader that splits lines on
+    /// them still sees one row.
     static func quoted(_ value: String) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.withoutEscapingSlashes]
         guard let data = try? encoder.encode(value) else { return "\"\"" }
-        return String(decoding: data, as: UTF8.self)
+        var cell = ""
+        for scalar in String(decoding: data, as: UTF8.self).unicodeScalars {
+            if Character(scalar).isNewline {
+                cell += String(format: "\\u%04x", scalar.value)
+            } else {
+                cell.unicodeScalars.append(scalar)
+            }
+        }
+        return cell
+    }
+
+    /// Whether a scalar separates cells: the Unicode `White_Space` property, judged one
+    /// scalar at a time, as a reader splitting code points judges it.
+    static func isWhitespace(_ scalar: Unicode.Scalar) -> Bool {
+        scalar.properties.isWhitespace
     }
 
     // MARK: - Private
 
     /// The index just past the quote that closes the JSON string opening at `start`, or
     /// the end of the line for one left open.
-    private static func closingQuote(in line: String, from start: String.Index) -> String.Index {
-        var index = line.index(after: start)
+    private static func closingQuote(
+        in scalars: String.UnicodeScalarView,
+        from start: String.UnicodeScalarView.Index
+    ) -> String.UnicodeScalarView.Index {
+        var index = scalars.index(after: start)
         var escaped = false
-        while index < line.endIndex {
-            let character = line[index]
-            index = line.index(after: index)
+        while index < scalars.endIndex {
+            let scalar = scalars[index]
+            index = scalars.index(after: index)
             if escaped {
                 escaped = false
-            } else if character == "\\" {
+            } else if scalar == "\\" {
                 escaped = true
-            } else if character == "\"" {
+            } else if scalar == "\"" {
                 return index
             }
         }
-        return line.endIndex
+        return scalars.endIndex
     }
 }

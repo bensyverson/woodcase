@@ -94,7 +94,7 @@ extension EditPlanner {
                 }
             let overrides = patched
                 .map { NodePropertyCodec.coercingOverrides(requested, on: $0.kind) } ?? requested
-            try refuseKeysNothingReads(overrides, on: patched)
+            try refuseKeysNothingReads(overrides, on: patched, in: document)
             try NodePropertyCodec.checkAuthoredOverride(
                 overrides, on: patched, refID: refID, descendantKey: group.descendantKey
             )
@@ -204,22 +204,36 @@ extension EditPlanner {
     /// `set` throws, whose sentence leads with the near path. A key the node already
     /// carries is let through, as is a `type` replacement, which is judged whole, and a
     /// node whose vocabulary Woodcase does not know: an unknown type has no schema to
-    /// judge a key against, and every non-reserved key of a nested `ref` is a root
-    /// override that does apply.
+    /// judge a key against. A nested `ref` takes its own keys and, as root overrides,
+    /// the keys of the component root it draws; a nested ref whose component this
+    /// document cannot resolve, or a write that repoints it, is let through.
     ///
     /// - Parameters:
     ///   - overrides: The override's values, keyed by raw .pen key.
     ///   - patched: The node inside the component the override patches.
+    ///   - document: The document, for a nested ref's component root.
     /// - Throws: ``EditingError/unknownProperty(nodeID:key:nodeType:)`` for the first
     ///   such key, in key order.
-    private static func refuseKeysNothingReads(_ overrides: [String: AnyCodable], on patched: PenNode?) throws {
+    private static func refuseKeysNothingReads(
+        _ overrides: [String: AnyCodable], on patched: PenNode?, in document: EditableDocument
+    ) throws {
         guard let patched, overrides[PenDescendantOverride.typeKey] == nil else { return }
+        var accepted = NodePropertyCodec.rawKeys(acceptedBy: patched)
+            .union(NodePropertyCodec.storedKeys(of: patched) ?? [])
         switch patched.kind {
-        case .unknown, .ref: return
+        case .unknown: return
+        case let .ref(data):
+            guard overrides[NodePropertyCodec.rawKey(for: "kind.ref")] == nil,
+                  document.reusableComponent(data.ref) != nil,
+                  let root = document.componentNode(data.ref)
+            else { return }
+            if case .unknown = root.kind {
+                return
+            }
+            accepted.formUnion(NodePropertyCodec.rawKeys(acceptedBy: root))
+            accepted.formUnion(NodePropertyCodec.storedKeys(of: root) ?? [])
         default: break
         }
-        let accepted = NodePropertyCodec.rawKeys(acceptedBy: patched)
-            .union(NodePropertyCodec.storedKeys(of: patched) ?? [])
         for key in overrides.keys.sorted() where !accepted.contains(key) {
             throw EditingError.unknownProperty(nodeID: patched.id, key: key, nodeType: patched.kind.typeName)
         }

@@ -61,7 +61,7 @@ public extension RowCell {
         guard let data = try? encoder.encode(value) else { return absent }
         var cell = ""
         for scalar in String(decoding: data, as: UTF8.self).unicodeScalars {
-            if Character(scalar).isWhitespace {
+            if isWhitespace(scalar) {
                 cell += String(format: "\\u%04x", scalar.value)
             } else {
                 cell.unicodeScalars.append(scalar)
