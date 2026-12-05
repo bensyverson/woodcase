@@ -27,30 +27,48 @@ public enum NearMiss {
     /// - Returns: The fewest insertions, deletions, substitutions and neighbor swaps
     ///   that turn one into the other, counted in characters.
     public static func distance(_ first: String, _ second: String) -> Int {
-        let a = Array(first.lowercased())
-        let b = Array(second.lowercased())
-        if a.isEmpty {
-            return b.count
-        }
-        if b.isEmpty {
-            return a.count
-        }
+        distance(Array(first.lowercased()), Array(second.lowercased()), limit: .max)
+    }
 
-        var older = [Int](repeating: 0, count: b.count + 1)
-        var previous = Array(0 ... b.count)
+    /// The edit distance between two lowercased words, or `limit + 1` once it is known to
+    /// exceed `limit`.
+    ///
+    /// Only the diagonal band `limit` wide is computed, so a long typed word costs
+    /// `O(length * limit)` against each candidate, and a candidate whose length differs by
+    /// more than `limit` costs nothing. A near miss runs on every refused address, over
+    /// every name in the document, so a pasted paragraph must not make it quadratic.
+    static func distance(_ a: [Character], _ b: [Character], limit: Int) -> Int {
+        if a.count == 0 || b.count == 0 {
+            return a.count + b.count
+        }
+        guard abs(a.count - b.count) <= limit else { return limit + 1 }
+        let band = min(limit, max(a.count, b.count))
+        let outside = Int.max / 2
+        var older = [Int](repeating: outside, count: b.count + 2)
+        var previous = [Int](repeating: outside, count: b.count + 2)
+        var current = [Int](repeating: outside, count: b.count + 2)
+        for j in 0 ... min(b.count, band) {
+            previous[j] = j
+        }
         for i in 1 ... a.count {
-            var current = [i] + [Int](repeating: 0, count: b.count)
-            for j in 1 ... b.count {
+            let low = max(1, i - band)
+            let high = min(b.count, i + band)
+            current[low - 1] = low == 1 ? i : outside
+            current[high + 1] = outside
+            if low > high {
+                return limit + 1
+            }
+            for j in low ... high {
                 let cost = a[i - 1] == b[j - 1] ? 0 : 1
                 current[j] = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
                 if i > 1, j > 1, a[i - 1] == b[j - 2], a[i - 2] == b[j - 1] {
                     current[j] = min(current[j], older[j - 2] + 1)
                 }
             }
-            older = previous
-            previous = current
+            (older, previous, current) = (previous, current, older)
         }
-        return previous[b.count]
+        let result = previous[b.count]
+        return result > limit ? limit + 1 : result
     }
 
     /// How many edits away still counts as a near miss for a word of this length.
@@ -76,10 +94,11 @@ public enum NearMiss {
     ///   ties alphabetical, without duplicates. A candidate spelled exactly as `word`
     ///   is not a miss and is left out.
     public static func nearest(to word: String, among candidates: [String], limit: Int = defaultLimit) -> [String] {
-        let allowed = min(threshold(forLength: word.count), word.count - 1)
+        let typed = Array(word.lowercased())
+        let allowed = min(threshold(forLength: typed.count), typed.count - 1)
         let scored = Set(candidates).compactMap { candidate -> (String, Int)? in
             guard candidate != word else { return nil }
-            let gap = distance(word, candidate)
+            let gap = distance(typed, Array(candidate.lowercased()), limit: allowed)
             return gap <= allowed ? (candidate, gap) : nil
         }
         return scored
@@ -103,12 +122,13 @@ public enum NearMiss {
     ///   by last segment is generous and a second-best reading would be noise.
     public static func nearestPaths(to path: String, among paths: [String], limit: Int = defaultLimit) -> [String] {
         guard !paths.contains(path) else { return [] }
-        let leaf = lastSegment(of: path)
-        let whole = min(threshold(forLength: path.count), path.count - 1)
+        let typed = Array(path.lowercased())
+        let leaf = Array(lastSegment(of: path).lowercased())
+        let whole = min(threshold(forLength: typed.count), typed.count - 1)
         let tail = min(threshold(forLength: leaf.count), leaf.count - 1)
         let scored = Set(paths).compactMap { candidate -> (String, Int)? in
-            let full = distance(path, candidate)
-            let partial = distance(leaf, lastSegment(of: candidate))
+            let full = distance(typed, Array(candidate.lowercased()), limit: whole)
+            let partial = distance(leaf, Array(lastSegment(of: candidate).lowercased()), limit: tail)
             let best = min(full <= whole ? full : .max, partial <= tail ? partial : .max)
             return best == .max ? nil : (candidate, best)
         }

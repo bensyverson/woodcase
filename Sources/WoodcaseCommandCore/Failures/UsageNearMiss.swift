@@ -28,6 +28,9 @@ enum UsageNearMiss {
         "remove": "rm", "delete": "rm", "del": "rm", "ls": "list",
     ]
 
+    /// Words for "show me what is here", which at the top level name no verb.
+    private static let listingWords: Set<String> = ["ls", "list"]
+
     // MARK: - Subcommands
 
     /// The sentence for a command line whose verb or subcommand is a near miss.
@@ -88,8 +91,13 @@ enum UsageNearMiss {
 
     /// The group's verb a word was probably meant to be, by synonym and then by spelling.
     private static func replacement(for word: String, among names: [String]) -> String? {
-        if let synonym = synonyms[word.lowercased()], names.contains(synonym) {
-            return synonym
+        if let synonym = synonyms[word.lowercased()] {
+            return names.contains(synonym) ? synonym : nil
+        }
+        // A listing word in a group with no list verb is not a typo: `ls` is one edit from
+        // `js` and `list` from `lint`, and neither is what was meant.
+        if listingWords.contains(word.lowercased()) {
+            return nil
         }
         return NearMiss.nearest(to: word, among: names, limit: 1).first
     }
