@@ -69,7 +69,8 @@
           "width": 40,
           "height": 20,
           "content": "chip",
-          "fill": "#000000"
+          "fill": "#000000",
+          "textGrowth": "fixed-width-height"
         },
         {
           "id": "Sub01",
@@ -80,7 +81,8 @@
           "width": 40,
           "height": 20,
           "content": "sub",
-          "fill": "#000000"
+          "fill": "#000000",
+          "textGrowth": "fixed-width-height"
         }
       ]
     },
@@ -105,7 +107,8 @@
           "width": 40,
           "height": 20,
           "content": "plain",
-          "fill": "#000000"
+          "fill": "#000000",
+          "textGrowth": "fixed-width-height"
         }
       ]
     }

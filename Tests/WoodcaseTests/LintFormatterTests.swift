@@ -114,6 +114,7 @@ struct LintFormatterTests {
             "spans-stale",
             "stroke-dash-ignored",
             "text-overflow",
+            "text-size-ignored",
             "text-style-stripped",
             "text-without-fill",
             "unknown-icon",

@@ -55,7 +55,8 @@
           "width": 40,
           "height": 20,
           "content": "chip",
-          "fill": "#000000"
+          "fill": "#000000",
+          "textGrowth": "fixed-width-height"
         },
         {
           "id": "Row01",
@@ -83,7 +84,8 @@
               "width": 40,
               "height": 20,
               "content": "tag",
-              "fill": "#000000"
+              "fill": "#000000",
+              "textGrowth": "fixed-width-height"
             }
           ]
         }

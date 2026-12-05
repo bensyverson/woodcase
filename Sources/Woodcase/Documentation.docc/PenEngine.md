@@ -515,7 +515,7 @@ let rects = PenLayoutEngine.layout(expanded)
 **Key behaviors:**
 
 - **Three layout paths:**
-  - *Leaf nodes* — use their explicit width/height sizing.
+  - *Leaf nodes* — use their explicit width/height sizing. A text's `textGrowth` decides whether its size takes effect, as Pen's schema says it must be set "before width/height take effect": an `auto` text — the growth written as `auto`, or absent — is laid out at its content's size, one line per paragraph, whatever `width` and `height` it writes, a number, `fill_container` or `fit_content`; it is not stretched by a stack or held to it, and it overflows its frame (``PenNode/TextData/laidOutWidth``; Pen 0.3.22 lays a 13 pt text with `width: 60` out 163 pt wide, `layout-text-auto-ignores-size`). `fixed-width` wraps at the width and grows to its lines, whatever `height` it writes (Pen 0.3.22: 100 wide with `height: 10` lays out 51 tall, and Pen's save drops the height); `fixed-width-height` holds both. `lint` names such a size (`text-size-ignored`, <doc:WoodcaseLint>), and a `set` or `override` that writes one says it will not take effect.
   - *Absolute containers* (`layout: "none"`, and every `group`) — children placed at explicit x/y. A frame's `fit_content` size is its fallback, 0 by default, never its children's extent; a group's size is its children's true union (below); `fill_container` uses its fallback value.
   - *Flex containers* (horizontal/vertical) — full flex layout with gap, padding, justify, and align.
 

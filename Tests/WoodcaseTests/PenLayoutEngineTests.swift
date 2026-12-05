@@ -117,6 +117,7 @@ struct PenLayoutEngineTests {
     /// `fit_content` siblings.
     static let textLayoutFixtures: [String] = [
         "layout-text-auto-beside-fill",
+        "layout-text-auto-ignores-size",
         "layout-text-auto-overflow",
         "layout-text-chips",
         "layout-text-fill-beside-fit",

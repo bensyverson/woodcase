@@ -119,7 +119,9 @@ struct PenTextLayoutTests {
                 common: PenNodeCommon(),
                 kind: .text(PenNode.TextData(
                     width: .fixed(40),
-                    content: .literal("Hello World")
+                    content: .literal("Hello World"),
+                    // Without a fixed growth the width does not take effect (Pen's rule).
+                    textGrowth: .fixedWidth
                 ))
             ),
         ])
@@ -138,7 +140,8 @@ struct PenTextLayoutTests {
                 kind: .text(PenNode.TextData(
                     width: .fixed(200),
                     height: .fixed(50),
-                    content: .literal("This text is very long but the box is fixed")
+                    content: .literal("This text is very long but the box is fixed"),
+                    textGrowth: .fixedWidthHeight
                 ))
             ),
         ])
@@ -437,7 +440,8 @@ struct PenTextLayoutTests {
                             common: PenNodeCommon(),
                             kind: .text(PenNode.TextData(
                                 width: .fillContainer(fallback: nil),
-                                content: .literal("Hello World Test!!")
+                                content: .literal("Hello World Test!!"),
+                                textGrowth: .fixedWidth
                             ))
                         ),
                     ]

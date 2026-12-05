@@ -11,8 +11,9 @@ extension PenLayoutEngine {
     /// The sizing this engine lays a node's width out by, defaults included.
     ///
     /// Not the same thing as the node's declared `width`: an absent width is
-    /// `fit_content`, and a `group` has no width of its own at all — it is always
-    /// `fit_content` around its children. Anything reasoning about sizing (``DocumentLinter``
+    /// `fit_content`, a `group` has no width of its own at all — it is always
+    /// `fit_content` around its children — and an `auto` text's written width does not
+    /// take effect (``PenNode/TextData/laidOutWidth``). Anything reasoning about sizing (``DocumentLinter``
     /// does) asks here rather than reading the property, so there is one answer to
     /// "what does `fill_container` mean on this node" and the layout owns it.
     ///
@@ -105,7 +106,7 @@ extension PenLayoutEngine {
         switch kind {
         case let .rectangle(d): d.width ?? .fitContent(fallback: nil)
         case let .ellipse(d): d.width ?? .fitContent(fallback: nil)
-        case let .text(d): d.width ?? .fitContent(fallback: nil)
+        case let .text(d): d.laidOutWidth ?? .fitContent(fallback: nil)
         case let .line(d): d.width ?? .fitContent(fallback: nil)
         case let .polygon(d): d.width ?? .fitContent(fallback: nil)
         case let .path(d): d.width ?? .fitContent(fallback: nil)
@@ -122,7 +123,7 @@ extension PenLayoutEngine {
         switch kind {
         case let .rectangle(d): d.height ?? .fitContent(fallback: nil)
         case let .ellipse(d): d.height ?? .fitContent(fallback: nil)
-        case let .text(d): d.height ?? .fitContent(fallback: nil)
+        case let .text(d): d.laidOutHeight ?? .fitContent(fallback: nil)
         case let .line(d): d.height ?? .fitContent(fallback: nil)
         case let .polygon(d): d.height ?? .fitContent(fallback: nil)
         case let .path(d): d.height ?? .fitContent(fallback: nil)

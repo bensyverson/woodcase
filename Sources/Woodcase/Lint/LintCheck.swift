@@ -89,6 +89,12 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// `kind.height` and the sizing has no fallback for the layout engine to use.
     case collapsedText = "collapsed-text"
 
+    /// A text that writes a size its growth ignores: an `auto` text's — `textGrowth` absent
+    /// or `auto` — `width` or `height`, which Pen sets at its own size, one line per
+    /// paragraph, or a `fixed-width` text's `height`, which Pen grows to its lines
+    /// (``PenNode/TextData/ignoredSizes``).
+    case textSizeIgnored = "text-size-ignored"
+
     /// A `layout: "none"` frame with children whose width or height is `fit_content`
     /// with no fallback (or a fallback of 0). Pen settles an absolute frame's
     /// `fit_content` at its fallback, never around its children, so it is 0 on that
@@ -241,6 +247,8 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// ``collapsedText`` and ``collapsedAbsoluteFrame`` are warnings for the same reason
     /// ``fillContainerInFitParent`` and ``emptyFitContent`` are: the node still draws, at
     /// whatever the collapsed axis leaves it, rather than being dropped outright.
+    /// ``textSizeIgnored`` is a warning because the text draws as Pen draws it; only a
+    /// value in the file reads as if it did something.
     /// ``meshGradientDropped`` is an error because Pen paints nothing for the fill, and
     /// removes it outright on load when its counts are wrong; ``meshGradientDistorted`` and ``textStyleStripped``
     /// are warnings because Pen still draws the node, only not as the file says.
@@ -261,7 +269,7 @@ public enum LintCheck: String, Friendly, CaseIterable {
         case .noteUnsized, .metadataOldStyle, .noteState, .penDropsOverride:
             .notice
         case .pipeline, .textWithoutFill, .fillContainerInFitParent, .emptyFitContent, .clipped,
-             .artboardOverlap, .duplicateName, .textOverflow, .codegenUnmappedOverride, .collapsedText,
+             .artboardOverlap, .duplicateName, .textOverflow, .codegenUnmappedOverride, .collapsedText, .textSizeIgnored,
              .collapsedAbsoluteFrame, .meshGradientDistorted, .textStyleStripped, .importNotFollowed,
              .shaderNotDrawn, .perSideStrokeOnShape, .spansStale, .strokeDashIgnored, .connectionStyleIgnored,
              .connectionEndMissing, .shadowSpreadStale, .paintBlendLowest, .pageKeyStripped,
@@ -315,6 +323,8 @@ public enum LintCheck: String, Friendly, CaseIterable {
             "A text node's box cannot grow and is too short for its content, so lines are not drawn."
         case .collapsedText:
             "A text node's settled width or height is zero while its content is non-empty."
+        case .textSizeIgnored:
+            "A text's written width or height its textGrowth ignores: an auto text's size, or a fixed-width text's height."
         case .collapsedAbsoluteFrame:
             "A layout:none frame with children and no width or height, which settles at 0 on that axis, as Pen settles it."
         case .overrideValueRejected:

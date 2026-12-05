@@ -14,7 +14,8 @@ import Foundation
 /// fixed width turned 0 wide and very tall. So a set or override of `textGrowth` also writes
 /// each dimension that stops following the words as the number it was drawn at, and drops
 /// the number of each that starts following them again, so it does. A dimension the caller
-/// writes in the same edit, or one that fills its container, is left as it is.
+/// writes in the same edit, or one that fills its container, is left as it is, and so is a
+/// number an `auto` text wrote and did not lay out by: the fixed growth now wraps at it.
 extension EditPlanner {
     /// The intent, with the sizes a change of `textGrowth` keeps or drops added to it.
     ///
@@ -78,9 +79,11 @@ extension EditPlanner {
         let written = Set(properties.keys.map(NodePropertyCodec.rawKey(for:)) + unset.map(NodePropertyCodec.rawKey(for:)))
         var fixing: [String] = []
         var writes: [String: AnyCodable] = [:]
+        // The written sizes, not the laid-out ones: an auto text's written width does not
+        // take effect, and is the one a fixed growth then wraps at.
         for (path, sizing, follows) in [
-            (widthPath, PenLayoutEngine.widthSizing(of: node), { (growth: PenTextGrowth) in growth == .auto }),
-            (heightPath, PenLayoutEngine.heightSizing(of: node), { (growth: PenTextGrowth) in growth != .fixedWidthHeight }),
+            (widthPath, data.width ?? .fitContent(fallback: nil), { (growth: PenTextGrowth) in growth == .auto }),
+            (heightPath, data.height ?? .fitContent(fallback: nil), { (growth: PenTextGrowth) in growth != .fixedWidthHeight }),
         ] where !written.contains(NodePropertyCodec.rawKey(for: path)) {
             switch (follows(current), follows(asked), sizing) {
             case (true, false, .fitContent):

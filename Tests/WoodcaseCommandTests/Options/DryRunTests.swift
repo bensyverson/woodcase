@@ -72,7 +72,7 @@ struct DryRunTests {
     /// Both are deliberately clean: they trip no lint check, so a test comparing a dry
     /// run's answer with the real write's is comparing the report and nothing else.
     private static func prepare(_ fixture: CommandFixture) throws {
-        let subtree = ##"{"type":"text","name":"Note","content":"Hi","width":40,"height":24,"fill":"#111111"}"##
+        let subtree = ##"{"type":"text","name":"Note","content":"Hi","width":40,"height":24,"textGrowth":"fixed-width-height","fill":"#111111"}"##
         try subtree.write(to: fixture.root.appendingPathComponent("sub.json"), atomically: true, encoding: .utf8)
         let ops = """
         {"op":"set","target":"Canvas/Title","props":{"kind.content":"A"}}

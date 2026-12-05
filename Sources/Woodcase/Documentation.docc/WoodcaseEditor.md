@@ -1361,6 +1361,24 @@ The type in the `props` block is the one code generation will emit for that para
 `string` for a text node's content, `color` or `imageURL` for a shape's fill — read from
 the same inference, so the list is what the generated component's props will be.
 
+## Sizing a text
+
+A text's `kind.textGrowth` decides whether its width and height do anything. `auto` — the
+default when it is absent — sets the text at its own size, one line per paragraph, whatever
+`kind.width` and `kind.height` say, as Pen does; `fixed-width` wraps it at its width and
+grows it down to its lines, whatever `kind.height` says; `fixed-width-height` holds it to both. A `set` (or an `override`) that writes
+a size the growth ignores applies it, does not change the growth, and says on standard error
+that the size will not take effect and which write makes it:
+
+```text
+$ woodcase set design.pen Card/Title kind.width=120
+warning  text-size-ignored  "kind.width=120 does not take effect: it has no kind.textGrowth, which is auto, so Pen sets the text at its own size, one line per paragraph. Run `woodcase set <file> Ttl01 kind.textGrowth=fixed-width` to wrap it at that width, or `woodcase set <file> Ttl01 kind.width=null` to drop it."  Card/Title  Ttl01
+$ woodcase set design.pen Card/Title kind.width=120 kind.textGrowth=fixed-width
+```
+
+Write the growth and the width together, as the second line does, to wrap a text at a
+width. `lint` names every such size already in a file (<doc:WoodcaseLint>).
+
 ## Styling words in a text
 
 A text node's `content` is one plain string — Pen has no rich text. To make a word bold,

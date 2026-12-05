@@ -1,0 +1,183 @@
+{
+  "version": "2.26",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "frame",
+          "id": "TA000",
+          "x": 0,
+          "y": 0,
+          "name": "layout-text-auto-ignores-size",
+          "width": 400,
+          "height": 480,
+          "fill": "#F3F4F6",
+          "layout": "none",
+          "children": [
+            {
+              "type": "frame",
+              "id": "B1",
+              "x": 0,
+              "y": 0,
+              "name": "column",
+              "width": 400,
+              "height": 200,
+              "fill": "#FFFFFF",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "Tfc",
+                  "fill": "#000000",
+                  "content": "A short line that would wrap if it were held to the frame's width, which it is not at all",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "Tfx",
+                  "fill": "#000000",
+                  "content": "Fixed width but auto growth",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "Th",
+                  "fill": "#000000",
+                  "content": "Height fifty",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "Tfch",
+                  "fill": "#000000",
+                  "content": "Fill height",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "Tempty",
+                  "fill": "#000000",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "Tfw",
+                  "fill": "#000000",
+                  "textGrowth": "fixed-width",
+                  "width": 100,
+                  "content": "Fixed width growth with a height of ten",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "B2",
+              "x": 0,
+              "y": 220,
+              "name": "row",
+              "width": 400,
+              "height": 100,
+              "fill": "#FFFFFF",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "R1",
+                  "fill": "#FF0000",
+                  "width": 50,
+                  "height": 50
+                },
+                {
+                  "type": "text",
+                  "id": "Th1",
+                  "fill": "#000000",
+                  "content": "Fill in a row",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "R2",
+                  "fill": "#00FF00",
+                  "width": 50,
+                  "height": 50
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "B3",
+              "x": 0,
+              "y": 340,
+              "name": "fit-parent",
+              "fill": "#FFFFFF",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "Tfit",
+                  "fill": "#000000",
+                  "content": "In a fit parent",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "B4",
+              "x": 0,
+              "y": 380,
+              "name": "centered",
+              "width": 400,
+              "height": 100,
+              "fill": "#FFFFFF",
+              "layout": "vertical",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "Tc",
+                  "fill": "#000000",
+                  "content": "Centered and filling",
+                  "textAlign": "center",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "Tml",
+                  "fill": "#000000",
+                  "content": "Two\nlines",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "fileToken": "93a73211-891d-44a1-943d-c7607bc840d6"
+}

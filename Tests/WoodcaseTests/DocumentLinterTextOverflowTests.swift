@@ -122,12 +122,20 @@ struct DocumentLinterTextOverflowTests {
         #expect(try overflowFindings(doc).isEmpty)
     }
 
-    @Test("A fixed height on an auto-growth node still overflows: growth alone does not size it")
-    func fixedHeightWithoutFixedGrowthIsAFinding() throws {
+    @Test("A fixed-width text's fixed height never overflows: Pen grows it to its lines")
+    func fixedHeightOnFixedWidthIsClean() throws {
+        let doc = board([
+            text("Txt01", name: "Body", width: .fixed(100), height: .fixed(20), growth: .fixedWidth),
+        ])
+        #expect(try overflowFindings(doc).isEmpty)
+    }
+
+    @Test("An auto text's fixed height never overflows: Pen sets the text at its own size")
+    func autoGrowthHeightIsClean() throws {
         let doc = board([
             text("Txt01", name: "Body", width: .fixed(100), height: .fixed(20), growth: PenTextGrowth.auto),
         ])
-        #expect(try overflowFindings(doc).count == 1)
+        #expect(try overflowFindings(doc).isEmpty)
     }
 
     @Test("Empty content never overflows")

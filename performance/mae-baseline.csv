@@ -553,6 +553,7 @@ swiftui-layout-padding-4val,0.00,1.0
 swiftui-layout-padding-uniform,0.00,1.0
 swiftui-layout-single-child,0.87,1.9
 swiftui-layout-text-auto-beside-fill,0.55,1.6
+swiftui-layout-text-auto-ignores-size,49.42,50.3
 swiftui-layout-text-auto-overflow,1.94,3.0
 swiftui-layout-text-chips,0.75,1.8
 swiftui-layout-text-fill-beside-fit,1.81,2.8

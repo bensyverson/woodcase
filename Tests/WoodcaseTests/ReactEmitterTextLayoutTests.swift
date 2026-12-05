@@ -134,6 +134,33 @@ struct ReactEmitterTextLayoutTests {
         #expect(content.contains(##"whiteSpace: "pre","##))
     }
 
+    @Test("An auto text's written width does not take effect: it stays on one line, unsized")
+    func autoWithWidthDoesNotWrap() throws {
+        let content = try card(##""content": "One line", "fontFamily": "Inter", "fontSize": 16, "width": 60"##)
+        #expect(content.contains(##"whiteSpace: "pre","##))
+        #expect(!content.contains("width: 60"))
+    }
+
+    @Test("An auto text's fill_container width does not take effect either")
+    func autoWithFillDoesNotWrap() throws {
+        let content = try card(##""content": "One line", "fontFamily": "Inter", "fontSize": 16, "width": "fill_container""##)
+        #expect(content.contains(##"whiteSpace: "pre","##))
+    }
+
+    @Test("An auto text's written height is not a fixed one its column must keep")
+    func autoWithHeightShrinksAsContent() throws {
+        let content = try card(##""content": "One line", "fontFamily": "Inter", "fontSize": 16, "height": 50"##)
+        #expect(!content.contains("flexShrink: 0"))
+        #expect(!content.contains("height: 50"))
+    }
+
+    @Test("A fixed-width text's written height is not a fixed one its column must keep")
+    func fixedWidthHeightShrinksAsContent() throws {
+        let content = try card(##""content": "Wraps", "textGrowth": "fixed-width", "width": 200, "height": 50"##)
+        #expect(!content.contains("flexShrink: 0"))
+        #expect(!content.contains("height: 50"))
+    }
+
     @Test("Fixed-width text wraps and keeps its newlines")
     func fixedWidthWrapsKeepingNewlines() throws {
         let content = try card(##""content": "Wraps", "textGrowth": "fixed-width", "width": 200"##)

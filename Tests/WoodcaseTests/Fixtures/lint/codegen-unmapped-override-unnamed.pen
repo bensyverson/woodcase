@@ -59,7 +59,8 @@
           "width": 40,
           "height": 20,
           "content": "row",
-          "fill": "#000000"
+          "fill": "#000000",
+          "textGrowth": "fixed-width-height"
         },
         {
           "id": "Unn01",

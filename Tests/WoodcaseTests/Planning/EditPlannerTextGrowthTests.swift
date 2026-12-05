@@ -149,6 +149,22 @@ struct EditPlannerTextGrowthTests {
         ))])
     }
 
+    @Test("Auto to fixed width keeps the width an auto text wrote, which it then wraps at")
+    func ignoredWidthTakesEffect() throws {
+        let document = try WrapFixture.document("""
+        {"version": "2.26", "children": [
+          {"type": "frame", "id": "Board", "x": 0, "y": 0, "width": 800, "height": 600, "layout": "none", "children": [
+            {"type": "text", "id": "Narrow", "x": 10, "y": 10, "width": 60,
+             "content": "A longer sentence that wraps", "fontFamily": "Inter", "fontSize": 16}
+          ]}
+        ]}
+        """)
+        #expect(try drawn(.node(id: "Narrow"), in: document).width > 60, "an auto text is set at its own size")
+        let node = try setGrowth("fixed-width", on: "Narrow", in: document)
+        #expect(try number("kind.width", of: node) == 60)
+        #expect(try drawn(.node(id: "Narrow"), in: document).width == 60)
+    }
+
     @Test("A fill width does not follow the text, so it stays when the growth fixes the width")
     func fillWidthStays() throws {
         let document = try WrapFixture.document(Self.json)

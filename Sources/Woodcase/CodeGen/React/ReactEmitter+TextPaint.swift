@@ -31,7 +31,7 @@ extension ReactEmitter {
             return [("color", "\"\(glyphColor(color))\"")]
         case let .painted(fills):
             let layers = paintLayers(
-                fills, outsets: EdgeLengths(all: .zero), box: FillBox(width: data.width, height: data.height), ctx: ctx
+                fills, outsets: EdgeLengths(all: .zero), box: FillBox(width: data.laidOutWidth, height: data.laidOutHeight), ctx: ctx
             )
             guard !layers.isEmpty else { return [("color", "\"\(noGlyphPaint)\"")] }
             var styles = paintLayerDeclarations(layers, withOrigin: false)

@@ -73,14 +73,14 @@ extension ReactEmitter {
         // Flex-shrink for fixed-size children
         styles.append(contentsOf: emitFlexShrink(
             node, isRoot: isRoot,
-            hasFixedWidth: data.width?.fixedValue != nil,
-            hasFixedHeight: data.height?.fixedValue != nil,
+            hasFixedWidth: data.laidOutWidth?.fixedValue != nil,
+            hasFixedHeight: data.laidOutHeight?.fixedValue != nil,
             parentLayout: parentLayout
         ))
 
         // Common: transforms, opacity, enabled, blendMode
         styles.append(contentsOf: emitCommonStyles(node.common, blendMode: node.blendMode, pivot: ctx.transformPivot(for: node.common)))
-        styles.append(contentsOf: turnedSlotStyles(node, width: data.width, height: data.height, isRoot: isRoot, ctx: ctx))
+        styles.append(contentsOf: turnedSlotStyles(node, width: data.laidOutWidth, height: data.laidOutHeight, isRoot: isRoot, ctx: ctx))
 
         // Shadows cast by the glyphs, and layer blur
         let painted = styles.contains { $0.0 == "backgroundClip" }

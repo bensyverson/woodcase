@@ -39,6 +39,18 @@
             #expect(baselines.count > 1)
         }
 
+        @Test("An auto text's written width does not wrap it: its paragraph is one line, as Pen sets it")
+        func autoWidthDoesNotWrap() throws {
+            TestFontRegistration.registerTestFonts()
+            let fixture = try Fixture("""
+            [{"type": "text", "id": "t", "content": "one two three four five six", "fontFamily": "Inter",
+              "fontSize": 16, "width": 60, "fill": "#000000"}]
+            """)
+            let xml = try #require(try fixture.svg(["t"]))
+            let baselines = try Set(Fixture.elements("tspan", in: xml).compactMap { Fixture.attribute("y", of: $0) })
+            #expect(baselines.count == 1)
+        }
+
         @Test("Markup characters in content are escaped")
         func escaping() throws {
             let fixture = try Fixture("""
