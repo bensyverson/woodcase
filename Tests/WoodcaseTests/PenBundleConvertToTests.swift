@@ -96,6 +96,27 @@ struct PenBundleConvertToTests {
         }
     }
 
+    @Test("a missing file the document uses twice is reported once")
+    func missingFileUsedTwiceIsReportedOnce() async throws {
+        let project = try Project()
+        defer { project.remove() }
+        let document = """
+        {"version": "\(PenDocument.currentFormatVersion)", "children": [
+          {"type": "rectangle", "id": "a", "width": 10, "height": 10,
+           "fill": {"type": "image", "url": "./missing.png", "mode": "cover"}},
+          {"type": "rectangle", "id": "b", "width": 10, "height": 10,
+           "fill": {"type": "image", "url": "./missing.png", "mode": "cover"}}
+        ]}
+        """
+        try Data(document.utf8).write(to: project.file)
+
+        let report = try await PenBundle.convert(
+            project.file, to: project.folder.appendingPathComponent("Design.umbra"), identity: nil
+        )
+
+        #expect(report.missing == ["./missing.png"])
+    }
+
     @Test("a file that cannot be read is reported missing, and the rest is converted")
     func unreadableAssetIsMissing() async throws {
         let project = try Project()

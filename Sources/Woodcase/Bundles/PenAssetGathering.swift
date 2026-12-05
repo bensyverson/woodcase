@@ -59,7 +59,11 @@ struct PenAssetGathering {
         // folder — is left behind like a missing one, rather than failing the move.
         guard FileManager.default.fileExists(atPath: file.path), FileManager.default.isReadableFile(atPath: file.path)
         else {
-            missing.append(PenAssetReferences.Reference(kind: kind, value: value))
+            // A document may use one file many times; it is missing once.
+            let reference = PenAssetReferences.Reference(kind: kind, value: value)
+            if !missing.contains(reference) {
+                missing.append(reference)
+            }
             return nil
         }
         if let placed = placed[file.path] {
