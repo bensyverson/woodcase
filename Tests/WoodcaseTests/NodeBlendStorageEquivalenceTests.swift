@@ -94,7 +94,7 @@
             let (topLevel, stored) = try Self.spellings()
             let (oldDocument, oldRects) = Self.resolved(topLevel)
             let (newDocument, newRects) = Self.resolved(stored)
-            for root in oldDocument.firstPageChildren {
+            for root in oldDocument.pages[0].children {
                 let rect = try #require(oldRects[root.id])
                 let size = CGSize(width: rect.width, height: rect.height)
                 let old = try #require(PenRenderer.render(
@@ -113,7 +113,7 @@
             let (topLevel, stored) = try Self.spellings()
             let (oldDocument, oldRects) = Self.resolved(topLevel)
             let (newDocument, newRects) = Self.resolved(stored)
-            for root in oldDocument.firstPageChildren {
+            for root in oldDocument.pages[0].children {
                 let old = SVGExporter.data(oldDocument, layoutRects: oldRects, rootNodeIDs: [root.id], bounds: nil) { _ in nil }
                 let new = SVGExporter.data(newDocument, layoutRects: newRects, rootNodeIDs: [root.id], bounds: nil) { _ in nil }
                 #expect(old != nil)

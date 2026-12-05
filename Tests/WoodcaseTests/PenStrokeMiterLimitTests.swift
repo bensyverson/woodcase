@@ -24,7 +24,7 @@ struct PenStrokeMiterLimitTests {
 
     private func node(woodcase: String) throws -> PenNode {
         let document = try PenParser.parse(#"{"version": "2.19", "children": ["# + triangle(woodcase: woodcase) + "]}")
-        return try #require(document.firstPageChildren.first)
+        return try #require(document.pages[0].children.first)
     }
 
     /// The pixel 10 pt above the apex: inside a miter (which reaches 18.5 pt past it at a
@@ -75,7 +75,7 @@ struct PenStrokeMiterLimitTests {
                "strokeWidth": 8, "metadata": {"type": "woodcase", "woodcase": {\(woodcase)}}}
             ]}
             """
-            return try #require(PenParser.parse(json).firstPageChildren.first)
+            return try #require(PenParser.parse(json).pages[0].children.first)
         }
         let box = PenRect(x: 0, y: 0, width: 40, height: 150)
         let low = try #require(PenLayoutEngine.localPaintedExtent(of: polygon(""), box: box, layoutRects: [:]))

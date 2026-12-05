@@ -65,7 +65,7 @@ public enum DeepDocuments {
 
     /// The number of nodes on the longest root-to-leaf path of any root.
     public static func depthOfDeepestRoot(in document: PenDocument) -> Int {
-        document.firstPageChildren.map(depth(of:)).max() ?? 0
+        document.pages[0].children.map(depth(of:)).max() ?? 0
     }
 
     /// The first node whose id ends in `/<suffix>`.

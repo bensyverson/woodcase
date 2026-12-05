@@ -35,10 +35,10 @@ public final class EditorBoard {
     ///   or its component text.
     public init(nodeCount: Int) throws {
         let source = SyntheticPenDocument.makeEditorBoard(nodeCount: nodeCount)
-        guard let list = Self.find(SyntheticPenDocument.editorBoardListName, in: source.firstPageChildren) else {
+        guard let list = Self.find(SyntheticPenDocument.editorBoardListName, in: source.pages[0].children) else {
             throw PerformanceFixture.SetupError("The editor board has no \(SyntheticPenDocument.editorBoardListName).")
         }
-        guard let first = source.firstPageChildren.first, let definitionText = Self.texts(in: first).last else {
+        guard let first = source.pages[0].children.first, let definitionText = Self.texts(in: first).last else {
             throw PerformanceFixture.SetupError("The editor board's component has no text.")
         }
         listID = list.id

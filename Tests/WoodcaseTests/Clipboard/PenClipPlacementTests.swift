@@ -16,7 +16,7 @@ struct PenClipPlacementTests {
 
         let clip = try PenClip.extract(nodeIDs: ["Free", "Card"], from: document)
 
-        let roots = PenClipFixture.index(clip.document.firstPageChildren)
+        let roots = PenClipFixture.index(clip.document.pages[0].children)
         #expect(roots["Free"]?.common.x == .literal(105))
         #expect(roots["Free"]?.common.y == .literal(206))
         #expect(roots["Card"]?.common.x == .literal(110))
@@ -29,7 +29,7 @@ struct PenClipPlacementTests {
 
         let clip = try PenClip.extract(nodeIDs: ["Page"], from: document)
 
-        let root = try #require(clip.document.firstPageChildren.first)
+        let root = try #require(clip.document.pages[0].children.first)
         #expect(try root == (document.materializeSubtree(rootID: "Page")))
     }
 
@@ -39,7 +39,7 @@ struct PenClipPlacementTests {
 
         let clip = try PenClip.extract(nodeIDs: ["BtnI/Lbl"], from: document)
 
-        let root = try #require(clip.document.firstPageChildren.first)
+        let root = try #require(clip.document.pages[0].children.first)
         #expect(root.common.x == .literal(110))
         #expect(root.common.y == .literal(220))
     }
@@ -50,7 +50,7 @@ struct PenClipPlacementTests {
 
         let clip = try PenClip.extract(nodeIDs: ["Fill"], from: document)
 
-        let root = try #require(clip.document.firstPageChildren.first)
+        let root = try #require(clip.document.pages[0].children.first)
         guard case let .rectangle(data) = root.kind else {
             Issue.record("the rectangle did not come out as one")
             return

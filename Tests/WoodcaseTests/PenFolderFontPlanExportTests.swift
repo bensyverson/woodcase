@@ -65,7 +65,7 @@ struct PenFolderFontPlanExportTests {
                 style: .normal, weight: .single(700)
             ),
         ])
-        #expect(exported.firstPageChildren == document.firstPageChildren)
+        #expect(exported.pages[0].children == document.pages[0].children)
     }
 
     @Test("An unchecked installed family is not declared, and an unchecked declared one loses its local files")

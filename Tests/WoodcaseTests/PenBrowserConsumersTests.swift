@@ -110,7 +110,7 @@ struct PenBrowserConsumersTests {
             ))]
         )
         let resolved = PenVariableResolver.resolve(document)
-        guard case let .browser(data) = resolved.firstPageChildren[0].kind else {
+        guard case let .browser(data) = resolved.pages[0].children[0].kind else {
             Issue.record("Expected .browser")
             return
         }

@@ -73,7 +73,7 @@ struct ForwardingPropsEdgeCaseTests {
         let json = Documents.card(buy: #"{"Lbl01": {"layoutPosition": "absolute"}}"#, instance: #"{"Buy01/Lbl01": {"x": 50}}"#)
         let document = try PenParser.parse(Data(json.utf8))
         let card = try #require(ComponentAnalyzer.analyze(document).first { $0.id == "Crd01" })
-        let screen = try #require(document.firstPageChildren.first { $0.id == "Scr01" })
+        let screen = try #require(document.pages[0].children.first { $0.id == "Scr01" })
         guard case let .ref(data)? = screen.kind.inlineChildrenIfPresent?.first?.kind else {
             Issue.record("Screen holds no instance")
             return

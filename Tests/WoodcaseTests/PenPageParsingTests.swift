@@ -50,7 +50,7 @@ struct PenPageParsingTests {
         #expect(document.pages.map(\.id) == ["pgOne", "pgTwo"])
         #expect(document.pages.map(\.name) == ["PGONE", "PGTWO"])
         #expect(document.pages.map { $0.children.map(\.id) } == [["aaa"], ["bbb", "ccc"]])
-        #expect(document.firstPageChildren.map(\.id) == ["aaa"])
+        #expect(document.pages[0].children.map(\.id) == ["aaa"])
         #expect(document.allPageChildren.map(\.id) == ["aaa", "bbb", "ccc"])
     }
 
@@ -68,15 +68,6 @@ struct PenPageParsingTests {
         #expect(pages[1]["name"] == nil)
         #expect(pages[1]["children"] == nil)
         #expect(try PenParser.parse(PenParser.encode(document)) == document)
-    }
-
-    @Test("The first page's accessor reads and replaces the first page's nodes only")
-    func firstPageAccessor() throws {
-        var document = try parse([page("pgOne", [rect("aaa")]), page("pgTwo", [rect("bbb")])])
-        document.firstPageChildren.append(PenNode(id: "new", common: PenNodeCommon(), kind: .rectangle(.init())))
-        #expect(document.pages[0].children.map(\.id) == ["aaa", "new"])
-        #expect(document.pages[1].children.map(\.id) == ["bbb"])
-        #expect(document.pages[0].name == "PGONE")
     }
 
     @Test("A document built from nodes holds one page, named as Pen names a migrated one")
@@ -99,7 +90,7 @@ struct PenPageParsingTests {
         #expect(document.version == "2.26")
         #expect(document.pages.map(\.id) == ["page"])
         #expect(document.pages.map(\.name) == ["Page 1"])
-        #expect(document.firstPageChildren.map(\.id) == ["aaa", "bbb"])
+        #expect(document.pages[0].children.map(\.id) == ["aaa", "bbb"])
         #expect(!diagnostics.diagnostics.contains { $0.message.contains("outside") })
     }
 
@@ -115,7 +106,7 @@ struct PenPageParsingTests {
         let document = try parse([], version: version)
         #expect(document.pages.map(\.id) == ["page"])
         #expect(document.pages.map(\.name) == ["Page 1"])
-        #expect(document.firstPageChildren.isEmpty)
+        #expect(document.pages[0].children.isEmpty)
     }
 
     // MARK: - Malformed 2.26 input
@@ -137,7 +128,7 @@ struct PenPageParsingTests {
         let diagnostics = PenDiagnosticCollector()
         let document = try parse([rect("loose")], diagnostics: diagnostics)
         #expect(document.pages.map(\.id) == ["page"])
-        #expect(document.firstPageChildren.map(\.id) == ["loose"])
+        #expect(document.pages[0].children.map(\.id) == ["loose"])
         #expect(diagnostics.diagnostics.contains { $0.message.contains("outside") })
     }
 
@@ -183,21 +174,21 @@ struct PenPageParsingTests {
         let component = #"{"id": "comp", "type": "frame", "reusable": true, "width": 20, "height": 20}"#
         let ref = #"{"id": "inst", "type": "ref", "ref": "comp"}"#
         let document = try parse([page("pgA", [rect("comp"), ref, component])])
-        #expect(document.firstPageChildren.map(\.id) == ["comp-2", "inst", "comp"])
-        #expect(document.firstPageChildren[2].common.reusable == true)
+        #expect(document.pages[0].children.map(\.id) == ["comp-2", "inst", "comp"])
+        #expect(document.pages[0].children[2].common.reusable == true)
     }
 
     @Test("A node and a page sharing an id leave it to the node; repeated page ids are told apart")
     func duplicatePageIDs() throws {
         let document = try parse([page("pgA", [rect("pgB")]), page("pgB", []), page("pgB", [])])
-        #expect(document.firstPageChildren.map(\.id) == ["pgB"])
+        #expect(document.pages[0].children.map(\.id) == ["pgB"])
         #expect(document.pages.map(\.id) == ["pgA", "pgB-2", "pgB-3"])
     }
 
     @Test("A newer minor is read as written: nothing is renamed in a file that will not be written")
     func newerMinorIsNotRepaired() throws {
         let document = try parse([page("pgA", [rect("x1"), rect("x1")])], version: "2.27")
-        #expect(document.firstPageChildren.map(\.id) == ["x1", "x1"])
+        #expect(document.pages[0].children.map(\.id) == ["x1", "x1"])
     }
 
     @Test("Parsing a document of several pages says nothing")
@@ -215,10 +206,10 @@ struct PenPageParsingTests {
         let ref = #"{"id": "inst", "type": "ref", "ref": "comp"}"#
         let document = try parse([page("pgA", [ref]), page("pgB", [component])])
         let expanded = PenRefExpander.expand(document)
-        #expect(expanded.firstPageChildren.first?.kind.nodeType == .frame)
+        #expect(expanded.pages[0].children.first?.kind.nodeType == .frame)
         #expect(expanded.pages.count == 2)
         let editable = EditableDocument(from: document)
-        #expect(editable.expanded(for: .canvas).firstPageChildren.first?.kind.nodeType == .frame)
+        #expect(editable.expanded(for: .canvas).pages[0].children.first?.kind.nodeType == .frame)
     }
 
     @Test("A library's components import from any of its pages")

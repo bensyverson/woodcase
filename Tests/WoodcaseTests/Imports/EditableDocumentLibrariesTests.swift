@@ -23,7 +23,7 @@ struct EditableDocumentLibrariesTests {
     /// Every node in a forest, keyed by id.
     static func index(_ document: PenDocument) -> [String: PenNode] {
         var index: [String: PenNode] = [:]
-        PenImportedExpansionTests.index(document.firstPageChildren, into: &index)
+        PenImportedExpansionTests.index(document.pages[0].children, into: &index)
         return index
     }
 
@@ -41,7 +41,7 @@ struct EditableDocumentLibrariesTests {
 
         let expanded = document.expanded(for: .canvas)
 
-        #expect(expanded.firstPageChildren.map(\.id) == ["Art01", "Wrap1"])
+        #expect(expanded.pages[0].children.map(\.id) == ["Art01", "Wrap1"])
         #expect(Self.index(expanded)["Ins02/K:Cc001/K:Txt01"] != nil)
         #expect(expanded.variables?["K:accent"] != nil)
     }
@@ -112,7 +112,7 @@ struct EditableDocumentLibrariesTests {
         // One function for `generate` and the viewer's code panel, and it is exactly the
         // resolver's merge over what the file stores, with the libraries it was read with.
         #expect(source == PenImportResolver.resolve(app, libraries: ["kit.lib.pen": kit]))
-        #expect(source.firstPageChildren.map(\.id) == ["Art01", "Wrap1", "K:Chip1", "K:Card1"])
+        #expect(source.pages[0].children.map(\.id) == ["Art01", "Wrap1", "K:Chip1", "K:Card1"])
         #expect(source.imports == nil)
         #expect(document.materialize() == app)
     }

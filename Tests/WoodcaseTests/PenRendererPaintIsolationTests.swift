@@ -33,7 +33,7 @@ struct PenRendererPaintIsolationTests {
     /// Renders the first top-level frame of `document` at 1x.
     static func render(_ document: PenDocument) throws -> PixelGrid {
         let resolved = PenVariableResolver.resolve(PenRefExpander.expand(document))
-        let root = try #require(resolved.firstPageChildren.first)
+        let root = try #require(resolved.pages[0].children.first)
         let rects = PenLayoutEngine.layout(resolved)
         let rect = try #require(rects[root.id])
         let image = try #require(PenRenderer.render(

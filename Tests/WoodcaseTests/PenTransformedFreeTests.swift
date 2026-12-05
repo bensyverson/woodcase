@@ -81,7 +81,7 @@ struct PenTransformedFreeTests {
         // A turned root's bounds are fractional (208.46 pt); Pen's export rounds them up to
         // whole pixels, so the board is drawn on a canvas of the export's size.
         let document = try Self.document(fixture)
-        let node = try #require(document.firstPageChildren.first { $0.common.name == board })
+        let node = try #require(document.pages[0].children.first { $0.common.name == board })
         let rects = PenLayoutEngine.layout(document)
         let rendered = try #require(PenRenderer.render(
             document, layoutRects: rects,

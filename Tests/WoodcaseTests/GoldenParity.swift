@@ -93,12 +93,12 @@ enum GoldenParity {
             // syntax is the path-viewBox slice's job (PenSVGPathParser), not this
             // one's. Absorb the pre-existing difference here so this pair's
             // otherwise-unrelated group parity isn't blocked by it.
-            guard let index = legacy.firstPageChildren.firstIndex(where: { $0.id == "path1" }),
-                  case var .path(legacyData) = legacy.firstPageChildren[index].kind,
-                  case let .path(goldenData) = golden.firstPageChildren[index].kind
+            guard let index = legacy.pages[0].children.firstIndex(where: { $0.id == "path1" }),
+                  case var .path(legacyData) = legacy.pages[0].children[index].kind,
+                  case let .path(goldenData) = golden.pages[0].children[index].kind
             else { return }
             legacyData.geometry = goldenData.geometry
-            legacy.firstPageChildren[index].kind = .path(legacyData)
+            legacy.pages[0].children[index].kind = .path(legacyData)
         },
 
         "parser-text-content": pinRichTextNode,
@@ -114,11 +114,11 @@ enum GoldenParity {
     /// the node — or anywhere else in the document — still fails the comparison.
     private static let pinRichTextNode: Override = { legacy, golden in
         let index = 1
-        #expect(legacy.firstPageChildren[index].id == "rich-text")
-        #expect(golden.firstPageChildren[index].id == "rich-text")
+        #expect(legacy.pages[0].children[index].id == "rich-text")
+        #expect(golden.pages[0].children[index].id == "rich-text")
 
-        guard case let .text(migrated) = legacy.firstPageChildren[index].kind,
-              case let .text(pen) = golden.firstPageChildren[index].kind
+        guard case let .text(migrated) = legacy.pages[0].children[index].kind,
+              case let .text(pen) = golden.pages[0].children[index].kind
         else {
             Issue.record("Expected the rich-text node to be a text node on both sides")
             return
@@ -128,15 +128,15 @@ enum GoldenParity {
             "The migrator should keep the words of the discarded styled runs"
         )
         #expect(pen.content == nil, "Pen.app should have dropped the rich text content")
-        #expect(legacy.firstPageChildren[index].textSpans == PenTextSpans(text: "Bold Italic Colored", runs: [
+        #expect(legacy.pages[0].children[index].textSpans == PenTextSpans(text: "Bold Italic Colored", runs: [
             PenTextRun(start: 0, end: 5, fontWeight: 700),
             PenTextRun(start: 5, end: 12, isItalic: true),
             PenTextRun(start: 12, end: 19, fill: PenHexColor(red: 255, green: 0, blue: 0), underline: true),
         ]), "The migrator should keep the runs' styling as spans")
-        #expect(golden.firstPageChildren[index].common.metadata == nil)
+        #expect(golden.pages[0].children[index].common.metadata == nil)
 
-        legacy.firstPageChildren[index].kind = .text(pen)
-        legacy.firstPageChildren[index].common.metadata = nil
+        legacy.pages[0].children[index].kind = .text(pen)
+        legacy.pages[0].children[index].common.metadata = nil
     }
 
     // MARK: - Loading
@@ -202,7 +202,7 @@ enum GoldenParity {
         sourceLocation: SourceLocation = #_sourceLocation
     ) throws {
         let document = try parse(basename, subdirectory: "Fixtures/v2.17")
-        let unknownTypes = unknownTypeNames(in: document.firstPageChildren)
+        let unknownTypes = unknownTypeNames(in: document.pages[0].children)
         #expect(
             unknownTypes.isEmpty,
             "\(basename).pen has nodes that fell back to .unknown: \(unknownTypes.sorted())",
@@ -237,8 +237,8 @@ enum GoldenParity {
         var result = document
         result.version = ""
         result.fileToken = nil
-        let index = nodeIndex(document.firstPageChildren)
-        result.firstPageChildren = document.firstPageChildren.map {
+        let index = nodeIndex(document.pages[0].children)
+        result.pages[0].children = document.pages[0].children.map {
             normalized($0, index: index, flattening: [])
         }
         return result

@@ -27,7 +27,7 @@ struct VariantEditingStoreTests {
     }
 
     private static func drawn(_ id: String, in editable: EditableDocument) throws -> PenNode {
-        try #require(editable.expanded(for: .canvas).firstPageChildren.first { $0.id.hasPrefix("\(id)/") })
+        try #require(editable.expanded(for: .canvas).pages[0].children.first { $0.id.hasPrefix("\(id)/") })
     }
 
     @Test("The store expands every probe as the file pipeline does", arguments: ["selection", "overrides", "paths", "carry"])
@@ -35,9 +35,9 @@ struct VariantEditingStoreTests {
         let document = try VariantProbe.document("variants-\(probe)")
         let editable = EditableDocument(from: document)
         #expect(editable.expanded(for: .canvas) == PenRefExpander.expand(document, for: .canvas))
-        for node in document.firstPageChildren where node.kind.nodeType == .ref {
+        for node in document.pages[0].children where node.kind.nodeType == .ref {
             let expanded = try editable.expandRef(nodeID: node.id).expandedNode
-            #expect(expanded == PenRefExpander.expand(document, for: .canvas).firstPageChildren.first {
+            #expect(expanded == PenRefExpander.expand(document, for: .canvas).pages[0].children.first {
                 $0.id.hasPrefix("\(node.id)/")
             }, "\(node.id)")
         }
@@ -89,7 +89,7 @@ struct VariantEditingStoreTests {
     func detach() throws {
         let editable = try Self.editable()
         try editable.apply(.detachRef(EditOperation.DetachRef(refNodeID: "inst1")))
-        let node = try #require(editable.materialize().firstPageChildren.first { $0.common.name == "Inst" })
+        let node = try #require(editable.materialize().pages[0].children.first { $0.common.name == "Inst" })
         #expect(node.kind.typeName == "frame")
         #expect(node.common.reusable == nil)
         #expect(node.kind.inlineChildren.first?.common.name == "K")

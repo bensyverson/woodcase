@@ -90,6 +90,6 @@ enum VariantProbe {
     /// The expanded canvas node a top-level id of ``parse(_:)`` draws.
     static func drawn(_ id: String, in nodes: String) throws -> PenNode {
         let expanded = try PenRefExpander.expand(parse(nodes), for: .canvas)
-        return try #require(expanded.firstPageChildren.first { $0.id == id || $0.id.hasPrefix("\(id)/") })
+        return try #require(expanded.pages[0].children.first { $0.id == id || $0.id.hasPrefix("\(id)/") })
     }
 }

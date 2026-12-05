@@ -142,7 +142,7 @@ struct PropertyReadOracleTests {
         }
         for file in files {
             guard let document = try? PenParser.parse(contentsOf: file) else { continue }
-            document.firstPageChildren.forEach(walk)
+            document.pages[0].children.forEach(walk)
         }
         return nodes
     }

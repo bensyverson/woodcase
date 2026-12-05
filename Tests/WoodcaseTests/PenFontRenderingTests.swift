@@ -155,7 +155,7 @@ struct PenFontRenderingTests {
             return nil
         }
 
-        let appTitle = try #require(findNode(resolved.firstPageChildren, name: "appTitle"))
+        let appTitle = try #require(findNode(resolved.pages[0].children, name: "appTitle"))
         guard case let .text(data) = appTitle.kind else {
             Issue.record("Expected text node")
             return

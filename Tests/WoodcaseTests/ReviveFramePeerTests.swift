@@ -67,7 +67,7 @@ struct ReviveFramePeerTests {
     private static func expectAgreement(_ a: EditableDocument, _ b: EditableDocument) throws {
         #expect(a.parents == b.parents)
         #expect(a.children == b.children)
-        #expect(a.firstPageRootIDs == b.firstPageRootIDs)
+        #expect(a.pages[0].rootIDs == b.pages[0].rootIDs)
         #expect(try bytes(a) == bytes(b))
         #expect(a.documentRevision == b.documentRevision)
     }

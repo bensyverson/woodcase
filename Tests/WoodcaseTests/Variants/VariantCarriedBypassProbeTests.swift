@@ -20,7 +20,7 @@ struct VariantCarriedBypassProbeTests {
 
     private static func frame(holding child: String) throws -> PenNode {
         try VariantProbe.parse(#"{"type":"frame","id":"fresh","width":50,"height":50,"children":[\#(child)]}"#)
-            .firstPageChildren[0]
+            .pages[0].children[0]
     }
 
     private func refused(_ child: String) throws -> Bool {

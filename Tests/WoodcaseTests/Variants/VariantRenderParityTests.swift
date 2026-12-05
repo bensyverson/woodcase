@@ -30,7 +30,7 @@ struct VariantRenderParityTests {
             named: "\(probe)-\(board)", fixturesDir: VariantProbe.fixturesDir
         ))
         let document = try PenVariableResolver.resolve(VariantProbe.expanded(probe))
-        let node = try #require(document.firstPageChildren.first { $0.id == board || $0.id.hasPrefix("\(board)/") })
+        let node = try #require(document.pages[0].children.first { $0.id == board || $0.id.hasPrefix("\(board)/") })
         let rects = PenLayoutEngine.layout(document)
         let rect = try #require(rects[node.id])
         let rendered = try #require(PenRenderer.render(

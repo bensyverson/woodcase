@@ -19,7 +19,7 @@ struct PostItExpansionTests {
     /// A note parsed from its JSON object.
     static func node(_ json: String) throws -> PenNode {
         let document = try PenParser.parse(#"{"version": "2.20", "children": ["# + json + "]}")
-        return try #require(document.firstPageChildren.first)
+        return try #require(document.pages[0].children.first)
     }
 
     private func expansion(_ json: String, width: Double = 200, height: Double = 200) throws -> PenPostItExpansion {

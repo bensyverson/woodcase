@@ -63,7 +63,7 @@ struct FigmaImportPagesTests {
     func flatClip() throws {
         let result = try FigmaImporter().clip(from: Self.twoPages())
 
-        #expect(result.clip.document.firstPageChildren.map(\.common.name) == ["Alpha", "Beta", "Gamma"])
+        #expect(result.clip.document.pages[0].children.map(\.common.name) == ["Alpha", "Beta", "Gamma"])
         #expect(result.clip.contentIDs.count == 3)
     }
 

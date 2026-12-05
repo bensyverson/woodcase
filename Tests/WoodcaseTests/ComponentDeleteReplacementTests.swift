@@ -117,7 +117,7 @@ struct ComponentDeleteReplacementTests {
         #expect(doc.instanceIDsInFills(ofComponent: "Card") == ["Wrap/Pin"])
 
         var drawn: Set<String> = []
-        var pending = doc.expandedDocument().0.firstPageChildren
+        var pending = doc.expandedDocument().0.pages[0].children
         while let node = pending.popLast() {
             drawn.insert(node.id)
             pending.append(contentsOf: node.kind.inlineChildren)
@@ -166,7 +166,7 @@ struct ComponentDeleteReplacementTests {
         try doc.apply(deleteBtn)
 
         var drawn: [String: String] = [:]
-        var pending = doc.expandedDocument().0.firstPageChildren
+        var pending = doc.expandedDocument().0.pages[0].children
         while let node = pending.popLast() {
             if case let .text(data) = node.kind, let content = data.content?.literalValue {
                 drawn[node.id] = content

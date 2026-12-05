@@ -15,7 +15,7 @@ struct PenBrowserAddressMigrationTests {
         let document = try PenParser.parse(
             #"{"version":"\#(version)","children":[{"type":"browser","id":"b","width":10,"height":10,"url":\#(escaped)}]}"#
         )
-        guard case let .browser(data) = document.firstPageChildren.first?.kind else { return nil }
+        guard case let .browser(data) = document.pages[0].children.first?.kind else { return nil }
         return data.url
     }
 
@@ -77,7 +77,7 @@ struct PenBrowserAddressMigrationTests {
             #"{"version":"\#(version)","children":[{"type":"frame","id":"f","layoutIncludeStroke":true}]}"#,
             diagnostics: diagnostics
         )
-        #expect(document.firstPageChildren.first?.extras["layoutIncludeStroke"] == nil)
+        #expect(document.pages[0].children.first?.extras["layoutIncludeStroke"] == nil)
         #expect(diagnostics.diagnostics.contains { $0.message.contains("layoutIncludeStroke") })
     }
 
@@ -86,6 +86,6 @@ struct PenBrowserAddressMigrationTests {
         let document = try PenParser.parse(
             #"{"version":"2.26","children":[{"type":"page","id":"p","children":[{"type":"frame","id":"f","layoutIncludeStroke":true}]}]}"#
         )
-        #expect(document.firstPageChildren.first?.extras["layoutIncludeStroke"] == .bool(true))
+        #expect(document.pages[0].children.first?.extras["layoutIncludeStroke"] == .bool(true))
     }
 }

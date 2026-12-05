@@ -51,7 +51,7 @@ node types it again.
 | Group | Keys | Read by |
 |---|---|---|
 | code generation | `props`, `role`, `states`, `action`, `scroll` | ``ComponentAnalyzer``, ``PageAnalyzer``, ``EditableDocument/parameters(ofComponent:)``, the `codegen-*` and `clipped` lints |
-| notes | `type`, `state`, `author`, `leaf`, `stage`, `tint`, `copiedFrom`, `anchor`, `replyTo`, `createdAt` | ``PenPostIt/Metadata``; see <doc:PenPostItConvention> |
+| notes | `type`, `state`, `author`, `leaf`, `stage`, `copiedFrom`, `anchor`, `replyTo`, `createdAt` | ``PenPostIt/Metadata``; see <doc:PenPostItConvention> |
 | a note's text style | `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `letterSpacing`, `lineHeight`, `textAlign`, `textAlignVertical`, `scale` | the note's look; Pen strips a note's own text style on load, so it lives here. `scale` is the size of the look itself — radius, padding, shadows, author line, a card's chrome — as a factor, independent of the type size (``PenNode/noteScale``; <doc:PenPostItLook>, *Scale*) |
 | a text's protected decoration | `textDecoration` | ``PenTextDecoration`` and ``PenNode/protectingTextDecoration()``: ``PenParser`` keeps a text's native `underline` and `strikethrough` and this key in step on every read and write, so Pen — which strips the native keys — cannot lose them; see <doc:PenRichText>, *Underline and strikethrough survive Pen* |
 | a text's rich text | `spans` | ``PenMetadata/textSpans`` and ``PenNode/appliedRuns``: the layout, the renderer and the `spans-stale` lint; see <doc:PenRichText> |

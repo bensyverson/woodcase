@@ -53,9 +53,9 @@ struct PenImportedExpansionTests {
 
         let expanded = definitions.expand(app, for: .canvas)
 
-        #expect(expanded.firstPageChildren.map(\.id) == ["Art01", "Wrap1"])
+        #expect(expanded.pages[0].children.map(\.id) == ["Art01", "Wrap1"])
         var nodes: [String: PenNode] = [:]
-        Self.index(expanded.firstPageChildren, into: &nodes)
+        Self.index(expanded.pages[0].children, into: &nodes)
         #expect(nodes["Ins01/K:Chip1"] != nil)
     }
 
@@ -66,7 +66,7 @@ struct PenImportedExpansionTests {
         let expanded = definitions.expand(app, for: .canvas)
 
         var nodes: [String: PenNode] = [:]
-        Self.index(expanded.firstPageChildren, into: &nodes)
+        Self.index(expanded.pages[0].children, into: &nodes)
         func content(_ id: String) -> String? {
             guard case let .text(data) = nodes[id]?.kind, case let .literal(text) = data.content else { return nil }
             return text
@@ -83,7 +83,7 @@ struct PenImportedExpansionTests {
         let resolved = PenVariableResolver.resolve(definitions.expand(app, for: .canvas))
 
         var nodes: [String: PenNode] = [:]
-        Self.index(resolved.firstPageChildren, into: &nodes)
+        Self.index(resolved.pages[0].children, into: &nodes)
         guard case let .frame(chip) = nodes["Ins01/K:Chip1"]?.kind else {
             Issue.record("the instance did not expand to the kit's frame")
             return
@@ -97,9 +97,9 @@ struct PenImportedExpansionTests {
 
         let expanded = definitions.expand(app, for: .export)
 
-        #expect(expanded.firstPageChildren.map(\.id) == ["Art01"])
+        #expect(expanded.pages[0].children.map(\.id) == ["Art01"])
         var nodes: [String: PenNode] = [:]
-        Self.index(expanded.firstPageChildren, into: &nodes)
+        Self.index(expanded.pages[0].children, into: &nodes)
         #expect(nodes["Ins02/K:Card1"] != nil)
     }
 }

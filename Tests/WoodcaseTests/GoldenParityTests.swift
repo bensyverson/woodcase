@@ -117,7 +117,7 @@ struct GoldenParityTests {
     @Test("Normalization does not hide a real difference")
     func realDifferencesSurvive() {
         var altered = goldenShaped
-        altered.firstPageChildren[1] = PenNode(
+        altered.pages[0].children[1] = PenNode(
             id: "text1",
             common: PenNodeCommon(x: .literal(0), y: .literal(0)),
             kind: .text(PenNode.TextData(
@@ -162,7 +162,7 @@ struct GoldenParityTests {
             PenNode(id: "ref1", common: PenNodeCommon(), kind: .ref(PenNode.RefData(ref: "frame1"))),
         ])
         let normalized = GoldenParity.normalized(legacy)
-        guard case .ref = normalized.firstPageChildren[1].kind else {
+        guard case .ref = normalized.pages[0].children[1].kind else {
             Issue.record("Expected the ref to a reusable frame to stay a ref")
             return
         }
@@ -173,14 +173,14 @@ struct GoldenParityTests {
     @Test("A per-pair override can absorb one deliberate difference")
     func overrideHookAbsorbsDeliberateDifference() {
         var legacy = legacyShaped
-        legacy.firstPageChildren[1] = PenNode(
+        legacy.pages[0].children[1] = PenNode(
             id: "text1",
             common: PenNodeCommon(),
             kind: .text(PenNode.TextData(content: .literal("Bold Italic Colored")))
         )
         // Pen.app drops rich text entirely; the migrator keeps the words, so the golden differs.
         var golden = goldenShaped
-        golden.firstPageChildren[1] = PenNode(
+        golden.pages[0].children[1] = PenNode(
             id: "text1",
             common: PenNodeCommon(x: .literal(0), y: .literal(0)),
             kind: .text(PenNode.TextData(fontWeight: .literal("normal")))
@@ -189,7 +189,7 @@ struct GoldenParityTests {
         #expect(GoldenParity.normalized(legacy) != GoldenParity.normalized(golden))
 
         let override: GoldenParity.Override = { left, right in
-            left.firstPageChildren[1] = right.firstPageChildren[1]
+            left.pages[0].children[1] = right.pages[0].children[1]
         }
         var left = GoldenParity.normalized(legacy)
         var right = GoldenParity.normalized(golden)

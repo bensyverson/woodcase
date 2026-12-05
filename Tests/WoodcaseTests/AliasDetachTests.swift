@@ -76,7 +76,7 @@ struct AliasDetachTests {
     /// What an instance draws, its ids left out, since a copy takes new ones.
     private func drawing(of id: String, in document: EditableDocument) throws -> String {
         let expanded = PenRefExpander.expand(document.materialize())
-        let node = try #require(expanded.firstPageChildren.first { $0.id == id || $0.id.hasPrefix("\(id)/") })
+        let node = try #require(expanded.pages[0].children.first { $0.id == id || $0.id.hasPrefix("\(id)/") })
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         let text = try String(decoding: encoder.encode(node), as: UTF8.self)

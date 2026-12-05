@@ -47,7 +47,7 @@ struct MaterializeSnapshotOverlayTests {
         frame.common.opacity = .literal(0.5)
         frame.kind = frame.kind.withEmptyChildren()
         let previewed = await document.materializeSnapshot(overlaying: ["frame": frame])
-        let drawn = try #require(previewed.firstPageChildren.first)
+        let drawn = try #require(previewed.pages[0].children.first)
         #expect(drawn.common.opacity == .literal(0.5))
         #expect(drawn.kind.inlineChildren.map(\.id) == ["text"])
     }
@@ -60,8 +60,8 @@ struct MaterializeSnapshotOverlayTests {
         var box = try #require(document.nodes["box"])
         box.common.name = "Moved"
         let previewed = await document.materializeSnapshot(overlaying: ["stray": stray, "box": box])
-        #expect(previewed.firstPageChildren.map(\.id) == ["frame", "box"])
-        #expect(previewed.firstPageChildren.last?.common.name == "Moved")
+        #expect(previewed.pages[0].children.map(\.id) == ["frame", "box"])
+        #expect(previewed.pages[0].children.last?.common.name == "Moved")
         #expect(document.materialize() == before)
     }
 }

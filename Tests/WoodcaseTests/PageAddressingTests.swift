@@ -31,7 +31,7 @@ struct PageAddressingTests {
     }
 
     @Test("A path naming no page means the first page")
-    func firstPage() throws {
+    func pathWithoutPage() throws {
         #expect(try document.resolve("Card/Title") == .node(id: "ttl01"))
         #expect(try document.resolve("Card") == .node(id: "crd01"))
         #expect(try document.resolve("Title") == .node(id: "ttl01"))

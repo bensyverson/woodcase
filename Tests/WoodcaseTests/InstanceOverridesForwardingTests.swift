@@ -13,7 +13,7 @@ struct InstanceOverridesForwardingTests {
     private static func overrides(of id: String, against component: String) throws -> InstanceOverrides {
         let document = try SwiftUIFixtures.document("codegen-forwarding-props")
         let definition = try #require(ComponentAnalyzer.analyze(document).first { $0.id == component })
-        let screen = try #require(document.firstPageChildren.first { $0.id == "Scr01" })
+        let screen = try #require(document.pages[0].children.first { $0.id == "Scr01" })
         let ref = try #require(screen.kind.inlineChildrenIfPresent?.first { $0.id == id })
         guard case let .ref(data) = ref.kind else { throw ForwardingTestError.notARef }
         return InstanceOverrides(of: data, metadata: ref.common.metadata, against: definition)

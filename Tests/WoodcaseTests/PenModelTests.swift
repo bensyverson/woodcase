@@ -1005,9 +1005,9 @@ struct PenModelTests {
         #expect(doc.version == "1.0")
         #expect(doc.themes?["mode"] == ["light", "dark"])
         #expect(doc.variables?["primary"]?.type == .color)
-        #expect(doc.firstPageChildren.count == 1)
-        #expect(doc.firstPageChildren[0].id == "root")
-        if case let .frame(data) = doc.firstPageChildren[0].kind {
+        #expect(doc.pages[0].children.count == 1)
+        #expect(doc.pages[0].children[0].id == "root")
+        if case let .frame(data) = doc.pages[0].children[0].kind {
             #expect(data.children?.count == 1)
         } else {
             Issue.record("Expected .frame kind")

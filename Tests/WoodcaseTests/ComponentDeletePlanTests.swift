@@ -40,7 +40,7 @@ struct ComponentDeletePlanTests {
 
     /// What stands on the first page, each by name and node type: a detached instance's
     /// copy takes a new id, so it is found by where it stands.
-    private func firstPage() -> [String] {
+    private func pageOneRoots() -> [String] {
         document.rootIDs(onPage: "pgOne").compactMap { id in
             document.node(id: id).map { "\($0.common.name ?? id) \($0.kind.typeName)" }
         }
@@ -64,7 +64,7 @@ struct ComponentDeletePlanTests {
         let plan = try deletePage("pgTwo", .detach)
         #expect(document.pages.map(\.id) == ["pgOne"])
         #expect(Set(plan.detachedInstanceIDs) == ["ins01", "ins02"])
-        #expect(firstPage() == ["Board frame", "Go frame", "Tag frame"])
+        #expect(pageOneRoots() == ["Board frame", "Go frame", "Tag frame"])
     }
 
     @Test("Moving components keeps those used elsewhere, and what they use, on the first page left")
@@ -123,7 +123,7 @@ struct ComponentDeletePlanTests {
         expectRefusal("componentHasInstances") { try deleteNodes(["lib01"], .refuse) }
         let plan = try deleteNodes(["lib01"], .detach)
         #expect(document.node(id: "lib01") == nil)
-        #expect(firstPage() == ["Board frame", "Go ref", "Tag frame"])
+        #expect(pageOneRoots() == ["Board frame", "Go ref", "Tag frame"])
         #expect(plan.detachedInstanceIDs == ["ins02"])
     }
 

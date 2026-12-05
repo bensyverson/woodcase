@@ -62,6 +62,6 @@ struct PenFormat221Tests {
         #expect(outcome.writtenVersion == PenDocument.currentFormatVersion)
         let before = try PenParser.parse(original)
         let after = try PenParser.parse(outcome.data)
-        #expect(after.firstPageChildren == before.firstPageChildren)
+        #expect(after.pages[0].children == before.pages[0].children)
     }
 }

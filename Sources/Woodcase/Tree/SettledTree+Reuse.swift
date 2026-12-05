@@ -166,7 +166,7 @@ extension SettledTree {
         let registry = document.materializedComponents()
         let loops = document.componentLoopIndex
         let placement = document.variantPlacement(theme: theme)
-        forest.firstPageChildren = forest.firstPageChildren.map {
+        forest.pages[0].children = forest.pages[0].children.map {
             PenRefExpander.expand($0, registry: registry, loops: loops, placement: placement)
         }
         let resolved = PenVariableResolver.resolve(forest, theme: theme)
@@ -174,9 +174,9 @@ extension SettledTree {
         let generation = textSizes.fontGeneration
 
         var pieces: [String: Piece] = [:]
-        for (id, root) in zip(roots, resolved.firstPageChildren) {
+        for (id, root) in zip(roots, resolved.pages[0].children) {
             var single = resolved
-            single.firstPageChildren = [root]
+            single.pages[0].children = [root]
             let rects = PenLayoutEngine.layout(single, textMeasurer: textSizes.measurer)
             pieces[id] = Piece(
                 revision: revisions[id] ?? "",

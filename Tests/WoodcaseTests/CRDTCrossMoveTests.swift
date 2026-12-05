@@ -42,7 +42,7 @@ struct CRDTCrossMoveTests {
                 }
             }
         }
-        for rootID in document.firstPageRootIDs {
+        for rootID in document.pages[0].rootIDs {
             if document.parents[rootID] != nil {
                 faults.append("root \(rootID) has parent \(document.parents[rootID] ?? "")")
             }

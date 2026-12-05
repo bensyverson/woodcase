@@ -51,7 +51,7 @@ struct PenVariableResolverTests {
 
         let resolved = PenVariableResolver.resolve(doc)
 
-        if case let .text(data) = resolved.firstPageChildren[0].kind,
+        if case let .text(data) = resolved.pages[0].children[0].kind,
            let value = data.content
         {
             #expect(value == .literal("Breaking News"))
@@ -71,7 +71,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        #expect(resolved.firstPageChildren[0].common.x == .literal(16.0))
+        #expect(resolved.pages[0].children[0].common.x == .literal(16.0))
     }
 
     @Test("Resolves boolean variable to literal")
@@ -85,7 +85,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        #expect(resolved.firstPageChildren[0].common.enabled == .literal(true))
+        #expect(resolved.pages[0].children[0].common.enabled == .literal(true))
     }
 
     @Test("Resolves color variable in fill")
@@ -100,7 +100,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .single(fill) = data.fills,
            case let .color(colorFill) = fill
         {
@@ -131,7 +131,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        let common = resolved.firstPageChildren[0].common
+        let common = resolved.pages[0].children[0].common
         #expect(common.x == .literal(100))
         #expect(common.y == .literal(200))
         #expect(common.opacity == .literal(0.8))
@@ -149,7 +149,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .frame(data) = resolved.firstPageChildren[0].kind,
+        if case let .frame(data) = resolved.pages[0].children[0].kind,
            case let .uniform(value) = data.padding
         {
             #expect(value == .literal(16))
@@ -173,7 +173,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .frame(data) = resolved.firstPageChildren[0].kind,
+        if case let .frame(data) = resolved.pages[0].children[0].kind,
            case let .symmetric(h, v) = data.padding
         {
             #expect(h == .literal(24))
@@ -205,7 +205,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .frame(data) = resolved.firstPageChildren[0].kind,
+        if case let .frame(data) = resolved.pages[0].children[0].kind,
            case let .individual(top, right, bottom, left) = data.padding
         {
             #expect(top == .literal(10))
@@ -231,7 +231,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .uniform(value) = data.cornerRadius
         {
             #expect(value == .literal(8))
@@ -262,7 +262,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .perCorner(tl, tr, br, bl) = data.cornerRadius
         {
             #expect(tl == .literal(4))
@@ -286,7 +286,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind {
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind {
             #expect(data.width == .fixed(300))
         } else {
             Issue.record("Expected resolved sizing")
@@ -307,7 +307,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .single(fill) = data.fills,
            case let .shorthand(color) = fill
         {
@@ -343,7 +343,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .single(fill) = data.fills,
            case let .gradient(gradFill) = fill,
            let stops = gradFill.colors
@@ -369,7 +369,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .uniform(value) = data.strokeWidth
         {
             #expect(value == .literal(2))
@@ -398,7 +398,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .perSide(sides) = data.strokeWidth
         {
             #expect(sides.top == .literal(1))
@@ -430,7 +430,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .single(effect) = data.effects,
            case let .shadow(shadow) = effect
         {
@@ -455,7 +455,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .single(effect) = data.effects,
            case let .blur(blur) = effect
         {
@@ -477,7 +477,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .text(data) = resolved.firstPageChildren[0].kind,
+        if case let .text(data) = resolved.pages[0].children[0].kind,
            let value = data.content
         {
             #expect(value == .literal("Breaking News"))
@@ -497,7 +497,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .text(data) = resolved.firstPageChildren[0].kind,
+        if case let .text(data) = resolved.pages[0].children[0].kind,
            let value = data.content
         {
             #expect(value == .literal("$v-muted"))
@@ -523,7 +523,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        guard case let .text(data) = resolved.firstPageChildren[0].kind else {
+        guard case let .text(data) = resolved.pages[0].children[0].kind else {
             Issue.record("Expected a text node")
             return
         }
@@ -546,7 +546,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .text(data) = resolved.firstPageChildren[0].kind,
+        if case let .text(data) = resolved.pages[0].children[0].kind,
            let value = data.content
         {
             #expect(value == .literal("Resolved Value"))
@@ -569,7 +569,7 @@ struct PenVariableResolverTests {
 
         // Should not hang — leaves as variable since chain is unresolvable
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .text(data) = resolved.firstPageChildren[0].kind,
+        if case let .text(data) = resolved.pages[0].children[0].kind,
            let value = data.content
         {
             // The value should remain a variable since the chain is circular
@@ -598,7 +598,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc, theme: ["mode": "light"])
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .single(fill) = data.fills,
            case let .color(colorFill) = fill
         {
@@ -625,7 +625,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc, theme: ["mode": "dark"])
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .single(fill) = data.fills,
            case let .color(colorFill) = fill
         {
@@ -654,7 +654,7 @@ struct PenVariableResolverTests {
 
         // Empty theme — only the default (nil theme) matches
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .single(fill) = data.fills,
            case let .color(colorFill) = fill
         {
@@ -679,7 +679,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc, theme: ["mode": "compact"])
-        if case let .text(data) = resolved.firstPageChildren[0].kind {
+        if case let .text(data) = resolved.pages[0].children[0].kind {
             #expect(data.fontSize == .literal(18))
         } else {
             Issue.record("Expected last-match-wins")
@@ -704,7 +704,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc, theme: ["mode": "light", "platform": "web"])
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .single(fill) = data.fills,
            case let .color(colorFill) = fill
         {
@@ -726,7 +726,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc, overrides: ["headline": "Override Value"])
-        if case let .text(data) = resolved.firstPageChildren[0].kind,
+        if case let .text(data) = resolved.pages[0].children[0].kind,
            let value = data.content
         {
             #expect(value == .literal("Override Value"))
@@ -744,7 +744,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc, overrides: ["externalVar": "External Value"])
-        if case let .text(data) = resolved.firstPageChildren[0].kind,
+        if case let .text(data) = resolved.pages[0].children[0].kind,
            let value = data.content
         {
             #expect(value == .literal("External Value"))
@@ -765,7 +765,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        #expect(resolved.firstPageChildren[0].common.x == .variable("nonexistent"))
+        #expect(resolved.pages[0].children[0].common.x == .variable("nonexistent"))
     }
 
     @Test("Type mismatch leaves PenValue unchanged")
@@ -781,7 +781,7 @@ struct PenVariableResolverTests {
 
         let resolved = PenVariableResolver.resolve(doc)
         // x expects Double but variable is String — should remain .variable
-        #expect(resolved.firstPageChildren[0].common.x == .variable("myString"))
+        #expect(resolved.pages[0].children[0].common.x == .variable("myString"))
     }
 
     @Test("Nested children are resolved recursively")
@@ -801,7 +801,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .frame(data) = resolved.firstPageChildren[0].kind,
+        if case let .frame(data) = resolved.pages[0].children[0].kind,
            let child = data.children?.first
         {
             #expect(child.common.opacity == .literal(0.5))
@@ -820,7 +820,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        #expect(resolved.firstPageChildren[0].common.x == .literal(100))
+        #expect(resolved.pages[0].children[0].common.x == .literal(100))
     }
 
     @Test("Int variable resolves as Double for PenValue<Double>")
@@ -833,7 +833,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .text(data) = resolved.firstPageChildren[0].kind {
+        if case let .text(data) = resolved.pages[0].children[0].kind {
             #expect(data.fontSize == .literal(16))
         } else {
             Issue.record("Expected int-as-double resolution")
@@ -854,7 +854,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .single(fill) = data.fills,
            case let .meshGradient(mesh) = fill,
            let colors = mesh.colors
@@ -884,7 +884,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .text(data) = resolved.firstPageChildren[0].kind {
+        if case let .text(data) = resolved.pages[0].children[0].kind {
             #expect(data.fontFamily == .literal("Inter"))
             #expect(data.fontSize == .literal(24))
             #expect(data.fontWeight == .literal("bold"))
@@ -909,7 +909,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .frame(data) = resolved.firstPageChildren[0].kind {
+        if case let .frame(data) = resolved.pages[0].children[0].kind {
             #expect(data.clip == .literal(true))
             #expect(data.gap == .literal(8))
         } else {
@@ -933,7 +933,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .ellipse(data) = resolved.firstPageChildren[0].kind {
+        if case let .ellipse(data) = resolved.pages[0].children[0].kind {
             #expect(data.innerRadius == .literal(0.5))
             #expect(data.sweepAngle == .literal(270))
         } else {
@@ -951,7 +951,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .polygon(data) = resolved.firstPageChildren[0].kind {
+        if case let .polygon(data) = resolved.pages[0].children[0].kind {
             #expect(data.polygonCount == .literal(6))
         } else {
             Issue.record("Expected resolved polygon count")
@@ -970,7 +970,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind {
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind {
             if case let .single(fill) = data.stroke,
                case let .color(colorFill) = fill
             {
@@ -1003,7 +1003,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .single(effect) = data.effects,
            case let .shadow(shadow) = effect,
            let offset = shadow.offset
@@ -1049,7 +1049,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .group(data) = resolved.firstPageChildren[0].kind,
+        if case let .group(data) = resolved.pages[0].children[0].kind,
            case let .single(effect) = data.effects,
            case let .shadow(shadow) = effect,
            let offset = shadow.offset
@@ -1077,7 +1077,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .icon(data) = resolved.firstPageChildren[0].kind {
+        if case let .icon(data) = resolved.pages[0].children[0].kind {
             #expect(data.icon == .literal("arrow-right"))
             #expect(data.weight == .literal(400))
         } else {
@@ -1103,7 +1103,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .icon(data) = resolved.firstPageChildren[0].kind {
+        if case let .icon(data) = resolved.pages[0].children[0].kind {
             #expect(data.width == .fixed(24))
             #expect(data.height == .fixed(24))
             #expect(data.icon == .literal("bell"))
@@ -1130,7 +1130,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .single(fill) = data.fills,
            case let .gradient(grad) = fill
         {
@@ -1159,7 +1159,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .multiple(fills) = data.fills
         {
             if case let .color(c1) = fills[0] {
@@ -1191,7 +1191,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        if case let .rectangle(data) = resolved.firstPageChildren[0].kind,
+        if case let .rectangle(data) = resolved.pages[0].children[0].kind,
            case let .multiple(effects) = data.effects
         {
             if case let .blur(b1) = effects[0] {
@@ -1216,7 +1216,7 @@ struct PenVariableResolverTests {
         )
 
         let resolved = PenVariableResolver.resolve(doc)
-        #expect(resolved.firstPageChildren[0].common.x == .literal(42))
-        #expect(resolved.firstPageChildren[0].common.y == .literal(84))
+        #expect(resolved.pages[0].children[0].common.x == .literal(42))
+        #expect(resolved.pages[0].children[0].common.y == .literal(84))
     }
 }

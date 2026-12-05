@@ -31,7 +31,7 @@ struct PenRefExpanderChainTests {
     /// The placed instance `Use01`, expanded.
     private func placed() throws -> PenNode {
         let expanded = try PenRefExpander.expand(PenParser.parse(Self.document))
-        return try #require(expanded.firstPageChildren.first { $0.id.hasPrefix("Use01") })
+        return try #require(expanded.pages[0].children.first { $0.id.hasPrefix("Use01") })
     }
 
     @Test("Every link's overrides land on the chain's frame, the outer link's last")

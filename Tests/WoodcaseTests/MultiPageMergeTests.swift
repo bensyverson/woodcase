@@ -63,6 +63,6 @@ struct MultiPageMergeTests {
         #expect(change.conflicts.isEmpty)
         let merged = session.document.materialize()
         #expect(merged.pages.map(\.name) == ["Home", "Renamed"])
-        #expect(merged.firstPageChildren.first?.common.name == "Moved")
+        #expect(merged.pages[0].children.first?.common.name == "Moved")
     }
 }

@@ -44,7 +44,7 @@ struct PenExtrasDecodingTests {
     }
 
     static func board(in document: PenDocument) throws -> PenNode.FrameData {
-        let board = try #require(document.firstPageChildren.first { $0.id == "Board" })
+        let board = try #require(document.pages[0].children.first { $0.id == "Board" })
         guard case let .frame(data) = board.kind else {
             Issue.record("Board is not a frame")
             throw CancellationError()
@@ -76,7 +76,7 @@ struct PenExtrasDecodingTests {
     @Test("Node keys the node's type does not claim are node extras")
     func nodeExtras() throws {
         let document = try Self.fixture()
-        let board = try #require(document.firstPageChildren.first { $0.id == "Board" })
+        let board = try #require(document.pages[0].children.first { $0.id == "Board" })
         #expect(board.extras.values == ["futureNodeKey": ["nested": [1, 2]]])
         let card = try #require(try Self.board(in: document).children?.first { $0.id == "Card1" })
         #expect(card.extras.values == ["futureChildKey": "kept"])

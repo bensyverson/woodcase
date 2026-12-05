@@ -13,7 +13,7 @@ struct InstanceOverridesPropFieldTests {
     private static func overrides(of id: String, in document: PenDocument? = nil) throws -> InstanceOverrides {
         let document = try document ?? SwiftUIFixtures.document("codegen-prop-fields")
         let component = try #require(ComponentAnalyzer.analyze(document).first { $0.id == "Row01" })
-        let ref = try #require(document.firstPageChildren[0].kind.inlineChildrenIfPresent?.first { $0.id == id })
+        let ref = try #require(document.pages[0].children[0].kind.inlineChildrenIfPresent?.first { $0.id == id })
         guard case let .ref(data) = ref.kind else { throw InstanceOverridesPropFieldError.notARef }
         return InstanceOverrides(of: data, metadata: ref.common.metadata, against: component)
     }
@@ -44,7 +44,7 @@ struct InstanceOverridesPropFieldTests {
         """##
         let document = try PenParser.parse(Data(json.utf8))
         let component = try #require(ComponentAnalyzer.analyze(document).first { $0.id == "B" })
-        let ref = try #require(document.firstPageChildren[0].kind.inlineChildrenIfPresent?.first)
+        let ref = try #require(document.pages[0].children[0].kind.inlineChildrenIfPresent?.first)
         guard case let .ref(data) = ref.kind else { throw InstanceOverridesPropFieldError.notARef }
         let overrides = InstanceOverrides(of: data, metadata: nil, against: component)
         #expect(overrides.unmapped == ["t"])

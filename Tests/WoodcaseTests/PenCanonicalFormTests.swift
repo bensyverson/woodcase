@@ -38,7 +38,7 @@ struct PenCanonicalFormTests {
     private func normalizedForComparison(_ document: PenDocument) -> PenDocument {
         var result = document
         result.fileToken = nil
-        result.firstPageChildren = document.firstPageChildren.map { child in
+        result.pages[0].children = document.pages[0].children.map { child in
             var normalizedChild = child
             normalizedChild.common.x = normalizedChild.common.x ?? .literal(0)
             normalizedChild.common.y = normalizedChild.common.y ?? .literal(0)
@@ -65,11 +65,11 @@ struct PenCanonicalFormTests {
 
         // Difference 2: x/y defaults on root-level nodes. encodeForFile omits a nil
         // optional; Pen writes the literal 0 it used for layout.
-        let originalRoot = try #require(original.firstPageChildren.first)
+        let originalRoot = try #require(original.pages[0].children.first)
         #expect(originalRoot.common.x == nil)
         #expect(originalRoot.common.y == nil)
 
-        let goldenRoot = try #require(golden.firstPageChildren.first)
+        let goldenRoot = try #require(golden.pages[0].children.first)
         #expect(goldenRoot.common.x == .literal(0))
         #expect(goldenRoot.common.y == .literal(0))
     }

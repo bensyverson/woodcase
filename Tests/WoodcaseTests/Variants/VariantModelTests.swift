@@ -18,7 +18,7 @@ struct VariantModelTests {
     """#
 
     private func node() throws -> PenNode {
-        try #require(VariantProbe.parse(Self.set).firstPageChildren.first)
+        try #require(VariantProbe.parse(Self.set).pages[0].children.first)
     }
 
     @Test("A variants node is a frame in the variants role, children and all")
@@ -68,8 +68,8 @@ struct VariantModelTests {
 
     @Test("Export expansion strips the set, as it does every definition")
     func exportStrips() throws {
-        #expect(try PenRefExpander.expand(VariantProbe.parse(Self.set)).firstPageChildren.isEmpty)
-        #expect(try PenRefExpander.expand(VariantProbe.parse(Self.set), for: .canvas).firstPageChildren.count == 1)
+        #expect(try PenRefExpander.expand(VariantProbe.parse(Self.set)).pages[0].children.isEmpty)
+        #expect(try PenRefExpander.expand(VariantProbe.parse(Self.set), for: .canvas).pages[0].children.count == 1)
     }
 
     @Test("A set is authored as any other node is")

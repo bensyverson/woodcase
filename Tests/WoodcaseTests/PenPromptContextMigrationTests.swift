@@ -98,7 +98,7 @@ struct PenPromptContextMigrationTests {
             #"{"id": "P", "type": "prompt", "content": "a", "model": "m"}, {"id": "C", "type": "context"}"#,
             version: version
         )
-        #expect(document.firstPageChildren.map(\.kind.typeName) == ["note", "note"])
+        #expect(document.pages[0].children.map(\.kind.typeName) == ["note", "note"])
         #expect(document.version == PenDocument.currentFormatVersion)
         #expect(try written(document).allSatisfy { $0["model"] == nil })
     }
@@ -113,7 +113,7 @@ struct PenPromptContextMigrationTests {
         #expect(woodcase(node)?["state"] == "queued")
         #expect(woodcase(node)?["requestedBy"] == "ben")
         #expect(woodcase(node)?["tint"] == nil)
-        guard case .unknown = document.firstPageChildren.first?.kind else {
+        guard case .unknown = document.pages[0].children.first?.kind else {
             Issue.record("A removed type is not modeled; the node is kept as an unknown one")
             return
         }

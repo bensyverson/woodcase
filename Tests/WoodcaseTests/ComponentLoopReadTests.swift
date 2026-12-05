@@ -100,7 +100,7 @@ struct ComponentLoopReadTests {
 
     @Test("An instance of a loop member does not expand another member inside it; one from outside expands once")
     func expansionIgnoresLoopNesting() throws {
-        let expanded = try Self.index(PenRefExpander.expand(Self.loopy()).firstPageChildren)
+        let expanded = try Self.index(PenRefExpander.expand(Self.loopy()).pages[0].children)
         #expect(expanded["IA/TA"] != nil)
         #expect(Self.isRef(expanded["IA/AinB"]), "Badge inside Card closes the loop")
         #expect(expanded["IA/AinB/TB"] == nil)
@@ -142,7 +142,7 @@ struct ComponentLoopReadTests {
     @Test("A loop of tangled components expands each instance to its own component alone")
     func tangledLoopExpandsOnce() {
         let expanded = PenRefExpander.expand(Self.chain(26))
-        let page = expanded.firstPageChildren.first { $0.id == "Page" }
+        let page = expanded.pages[0].children.first { $0.id == "Page" }
         #expect(Self.index(page.map { [$0] } ?? []).count == 1 + 26 * 4)
     }
 
@@ -158,7 +158,7 @@ struct ComponentLoopReadTests {
 
     @Test("Pen's key resolver stops where the expansion does")
     func keyResolverMirrors() throws {
-        let registry = try PenRefExpander.buildRegistry(from: Self.loopy().firstPageChildren)
+        let registry = try PenRefExpander.buildRegistry(from: Self.loopy().pages[0].children)
         let resolver = try PenOverrideKeyResolver(component: #require(registry["CmpA"]), registry: registry)
         #expect(resolver.target(of: "AinB") != nil)
         #expect(resolver.target(of: "AinB/TB") == nil)

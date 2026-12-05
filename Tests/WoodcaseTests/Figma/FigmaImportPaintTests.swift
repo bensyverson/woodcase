@@ -34,7 +34,7 @@ struct FigmaImportPaintTests {
             "fillPaints": .array([Fixtures.solid(1, 1, 1, 1, opacity: 0.3)]),
         ])
         let result = try FigmaImporter().clip(from: Fixtures.message([translucent]))
-        let node = try #require(result.clip.document.firstPageChildren.first)
+        let node = try #require(result.clip.document.pages[0].children.first)
         #expect(node.kind.paintLists.fills?.all == [.color(PenFill.PenColorFill(color: .literal("#FFFFFF4D")))])
     }
 
@@ -82,7 +82,7 @@ struct FigmaImportPaintTests {
         ]))
         let node = Fixtures.nodeChange("ROUNDED_RECTANGLE", name: "turned", id: 21, extra: ["fillPaints": .array([paint])])
         let result = try FigmaImporter().clip(from: Fixtures.message([node]))
-        let fill = try #require(result.clip.document.firstPageChildren.first.flatMap { $0.kind.paintLists.fills?.all.first })
+        let fill = try #require(result.clip.document.pages[0].children.first.flatMap { $0.kind.paintLists.fills?.all.first })
         guard case let .gradient(gradient) = fill else {
             Issue.record("\(fill)")
             return
@@ -143,7 +143,7 @@ struct FigmaImportPaintTests {
         ]))
         let node = Fixtures.nodeChange("RECTANGLE", name: "picture", id: 60, extra: ["fillPaints": .array([paint])])
         let result = try FigmaImporter().clip(from: Fixtures.message([node]))
-        let fills = try #require(result.clip.document.firstPageChildren.first?.kind.paintLists.fills?.all)
+        let fills = try #require(result.clip.document.pages[0].children.first?.kind.paintLists.fills?.all)
         #expect(fills == [.color(FigmaImagePlaceholder.fill(enabled: .literal(false), blendMode: .multiply, opacity: 0.5))])
         #expect(result.losses.map(\.detail) == [String(repeating: "ab", count: 20)])
     }

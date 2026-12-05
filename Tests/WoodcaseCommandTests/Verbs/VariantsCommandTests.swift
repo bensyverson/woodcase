@@ -86,7 +86,7 @@ struct VariantsCommandTests {
         #expect(object["documentRevision"] != nil)
 
         let written = try PenParser.parse(Data(contentsOf: scratch.file))
-        #expect(written.firstPageChildren.first { $0.id == "btn" }?.isVariantSet == true)
+        #expect(written.pages[0].children.first { $0.id == "btn" }?.isVariantSet == true)
     }
 
     @Test("A value the set does not declare is refused, naming what it does")

@@ -209,7 +209,7 @@ struct PenSchemaDefaultEngineTests {
         })
         #expect(derived == ["text kind.lineHeight", "text kind.letterSpacing", "note kind.letterSpacing"])
         let note = try #require(PenParser.parse(#"{"children":[{"type":"note","id":"n","content":"x"}]}"#)
-            .firstPageChildren.first?.noteTextStyle)
+            .pages[0].children.first?.noteTextStyle)
         #expect(note.letterSpacing == nil)
     }
 

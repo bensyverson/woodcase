@@ -50,7 +50,7 @@ struct OverrideValueTests {
     /// The text the instance's label draws once the document is expanded — the only
     /// proof that an override *applied* rather than merely being stored.
     private func drawnLabel(of document: EditableDocument) -> String? {
-        firstText(in: PenRefExpander.expand(document.materialize()).firstPageChildren)
+        firstText(in: PenRefExpander.expand(document.materialize()).pages[0].children)
     }
 
     private func firstText(in nodes: [PenNode]) -> String? {

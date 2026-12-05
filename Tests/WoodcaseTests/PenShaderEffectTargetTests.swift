@@ -102,14 +102,14 @@ struct PenShaderEffectTargetTests {
     @Test("The render warning names a node with an enabled shader effect, and calls it an effect")
     func renderWarning() throws {
         let doc = try document(effects: [Self.enabledShader])
-        let warning = try #require(ShaderFills.diagnostic(under: doc.firstPageChildren))
+        let warning = try #require(ShaderFills.diagnostic(under: doc.pages[0].children))
         #expect(warning.message.contains("Glow (R1)"), "\(warning.message)")
         #expect(warning.message.contains("effect"), "\(warning.message)")
     }
 
     @Test("A disabled shader effect earns no render warning")
     func disabledEarnsNoRenderWarning() throws {
-        #expect(try ShaderFills.diagnostic(under: document(effects: [Self.disabledShader]).firstPageChildren) == nil)
+        #expect(try ShaderFills.diagnostic(under: document(effects: [Self.disabledShader]).pages[0].children) == nil)
     }
 
     @Test("React warns once for a node whose enabled shader effect it leaves out, and not for a disabled one")

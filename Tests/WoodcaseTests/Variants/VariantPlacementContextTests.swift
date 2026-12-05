@@ -99,7 +99,7 @@ struct VariantPlacementContextTests {
     func expandedDocumentTheme() throws {
         let editable = try Self.editable(Self.themed)
         let (document, _) = editable.expandedDocument(theme: Self.loose)
-        let drawn = try #require(document.firstPageChildren.first { $0.id.hasPrefix("inst1") })
+        let drawn = try #require(document.pages[0].children.first { $0.id.hasPrefix("inst1") })
         #expect(Self.x(of: drawn) == 70)
     }
 

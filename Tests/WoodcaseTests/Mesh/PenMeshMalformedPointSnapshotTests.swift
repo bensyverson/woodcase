@@ -70,7 +70,7 @@ struct PenMeshMalformedPointSnapshotTests {
             Issue.record("fixture has no children")
             return
         }
-        for (node, child) in zip(document.firstPageChildren, children) {
+        for (node, child) in zip(document.pages[0].children, children) {
             guard case let .frame(frame) = node.kind, case let .meshGradient(mesh) = frame.fills?.all.first,
                   case let .dictionary(object) = child, case let .dictionary(fill) = object["fill"],
                   case let .array(points) = fill["points"]
@@ -99,7 +99,7 @@ struct PenMeshMalformedPointSnapshotTests {
     private func meshes(in file: String) throws -> [String: PenFill.PenMeshGradientFill] {
         let data = try Data(contentsOf: Self.fixturesDir.appendingPathComponent(file))
         var result: [String: PenFill.PenMeshGradientFill] = [:]
-        for node in try PenParser.parse(data).firstPageChildren {
+        for node in try PenParser.parse(data).pages[0].children {
             if case let .frame(frame) = node.kind, case let .meshGradient(mesh) = frame.fills?.all.first,
                let name = node.common.name
             {

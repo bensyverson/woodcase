@@ -41,7 +41,7 @@ struct EditOperationInsertChildrenTests {
 
         try document.apply(.insertNode(EditOperation.InsertNode(node: node, pageID: nil)))
 
-        #expect(document.materialize().firstPageChildren == [node])
+        #expect(document.materialize().pages[0].children == [node])
     }
 
     @Test("A container inserted with no children array reads back without one")
@@ -51,7 +51,7 @@ struct EditOperationInsertChildrenTests {
 
         try document.apply(.insertNode(EditOperation.InsertNode(node: node, pageID: nil)))
 
-        #expect(document.materialize().firstPageChildren == [node])
+        #expect(document.materialize().pages[0].children == [node])
     }
 
     @Test("An empty container nested inside an inserted subtree keeps its array")
@@ -65,7 +65,7 @@ struct EditOperationInsertChildrenTests {
 
         try document.apply(.insertNode(EditOperation.InsertNode(node: subtree, pageID: nil)))
 
-        #expect(document.materialize().firstPageChildren == [subtree])
+        #expect(document.materialize().pages[0].children == [subtree])
     }
 
     // MARK: - Undo of a delete
@@ -82,7 +82,7 @@ struct EditOperationInsertChildrenTests {
             try document.apply(step)
         }
 
-        #expect(document.materialize().firstPageChildren == [node])
+        #expect(document.materialize().pages[0].children == [node])
     }
 
     @Test("Undo of a delete leaves an absent children array absent")
@@ -97,6 +97,6 @@ struct EditOperationInsertChildrenTests {
             try document.apply(step)
         }
 
-        #expect(document.materialize().firstPageChildren == [node])
+        #expect(document.materialize().pages[0].children == [node])
     }
 }

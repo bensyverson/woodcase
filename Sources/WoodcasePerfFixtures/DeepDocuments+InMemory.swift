@@ -58,7 +58,7 @@ public extension DeepDocuments {
     /// - Returns: The root.
     /// - Throws: Whatever parsing the fixture throws.
     static func mockupShaped(wraps: Int = deepestParsableDepth - 10) throws -> PenNode {
-        guard let board = try settingsMockup().firstPageChildren.first else { throw CocoaError(.fileReadCorruptFile) }
+        guard let board = try settingsMockup().pages[0].children.first else { throw CocoaError(.fileReadCorruptFile) }
         var tree = board
         for wrap in 0 ..< wraps {
             var wrapped = prefixingIDs(of: board, with: "w\(wrap)-")

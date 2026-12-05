@@ -150,7 +150,7 @@ struct PenBundleTests {
         #expect(report.document.path == folder.path + "/Design.pen")
         #expect(FileManager.default.fileExists(atPath: bundle.appendingPathComponent("document.pen").path))
         let exported = try PenParser.parse(contentsOf: report.document)
-        #expect(try exported.firstPageChildren == PenParser.parse(contentsOf: bundle).firstPageChildren)
+        #expect(try exported.pages[0].children == PenParser.parse(contentsOf: bundle).pages[0].children)
         for reference in try project.references(in: report.document) where reference.hasPrefix("./") && reference != "./missing.png" {
             #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(reference).path), "\(reference)")
         }

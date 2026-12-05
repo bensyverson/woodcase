@@ -13,7 +13,7 @@ struct PropMapperFieldTests {
     private static func mapped(_ id: String) throws -> [PropMapper.MappedProp] {
         let document = try SwiftUIFixtures.document("codegen-prop-fields")
         let component = try #require(ComponentAnalyzer.analyze(document).first { $0.id == "Row01" })
-        let ref = try #require(document.firstPageChildren[0].kind.inlineChildrenIfPresent?.first { $0.id == id })
+        let ref = try #require(document.pages[0].children[0].kind.inlineChildrenIfPresent?.first { $0.id == id })
         guard case let .ref(data) = ref.kind else { throw PropMapperFieldError.notARef }
         return PropMapper.map(overrides: data.descendants ?? [:], rootOverrides: data.rootOverrides ?? [:], to: component)
     }

@@ -172,7 +172,7 @@ struct EditableDocumentExpansionTests {
         let reference = PenRefExpander.expand(doc)
 
         // Both should have the same children (minus reusables)
-        #expect(expandedDoc.firstPageChildren.count == reference.firstPageChildren.count)
+        #expect(expandedDoc.pages[0].children.count == reference.pages[0].children.count)
         #expect(!context.provenance.isEmpty)
     }
 

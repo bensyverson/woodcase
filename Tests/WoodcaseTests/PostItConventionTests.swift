@@ -21,7 +21,7 @@ struct PostItConventionTests {
           { "id": "Nte01", "name": "Sticky", "type": "\(type)", "content": "hi"\(metadataLine) }
         ] }
         """
-        return try #require(PenParser.parse(json).firstPageChildren.first)
+        return try #require(PenParser.parse(json).pages[0].children.first)
     }
 
     @Test("Type, state and author read as typed values from the namespace")

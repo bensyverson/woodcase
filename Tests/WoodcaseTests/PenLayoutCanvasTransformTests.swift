@@ -62,7 +62,7 @@ struct PenLayoutCanvasTransformTests {
 
         for id in Self.markerColors.keys.sorted() {
             let drawn = try #require(pixels[id], "no pixels of \(id)")
-            let node = try #require(PenLayoutEngine.node(id: id, in: document.firstPageChildren))
+            let node = try #require(PenLayoutEngine.node(id: id, in: document.pages[0].children))
             let rect = try #require(rects[id])
             let box = PenLayoutEngine.unturnedBox(of: node, rect: rect, layoutRects: rects)
             let transform = try #require(PenLayoutEngine.canvasTransform(of: id, in: document, layoutRects: rects))
@@ -85,7 +85,7 @@ struct PenLayoutCanvasTransformTests {
         let canvas = PenLayoutEngine.canvasRects(in: document, layoutRects: rects)
         #expect(canvas.count > 5)
         for (id, want) in canvas.sorted(by: { $0.key < $1.key }) {
-            let node = try #require(PenLayoutEngine.node(id: id, in: document.firstPageChildren))
+            let node = try #require(PenLayoutEngine.node(id: id, in: document.pages[0].children))
             let rect = try #require(rects[id])
             let box = PenLayoutEngine.unturnedBox(of: node, rect: rect, layoutRects: rects)
             let transform = try #require(PenLayoutEngine.canvasTransform(of: id, in: document, layoutRects: rects))

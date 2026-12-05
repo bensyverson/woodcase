@@ -65,7 +65,7 @@ struct EditableDocumentExpansionParityTests {
             .sorted()
         return try names.compactMap { name in
             let document = try PenParser.parse(contentsOf: fixturesURL.appendingPathComponent(name))
-            let hasRefs = document.firstPageChildren.contains { !refIDs(in: $0).isEmpty }
+            let hasRefs = document.pages[0].children.contains { !refIDs(in: $0).isEmpty }
             return hasRefs ? (name, document) : nil
         }
     }
@@ -123,7 +123,7 @@ struct EditableDocumentExpansionParityTests {
             for (index, rootID) in editable.rootIDs(onPage: editable.firstPageID).enumerated() {
                 let (subtree, _) = try editable.expandSubtree(rootID: rootID)
                 #expect(
-                    subtree == reference.firstPageChildren[index],
+                    subtree == reference.pages[0].children[index],
                     "expandSubtree(rootID: \(rootID)) disagrees with PenRefExpander.expand on \(name)"
                 )
             }

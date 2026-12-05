@@ -113,7 +113,7 @@ struct PenLayoutStateTests {
         case "delete":
             try document.apply(.deleteNode(EditOperation.DeleteNode(nodeID: "r2")))
         default:
-            let row = try PenParser.parse("{ \"version\": \"2.17\", \"children\": [\(Self.row(9))] }").firstPageChildren[0]
+            let row = try PenParser.parse("{ \"version\": \"2.17\", \"children\": [\(Self.row(9))] }").pages[0].children[0]
             try document.apply(.insertNode(EditOperation.InsertNode(node: row, parentID: "list", index: 2, pageID: nil)))
         }
         // What leaf df281f's narrowed structural scope would record: the parent's spine.

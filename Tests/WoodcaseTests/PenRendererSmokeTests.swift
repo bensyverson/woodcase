@@ -36,7 +36,7 @@ struct PenRendererSmokeTests {
         let resolved = PenVariableResolver.resolve(expanded)
 
         // Find the artboard frame (first child)
-        guard let artboard = resolved.firstPageChildren.first,
+        guard let artboard = resolved.pages[0].children.first,
               case .frame = artboard.kind
         else {
             throw SmokeTestError.noArtboard

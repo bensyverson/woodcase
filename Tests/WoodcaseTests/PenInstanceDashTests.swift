@@ -72,7 +72,7 @@ struct PenInstanceDashTests {
 
     /// The dashes the file writes on the ref: its root's and the rectangle's, natively.
     private func spelled(_ id: String = "Ref01", in document: EditableDocument) throws -> [AnyCodable?] {
-        let node = try #require(document.materialize().spellingStrokeDashes().firstPageChildren.first { $0.id == id })
+        let node = try #require(document.materialize().spellingStrokeDashes().pages[0].children.first { $0.id == id })
         guard case let .ref(data) = node.kind else { throw CocoaError(.coderReadCorrupt) }
         #expect(node.common.metadata?[woodcase: .strokeDash] == nil)
         return [data.rootOverrides?["strokeDash"], data.descendants?["Rec01"]?.properties["strokeDash"]]
@@ -166,7 +166,7 @@ struct PenInstanceDashTests {
         try override("Inst/Box", ["strokeDash": Self.dash], in: document)
         #expect(try drawn(in: document) == [[1, 4], [1, 4]])
         try document.apply(.detachRef(EditOperation.DetachRef(refNodeID: "Ref01")))
-        let copy = try #require(document.materialize().firstPageChildren.last)
+        let copy = try #require(document.materialize().pages[0].children.last)
         #expect([copy.strokeDash?.lengths, copy.kind.inlineChildren.first?.strokeDash?.lengths] == [[1, 4], [1, 4]])
         let text = try PenParser.encodeToString(PenDocument(children: [copy]))
         #expect(!text.contains("woodcase"), "\(text)")

@@ -70,7 +70,7 @@ struct NestedDetachRekeyTests {
     private func drawings(_ document: EditableDocument) throws -> [String: String] {
         let expanded = PenRefExpander.expand(document.materialize())
         return try Dictionary(uniqueKeysWithValues: Self.instances.map { id in
-            let node = try #require(expanded.firstPageChildren.first { $0.id == id || $0.id.hasPrefix("\(id)/") })
+            let node = try #require(expanded.pages[0].children.first { $0.id == id || $0.id.hasPrefix("\(id)/") })
             let encoder = JSONEncoder()
             encoder.outputFormatting = .sortedKeys
             let text = try String(decoding: encoder.encode(node), as: UTF8.self)

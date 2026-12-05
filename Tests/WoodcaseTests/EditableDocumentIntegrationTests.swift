@@ -117,13 +117,13 @@ struct EditableDocumentIntegrationTests {
         let result = editable.materialize()
 
         // The new node should be at the end of children
-        #expect(result.firstPageChildren.last?.id == "integration-test-node")
-        #expect(result.firstPageChildren.count == doc.firstPageChildren.count + 1)
+        #expect(result.pages[0].children.last?.id == "integration-test-node")
+        #expect(result.pages[0].children.count == doc.pages[0].children.count + 1)
 
         // Re-parse to verify the result is valid
         let encoded = try PenParser.encode(result)
         let reparsed = try PenParser.parse(encoded)
-        #expect(reparsed.firstPageChildren.last?.id == "integration-test-node")
+        #expect(reparsed.pages[0].children.last?.id == "integration-test-node")
     }
 
     @Test("Complex operation sequence: insert, move, update, delete")
@@ -164,6 +164,6 @@ struct EditableDocumentIntegrationTests {
         let result = editable.materialize()
         let encoded = try PenParser.encode(result)
         let reparsed = try PenParser.parse(encoded)
-        #expect(reparsed.firstPageChildren.count == doc.firstPageChildren.count)
+        #expect(reparsed.pages[0].children.count == doc.pages[0].children.count)
     }
 }

@@ -62,12 +62,6 @@ extension EditableDocument {
         Set(pages.map(\.id))
     }
 
-    /// The first page's top-level nodes: all of a document of one page, and what a
-    /// reader that knows nothing of pages sees.
-    var firstPageRootIDs: [String] {
-        pages[0].rootIDs
-    }
-
     /// The top-level nodes of a page, the first when none is named.
     ///
     /// - Parameter pageID: The page, or `nil` for the first.

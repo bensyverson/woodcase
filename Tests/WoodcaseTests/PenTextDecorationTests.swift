@@ -44,7 +44,7 @@ struct PenTextDecorationTests {
 
     @Test("A text with a native underline and strikethrough holds them in metadata.woodcase.textDecoration too")
     func nativeKeysAreMirrored() throws {
-        let node = try #require(document(text(#", "underline": true, "strikethrough": true"#)).firstPageChildren.first)
+        let node = try #require(document(text(#", "underline": true, "strikethrough": true"#)).pages[0].children.first)
         #expect(node.textDecoration == PenTextDecoration(text: "Struck", underline: true, strikethrough: true))
         let written = try PenParser.encodeToString(document(text(#", "underline": true, "strikethrough": true"#)))
         #expect(written.contains("textDecoration"), "\(written)")
@@ -52,22 +52,22 @@ struct PenTextDecorationTests {
 
     @Test("A text with only an underline protects only the underline")
     func onlyUnderline() throws {
-        let node = try #require(document(text(#", "underline": true"#)).firstPageChildren.first)
+        let node = try #require(document(text(#", "underline": true"#)).pages[0].children.first)
         #expect(node.textDecoration == PenTextDecoration(text: "Struck", underline: true, strikethrough: false))
     }
 
     @Test("A text with neither, or both false, holds no protection")
     func nothingToProtect() throws {
-        #expect(try document(text("")).firstPageChildren.first?.common.metadata == nil)
-        #expect(try document(text(#", "underline": false, "strikethrough": false"#)).firstPageChildren.first?.common.metadata == nil)
+        #expect(try document(text("")).pages[0].children.first?.common.metadata == nil)
+        #expect(try document(text(#", "underline": false, "strikethrough": false"#)).pages[0].children.first?.common.metadata == nil)
     }
 
     @Test("A text whose content or underline is a variable is not protected")
     func variablesAreNotProtected() throws {
         let content = try document(text(#", "underline": true"#).replacingOccurrences(of: #""Struck""#, with: #""$label""#))
-        #expect(content.firstPageChildren.first?.textDecoration == nil)
+        #expect(content.pages[0].children.first?.textDecoration == nil)
         let underline = try document(text(#", "underline": "$u""#))
-        #expect(underline.firstPageChildren.first?.textDecoration == nil)
+        #expect(underline.pages[0].children.first?.textDecoration == nil)
     }
 
     // MARK: - Restoring
@@ -75,7 +75,7 @@ struct PenTextDecorationTests {
     @Test("Native keys Pen stripped are restored from fresh protection, and written back")
     func strippedKeysAreRestored() throws {
         let doc = try document(text("", metadata: Self.protection))
-        let restored = try data(doc.firstPageChildren.first)
+        let restored = try data(doc.pages[0].children.first)
         #expect(restored.underline == .literal(true))
         #expect(restored.strikethrough == .literal(true))
         let written = try PenParser.encodeToString(doc)
@@ -86,7 +86,7 @@ struct PenTextDecorationTests {
     @Test("Protection made for other words — the text was edited in Pen — still restores, made again for the new words")
     func staleProtectionIsStretched() throws {
         let doc = try document(text("", metadata: Self.protection.replacingOccurrences(of: #""text": "Struck""#, with: #""text": "Older""#)))
-        let node = try #require(doc.firstPageChildren.first)
+        let node = try #require(doc.pages[0].children.first)
         #expect(try data(node).underline == .literal(true))
         #expect(try data(node).strikethrough == .literal(true))
         #expect(node.textDecoration == PenTextDecoration(text: "Struck", underline: true, strikethrough: true))
@@ -95,7 +95,7 @@ struct PenTextDecorationTests {
     @Test("A native key the file still writes wins over the protection")
     func nativeKeyWins() throws {
         let doc = try document(text(#", "underline": false"#, metadata: Self.protection))
-        let node = try #require(doc.firstPageChildren.first)
+        let node = try #require(doc.pages[0].children.first)
         #expect(try data(node).underline == .literal(false))
         #expect(try data(node).strikethrough == .literal(true))
         #expect(node.textDecoration == PenTextDecoration(text: "Struck", underline: false, strikethrough: true))
@@ -104,7 +104,7 @@ struct PenTextDecorationTests {
     @Test("Protection that is not the stored form restores nothing")
     func unreadableProtection() throws {
         let doc = try document(text("", metadata: #"{"type": "woodcase", "woodcase": {"textDecoration": {"underline": true}}}"#))
-        #expect(try data(doc.firstPageChildren.first).underline == nil)
+        #expect(try data(doc.pages[0].children.first).underline == nil)
     }
 
     @Test("Reading is idempotent: what Woodcase writes reads back the same")
@@ -121,7 +121,7 @@ struct PenTextDecorationTests {
     @Test("Pen's save of a protected file reads underlined and struck through, the text Pen edited too")
     func pensSave() throws {
         let doc = try PenParser.parse(contentsOf: Self.fixtures.appendingPathComponent("text-decoration.pen-saved.pen"))
-        let board = try #require(doc.firstPageChildren.first)
+        let board = try #require(doc.pages[0].children.first)
         let children = board.kind.inlineChildren
         let kept = try data(children.first { $0.id == "t1" })
         #expect(kept.underline == .literal(true))

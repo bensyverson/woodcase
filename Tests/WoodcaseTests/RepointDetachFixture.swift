@@ -95,7 +95,7 @@ enum RepointDetachFixture {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         var result: [String: String] = [:]
-        for node in expanded.firstPageChildren where isDrawn(node.id) {
+        for node in expanded.pages[0].children where isDrawn(node.id) {
             let text = try String(decoding: encoder.encode(node), as: UTF8.self)
             result[String(node.id.prefix { $0 != "/" })] = text.replacing(/"id":"[^"]*",?/, with: "")
         }

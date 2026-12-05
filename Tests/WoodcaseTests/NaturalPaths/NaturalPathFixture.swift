@@ -36,7 +36,7 @@ enum NaturalPathFixture {
 
     /// The node an expansion of the document draws under an id.
     static func expanded(_ id: String, in document: EditableDocument) -> PenNode? {
-        find(id, in: PenRefExpander.expand(document.materialize()).firstPageChildren)
+        find(id, in: PenRefExpander.expand(document.materialize()).pages[0].children)
     }
 
     private static func find(_ id: String, in nodes: [PenNode]) -> PenNode? {

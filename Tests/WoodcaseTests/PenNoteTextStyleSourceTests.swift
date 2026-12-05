@@ -14,7 +14,7 @@ struct PenNoteTextStyleSourceTests {
     /// A node parsed from JSON.
     private func node(_ json: String) throws -> PenNode {
         let document = try PenParser.parse(#"{"version": "2.20", "children": ["# + json + "]}")
-        return try #require(document.firstPageChildren.first)
+        return try #require(document.pages[0].children.first)
     }
 
     @Test("A metadata value wins over the note's own key, which wins over the default")

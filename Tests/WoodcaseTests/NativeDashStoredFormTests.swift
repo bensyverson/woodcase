@@ -68,7 +68,7 @@ struct NativeDashStoredFormTests {
         let document = try Self.document(Self.node(shape: "ref"))
         #expect(document.node(id: "Ref01")?.common.metadata?[woodcase: .strokeDash] == .array([]))
         let expanded = PenRefExpander.expand(document.materialize())
-        #expect(expanded.firstPageChildren.last?.strokeDash == nil)
+        #expect(expanded.pages[0].children.last?.strokeDash == nil)
     }
 
     @Test("A write that upgrades a file with a null metadata dash can be undone", arguments: [

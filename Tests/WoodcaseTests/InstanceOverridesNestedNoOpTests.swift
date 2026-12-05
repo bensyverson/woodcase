@@ -14,7 +14,7 @@ struct InstanceOverridesNestedNoOpTests {
     private static func overrides(of id: String, nested: Bool = true) throws -> InstanceOverrides {
         let document = try SwiftUIFixtures.document("codegen-forwarding-props")
         let card = try #require(ComponentAnalyzer.analyze(document).first { $0.id == "Crd01" })
-        let screen = try #require(document.firstPageChildren.first { $0.id == "Scr01" })
+        let screen = try #require(document.pages[0].children.first { $0.id == "Scr01" })
         let ref = try #require(screen.kind.inlineChildrenIfPresent?.first { $0.id == id })
         guard case let .ref(data) = ref.kind else { throw NestedNoOpError.notARef }
         return InstanceOverrides(

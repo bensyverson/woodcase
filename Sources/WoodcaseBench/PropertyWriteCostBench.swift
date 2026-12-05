@@ -24,7 +24,7 @@ enum PropertyWriteCostBench {
 
     private static func run() throws {
         let synthetic = SyntheticPenDocument.make(nodeCount: SyntheticPenDocument.budgetNodeCount)
-        guard let board = synthetic.firstPageChildren.first else { return }
+        guard let board = synthetic.pages[0].children.first else { return }
         print("PROBE synthetic board descendants \(PenNode.flatten([board]).count - 1)")
         try BenchClock.measure("synthetic board kind.width", runs: 21) {
             _ = try NodePropertyCodec.setting(.int(777), at: "kind.width", on: board)
@@ -34,7 +34,7 @@ enum PropertyWriteCostBench {
         }
 
         let app = try PenParser.parse(contentsOf: PerfFixtureFile.woodcaseApp.url)
-        let nodes = PenNode.flatten(app.firstPageChildren)
+        let nodes = PenNode.flatten(app.pages[0].children)
         let writes = try nodes.flatMap { node in
             try NodePropertyCodec.paths(for: node).map { try (node, $0, NodePropertyCodec.value(at: $0, of: node)) }
         }

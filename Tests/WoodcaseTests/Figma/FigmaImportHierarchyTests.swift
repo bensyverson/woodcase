@@ -15,8 +15,8 @@ struct FigmaImportHierarchyTests {
     @Test("The roots are the page's children, in layer order, and they are the clip's content")
     func roots() throws {
         let result = try Fixtures.imported("M1a")
-        #expect(result.clip.document.firstPageChildren.map(\.common.name) == ["M1a child one", "M1a child two"])
-        #expect(result.clip.contentIDs == result.clip.document.firstPageChildren.map(\.id))
+        #expect(result.clip.document.pages[0].children.map(\.common.name) == ["M1a child one", "M1a child two"])
+        #expect(result.clip.contentIDs == result.clip.document.pages[0].children.map(\.id))
         #expect(result.clip.origins == nil)
         #expect(result.clip.sourceDocumentID == nil)
     }
@@ -24,7 +24,7 @@ struct FigmaImportHierarchyTests {
     @Test("A node's id is derived from its Figma GUID")
     func ids() throws {
         let result = try Fixtures.imported("M1a")
-        #expect(result.clip.document.firstPageChildren.map(\.id) == ["figma-1-483", "figma-1-485"])
+        #expect(result.clip.document.pages[0].children.map(\.id) == ["figma-1-483", "figma-1-485"])
         #expect(FigmaImporter.penID(sessionID: 1, localID: 483) == "figma-1-483")
     }
 
@@ -122,7 +122,7 @@ struct FigmaImportHierarchyTests {
     func visibilityAndOpacity() throws {
         let hidden = Fixtures.nodeChange("ROUNDED_RECTANGLE", name: "hidden", id: 10, extra: ["visible": .bool(false), "opacity": .float(0.5)])
         let result = try FigmaImporter().clip(from: Fixtures.message([hidden]))
-        let node = try #require(result.clip.document.firstPageChildren.first)
+        let node = try #require(result.clip.document.pages[0].children.first)
         #expect(node.common.enabled == .literal(false))
         #expect(node.common.opacity == .literal(0.5))
     }
@@ -131,7 +131,7 @@ struct FigmaImportHierarchyTests {
           arguments: KiwiFixtures.caseIDs)
     func everyCaseImports(caseID: String) throws {
         let result = try Fixtures.imported(caseID)
-        #expect(!result.clip.document.firstPageChildren.isEmpty)
+        #expect(!result.clip.document.pages[0].children.isEmpty)
         #expect(!result.losses.contains { $0.feature == .unreadField }, "\(result.losses.filter { $0.feature == .unreadField })")
     }
 
@@ -149,11 +149,11 @@ struct FigmaImportHierarchyTests {
     func locked() throws {
         let node = Fixtures.nodeChange("ROUNDED_RECTANGLE", name: "pinned", id: 12, extra: ["locked": .bool(true)])
         let result = try FigmaImporter().clip(from: Fixtures.message([node]))
-        let pen = try #require(result.clip.document.firstPageChildren.first)
+        let pen = try #require(result.clip.document.pages[0].children.first)
         #expect(pen.isLocked)
         #expect(result.losses.isEmpty)
         let open = Fixtures.nodeChange("ROUNDED_RECTANGLE", name: "open", id: 13, extra: ["locked": .bool(false)])
-        let unlocked = try #require(FigmaImporter().clip(from: Fixtures.message([open])).clip.document.firstPageChildren.first)
+        let unlocked = try #require(FigmaImporter().clip(from: Fixtures.message([open])).clip.document.pages[0].children.first)
         #expect(!unlocked.isLocked)
         #expect(unlocked.common.metadata == nil)
     }

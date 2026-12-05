@@ -37,7 +37,7 @@ struct ReviewSafetyProbeTests {
         let document = try EditableDocument(from: Self.file(Self.page("pgOne", "Home", Self.frame)))
         let replacement = try Self.file(Self.page("x", "x", #"{"id":"frm01","type":"frame","children":[{"id":"pgOne","type":"rectangle"}]}"#))
         #expect(throws: EditingError.duplicateNodeID(id: "pgOne")) {
-            try document.apply(.replaceSubtree(EditOperation.ReplaceSubtree(node: replacement.firstPageChildren[0])))
+            try document.apply(.replaceSubtree(EditOperation.ReplaceSubtree(node: replacement.pages[0].children[0])))
         }
     }
 
@@ -45,7 +45,7 @@ struct ReviewSafetyProbeTests {
     func variantChildIDsAreTaken() throws {
         let set = #"{"type":"variants","id":"set01","reusable":{"size":["small"]},"children":[{"type":"frame","id":"vSmal","reusable":{"size":"small"}}]}"#
         let document = try EditableDocument(from: Self.file(Self.page("pgOne", "Home", set)))
-        let node = try Self.file(Self.page("x", "x", #"{"id":"vSmal","type":"rectangle"}"#)).firstPageChildren[0]
+        let node = try Self.file(Self.page("x", "x", #"{"id":"vSmal","type":"rectangle"}"#)).pages[0].children[0]
         #expect(throws: EditingError.duplicateNodeID(id: "vSmal")) {
             try document.apply(.insertNode(EditOperation.InsertNode(node: node, parentID: nil, index: 0, pageID: nil)))
         }
@@ -55,7 +55,7 @@ struct ReviewSafetyProbeTests {
     func clipCarriesComponentFromLaterPage() throws {
         let source = try EditableDocument(from: Self.file(Self.page("pgOne", "Home", Self.inst), Self.page("pgTwo", "Parts", Self.comp)))
         let clip = try PenClip.extract(nodeIDs: ["inst1"], from: source)
-        let ids = clip.document.firstPageChildren.map(\.id)
+        let ids = clip.document.pages[0].children.map(\.id)
         #expect(ids.contains("comp1"), "clip roots: \(ids)")
     }
 
@@ -146,7 +146,7 @@ struct ReviewSafetyProbeTests {
         let merged = session.document.materialize()
         #expect(merged.pages.map(\.id) == ["pgNew"])
         #expect(merged.pages.map(\.name) == ["Renamed"])
-        #expect(merged.firstPageChildren.first?.common.name == "Mine")
+        #expect(merged.pages[0].children.first?.common.name == "Mine")
     }
 
     @Test("a diff between documents with different page ids applies")
@@ -169,7 +169,7 @@ struct ReviewSafetyProbeTests {
         _ = try? session.submit(.undo)
         let merged = session.document.materialize()
         #expect(merged.pages.count == 2)
-        #expect(merged.firstPageChildren.map(\.id).filter { $0 == "frm01" }.count == 1)
+        #expect(merged.pages[0].children.map(\.id).filter { $0 == "frm01" }.count == 1)
     }
 
     @Test("a local edit pending when the file moved its board to a later page leaves one copy")

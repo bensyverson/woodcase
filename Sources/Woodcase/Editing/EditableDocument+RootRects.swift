@@ -47,8 +47,8 @@ extension EditableDocument {
         var rects: [String: PenRect] = [:]
 
         var declared = document(withRoots: [])
-        declared.firstPageChildren = present.compactMap { nodes[$0] }
-        for root in PenVariableResolver.resolve(declared, theme: theme).firstPageChildren {
+        declared.pages[0].children = present.compactMap { nodes[$0] }
+        for root in PenVariableResolver.resolve(declared, theme: theme).pages[0].children {
             guard let size = Self.declaredSize(of: root) else { continue }
             rects[root.id] = Self.rect(of: root, size: size)
         }
@@ -60,13 +60,13 @@ extension EditableDocument {
         let registry = materializedComponents()
         let loops = componentLoopIndex
         let placement = variantPlacement(theme: theme)
-        subtrees.firstPageChildren = subtrees.firstPageChildren.map {
+        subtrees.pages[0].children = subtrees.pages[0].children.map {
             PenRefExpander.expand($0, registry: registry, loops: loops, placement: placement)
         }
         let resolved = PenVariableResolver.resolve(subtrees, theme: theme)
         registerFonts(forSettling: resolved)
         let layout = PenLayoutEngine.layout(resolved, textMeasurer: textMeasurer)
-        for (id, root) in zip(laidOut, resolved.firstPageChildren) {
+        for (id, root) in zip(laidOut, resolved.pages[0].children) {
             rects[id] = layout[root.id]
         }
         return rects

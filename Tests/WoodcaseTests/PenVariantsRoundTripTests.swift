@@ -45,7 +45,7 @@ struct PenVariantsRoundTripTests {
     @Test("A ref's variant is typed, and a node's reusable says which form it takes")
     func typed() throws {
         let document = try PenParser.parse(Self.twoPages)
-        guard case let .ref(data) = document.firstPageChildren.first?.kind else {
+        guard case let .ref(data) = document.pages[0].children.first?.kind else {
             Issue.record("expected a ref")
             return
         }
@@ -60,7 +60,7 @@ struct PenVariantsRoundTripTests {
     func expanded() throws {
         let diagnostics = PenDiagnosticCollector()
         let document = try PenParser.parse(Self.twoPages, diagnostics: diagnostics)
-        let drawn = PenRefExpander.expand(document).firstPageChildren
+        let drawn = PenRefExpander.expand(document).pages[0].children
         #expect(drawn.map(\.id).prefix(2) == ["inst1/vLarg", "inst2/vSmal"])
         #expect(diagnostics.diagnostics.allSatisfy { $0.nodeID != "inst1" })
     }
@@ -94,7 +94,7 @@ struct PenVariantsRoundTripTests {
             try editable.apply(.setProperties(EditOperation.SetProperties(nodeID: "n", properties: ["common.reusable": .bool(true)])))
         }
         let fresh = try PenParser.parse(#"{"version":"2.26","children":[{"type":"page","id":"p","children":[{"type":"\#(type)","id":"m","reusable":true}]}]}"#)
-        let added = try #require(fresh.firstPageChildren.first)
+        let added = try #require(fresh.pages[0].children.first)
         #expect(throws: EditingError.reusableNotKept(nodeID: "m", type: type)) {
             try editable.apply(.insertNode(EditOperation.InsertNode(node: added, parentID: nil, pageID: nil)))
         }

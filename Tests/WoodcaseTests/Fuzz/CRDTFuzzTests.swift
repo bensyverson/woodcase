@@ -97,7 +97,7 @@ struct CRDTFuzzTests {
         let rects = PenLayoutEngine.layout(resolved)
 
         // Every visible node in the resolved document should have a layout rect
-        for node in resolved.firstPageChildren {
+        for node in resolved.pages[0].children {
             #expect(rects[node.id] != nil, "Root node \(node.id) missing layout rect after convergence")
         }
     }

@@ -247,7 +247,7 @@ final class VariantPlacement {
         prepareFonts(resolved)
         layoutCount += 1
         let rects = PenLayoutEngine.layout(resolved)
-        guard let root = resolved.firstPageChildren.first else { return [:] }
+        guard let root = resolved.pages[0].children.first else { return [:] }
 
         var found: [String: [String: PenPoint]] = [:]
         for (id, list) in flowed {

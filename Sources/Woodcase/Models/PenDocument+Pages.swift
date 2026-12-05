@@ -6,23 +6,6 @@
 import Foundation
 
 public extension PenDocument {
-    /// The top-level nodes of the first page: what a reader that does not handle pages
-    /// yet reads and writes.
-    ///
-    /// A temporary accessor while pages reach code generation, the viewer, the clipboard,
-    /// bundles and the CLI's addressing. Every use of it skips pages two and up; search
-    /// for it by name.
-    var firstPageChildren: [PenNode] {
-        get { pages.first?.children ?? [] }
-        set {
-            if pages.isEmpty {
-                pages = [PenPage(id: PenPage.newID(avoiding: Self.idsTakenFromNewPage(in: newValue)), children: newValue)]
-            } else {
-                pages[0].children = newValue
-            }
-        }
-    }
-
     /// The top-level nodes of every page, page by page: for a pass that is about nodes
     /// rather than places, such as finding a component or a font.
     ///
@@ -56,7 +39,7 @@ extension PenDocument {
     ///   page means it.
     /// - Returns: The page's nodes, empty for a page the document does not hold.
     func canvasChildren(onPage pageID: String?) -> [PenNode] {
-        guard let pageID else { return firstPageChildren }
+        guard let pageID else { return pages.first?.children ?? [] }
         return pages.first { $0.id == pageID }?.children ?? []
     }
 

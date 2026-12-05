@@ -39,7 +39,7 @@ struct RefChainAddressTests {
     @Test("The expander clones the far end of the chain, prefixed by the instance")
     func expanderClonesTheFarEndOfTheChain() throws {
         let expanded = try PenRefExpander.expand(PenParser.parse(contentsOf: fixtureURL()))
-        let found = expanded.firstPageChildren.flatMap(ids(in:))
+        let found = expanded.pages[0].children.flatMap(ids(in:))
 
         #expect(found.contains("Inst2/BtnB0"))
         #expect(found.contains("Inst2/Lbl04"))

@@ -11,9 +11,9 @@ file with more than one page) is compared board by board: each board is looked u
 among the trees' top-level rows, where its rect is page-relative as Pen's is, and its
 nodes are compared with that tree's rows. Pass as many trees as the boards need.
 
-Woodcase cannot read paged (.pen 2.26) files yet: its tree of one shows each page as an
-empty node. Compare against a tree of a file that holds the boards at its top level (the
-pre-2.26 source, say). A board no tree holds is reported as not compared.
+`woodcase tree --json` of a file of several pages lists every page's boards as top-level
+rows, so one tree of the paged file itself serves. A board no tree holds is reported as not
+compared.
 
 Exits 0 when everything asked for was compared (differences included), 2 on usage, 3 when
 a node or a board was not compared, or nothing was. Both sides are parent-relative. Standard library only; runs

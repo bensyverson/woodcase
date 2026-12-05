@@ -150,7 +150,7 @@ struct EditOperationReplaceTests {
             try document.apply(step)
         }
 
-        #expect(document.materialize().firstPageChildren == [empty])
+        #expect(document.materialize().pages[0].children == [empty])
     }
 
     // MARK: - Ids

@@ -61,7 +61,7 @@ struct PenFreeGroupTests {
             named: "render-free-groups-\(board)", fixturesDir: Self.fixturesDir
         ))
         let document = try Self.document("render-free-groups")
-        let node = try #require(document.firstPageChildren.first { $0.common.name == board })
+        let node = try #require(document.pages[0].children.first { $0.common.name == board })
         let rects = PenLayoutEngine.layout(document)
         let rendered = try #require(PenRenderer.render(
             document, layoutRects: rects,

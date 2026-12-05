@@ -63,7 +63,7 @@ struct PenPipelineTests {
         let resolved = PenVariableResolver.resolve(doc)
         let expanded = PenRefExpander.expand(resolved)
 
-        guard case let .frame(frameData) = expanded.firstPageChildren[0].kind,
+        guard case let .frame(frameData) = expanded.pages[0].children[0].kind,
               let children = frameData.children,
               case let .text(textData) = children[0].kind,
               let value = textData.content
@@ -115,10 +115,10 @@ struct PenPipelineTests {
         let resolved = PenVariableResolver.resolve(expanded)
 
         // The expanded+resolved tree should have one node (reusable stripped)
-        #expect(resolved.firstPageChildren.count == 1)
+        #expect(resolved.pages[0].children.count == 1)
 
         // Dig into the expanded frame to find the text node
-        guard case let .frame(frameData) = resolved.firstPageChildren[0].kind,
+        guard case let .frame(frameData) = resolved.pages[0].children[0].kind,
               let children = frameData.children,
               case let .text(textData) = children[0].kind,
               let content = textData.content
@@ -169,7 +169,7 @@ struct PenPipelineTests {
         let expanded = PenRefExpander.expand(doc)
         let resolved = PenVariableResolver.resolve(expanded)
 
-        guard case let .frame(frameData) = resolved.firstPageChildren[0].kind,
+        guard case let .frame(frameData) = resolved.pages[0].children[0].kind,
               let children = frameData.children,
               case let .text(textData) = children[0].kind,
               let content = textData.content

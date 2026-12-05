@@ -20,7 +20,7 @@ struct PaintedExtentInkCountTests {
 
         let perNode = CostCounter()
         CostCounter.$current.withValue(perNode) {
-            var pending = document.firstPageChildren
+            var pending = document.pages[0].children
             while let node = pending.popLast() {
                 guard let rect = rects[node.id] else { continue }
                 _ = PenLayoutEngine.paintedExtent(of: node, rect: rect, layoutRects: rects)

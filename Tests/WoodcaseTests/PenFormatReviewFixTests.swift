@@ -15,7 +15,7 @@ struct PenFormatReviewFixTests {
     }
 
     private func override(_ id: String, of ref: String, in document: PenDocument) -> [String: AnyCodable]? {
-        guard case let .ref(data)? = document.firstPageChildren.first(where: { $0.id == ref })?.kind else { return nil }
+        guard case let .ref(data)? = document.pages[0].children.first(where: { $0.id == ref })?.kind else { return nil }
         return data.descendants?[id]?.properties
     }
 
@@ -33,7 +33,7 @@ struct PenFormatReviewFixTests {
         let browsers = expected.keys.sorted().enumerated()
             .map { #"{"type": "browser", "id": "Bro\#($0.offset)", "url": "\#($0.element)"}"# }
         let document = try parse(browsers.joined(separator: ","), version: "2.21")
-        let urls = document.firstPageChildren.compactMap { node -> String? in
+        let urls = document.pages[0].children.compactMap { node -> String? in
             guard case let .browser(data) = node.kind else { return nil }
             return data.url
         }
@@ -67,7 +67,7 @@ struct PenFormatReviewFixTests {
     @Test("A note's untyped metadata holding only a tint leaves with it")
     func untypedTintMetadata() throws {
         let document = try parse(##"{"type": "note", "id": "Not01", "metadata": {"woodcase": {"tint": "#FF0000"}}}"##)
-        #expect(document.firstPageChildren.first?.common.metadata == nil)
+        #expect(document.pages[0].children.first?.common.metadata == nil)
     }
 
     @Test("A note an override writes moves its tint to its color too", arguments: [

@@ -34,7 +34,7 @@ struct PenPlacementTests {
     func turnedFlippedGroupedQuad() throws {
         let document = try PenParser.parse(Data(Self.json.utf8))
         let rects = PenLayoutEngine.layout(document)
-        let node = try #require(PenLayoutEngine.node(id: "T", in: document.firstPageChildren))
+        let node = try #require(PenLayoutEngine.node(id: "T", in: document.pages[0].children))
         let rect = try #require(rects["T"])
 
         let placement = PenLayoutEngine.placement(of: node, rect: rect, layoutRects: rects)
@@ -61,7 +61,7 @@ struct PenPlacementTests {
     func groupPlacement() throws {
         let document = try PenParser.parse(Data(Self.json.utf8))
         let rects = PenLayoutEngine.layout(document)
-        let group = try #require(PenLayoutEngine.node(id: "G", in: document.firstPageChildren))
+        let group = try #require(PenLayoutEngine.node(id: "G", in: document.pages[0].children))
         let rect = try #require(rects["G"])
 
         let placement = PenLayoutEngine.placement(of: group, rect: rect, layoutRects: rects)
@@ -76,7 +76,7 @@ struct PenPlacementTests {
     func placedInComposes() throws {
         let document = try PenParser.parse(Data(Self.json.utf8))
         let rects = PenLayoutEngine.layout(document)
-        let board = try #require(PenLayoutEngine.node(id: "B", in: document.firstPageChildren))
+        let board = try #require(PenLayoutEngine.node(id: "B", in: document.pages[0].children))
         let own = try PenLayoutEngine.placement(of: board, rect: #require(rects["B"]), layoutRects: rects)
         #expect(PenLayoutEngine.canvasPlacement(of: "B", in: document, layoutRects: rects) == own)
 

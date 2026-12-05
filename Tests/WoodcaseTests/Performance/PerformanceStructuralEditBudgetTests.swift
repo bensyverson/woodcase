@@ -28,7 +28,7 @@ extension PerformanceBudgets {
         func insert() async throws {
             let document = EditableDocument(from: StructuralEditBudget.makeDocument())
             document.computeLayout()
-            #expect(StructuralEditBudget.count(document.materialize().firstPageChildren) == StructuralEditBudget.nodeCount)
+            #expect(StructuralEditBudget.count(document.materialize().pages[0].children) == StructuralEditBudget.nodeCount)
 
             let measurement = try await StructuralEditBudget.measure(on: document)
             print(StructuralEditBudget.fullLayoutLine(measurement.fullLayout))

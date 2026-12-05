@@ -50,12 +50,12 @@ struct InstanceOverridesSlotTests {
         """##
         let document = try PenParser.parse(Data(json.utf8))
         let component = try #require(ComponentAnalyzer.analyze(document).first)
-        let ref: PenNode.RefData? = if case let .ref(data) = document.firstPageChildren[1].kind {
+        let ref: PenNode.RefData? = if case let .ref(data) = document.pages[0].children[1].kind {
             data
         } else {
             nil
         }
         let data = try #require(ref)
-        return InstanceOverrides(of: data, metadata: document.firstPageChildren[1].common.metadata, against: component, slots: slots)
+        return InstanceOverrides(of: data, metadata: document.pages[0].children[1].common.metadata, against: component, slots: slots)
     }
 }

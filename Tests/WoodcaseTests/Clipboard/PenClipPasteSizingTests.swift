@@ -28,7 +28,7 @@ struct PenClipPasteSizingTests {
     func clipRecordsFill() throws {
         let (clip, _) = try fillClip()
 
-        let root = try #require(clip.document.firstPageChildren.first { $0.id == "Fill" })
+        let root = try #require(clip.document.pages[0].children.first { $0.id == "Fill" })
         #expect(try (NodePropertyCodec.value(at: "kind.width", of: root) as AnyCodable?).points == 200)
         #expect(clip.origins?["Fill"]?.width == .fillContainer(fallback: nil))
         #expect(clip.origins?["Fill"]?.height == nil, "a fixed height needs no record")

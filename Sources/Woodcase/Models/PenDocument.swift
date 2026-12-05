@@ -124,9 +124,8 @@ public struct PenDocument: Friendly {
     /// The document's pages, at least one, in the file's order. Each holds its own
     /// top-level nodes.
     ///
-    /// ``firstPageChildren`` is the first page's alone and ``allPageChildren`` every
-    /// page's; a few writers and readers still cover only the first (<doc:PenEngine>,
-    /// *Pages*).
+    /// ``allPageChildren`` is every page's top-level nodes, for a pass about nodes
+    /// rather than places (<doc:PenEngine>, *Pages*).
     public var pages: [PenPage]
 
     /// Root keys the file wrote that the model does not claim, kept verbatim. See

@@ -27,7 +27,7 @@ struct VariantPropertyWriteTests {
 
     @Test("A journaled operation holding a set's payload reads back as a set's")
     func journaled() throws {
-        let kind = try #require(VariantProbe.parse(Self.set).firstPageChildren.first).kind
+        let kind = try #require(VariantProbe.parse(Self.set).pages[0].children.first).kind
         let operation = EditOperation.updateKind(EditOperation.UpdateKind(nodeID: "set01", kind: kind))
         let read = try JSONDecoder().decode(EditOperation.self, from: JSONEncoder().encode(operation))
         guard case let .updateKind(update) = read else {
@@ -39,7 +39,7 @@ struct VariantPropertyWriteTests {
 
     @Test("A single field written through the codec keeps the type")
     func codec() throws {
-        let node = try #require(VariantProbe.parse(Self.set).firstPageChildren.first)
+        let node = try #require(VariantProbe.parse(Self.set).pages[0].children.first)
         #expect(try NodePropertyCodec.setting(.int(4), at: "kind.gap", on: node).isVariantSet)
     }
 }

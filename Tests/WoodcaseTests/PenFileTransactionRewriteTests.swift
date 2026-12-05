@@ -54,7 +54,7 @@ struct PenFileTransactionRewriteTests {
             #expect(written == outcome.value.data)
             // The spread leaves the shadow for metadata.woodcase.shadowSpread (leaf zRp9CO),
             // where it was deleted with a second diagnostic before.
-            let node = try #require(PenParser.parse(written).firstPageChildren.first)
+            let node = try #require(PenParser.parse(written).pages[0].children.first)
             guard case let .rectangle(data) = node.kind, case let .shadow(shadow)? = data.effects?.all.first else {
                 Issue.record("no shadow: \(node)")
                 return

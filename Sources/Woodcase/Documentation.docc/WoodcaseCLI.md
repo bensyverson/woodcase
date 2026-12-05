@@ -66,7 +66,7 @@ return are listed here, so a script knows what it must branch on.
 | `components` | read | The components, each variants set with its axes and variants | 0 2 3 4 |
 | `clip` | read | What Copy takes: the nodes as a self-contained .pen, with their components and variables | 0 2 3 4 |
 | `lint` | read | What is wrong with the file, from its settled layout | 0 1 2 3 4 |
-| `notes` | read | The post-its: author, tint, settled size and first line | 0 1 2 3 4 |
+| `notes` | read | The post-its: author, color, settled size and first line | 0 1 2 3 4 |
 | `comments` | read | Comment threads with replies, anchor and state; `--mentions` finds yours | 0 1 2 3 4 |
 | `vars` | read | The variables and theme axes the document defines | 0 2 3 4 |
 | `imports` | read | The component libraries the document imports | 0 2 3 4 |
@@ -473,7 +473,7 @@ woodcase lint design.pen Dashboard/Header --theme "mode=dark" --json
 ### `notes`
 
 List the post-its: plain notes that are not comment messages. A note has
-no state and no kind; each row is its author, its tint (`-` is Post-it yellow), the size
+no state and no kind; each row is its author, its color (`-` is Pen's yellow, `#FEE484`), the size
 it lays out at — it grows to fit its text — the first line of its markdown, and its id.
 The header carries the `docrev`; `--json` carries each note's rev and whole
 content. An empty listing prints nothing and exits 1. See <doc:PenPostItConvention>.
@@ -481,7 +481,7 @@ content. An empty listing prints nothing and exits 1. See <doc:PenPostItConventi
 ```text
 $ woodcase notes board.pen
 docrev 4f2a1b0c9d8e7f60  3 notes
-author  tint     size     text               id
+author  color    size     text               id
 ana     #A5D6A7  200×160  Plan               Nte01
 claude  #90CAF9  200×200  Old-style post-it  Nte02
 -       -        200×200                     Nte03

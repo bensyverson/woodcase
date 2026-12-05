@@ -40,7 +40,7 @@ struct PenRefExpanderPenKeyTests {
 
     /// The expanded node with this id, searched without recursion.
     private static func node(_ id: String, in document: PenDocument) -> PenNode? {
-        var pending = document.firstPageChildren
+        var pending = document.pages[0].children
         while let next = pending.popLast() {
             if next.id == id {
                 return next

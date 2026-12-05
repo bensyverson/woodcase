@@ -38,7 +38,7 @@ struct NoteGrowTests {
 
     private func noteNode(_ json: String) throws -> PenNode {
         let document = try PenParser.parse(json)
-        guard case let .frame(frame) = document.firstPageChildren.first?.kind else { throw CocoaError(.coderInvalidValue) }
+        guard case let .frame(frame) = document.pages[0].children.first?.kind else { throw CocoaError(.coderInvalidValue) }
         return try #require(frame.children?.first)
     }
 

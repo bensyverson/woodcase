@@ -82,7 +82,7 @@ struct FigmaImportCaptureRefusalTests {
         let folder = try #require(FigmaClipboardCaptureTests.folder)
         let html = try Data(contentsOf: folder.appendingPathComponent("\(name).html"))
         let result = try FigmaImporter().clip(from: FigmaClipboardDecoder().decode(html: html))
-        #expect(!result.clip.document.firstPageChildren.isEmpty)
+        #expect(!result.clip.document.pages[0].children.isEmpty)
         #expect(!result.losses.contains { $0.feature == .unreadField }, "\(name)")
     }
 }

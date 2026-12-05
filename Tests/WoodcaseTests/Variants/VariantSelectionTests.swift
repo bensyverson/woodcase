@@ -108,7 +108,7 @@ struct VariantSelectionTests {
         #expect(loops.hasLoops)
         let drawn = try VariantProbe.drawn("one", in: nodes)
         #expect(drawn.id == "one/vb")
-        #expect(PenRefExpander.expand(document, for: .canvas).firstPageChildren.count == 3)
+        #expect(PenRefExpander.expand(document, for: .canvas).pages[0].children.count == 3)
     }
 
     @Test("Two keys that reach one node after a switch: the key that names it wins")

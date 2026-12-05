@@ -134,7 +134,7 @@ struct DuplicateConnectorTests {
           {"type": "connection", "id": "KOut", "source": {"path": "Filled/Row1", "anchor": "right"},
            "target": {"path": "Loose", "anchor": "left"}}
         ]}
-        """.utf8)).firstPageChildren
+        """.utf8)).pages[0].children
         for connector in connectors {
             try doc.apply(.insertNode(EditOperation.InsertNode(node: connector, pageID: nil)))
         }

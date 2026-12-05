@@ -16,7 +16,7 @@ struct FigmaImportShapeTypeTests {
     /// The single root of a message of `nodes`, imported.
     private static func importOne(_ node: KiwiRecord, blobs: [Data] = []) throws -> (PenNode, FigmaImport) {
         let result = try FigmaImporter().clip(from: Fixtures.message([node], blobs: blobs))
-        return try (#require(result.clip.document.firstPageChildren.first), result)
+        return try (#require(result.clip.document.pages[0].children.first), result)
     }
 
     /// Where Pen draws the point `local` of `node`, on the canvas.
@@ -237,7 +237,7 @@ struct FigmaImportCaptureShapeTests {
             "guid": FigmaImportFixtures.guid(0, 1), "position": .string("!"),
         ]))
         let result = try FigmaImporter().clip(from: FigmaImportFixtures.message([KiwiRecord(typeName: line.typeName, fields: fields)]))
-        let pen = try #require(result.clip.document.firstPageChildren.first)
+        let pen = try #require(result.clip.document.pages[0].children.first)
         guard case let .line(data) = pen.kind else {
             Issue.record("\(pen.kind)")
             return

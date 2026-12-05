@@ -64,7 +64,7 @@ struct ReviveReviewProbeTests {
 
         #expect(first.parents["deep1"] == second.parents["deep1"])
         #expect(first.children == second.children)
-        #expect(first.firstPageRootIDs == second.firstPageRootIDs)
+        #expect(first.pages[0].rootIDs == second.pages[0].rootIDs)
     }
 
     @Test(

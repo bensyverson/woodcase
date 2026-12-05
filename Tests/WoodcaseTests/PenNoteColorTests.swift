@@ -14,7 +14,7 @@ struct PenNoteColorTests {
         let node = #"{"type":"note","id":"n","width":100,"height":100\#(keys)}"#
         let root = version == "2.26" ? #"{"type":"page","id":"page","children":[\#(node)]}"# : node
         let document = try PenParser.parse(#"{"version":"\#(version)","children":[\#(root)]}"#, diagnostics: diagnostics)
-        return try #require(document.firstPageChildren.first)
+        return try #require(document.pages[0].children.first)
     }
 
     private func color(of node: PenNode) -> PenValue<String>? {
@@ -87,7 +87,7 @@ struct PenNoteColorTests {
         """#
         let ref = ##"{"type":"ref","id":"r","ref":"c","descendants":{"n":{"metadata":{"type":"woodcase","woodcase":{"tint":"#FF0000"}}}}}"##
         let document = try PenParser.parse(#"{"version":"2.21","children":[\#(component),\#(ref)]}"#)
-        guard case let .ref(data) = document.firstPageChildren.last?.kind else {
+        guard case let .ref(data) = document.pages[0].children.last?.kind else {
             Issue.record("expected a ref")
             return
         }
@@ -103,7 +103,7 @@ struct PenNoteColorTests {
          {"type":"note","id":"c","width":100,"height":100,"color":"#00FF00"}]}]}
         """##)
         let resolved = PenVariableResolver.resolve(document)
-        let papers = resolved.firstPageChildren.map { PenPostIt.paperColor(of: $0) }
+        let papers = resolved.pages[0].children.map { PenPostIt.paperColor(of: $0) }
         #expect(papers == [PenHexColor("#FEE484"), PenHexColor("#102030"), PenHexColor("#00FF00")])
     }
 

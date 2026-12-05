@@ -36,7 +36,7 @@ struct PenParserTests {
     func emptyDocument() throws {
         let doc = try loadFixture("parser-empty-document.pen")
         #expect(doc.version == PenDocument.currentFormatVersion)
-        #expect(doc.firstPageChildren.isEmpty)
+        #expect(doc.pages[0].children.isEmpty)
         #expect(doc.variables == nil)
         #expect(doc.themes == nil)
         #expect(doc.imports == nil)
@@ -47,10 +47,10 @@ struct PenParserTests {
     @Test("Parses all supported node types")
     func allNodeTypes() throws {
         let doc = try loadFixture("parser-all-node-types.pen")
-        #expect(doc.firstPageChildren.count == 12)
+        #expect(doc.pages[0].children.count == 12)
 
         // Frame
-        let frame = doc.firstPageChildren[0]
+        let frame = doc.pages[0].children[0]
         #expect(frame.id == "frame1")
         #expect(frame.common.name == "Container")
         if case let .frame(data) = frame.kind {
@@ -60,21 +60,21 @@ struct PenParserTests {
         }
 
         // Rectangle
-        let rect = doc.firstPageChildren[1]
+        let rect = doc.pages[0].children[1]
         #expect(rect.id == "rect1")
         if case .rectangle = rect.kind {} else {
             Issue.record("Expected rectangle kind")
         }
 
         // Ellipse
-        let ellipse = doc.firstPageChildren[2]
+        let ellipse = doc.pages[0].children[2]
         #expect(ellipse.id == "ellipse1")
         if case .ellipse = ellipse.kind {} else {
             Issue.record("Expected ellipse kind")
         }
 
         // Text
-        let text = doc.firstPageChildren[3]
+        let text = doc.pages[0].children[3]
         #expect(text.id == "text1")
         if case let .text(data) = text.kind {
             if let value = data.content {
@@ -89,7 +89,7 @@ struct PenParserTests {
         }
 
         // Path
-        let path = doc.firstPageChildren[4]
+        let path = doc.pages[0].children[4]
         #expect(path.id == "path1")
         if case let .path(data) = path.kind {
             #expect(data.geometry == "M 0 0 L 100 0 L 50 100 Z")
@@ -98,7 +98,7 @@ struct PenParserTests {
         }
 
         // Group
-        let group = doc.firstPageChildren[5]
+        let group = doc.pages[0].children[5]
         #expect(group.id == "group1")
         #expect(group.common.name == "My Group")
         if case let .group(data) = group.kind {
@@ -108,14 +108,14 @@ struct PenParserTests {
         }
 
         // Line
-        let line = doc.firstPageChildren[6]
+        let line = doc.pages[0].children[6]
         #expect(line.id == "line1")
         if case .line = line.kind {} else {
             Issue.record("Expected line kind")
         }
 
         // Polygon
-        let polygon = doc.firstPageChildren[7]
+        let polygon = doc.pages[0].children[7]
         #expect(polygon.id == "polygon1")
         if case let .polygon(data) = polygon.kind {
             #expect(data.polygonCount == .literal(6))
@@ -124,7 +124,7 @@ struct PenParserTests {
         }
 
         // Ref
-        let ref = doc.firstPageChildren[8]
+        let ref = doc.pages[0].children[8]
         #expect(ref.id == "ref1")
         if case let .ref(data) = ref.kind {
             #expect(data.ref == "frame1")
@@ -133,7 +133,7 @@ struct PenParserTests {
         }
 
         // Note
-        let note = doc.firstPageChildren[9]
+        let note = doc.pages[0].children[9]
         #expect(note.id == "note1")
         if case let .note(data) = note.kind {
             if let value = data.content {
@@ -147,7 +147,7 @@ struct PenParserTests {
 
         // What was a prompt, and a context: each a note now
         for (index, id, words) in [(10, "prompt1", nil), (11, "context1", "This section displays the speaker name")] {
-            let node = doc.firstPageChildren[index]
+            let node = doc.pages[0].children[index]
             #expect(node.id == id)
             guard case let .note(data) = node.kind else {
                 Issue.record("Expected note kind")
@@ -164,9 +164,9 @@ struct PenParserTests {
     @Test("Parses nested frame hierarchy")
     func nestedChildren() throws {
         let doc = try loadFixture("parser-nested-children.pen")
-        #expect(doc.firstPageChildren.count == 1)
+        #expect(doc.pages[0].children.count == 1)
 
-        guard case let .frame(outerData) = doc.firstPageChildren[0].kind else {
+        guard case let .frame(outerData) = doc.pages[0].children[0].kind else {
             Issue.record("Expected frame root")
             return
         }
@@ -201,10 +201,10 @@ struct PenParserTests {
     @Test("Parses all fill types")
     func fillTypes() throws {
         let doc = try loadFixture("parser-fill-types.pen")
-        #expect(doc.firstPageChildren.count == 5)
+        #expect(doc.pages[0].children.count == 5)
 
         // Solid color fill
-        guard case let .rectangle(solidData) = doc.firstPageChildren[0].kind else {
+        guard case let .rectangle(solidData) = doc.pages[0].children[0].kind else {
             Issue.record("Expected rectangle")
             return
         }
@@ -217,7 +217,7 @@ struct PenParserTests {
         }
 
         // Linear gradient
-        guard case let .rectangle(linearData) = doc.firstPageChildren[1].kind else {
+        guard case let .rectangle(linearData) = doc.pages[0].children[1].kind else {
             Issue.record("Expected rectangle")
             return
         }
@@ -232,7 +232,7 @@ struct PenParserTests {
         }
 
         // Radial gradient
-        guard case let .rectangle(radialData) = doc.firstPageChildren[2].kind else {
+        guard case let .rectangle(radialData) = doc.pages[0].children[2].kind else {
             Issue.record("Expected rectangle")
             return
         }
@@ -246,7 +246,7 @@ struct PenParserTests {
         }
 
         // Angular gradient
-        guard case let .rectangle(angularData) = doc.firstPageChildren[3].kind else {
+        guard case let .rectangle(angularData) = doc.pages[0].children[3].kind else {
             Issue.record("Expected rectangle")
             return
         }
@@ -260,7 +260,7 @@ struct PenParserTests {
         }
 
         // Image fill
-        guard case let .rectangle(imageData) = doc.firstPageChildren[4].kind else {
+        guard case let .rectangle(imageData) = doc.pages[0].children[4].kind else {
             Issue.record("Expected rectangle")
             return
         }
@@ -279,7 +279,7 @@ struct PenParserTests {
     @Test("Parses array of fills on one node")
     func multipleFills() throws {
         let doc = try loadFixture("parser-multiple-fills.pen")
-        guard case let .rectangle(data) = doc.firstPageChildren[0].kind else {
+        guard case let .rectangle(data) = doc.pages[0].children[0].kind else {
             Issue.record("Expected rectangle")
             return
         }
@@ -313,10 +313,10 @@ struct PenParserTests {
     @Test("Parses uniform and per-side strokes, and drops a legacy dash pattern")
     func strokeVariants() throws {
         let doc = try loadFixture("parser-stroke-variants.pen")
-        #expect(doc.firstPageChildren.count == 3)
+        #expect(doc.pages[0].children.count == 3)
 
         // Uniform stroke — the legacy `join: "miter"` is the default and is dropped
-        guard case let .rectangle(uniformData) = doc.firstPageChildren[0].kind else {
+        guard case let .rectangle(uniformData) = doc.pages[0].children[0].kind else {
             Issue.record("Expected rectangle")
             return
         }
@@ -327,7 +327,7 @@ struct PenParserTests {
         #expect(uniformData.strokeWidth == .uniform(.literal(2)))
 
         // Per-side stroke — the legacy `align: "center"` is the default and is dropped
-        guard case let .rectangle(perSideData) = doc.firstPageChildren[1].kind else {
+        guard case let .rectangle(perSideData) = doc.pages[0].children[1].kind else {
             Issue.record("Expected rectangle")
             return
         }
@@ -344,7 +344,7 @@ struct PenParserTests {
         }
 
         // Formerly dashed stroke — 2.17 has no dash pattern, so only the rest survives
-        guard case let .rectangle(dashedData) = doc.firstPageChildren[2].kind else {
+        guard case let .rectangle(dashedData) = doc.pages[0].children[2].kind else {
             Issue.record("Expected rectangle")
             return
         }
@@ -358,10 +358,10 @@ struct PenParserTests {
     @Test("Parses shadow, blur, and multiple effects")
     func effectVariants() throws {
         let doc = try loadFixture("parser-effect-variants.pen")
-        #expect(doc.firstPageChildren.count == 4)
+        #expect(doc.pages[0].children.count == 4)
 
         // Outer shadow
-        guard case let .rectangle(outerShadowData) = doc.firstPageChildren[0].kind else {
+        guard case let .rectangle(outerShadowData) = doc.pages[0].children[0].kind else {
             Issue.record("Expected rectangle")
             return
         }
@@ -380,7 +380,7 @@ struct PenParserTests {
         }
 
         // Inner shadow
-        guard case let .rectangle(innerShadowData) = doc.firstPageChildren[1].kind else {
+        guard case let .rectangle(innerShadowData) = doc.pages[0].children[1].kind else {
             Issue.record("Expected rectangle")
             return
         }
@@ -395,7 +395,7 @@ struct PenParserTests {
         }
 
         // Blur
-        guard case let .rectangle(blurData) = doc.firstPageChildren[2].kind else {
+        guard case let .rectangle(blurData) = doc.pages[0].children[2].kind else {
             Issue.record("Expected rectangle")
             return
         }
@@ -408,7 +408,7 @@ struct PenParserTests {
         }
 
         // Multiple effects
-        guard case let .rectangle(multiData) = doc.firstPageChildren[3].kind else {
+        guard case let .rectangle(multiData) = doc.pages[0].children[3].kind else {
             Issue.record("Expected rectangle")
             return
         }
@@ -430,10 +430,10 @@ struct PenParserTests {
     @Test("Parses plain text, flattened legacy runs, variable text, and textGrowth modes")
     func textContent() throws {
         let doc = try loadFixture("parser-text-content.pen")
-        #expect(doc.firstPageChildren.count == 5)
+        #expect(doc.pages[0].children.count == 5)
 
         // Plain text
-        guard case let .text(plainData) = doc.firstPageChildren[0].kind else {
+        guard case let .text(plainData) = doc.pages[0].children[0].kind else {
             Issue.record("Expected text kind")
             return
         }
@@ -447,28 +447,28 @@ struct PenParserTests {
         #expect(plainData.textAlignVertical == .middle)
 
         // The fixture's three styled runs, flattened by the version gate into one string
-        guard case let .text(richData) = doc.firstPageChildren[1].kind else {
+        guard case let .text(richData) = doc.pages[0].children[1].kind else {
             Issue.record("Expected text kind")
             return
         }
         #expect(richData.content == .literal("Bold Italic Colored"))
 
         // Fixed-width text
-        guard case let .text(fixedWidthData) = doc.firstPageChildren[2].kind else {
+        guard case let .text(fixedWidthData) = doc.pages[0].children[2].kind else {
             Issue.record("Expected text kind")
             return
         }
         #expect(fixedWidthData.textGrowth == .fixedWidth)
 
         // Fixed-width-height text
-        guard case let .text(fixedBothData) = doc.firstPageChildren[3].kind else {
+        guard case let .text(fixedBothData) = doc.pages[0].children[3].kind else {
             Issue.record("Expected text kind")
             return
         }
         #expect(fixedBothData.textGrowth == .fixedWidthHeight)
 
         // Variable text
-        guard case let .text(varData) = doc.firstPageChildren[4].kind else {
+        guard case let .text(varData) = doc.pages[0].children[4].kind else {
             Issue.record("Expected text kind")
             return
         }
@@ -562,15 +562,15 @@ struct PenParserTests {
     @Test("Parses reusable component and ref with descendant overrides")
     func reusableRef() throws {
         let doc = try loadFixture("parser-reusable-ref.pen")
-        #expect(doc.firstPageChildren.count == 3)
+        #expect(doc.pages[0].children.count == 3)
 
         // Reusable component
-        let component = doc.firstPageChildren[0]
+        let component = doc.pages[0].children[0]
         #expect(component.id == "card-component")
         #expect(component.common.reusable == true)
 
         // Ref with descendant overrides
-        let ref1 = doc.firstPageChildren[1]
+        let ref1 = doc.pages[0].children[1]
         #expect(ref1.id == "card-instance1")
         guard case let .ref(refData1) = ref1.kind else {
             Issue.record("Expected ref kind")
@@ -582,7 +582,7 @@ struct PenParserTests {
         #expect(descendants1["card-title"]?.properties["content"] == .string("Custom Title"))
 
         // Ref with enabled=false override
-        let ref2 = doc.firstPageChildren[2]
+        let ref2 = doc.pages[0].children[2]
         guard case let .ref(refData2) = ref2.kind else {
             Issue.record("Expected ref kind")
             return
@@ -607,17 +607,17 @@ struct PenParserTests {
     @Test("Preserves unknown node types and metadata through round-trip")
     func unknownProperties() throws {
         let doc = try loadFixture("parser-unknown-properties.pen")
-        #expect(doc.firstPageChildren.count == 2)
+        #expect(doc.pages[0].children.count == 2)
 
         // Known node with metadata
-        let knownNode = doc.firstPageChildren[0]
+        let knownNode = doc.pages[0].children[0]
         #expect(knownNode.id == "known-with-extras")
         let metadata = try #require(knownNode.common.metadata)
         #expect(metadata["customKey"] == .string("customValue"))
         #expect(metadata["version"] == .int(2))
 
         // Unknown node type
-        let unknownNode = doc.firstPageChildren[1]
+        let unknownNode = doc.pages[0].children[1]
         #expect(unknownNode.id == "future-node")
         #expect(unknownNode.common.name == "My Video")
         #expect(unknownNode.common.opacity == .literal(0.8))
@@ -637,7 +637,7 @@ struct PenParserTests {
     @Test("Parses context nodes alongside visual nodes")
     func contextHierarchy() throws {
         let doc = try loadFixture("parser-context-hierarchy.pen")
-        guard case let .frame(rootData) = doc.firstPageChildren[0].kind else {
+        guard case let .frame(rootData) = doc.pages[0].children[0].kind else {
             Issue.record("Expected frame root")
             return
         }
@@ -682,7 +682,7 @@ struct PenParserTests {
         #expect(vars["accentColor"]?.type == .color)
 
         // Root frame
-        guard case let .frame(rootData) = doc.firstPageChildren[0].kind else {
+        guard case let .frame(rootData) = doc.pages[0].children[0].kind else {
             Issue.record("Expected frame root")
             return
         }
@@ -763,8 +763,8 @@ struct PenParserTests {
         let doc = try PenParser.parse(json)
         // An older minor is read into the model and reports the model's version.
         #expect(doc.version == PenDocument.currentFormatVersion)
-        #expect(doc.firstPageChildren.count == 1)
-        #expect(doc.firstPageChildren[0].id == "r")
+        #expect(doc.pages[0].children.count == 1)
+        #expect(doc.pages[0].children[0].id == "r")
     }
 
     // MARK: - Error Cases
@@ -792,7 +792,7 @@ struct PenParserTests {
         """.utf8)
         let doc = try PenParser.parse(json)
         #expect(doc.version == PenDocument.currentFormatVersion)
-        #expect(doc.firstPageChildren.isEmpty)
+        #expect(doc.pages[0].children.isEmpty)
     }
 
     @Test("Missing children field throws decodingFailed")

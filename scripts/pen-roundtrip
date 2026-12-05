@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""pen-roundtrip — open and save .pen files with Woodcase, then with Pen, and say what each changed.
+
+For every input it writes, under `--out <dir>/<label>/`:
+
+  original.pen     a byte copy of the input (the input itself is never written)
+  woodcase.pen     that copy after `woodcase migrate --force` (Woodcase's open and save)
+  pen.pen          Pen's `pen interactive --in woodcase.pen --out pen.pen` with a plain `save()`
+  woodcase.diff    scripts/pen_diff.py original.pen woodcase.pen  (what Woodcase's save changed)
+  pen.diff         scripts/pen_diff.py woodcase.pen pen.pen       (what Pen's save changed)
+  pen.log          Pen's transcript
+
+The copies sit in a folder of symlinks to the input's siblings (dot entries and a bundle's
+`history/` left out), so imports and images resolve as they do beside the input while
+nothing is ever written next to it. `summary.tsv` in `--out` has one row per input:
+label, Woodcase's exit, Pen's exit, the counts of `-` (dropped), `~` (changed) and `+`
+(added) lines in each diff, and the input's path.
+
+    scripts/pen-roundtrip --out <dir> --woodcase .build/debug/woodcase [--jobs 4] \\
+        [--label-map <file.tsv>] <file.pen>...
+
+`--label-map` names each output folder from a `label<TAB>path` file instead of the
+input's file name, so a record can refer to private files by a neutral label.
+
+Needs the `pen` CLI, logged in, and the Bash sandbox disabled. Standard library only.
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SKIPPED_SIBLINGS = {"history"}
+
+
+def link_siblings(source_dir, work):
+    for entry in os.listdir(source_dir):
+        if entry.startswith(".") or entry in SKIPPED_SIBLINGS or entry.endswith(".pen"):
+            continue
+        os.symlink(os.path.join(source_dir, entry), os.path.join(work, entry))
+    # A sibling .pen may be an imported library: link it too, under its own name.
+    for entry in os.listdir(source_dir):
+        if entry.endswith(".pen") and not entry.startswith("."):
+            target = os.path.join(work, entry)
+            if not os.path.exists(target):
+                os.symlink(os.path.join(source_dir, entry), target)
+
+
+def count(diff_text):
+    lines = diff_text.splitlines()
+    return [sum(1 for line in lines if line.lstrip().startswith(mark + " ")) for mark in "-~+"]
+
+
+def pen_diff(before, after, path):
+    result = subprocess.run([sys.executable, os.path.join(HERE, "pen_diff.py"), before, after],
+                            capture_output=True, text=True)
+    with open(path, "w") as handle:
+        handle.write(result.stdout + result.stderr)
+    return result.stdout
+
+
+def run(label, source, out, woodcase):
+    folder = os.path.join(out, label)
+    shutil.rmtree(folder, ignore_errors=True)
+    work = os.path.join(folder, "work")
+    os.makedirs(work)
+    link_siblings(os.path.dirname(os.path.abspath(source)), work)
+    original = os.path.join(folder, "original.pen")
+    shutil.copyfile(source, original)
+    # Never the input's own name: that name in `work` is a link to the input itself.
+    copy = os.path.join(work, "__roundtrip__.pen")
+    shutil.copyfile(source, copy)
+    migrated = subprocess.run([woodcase, "migrate", "--force", "--as", "pen-roundtrip", copy],
+                              capture_output=True, text=True)
+    with open(os.path.join(folder, "woodcase.log"), "w") as handle:
+        handle.write(migrated.stdout + migrated.stderr)
+    woodcase_pen = os.path.join(folder, "woodcase.pen")
+    shutil.copyfile(copy, woodcase_pen)
+    pen_out = os.path.join(work, "__pen__.pen")
+    saved = subprocess.run(["pen", "interactive", "--in", copy, "--out", pen_out],
+                           input="save()\nexit()\n", capture_output=True, text=True)
+    with open(os.path.join(folder, "pen.log"), "w") as handle:
+        handle.write(saved.stdout + saved.stderr)
+    pen_pen = os.path.join(folder, "pen.pen")
+    counts = [""] * 6
+    counts[:3] = count(pen_diff(original, woodcase_pen, os.path.join(folder, "woodcase.diff")))
+    if os.path.exists(pen_out) and os.path.getsize(pen_out) > 0:
+        shutil.copyfile(pen_out, pen_pen)
+        counts[3:] = count(pen_diff(woodcase_pen, pen_pen, os.path.join(folder, "pen.diff")))
+    pen_status = saved.returncode if os.path.exists(pen_pen) else "no-save"
+    return [label, str(migrated.returncode), str(pen_status)] + [str(c) for c in counts] + [source]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--woodcase", required=True)
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--label-map")
+    parser.add_argument("inputs", nargs="*")
+    args = parser.parse_args()
+    pairs = []
+    if args.label_map:
+        with open(args.label_map) as handle:
+            for line in handle:
+                fields = line.rstrip("\n").split("\t")
+                if len(fields) >= 2:
+                    pairs.append((fields[0], fields[-1]))
+    for source in args.inputs:
+        pairs.append((os.path.splitext(os.path.basename(source))[0], source))
+    os.makedirs(args.out, exist_ok=True)
+    woodcase = os.path.abspath(args.woodcase)
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        rows = list(pool.map(lambda pair: run(pair[0], pair[1], args.out, woodcase), pairs))
+    header = ["label", "woodcase", "pen", "wc-", "wc~", "wc+", "pen-", "pen~", "pen+", "path"]
+    with open(os.path.join(args.out, "summary.tsv"), "w") as handle:
+        for row in [header] + rows:
+            handle.write("\t".join(row) + "\n")
+    for row in rows:
+        print("\t".join(row[:-1]))
+
+
+if __name__ == "__main__":
+    main()

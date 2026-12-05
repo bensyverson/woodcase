@@ -61,7 +61,7 @@ struct PenMeshGradientFixtureTests {
             }
             children.forEach(visit)
         }
-        document.firstPageChildren.forEach(visit)
+        document.pages[0].children.forEach(visit)
         return result
     }
 

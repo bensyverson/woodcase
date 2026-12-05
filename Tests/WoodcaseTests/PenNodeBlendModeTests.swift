@@ -13,7 +13,7 @@ import Testing
 struct PenNodeBlendModeTests {
     private func node(_ json: String) throws -> PenNode {
         let document = try PenParser.parse(#"{"version": "2.19", "children": ["# + json + "]}")
-        return try #require(document.firstPageChildren.first)
+        return try #require(document.pages[0].children.first)
     }
 
     /// The node's JSON object as the file writes it.

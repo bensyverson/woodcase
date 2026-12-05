@@ -65,7 +65,7 @@ struct PenFormat220MigrationTests {
         let doc = try PenParser.parse(document(version: "2.20", children: shadowAndImage), diagnostics: diagnostics)
         #expect(doc.version == PenDocument.currentFormatVersion)
         #expect(diagnostics.diagnostics.isEmpty, "\(diagnostics.diagnostics)")
-        let node = try #require(doc.firstPageChildren.first)
+        let node = try #require(doc.pages[0].children.first)
         #expect(try shadow(of: node).shadowType == .inner)
         #expect(try imageMode(of: node) == nil)
     }
@@ -77,7 +77,7 @@ struct PenFormat220MigrationTests {
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: "2.19", children: shadowAndImage), diagnostics: diagnostics)
         #expect(doc.version == PenDocument.currentFormatVersion)
-        let node = try #require(doc.firstPageChildren.first)
+        let node = try #require(doc.pages[0].children.first)
         #expect(try shadow(of: node).shadowType == .inner)
         #expect(diagnostics.diagnostics.isEmpty, "\(diagnostics.diagnostics)")
     }
@@ -86,7 +86,7 @@ struct PenFormat220MigrationTests {
     func format219MissingModeIsStretch() throws {
         let children = #"[{"id":"R1","type":"rectangle","width":10,"height":10,"fill":{"type":"image","url":"./a.png"}}]"#
         let doc = try PenParser.parse(document(version: "2.19", children: children))
-        #expect(try imageMode(of: #require(doc.firstPageChildren.first)) == .stretch)
+        #expect(try imageMode(of: #require(doc.pages[0].children.first)) == .stretch)
     }
 
     @Test("A 2.19 file survives a write by the current model with its inner shadow and its stretch")
@@ -95,7 +95,7 @@ struct PenFormat220MigrationTests {
         #expect(!outcome.wasAlreadyCurrent)
         #expect(outcome.writtenVersion == PenDocument.currentFormatVersion)
         let reread = try PenParser.parse(outcome.data)
-        let node = try #require(reread.firstPageChildren.first)
+        let node = try #require(reread.pages[0].children.first)
         #expect(try shadow(of: node).shadowType == .inner)
         #expect(try imageMode(of: node) == .stretch)
     }
@@ -111,15 +111,15 @@ struct PenFormat220MigrationTests {
         #expect(written.contains(#""cover""#) && written.contains(#""contain""#))
         #expect(!written.contains(#""fill" : "fill""#) && !written.contains(#""fit""#))
         let reread = try PenParser.parse(outcome.data)
-        #expect(try imageMode(of: reread.firstPageChildren[0]) == .cover)
-        #expect(try imageMode(of: reread.firstPageChildren[1]) == .contain)
+        #expect(try imageMode(of: reread.pages[0].children[0]) == .cover)
+        #expect(try imageMode(of: reread.pages[0].children[1]) == .contain)
     }
 
     @Test("A 2.20 image with no mode is placed as cover, the 2.20 default")
     func format220MissingModeIsCover() throws {
         let children = #"[{"id":"R1","type":"rectangle","width":10,"height":10,"fill":{"type":"image","url":"./a.png"}}]"#
         let doc = try PenParser.parse(document(version: "2.20", children: children))
-        guard case let .image(image)? = try rectangle(#require(doc.firstPageChildren.first)).fills?.all.first else {
+        guard case let .image(image)? = try rectangle(#require(doc.pages[0].children.first)).fills?.all.first else {
             Issue.record("no image fill")
             return
         }
@@ -135,7 +135,7 @@ struct PenFormat220MigrationTests {
         let diagnostics = PenDiagnosticCollector()
         let doc = try PenParser.parse(document(version: version, children: shadowAndImage), diagnostics: diagnostics)
         #expect(doc.version == PenDocument.currentFormatVersion)
-        let node = try #require(doc.firstPageChildren.first)
+        let node = try #require(doc.pages[0].children.first)
         #expect(try shadow(of: node).shadowType == .outer)
         #expect(try imageMode(of: node) == .stretch)
         #expect(diagnostics.diagnostics.contains { $0.message.contains("inner") && $0.nodeID == "R1" })

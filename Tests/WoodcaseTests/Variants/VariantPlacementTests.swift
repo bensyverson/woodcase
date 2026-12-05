@@ -92,14 +92,14 @@ struct VariantPlacementTests {
     func detach() throws {
         let editable = try Self.editable()
         try editable.apply(.detachRef(.init(refNodeID: "inst1")))
-        let node = try #require(editable.materialize().firstPageChildren.first { $0.common.name == "One" })
+        let node = try #require(editable.materialize().pages[0].children.first { $0.common.name == "One" })
         #expect(Self.position(of: node) == [62, 12])
     }
 
     @Test("Expanding the file places the instance as the store does")
     func filePipeline() throws {
         let expanded = try PenRefExpander.expand(Self.document())
-        let node = try #require(expanded.firstPageChildren.first { $0.id == "inst1/vb" })
+        let node = try #require(expanded.pages[0].children.first { $0.id == "inst1/vb" })
         #expect(Self.position(of: node) == [62, 12])
     }
 

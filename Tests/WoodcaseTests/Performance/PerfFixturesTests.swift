@@ -16,7 +16,7 @@ struct PerfFixturesTests {
     func fileParses(file: PerfFixtureFile) throws {
         #expect(FileManager.default.fileExists(atPath: file.url.path))
         let document = try PenParser.parse(contentsOf: file.url)
-        #expect(!document.firstPageChildren.isEmpty)
+        #expect(!document.pages[0].children.isEmpty)
     }
 
     @Test("The mockup-shaped tree is wraps + 8 deep, with every id unique")

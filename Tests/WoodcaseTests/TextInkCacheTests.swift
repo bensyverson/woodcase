@@ -194,7 +194,7 @@ struct TextInkCacheTests {
           "fontSize": 16, "fontStyle": "italic"}]}
         """
         let document = try PenParser.parse(Data(json.utf8))
-        let node = try #require(document.firstPageChildren.first)
+        let node = try #require(document.pages[0].children.first)
         let rect = try #require(PenLayoutEngine.layout(document)["t"])
         let box = PenRect(x: 0, y: 0, width: rect.width, height: rect.height)
         let layout = try #require(PenTextLayout(node, box: CGSize(width: box.width, height: box.height)))

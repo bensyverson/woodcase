@@ -46,7 +46,7 @@ struct KitLibraryFixtureTests {
 
     @Test("The library is library-scale: 80+ reusable components")
     func libraryScale() throws {
-        let reusable = try Self.flatten(library().firstPageChildren).filter { $0.node.common.reusable == true }
+        let reusable = try Self.flatten(library().pages[0].children).filter { $0.node.common.reusable == true }
         #expect(reusable.count >= 80, "only \(reusable.count) reusable components")
     }
 
@@ -91,7 +91,7 @@ struct KitLibraryFixtureTests {
 
     @Test("A two-deep library ref chain expands, and slash-path overrides reach through it")
     func chainAndSlashPathOverrides() throws {
-        let nodes = try Self.flatten(banking(theme: ["scheme": "day", "V:scheme": "day"]).firstPageChildren)
+        let nodes = try Self.flatten(banking(theme: ["scheme": "day", "V:scheme": "day"]).pages[0].children)
         let icons = nodes.compactMap { entry -> String? in
             guard entry.node.id.hasPrefix("8ruxp/"), entry.node.id.hasSuffix("V:\(Kit.largeMark)"),
                   case let .icon(data) = entry.node.kind, case let .literal(name) = data.icon
@@ -105,7 +105,7 @@ struct KitLibraryFixtureTests {
     func disabledCaptionOutOfLayout() throws {
         let document = try banking(theme: ["scheme": "day", "V:scheme": "day"])
         let rects = PenLayoutEngine.layout(document)
-        let captions = Self.flatten(document.firstPageChildren).filter {
+        let captions = Self.flatten(document.pages[0].children).filter {
             $0.node.id.hasPrefix("8ruxp/") && $0.node.id.hasSuffix("V:\(Kit.largeCaption)")
         }
         try #require(captions.count == 4)
@@ -119,7 +119,7 @@ struct KitLibraryFixtureTests {
 
     @Test("A placed screen's theme reaches library nodes on two axes at once")
     func twoAxisThemeAcrossTheImport() throws {
-        let nodes = try Self.flatten(banking(theme: ["scheme": "day", "V:scheme": "day"]).firstPageChildren)
+        let nodes = try Self.flatten(banking(theme: ["scheme": "day", "V:scheme": "day"]).pages[0].children)
         func bellFill(screen: String) -> String? {
             nodes.first {
                 $0.node.id.hasPrefix("\(screen)/") && $0.node.id.hasSuffix("V:\(Kit.softGlyph)")
@@ -157,7 +157,7 @@ struct KitLibraryFixtureTests {
 
     /// Every node of `document` by id; the first wins on a repeat.
     private static func index(_ document: PenDocument) -> [String: Entry] {
-        Dictionary(flatten(document.firstPageChildren).map { ($0.node.id, $0) }, uniquingKeysWith: { first, _ in first })
+        Dictionary(flatten(document.pages[0].children).map { ($0.node.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// A solid fill's color, lowercased, however the JSON spelled it.

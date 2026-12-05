@@ -24,7 +24,7 @@ Render
 
 ## Features
 
-- **Parser** — Decode .pen JSON into a strongly-typed Swift model (`PenDocument`, `PenNode`, 14 node types). Round-trips cleanly: parse → encode → parse produces identical output. Unknown node types and properties are preserved for forward compatibility. Documents older than 2.11 are rewritten to the current 2.17 shape on load.
+- **Parser** — Decode .pen JSON into a strongly-typed Swift model (`PenDocument` with its `PenPage`s, `PenNode`, every node type of format 2.26, a `variants` set included). Round-trips cleanly: parse → encode → parse produces identical output. Unknown node types and properties are preserved for forward compatibility. Documents older than 2.26 are migrated to the 2.26 shape on load: top-level nodes into a page, `prompt` and `context` nodes into colored notes, Woodcase's own dash and note tint into native `strokeDash` and `note.color`.
 
 - **Variable Resolver** — Walk the document tree and replace `$variable` references with resolved literal values. Supports themed variables (e.g. light/dark mode), variable-to-variable chains with cycle detection, and external overrides for runtime values.
 

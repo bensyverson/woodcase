@@ -18,7 +18,7 @@ struct PenClipConnectorTests {
 
         #expect(clip.contentIDs == ["CardA", "CardB"])
         #expect(clip.connectorIDs == ["KAB", "KTB"])
-        let roots = clip.document.firstPageChildren.map(\.id)
+        let roots = clip.document.pages[0].children.map(\.id)
         #expect(roots.prefix(4) == ["CardA", "CardB", "KAB", "KTB"])
         #expect(!roots.contains("KAC"))
         #expect(!roots.contains("KChip"))
@@ -29,7 +29,7 @@ struct PenClipConnectorTests {
     @Test("A carried connector's ends name the copies in the clip")
     func endsNameTheCopies() throws {
         let clip = try PenClip.extract(nodeIDs: ["CardA", "CardB"], from: ConnectorFixture.document())
-        let roots = PenClipFixture.index(clip.document.firstPageChildren)
+        let roots = PenClipFixture.index(clip.document.pages[0].children)
 
         #expect(ConnectorFixture.ends(of: roots["KAB"]) == ["CardA", "CardB"])
         #expect(ConnectorFixture.ends(of: roots["KTB"]) == ["Title", "CardB"])
@@ -51,7 +51,7 @@ struct PenClipConnectorTests {
         #expect(clip.connectorIDs == ["KChip"])
         let drawn = try #require(clip.contentIDs.last)
         #expect(drawn != "Chip/Label")
-        let roots = PenClipFixture.index(clip.document.firstPageChildren)
+        let roots = PenClipFixture.index(clip.document.pages[0].children)
         #expect(ConnectorFixture.ends(of: roots["KChip"]) == [drawn, "CardA"])
     }
 
@@ -60,7 +60,7 @@ struct PenClipConnectorTests {
         let clip = try PenClip.extract(nodeIDs: ["CardA", "Chip"], from: ConnectorFixture.document())
 
         #expect(clip.connectorIDs == ["KChip"])
-        let roots = PenClipFixture.index(clip.document.firstPageChildren)
+        let roots = PenClipFixture.index(clip.document.pages[0].children)
         #expect(ConnectorFixture.ends(of: roots["KChip"]) == ["Chip/Label", "CardA"])
     }
 

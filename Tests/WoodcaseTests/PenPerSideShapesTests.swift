@@ -57,7 +57,7 @@ struct PenPerSideShapesTests {
         {"version": "2.17", "children": [{"type": "frame", "id": "Brd01", "layout": "none", "width": 200, "height": 160,
           "children": [{"type": "\(type)", "id": "Shp01", "x": 30, "y": 30, "width": 140, "height": 100, \(keys)}]}]}
         """)
-        guard case let .frame(board) = document.firstPageChildren.first?.kind else { throw CancellationError() }
+        guard case let .frame(board) = document.pages[0].children.first?.kind else { throw CancellationError() }
         return try #require(board.children?.first)
     }
 

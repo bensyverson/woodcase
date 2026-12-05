@@ -56,8 +56,8 @@ struct OutsideWriteTests {
     /// back — no lock, no log, no revision.
     private static func rewriteFromOutside(_ url: URL, name: String) throws {
         var document = try PenParser.parse(Data(contentsOf: url))
-        guard !document.firstPageChildren.isEmpty else { throw TestFailure.noSuchNode("children") }
-        document.firstPageChildren[0].common.name = name
+        guard !document.pages[0].children.isEmpty else { throw TestFailure.noSuchNode("children") }
+        document.pages[0].children[0].common.name = name
         try PenParser.encodeForFile(document).write(to: url)
     }
 

@@ -329,7 +329,7 @@ struct PenStrokeMigrationRuleTests {
         """
         let diagnostics = PenDiagnosticCollector()
         let document = try PenParser.parse(Data(json.utf8), diagnostics: diagnostics)
-        let data = try #require(document.firstPageChildren.first.flatMap { node -> PenNode.RectangleData? in
+        let data = try #require(document.pages[0].children.first.flatMap { node -> PenNode.RectangleData? in
             if case let .rectangle(data) = node.kind {
                 data
             } else {
@@ -340,7 +340,7 @@ struct PenStrokeMigrationRuleTests {
         #expect(data.strokeWidth == .uniform(.literal(2)))
         #expect(data.strokeLinecap == .square)
         #expect(data.strokeAlignment == .outer)
-        #expect(document.firstPageChildren.first?.strokeDash == PenStrokeDash(lengths: [5, 3]))
+        #expect(document.pages[0].children.first?.strokeDash == PenStrokeDash(lengths: [5, 3]))
         #expect(!diagnostics.diagnostics.contains { $0.message.contains("dashPattern") })
     }
 }

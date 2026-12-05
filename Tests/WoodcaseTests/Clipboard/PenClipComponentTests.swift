@@ -18,7 +18,7 @@ struct PenClipComponentTests {
         let clip = try PenClip.extract(nodeIDs: ["BtnI"], from: document)
 
         #expect(clip.contentIDs == ["BtnI"])
-        #expect(clip.document.firstPageChildren.map(\.id) == ["BtnI", "Icon", "Btn"])
+        #expect(clip.document.pages[0].children.map(\.id) == ["BtnI", "Icon", "Btn"])
         PenClipFixture.expectSelfContained(clip)
     }
 
@@ -28,7 +28,7 @@ struct PenClipComponentTests {
 
         let clip = try PenClip.extract(nodeIDs: ["BtnI"], from: document)
 
-        let roots = Dictionary(uniqueKeysWithValues: clip.document.firstPageChildren.map { ($0.id, $0) })
+        let roots = Dictionary(uniqueKeysWithValues: clip.document.pages[0].children.map { ($0.id, $0) })
         guard case let .ref(data)? = roots["BtnI"]?.kind else {
             Issue.record("the copied instance is not a ref")
             return
@@ -44,7 +44,7 @@ struct PenClipComponentTests {
 
         let clip = try PenClip.extract(nodeIDs: ["AliasI"], from: document)
 
-        #expect(clip.document.firstPageChildren.map(\.id) == ["AliasI", "Icon", "Btn", "Alias"])
+        #expect(clip.document.pages[0].children.map(\.id) == ["AliasI", "Icon", "Btn", "Alias"])
         PenClipFixture.expectSelfContained(clip)
     }
 
@@ -54,8 +54,8 @@ struct PenClipComponentTests {
 
         let clip = try PenClip.extract(nodeIDs: ["OuterI"], from: document)
 
-        #expect(clip.document.firstPageChildren.map(\.id) == ["OuterI", "Outer"])
-        #expect(PenClipFixture.allIDs(in: clip.document.firstPageChildren).contains("Inner"))
+        #expect(clip.document.pages[0].children.map(\.id) == ["OuterI", "Outer"])
+        #expect(PenClipFixture.allIDs(in: clip.document.pages[0].children).contains("Inner"))
         PenClipFixture.expectSelfContained(clip)
     }
 
@@ -66,7 +66,7 @@ struct PenClipComponentTests {
         let clip = try PenClip.extract(nodeIDs: ["Icon", "BtnI"], from: document)
 
         #expect(clip.contentIDs == ["Icon", "BtnI"])
-        #expect(clip.document.firstPageChildren.map(\.id) == ["Icon", "BtnI", "Btn"])
+        #expect(clip.document.pages[0].children.map(\.id) == ["Icon", "BtnI", "Btn"])
         PenClipFixture.expectSelfContained(clip)
     }
 
@@ -79,7 +79,7 @@ struct PenClipComponentTests {
 
         #expect(clip.contentIDs.count == 2)
         #expect(clip.contentIDs.first != "Lbl")
-        #expect(clip.document.firstPageChildren.map(\.id).suffix(2) == ["Icon", "Btn"])
+        #expect(clip.document.pages[0].children.map(\.id).suffix(2) == ["Icon", "Btn"])
         #expect(clip == again)
         PenClipFixture.expectSelfContained(clip)
     }
@@ -91,7 +91,7 @@ struct PenClipComponentTests {
         let clip = try PenClip.extract(nodeIDs: ["BtnI"], from: document)
 
         let expanded = EditableDocument(from: clip.document).expanded(for: .canvas)
-        let index = PenClipFixture.index(expanded.firstPageChildren)
+        let index = PenClipFixture.index(expanded.pages[0].children)
         #expect(index["BtnI/IcoRef/Icon"] != nil)
         guard case let .text(label)? = index["BtnI/Lbl"]?.kind else {
             Issue.record("the instance's label did not expand")

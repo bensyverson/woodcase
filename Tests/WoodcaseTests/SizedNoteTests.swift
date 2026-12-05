@@ -123,7 +123,7 @@ struct SizedNoteTests {
     @Test("A note's width and fontSize are claimed by the model, not kept as extras")
     func sizeIsNotAnExtra() throws {
         let document = try PenParser.parse(Self.board)
-        let board = try #require(document.firstPageChildren.first)
+        let board = try #require(document.pages[0].children.first)
         guard case let .frame(frame) = board.kind else {
             Issue.record("the board is not a frame")
             return
@@ -192,7 +192,7 @@ struct SizedNoteTests {
         }
         """
         let document = try PenParser.parse(file)
-        let note = try #require(document.firstPageChildren.first)
+        let note = try #require(document.pages[0].children.first)
         #expect(try number(NodePropertyCodec.value(at: "kind.width", of: note)) == 0)
         #expect(try number(NodePropertyCodec.value(at: "kind.fontSize", of: note)) == 16)
         let written = try PenParser.encodeForFile(document)
@@ -223,9 +223,9 @@ struct SizedNoteTests {
     @Test("An instance override of a note's fontSize applies")
     func overrideOfFontSizeApplies() throws {
         let expanded = try PenRefExpander.expand(PenParser.parse(Self.component), for: .canvas)
-        let note = try #require(notes(in: expanded.firstPageChildren).first { $0.id != "Nte01" })
+        let note = try #require(notes(in: expanded.pages[0].children).first { $0.id != "Nte01" })
         #expect(try number(NodePropertyCodec.value(at: "kind.fontSize", of: note)) == 24)
-        let definition = try #require(notes(in: expanded.firstPageChildren).first { $0.id == "Nte01" })
+        let definition = try #require(notes(in: expanded.pages[0].children).first { $0.id == "Nte01" })
         #expect(try number(NodePropertyCodec.value(at: "kind.fontSize", of: definition)) == 13)
     }
 
@@ -240,7 +240,7 @@ struct SizedNoteTests {
         )
 
         let (expanded, _) = document.expandedDocument()
-        let note = try #require(notes(in: expanded.firstPageChildren).first { $0.id != "Nte01" })
+        let note = try #require(notes(in: expanded.pages[0].children).first { $0.id != "Nte01" })
         #expect(try number(NodePropertyCodec.value(at: "kind.fontSize", of: note)) == 30)
     }
 
@@ -257,7 +257,7 @@ struct SizedNoteTests {
         }
         """
         let resolved = try PenVariableResolver.resolve(PenParser.parse(json))
-        let note = try #require(resolved.firstPageChildren.first)
+        let note = try #require(resolved.pages[0].children.first)
         #expect(try number(NodePropertyCodec.value(at: "kind.fontSize", of: note)) == 17)
         #expect(try number(NodePropertyCodec.value(at: "kind.width", of: note)) == 17)
     }

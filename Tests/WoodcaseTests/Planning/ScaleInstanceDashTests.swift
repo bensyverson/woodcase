@@ -44,7 +44,7 @@ struct ScaleInstanceDashTests {
         #expect(children.dropFirst().first?.strokeDash?.lengths == (native ? [10, 10] : [6, 6]))
         #expect(children.last?.common.metadata?.textSpans?.runs.first?.fontSize == 20)
         #expect(try PenParser.encodeToString(document.materialize()) != component)
-        let scaled = try #require(document.materialize().spellingStrokeDashes().firstPageChildren.last)
+        let scaled = try #require(document.materialize().spellingStrokeDashes().pages[0].children.last)
         guard case let .ref(data) = scaled.kind else {
             Issue.record("Ref01 is no longer an instance")
             return

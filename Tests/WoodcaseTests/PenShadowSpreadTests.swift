@@ -18,7 +18,7 @@ struct PenShadowSpreadTests {
            "metadata": {"type": "woodcase", "woodcase": {\(woodcase)}}}
         ]}
         """
-        return try #require(PenParser.parse(json).firstPageChildren.first)
+        return try #require(PenParser.parse(json).pages[0].children.first)
     }
 
     /// One entry, `spread` for effect `index`, made for `shadow`.

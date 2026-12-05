@@ -22,7 +22,7 @@ struct TurnedFillSizesTests {
             [String: PenRect].self,
             from: Data(contentsOf: fixturesDir.appendingPathComponent("render-turned-fill.layout.json"))
         )
-        let containers = document.firstPageChildren.flatMap { board -> [PenNode] in
+        let containers = document.pages[0].children.flatMap { board -> [PenNode] in
             guard case let .frame(data) = board.kind else { return [] }
             return data.children ?? []
         }
@@ -107,7 +107,7 @@ struct TurnedFillSizesTests {
     private static func sizes(children: [String]) throws -> TurnedFillSizes {
         let json = ##"{"version": "2.17", "children": [{"type": "frame", "id": "p", "layout": "horizontal", "width": 300, "height": 120, "padding": 10, "gap": 10, "children": [\##(children.joined(separator: ","))]}]}"##
         let document = try PenParser.parse(Data(json.utf8))
-        guard case let .frame(data) = try #require(document.firstPageChildren.first).kind else { throw TestFailure.notAFrame }
+        guard case let .frame(data) = try #require(document.pages[0].children.first).kind else { throw TestFailure.notAFrame }
         return TurnedFillSizes(container: data)
     }
 

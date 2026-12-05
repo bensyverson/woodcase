@@ -75,7 +75,7 @@ enum NestedDetachFixture {
 
     /// The fill a rectangle of the canvas expansion draws with, or `nil`.
     static func fill(of expandedID: String, in document: EditableDocument) -> PenFills? {
-        var pending = PenRefExpander.expand(document.materialize(), for: .canvas).firstPageChildren
+        var pending = PenRefExpander.expand(document.materialize(), for: .canvas).pages[0].children
         while let node = pending.popLast() {
             if node.id == expandedID {
                 guard case let .rectangle(data) = node.kind else { return nil }

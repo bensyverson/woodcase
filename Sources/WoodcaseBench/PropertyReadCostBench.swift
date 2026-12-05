@@ -22,7 +22,7 @@ enum PropertyReadCostBench {
 
     private static func run() throws {
         let app = try PenParser.parse(contentsOf: PerfFixtureFile.woodcaseApp.url)
-        let nodes = PenNode.flatten(app.firstPageChildren)
+        let nodes = PenNode.flatten(app.pages[0].children)
         let pairs = nodes.flatMap { node in NodePropertyCodec.paths(for: node).map { (node, $0) } }
         print("PROBE woodcase-app nodes \(nodes.count) reads \(pairs.count)")
         try BenchClock.measure("woodcase-app every path of every node", runs: 5) {
@@ -32,7 +32,7 @@ enum PropertyReadCostBench {
         }
 
         let synthetic = SyntheticPenDocument.make(nodeCount: SyntheticPenDocument.budgetNodeCount)
-        guard let board = synthetic.firstPageChildren.first else { return }
+        guard let board = synthetic.pages[0].children.first else { return }
         print("PROBE synthetic board descendants \(PenNode.flatten([board]).count - 1)")
         try BenchClock.measure("synthetic board kind.width", runs: 51) {
             _ = try NodePropertyCodec.value(at: "kind.width", of: board)

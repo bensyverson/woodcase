@@ -55,7 +55,7 @@ public enum PenImportResolver {
                 definitions.components["\(alias):\(component.id)"]
             }
             if result.pages.isEmpty {
-                result.firstPageChildren = components
+                result.pages = [PenPage(id: PenPage.newID(avoiding: PenDocument.idsTakenFromNewPage(in: components)), children: components)]
             } else {
                 result.pages[page].children += components
             }

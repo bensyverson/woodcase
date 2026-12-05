@@ -59,8 +59,8 @@ struct PenImportResolverTests {
 
         let resolved = PenImportResolver.resolve(doc, libraries: [:])
 
-        #expect(resolved.firstPageChildren.count == 1)
-        #expect(resolved.firstPageChildren[0].id == "frame1")
+        #expect(resolved.pages[0].children.count == 1)
+        #expect(resolved.pages[0].children[0].id == "frame1")
         #expect(resolved.imports == nil)
     }
 
@@ -80,9 +80,9 @@ struct PenImportResolverTests {
         let resolved = PenImportResolver.resolve(host, libraries: ["pencil:my-lib.pen": library])
 
         // Host child should still be there
-        #expect(resolved.firstPageChildren.contains { $0.id == "page1" })
+        #expect(resolved.pages[0].children.contains { $0.id == "page1" })
         // Library component should be merged with prefixed ID
-        #expect(resolved.firstPageChildren.contains { $0.id == "V:btnBase" })
+        #expect(resolved.pages[0].children.contains { $0.id == "V:btnBase" })
         // Imports field should be cleared
         #expect(resolved.imports == nil)
     }
@@ -113,7 +113,7 @@ struct PenImportResolverTests {
         let resolved = PenImportResolver.resolve(host, libraries: ["pencil:lib.pen": library])
 
         // Find the outer component
-        let card = resolved.firstPageChildren.first { $0.id == "V:card1" }
+        let card = resolved.pages[0].children.first { $0.id == "V:card1" }
         #expect(card != nil)
 
         // The ref inside it should point to V:icon1
@@ -239,7 +239,7 @@ struct PenImportResolverTests {
         let host = makeDocument(imports: ["V": "pencil:lib.pen"])
         let resolved = PenImportResolver.resolve(host, libraries: ["pencil:lib.pen": library])
 
-        let card = resolved.firstPageChildren.first { $0.id == "V:card1" }
+        let card = resolved.pages[0].children.first { $0.id == "V:card1" }
         if case let .frame(data) = card?.kind,
            case let .single(fill) = data.fills,
            case let .color(colorFill) = fill
@@ -266,7 +266,7 @@ struct PenImportResolverTests {
         let host = makeDocument(imports: ["V": "pencil:lib.pen"])
         let resolved = PenImportResolver.resolve(host, libraries: ["pencil:lib.pen": library])
 
-        let box = resolved.firstPageChildren.first { $0.id == "V:box1" }
+        let box = resolved.pages[0].children.first { $0.id == "V:box1" }
         if case let .rectangle(data) = box?.kind,
            case let .single(fill) = data.fills,
            case let .shorthand(str) = fill
@@ -293,7 +293,7 @@ struct PenImportResolverTests {
         let host = makeDocument(imports: ["V": "pencil:lib.pen"])
         let resolved = PenImportResolver.resolve(host, libraries: ["pencil:lib.pen": library])
 
-        let line = resolved.firstPageChildren.first { $0.id == "V:line1" }
+        let line = resolved.pages[0].children.first { $0.id == "V:line1" }
         if case let .rectangle(data) = line?.kind,
            case let .single(fill) = data.stroke,
            case let .shorthand(str) = fill
@@ -334,7 +334,7 @@ struct PenImportResolverTests {
         let host = makeDocument(imports: ["V": "pencil:lib.pen"])
         let resolved = PenImportResolver.resolve(host, libraries: ["pencil:lib.pen": library])
 
-        let card = resolved.firstPageChildren.first { $0.id == "V:card1" }
+        let card = resolved.pages[0].children.first { $0.id == "V:card1" }
         if case let .frame(data) = card?.kind,
            let children = data.children,
            let refChild = children.first,
@@ -366,8 +366,8 @@ struct PenImportResolverTests {
             "pencil:lib2.pen": lib2,
         ])
 
-        #expect(resolved.firstPageChildren.contains { $0.id == "A:btn1" })
-        #expect(resolved.firstPageChildren.contains { $0.id == "B:card1" })
+        #expect(resolved.pages[0].children.contains { $0.id == "A:btn1" })
+        #expect(resolved.pages[0].children.contains { $0.id == "B:card1" })
     }
 
     @Test("A library's own imports are not followed, as in Pen")
@@ -404,10 +404,10 @@ struct PenImportResolverTests {
         ])
 
         // outerLib's card1 should be V:card1
-        #expect(resolved.firstPageChildren.contains { $0.id == "V:card1" })
+        #expect(resolved.pages[0].children.contains { $0.id == "V:card1" })
         // Pen reads one level of imports: outerLib's own `I` is never loaded, so its
         // ref to I:icon1 — prefixed V:I:icon1 — names no component in either tool.
-        #expect(!resolved.firstPageChildren.contains { $0.id == "V:I:icon1" })
+        #expect(!resolved.pages[0].children.contains { $0.id == "V:I:icon1" })
     }
 
     @Test("Circular imports terminate, because a library's imports are not followed")
@@ -430,9 +430,9 @@ struct PenImportResolverTests {
         ])
 
         // The direct import's component arrives...
-        #expect(resolved.firstPageChildren.contains { $0.id == "X:from1" })
+        #expect(resolved.pages[0].children.contains { $0.id == "X:from1" })
         // ...and lib1's own import of lib2 is not followed, as in Pen.
-        #expect(!resolved.firstPageChildren.contains { $0.id == "X:B:from2" })
+        #expect(!resolved.pages[0].children.contains { $0.id == "X:B:from2" })
     }
 
     // MARK: - Definitions without a merge
@@ -456,7 +456,7 @@ struct PenImportResolverTests {
         #expect(definitions.themes == ["V:mode": ["light", "dark"]])
         // Merged into a document, they bring variables and axes and never a root.
         let merged = definitions.merged(into: host)
-        #expect(merged.firstPageChildren.map(\.id) == ["page1"])
+        #expect(merged.pages[0].children.map(\.id) == ["page1"])
         #expect(merged.variables?["V:ink"] != nil)
         #expect(merged.themes?["V:mode"] == ["light", "dark"])
         #expect(merged.imports == host.imports)
@@ -478,7 +478,7 @@ struct PenImportResolverTests {
             throw ResolverError.notFound
         }
 
-        #expect(resolved.firstPageChildren.contains { $0.id == "L:lazy1" })
+        #expect(resolved.pages[0].children.contains { $0.id == "L:lazy1" })
     }
 
     // MARK: - Regression: nested reusable extraction
@@ -500,7 +500,7 @@ struct PenImportResolverTests {
         let host = makeDocument(imports: ["V": "pencil:lib.pen"])
         let resolved = PenImportResolver.resolve(host, libraries: ["pencil:lib.pen": library])
 
-        let rootIDs = resolved.firstPageChildren.map(\.id)
+        let rootIDs = resolved.pages[0].children.map(\.id)
         let vIcon1Count = rootIDs.count(where: { $0 == "V:icon1" })
         #expect(vIcon1Count == 0, "Nested reusable V:icon1 should NOT appear as a root-level entry; it is already inside V:card1")
 
@@ -526,8 +526,8 @@ struct PenImportResolverTests {
         let host = makeDocument(imports: ["V": "pencil:lib.pen"])
         let resolved = PenImportResolver.resolve(host, libraries: ["pencil:lib.pen": library])
 
-        #expect(resolved.firstPageChildren.contains { $0.id == "V:btn1" })
-        #expect(resolved.firstPageChildren.contains { $0.id == "V:btn2" })
+        #expect(resolved.pages[0].children.contains { $0.id == "V:btn1" })
+        #expect(resolved.pages[0].children.contains { $0.id == "V:btn2" })
     }
 
     // MARK: - Step 11: Integration test with real fixtures
@@ -556,7 +556,7 @@ struct PenImportResolverTests {
         #expect(resolved.imports == nil)
 
         // Library components should be merged with V: prefix
-        let prefixedComponents = resolved.firstPageChildren.filter { $0.id.hasPrefix("V:") }
+        let prefixedComponents = resolved.pages[0].children.filter { $0.id.hasPrefix("V:") }
         #expect(prefixedComponents.count > 0, "Expected library components with V: prefix")
 
         // Library variables should be merged with V: prefix
@@ -570,7 +570,7 @@ struct PenImportResolverTests {
         let varResolved = PenVariableResolver.resolve(expanded)
 
         // Verify the pipeline completed — children should exist
-        #expect(varResolved.firstPageChildren.count > 0)
+        #expect(varResolved.pages[0].children.count > 0)
     }
 }
 

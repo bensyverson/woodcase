@@ -122,7 +122,7 @@ struct ComponentDeleteFillConnectorTests {
         try doc.apply(deleteBtn)
 
         var drawn: Set<String> = []
-        var pending = doc.expandedDocument().0.firstPageChildren
+        var pending = doc.expandedDocument().0.pages[0].children
         while let node = pending.popLast() {
             drawn.insert(node.id)
             pending.append(contentsOf: node.kind.inlineChildren)

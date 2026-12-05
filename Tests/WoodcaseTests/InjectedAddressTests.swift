@@ -145,7 +145,7 @@ struct InjectedAddressTests {
         let parsed = try PenParser.parse(contentsOf: #require(Bundle.module.url(
             forResource: "slot-fill", withExtension: "pen", subdirectory: "Fixtures"
         )))
-        var children = parsed.firstPageChildren
+        var children = parsed.pages[0].children
         let page = try #require(children.firstIndex { $0.id == "Page0" })
         guard case var .frame(frame) = children[page].kind,
               let index = frame.children?.firstIndex(where: { $0.id == "Inst0" }),
@@ -158,7 +158,7 @@ struct InjectedAddressTests {
         frame.children?[index].kind = .ref(data)
         children[page].kind = .frame(frame)
         var edited = parsed
-        edited.firstPageChildren = children
+        edited.pages[0].children = children
         let doc = EditableDocument(from: edited)
 
         let rows = try TreeView.rows(

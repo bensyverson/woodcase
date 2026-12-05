@@ -59,7 +59,7 @@ enum PenSnapshotTestHelpers {
     ) throws -> CGImage? {
         let data = try Data(contentsOf: fixturesDir.appendingPathComponent("\(fixture).pen"))
         let resolved = try PenVariableResolver.resolve(PenRefExpander.expand(PenParser.parse(data)))
-        guard let node = resolved.firstPageChildren.first(where: { $0.common.name == artboard }) else { return nil }
+        guard let node = resolved.pages[0].children.first(where: { $0.common.name == artboard }) else { return nil }
         let rects = PenLayoutEngine.layout(resolved)
         guard let rect = rects[node.id] else { return nil }
         return PenRenderer.render(
@@ -71,7 +71,7 @@ enum PenSnapshotTestHelpers {
     /// The names of a fixture's top-level artboards, in document order.
     static func artboardNames(in fixture: String, fixturesDir: URL) throws -> [String] {
         let data = try Data(contentsOf: fixturesDir.appendingPathComponent("\(fixture).pen"))
-        return try PenParser.parse(data).firstPageChildren.compactMap(\.common.name)
+        return try PenParser.parse(data).pages[0].children.compactMap(\.common.name)
     }
 
     /// Loads a PNG from the fixtures directory.

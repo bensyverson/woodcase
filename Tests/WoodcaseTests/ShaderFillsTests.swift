@@ -20,7 +20,7 @@ struct ShaderFillsTests {
           {"type": "frame", "id": "Brd01", "name": "Board", "width": 400, "height": 200, "layout": "none",
            "children": [\(children.joined(separator: ", "))]}
         ]}
-        """).firstPageChildren
+        """).pages[0].children
     }
 
     private func rectangle(_ id: String, fill: String) -> String {

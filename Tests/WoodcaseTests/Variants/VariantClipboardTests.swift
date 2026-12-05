@@ -37,7 +37,7 @@ struct VariantClipboardTests {
         let target = try VariantFixture.editable(Self.board)
         try Self.paste("inst1", from: source, into: target)
         #expect(Self.sets(in: target) == 1)
-        let drawn = try #require(target.expanded(for: .canvas).firstPageChildren.first { $0.id.contains("/") })
+        let drawn = try #require(target.expanded(for: .canvas).pages[0].children.first { $0.id.contains("/") })
         guard case let .frame(frame) = drawn.kind else {
             Issue.record("expected a frame, got \(drawn.kind.typeName)")
             return

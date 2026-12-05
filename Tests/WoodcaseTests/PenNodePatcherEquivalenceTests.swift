@@ -49,7 +49,7 @@ struct PenNodePatcherEquivalenceTests {
 
     /// Whether any `ref` in the document carries root or descendant overrides.
     private static func hasOverrides(_ document: PenDocument) -> Bool {
-        var pending = document.firstPageChildren
+        var pending = document.pages[0].children
         while let node = pending.popLast() {
             if case let .ref(data) = node.kind,
                !(data.rootOverrides ?? [:]).isEmpty || !(data.descendants ?? [:]).isEmpty

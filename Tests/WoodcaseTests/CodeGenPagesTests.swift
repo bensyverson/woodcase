@@ -151,21 +151,4 @@ struct CodeGenPagesTests {
         let content = files.map { "// MARK: \($0.path)\n\n\($0.content)" }.joined(separator: "\n")
         try GoldenFile.assert(content, name: "codegen-two-pages.swift", subdirectory: "swiftui")
     }
-
-    // MARK: - No reader of only the first page
-
-    @Test("Code generation's sources hold no first-page accessor")
-    func sourcesReadNoFirstPage() throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/Woodcase/CodeGen")
-        let enumerator = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
-        var offenders: [String] = []
-        for case let url as URL in enumerator where url.pathExtension == "swift" {
-            if try String(contentsOf: url, encoding: .utf8).contains("firstPageChildren") {
-                offenders.append(url.lastPathComponent)
-            }
-        }
-        #expect(offenders.isEmpty, "\(offenders)")
-    }
 }
