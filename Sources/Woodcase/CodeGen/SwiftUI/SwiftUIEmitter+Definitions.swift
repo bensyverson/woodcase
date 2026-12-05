@@ -37,7 +37,6 @@ extension SwiftUIEmitter {
         theme themeManifest: ThemeManifest,
         diagnostics: PenDiagnosticCollector?
     ) throws -> [DefinitionCode] {
-        let selection = emittable(selection)
         _ = try supportTemplates()
         let typeNames = componentTypeNames(selection.components)
         let theme = SwiftUITheme(themeManifest)

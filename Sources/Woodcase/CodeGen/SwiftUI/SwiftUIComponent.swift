@@ -43,20 +43,27 @@ struct SwiftUIComponent: Friendly {
     init(_ definition: ComponentDefinition, typeName: String, theme: SwiftUITheme? = nil) {
         self.definition = definition
         self.typeName = typeName
-        let nodes = Self.nodesByID(in: definition.sourceNode)
+        let nodes = Self.nodes(of: definition)
         var props: [SwiftUIProp] = []
         var unbound: [PropDefinition] = []
         var unemitted: [String] = []
         let control = SwiftUIControl(definition)
         let taken = Set(definition.props.map { SwiftUIProp.identifier($0.name) })
             .union(control?.memberNames ?? []).union(control?.faces.map(\.property) ?? [])
-        let found = SwiftUISlot.slots(in: definition.sourceNode, typeName: typeName, taken: taken)
+        // A set's variants are trees of their own, which draw any slot as a frame.
+        let found = definition.isVariantSet
+            ? (slots: [], refused: [])
+            : SwiftUISlot.slots(in: definition.sourceNode, typeName: typeName, taken: taken)
         let inDefaults = Set(found.slots.flatMap { $0.defaultContent.flatMap { Self.nodesByID(in: $0).keys } })
         var slotted: [PropDefinition] = []
         for prop in definition.props {
             if let target = prop.targetNodeID, inDefaults.contains(target) {
                 slotted.append(prop)
-            } else if let bound = SwiftUIProp(prop, target: prop.targetNodeID.flatMap { nodes[$0] }, theme: theme, unemitted: &unemitted) {
+            } else if var bound = SwiftUIProp(prop, target: prop.targetNodeID.flatMap { nodes[$0] }, theme: theme, unemitted: &unemitted) {
+                if Self.defaultsDiffer(prop, in: definition.variantSet), bound.canDefaultPerVariant {
+                    bound.nilByDefault = true
+                    bound.defaultValue = "nil"
+                }
                 props.append(bound)
             } else {
                 unbound.append(prop)
@@ -76,6 +83,13 @@ struct SwiftUIComponent: Friendly {
         var copy = definition
         let names = Set(props.map(\.definition.name))
         copy.props = definition.props.filter { names.contains($0.name) }
+        // A set's instance is judged against the variant it draws, whose props these are.
+        if var set = copy.variantSet {
+            for index in set.members.indices {
+                set.members[index].props = set.members[index].props.filter { names.contains($0.name) }
+            }
+            copy.variantSet = set
+        }
         return copy
     }
 
@@ -89,8 +103,24 @@ struct SwiftUIComponent: Friendly {
         Dictionary(slots.map { ($0.frame.id, $0) }) { first, _ in first }
     }
 
+    /// The nodes a prop of `definition` can read, by id: the component's own tree, or every
+    /// variant of a set.
+    private static func nodes(of definition: ComponentDefinition) -> [String: PenNode] {
+        guard let set = definition.variantSet else { return nodesByID(in: definition.sourceNode) }
+        return set.members.reduce(into: [:]) { nodes, member in
+            nodes.merge(nodesByID(in: member.sourceNode)) { first, _ in first }
+        }
+    }
+
+    /// Whether some variant of `set` defaults the prop named as `prop` to something else.
+    private static func defaultsDiffer(_ prop: PropDefinition, in set: VariantSetDefinition?) -> Bool {
+        guard let set else { return false }
+        let defaults = set.members.compactMap { member in member.props.first { $0.name == prop.name } }
+        return defaults.contains { $0.defaultValue != prop.defaultValue }
+    }
+
     /// The nodes of the component's own tree, by id; nested instances' nodes are theirs.
-    private static func nodesByID(in root: PenNode) -> [String: PenNode] {
+    static func nodesByID(in root: PenNode) -> [String: PenNode] {
         var nodes: [String: PenNode] = [:]
         var pending = [root]
         while let node = pending.popLast() {

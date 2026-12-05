@@ -23,7 +23,7 @@ extension SwiftUINodeEmitter {
     /// switched off.
     func instance(_ node: PenNode, data: PenNode.RefData, in container: Container) -> SwiftUIPendingView<SwiftUIViewCode?> {
         let variant = scope.variants[data.ref]
-        let component = scope.components[variant?.componentID ?? data.ref]
+        let component = scope.components[variant?.componentID ?? scope.variantOwners[data.ref] ?? data.ref]
         let name = component?.typeName ?? scope.reusable[data.ref]?.common.name ?? data.ref
         guard let component, !scope.chain.contains(data.ref), !scope.chain.contains(component.definition.id) else {
             return inlined(node, data: data, name: name, refusal: .undeclared(name), in: container)
@@ -79,6 +79,9 @@ extension SwiftUINodeEmitter {
         case size(Axis)
         /// No call argument pins this state of the component.
         case state(String)
+        /// No call draws the variant of the set the instance asks: Pen draws a variant the
+        /// call's arguments do not reach.
+        case variant
 
         /// The reason as the inlining warning words it.
         var description: String {
@@ -88,19 +91,23 @@ extension SwiftUINodeEmitter {
             case let .unmapped(names): "no prop carries its overrides of \(names.joined(separator: ", "))"
             case let .size(axis): "no frame at the call can size its root's \(axis == .width ? "width" : "height")"
             case let .state(name): "no call pins its state \(SwiftUILiteral.string(name))"
+            case .variant: "no call draws the variant it asks"
             }
         }
     }
 
     /// The call to `component`, pinned in the state `pinned` when the ref names a variant,
     /// that draws the instance, or why only an inlined copy can.
-    private func call(
+    func call(
         _ node: PenNode, to component: SwiftUIComponent, pinned: StateDefinition?, data: PenNode.RefData,
         in container: Container
     ) -> SwiftUIPendingView<Result<SwiftUIViewCode, Refusal>> {
         let rotation = node.common.rotation?.literalValue ?? 0
         guard rotation == 0, node.common.flipX?.literalValue != true, node.common.flipY?.literalValue != true else {
             return .done(.failure(.placement))
+        }
+        if component.definition.isVariantSet {
+            return setCall(node, to: component, data: data, in: container)
         }
         // A variant's overrides name its own tree, which no prop of the component reads.
         var measured = component.bindable

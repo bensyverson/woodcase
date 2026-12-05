@@ -20,7 +20,9 @@ import Foundation
 /// A path, polygon, line or arc is a `Shape` the file declares below its view.
 /// A reusable component is a public view struct with a typed `let` per prop, and an
 /// instance is a call to it, or — when a call cannot draw what Pen draws — the component
-/// inlined with its overrides applied (``SwiftUINodeEmitter/instance(_:data:in:)``).
+/// inlined with its overrides applied (``SwiftUINodeEmitter/instance(_:data:in:)``). A Pen 2.0
+/// variants set is one such struct, with a nested enum per parameter axis
+/// (``emitVariantSet(_:view:scope:diagnostics:)``).
 /// Every other node is a marked placeholder plus a warning.
 ///
 /// The document's themes and variables are `Theme/PenTheme.swift`, a typed value the views
@@ -65,7 +67,6 @@ public enum SwiftUIEmitter {
         options: Options = Options(),
         diagnostics: PenDiagnosticCollector? = nil
     ) throws -> EmitResult {
-        let components = emittable(components)
         let templates = try supportTemplates()
         let typeNames = componentTypeNames(components)
         let theme = SwiftUITheme(themeManifest)
@@ -76,7 +77,7 @@ public enum SwiftUIEmitter {
         let root = "Sources/\(options.moduleName)"
         // What the views draw is the trees with every instance expanded: an override can
         // name an image the component never does.
-        let drawn = (components.map(\.sourceNode) + pages.map(\.sourceNode)).map {
+        let drawn = (drawnTrees(of: components) + pages.map(\.sourceNode)).map {
             PenRefExpander.expand($0, registry: scope.reusable)
         }
         let images = drawn.reduce(into: Set<String>()) { $0.formUnion(imageAssetURLs(in: $1)) }

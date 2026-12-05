@@ -76,6 +76,15 @@ struct SwiftUIProp: Friendly {
     /// prop is then optional, and the body reads ``themedRead``.
     var themedDefault: SwiftUITheme.Token?
 
+    /// Whether the prop is an optional the caller leaves `nil`, because the variants of the
+    /// set it belongs to default it differently: each variant reads it falling back to its
+    /// own default (``variantFallback``).
+    var nilByDefault = false
+
+    /// What a variant of a set draws where the caller passes nothing: the variant's own
+    /// default of a prop that is ``nilByDefault``, spelled as the init would default it.
+    var variantFallback: String?
+
     /// The prop `definition` becomes on `target`, the node its path names, or `nil` when
     /// the body cannot read it there. A color default that names a variable of `theme` is
     /// `nil`, read through the theme; one the emitter cannot write (a malformed color, a
@@ -120,16 +129,30 @@ struct SwiftUIProp: Friendly {
         }
     }
 
+    /// Whether the prop can be left `nil` and drawn as each variant of a set defaults it: a
+    /// text, or a color that paints a solid color and reads no theme variable.
+    var canDefaultPerVariant: Bool {
+        switch kind {
+        case .text: true
+        case .color: themedDefault == nil && !paintsNothing
+        case .image, .icon: false
+        }
+    }
+
     /// The type the struct declares the prop as: the kind's, optional when the default is
     /// the theme's.
     var swiftType: String {
-        themedDefault == nil && !overlaysColor && !paintsNothing ? kind.swiftType : kind.swiftType + "?"
+        themedDefault == nil && !overlaysColor && !paintsNothing && !nilByDefault ? kind.swiftType : kind.swiftType + "?"
     }
 
     /// What the body reads: the prop, or — when it defaults to the theme's color — the prop
-    /// falling back to the theme: `tint ?? theme.accent`.
+    /// falling back to the theme: `tint ?? theme.accent`; in a variant of a set whose
+    /// variants default it differently, the prop falling back to the variant's own.
     var themedRead: String {
-        paintsNothing ? "\(name) ?? Color.clear" : themedDefault.map { "\(name) ?? \($0.read)" } ?? name
+        if let variantFallback {
+            return "\(name) ?? \(variantFallback)"
+        }
+        return paintsNothing ? "\(name) ?? Color.clear" : themedDefault.map { "\(name) ?? \($0.read)" } ?? name
     }
 
     /// The init's parameter: `label: String = "Total"`.

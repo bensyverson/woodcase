@@ -16,7 +16,7 @@ import Woodcase
 /// `UPDATE_GOLDEN=1 swift test --filter SwiftUIEmitterComponentGoldenTests`, then read the diff.
 struct SwiftUIEmitterComponentGoldenTests {
     /// The fixtures with components and pages.
-    static let fixtures = ["woodcase-app", "pages", "codegen-states", "codegen-slots"]
+    static let fixtures = ["woodcase-app", "pages", "codegen-states", "codegen-slots", "codegen-variant-sets"]
 
     @Test("Each fixture emits the files its index lists", arguments: fixtures)
     func fileListMatchesGolden(fixture: String) throws {

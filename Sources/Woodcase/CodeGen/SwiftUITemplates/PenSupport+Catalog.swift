@@ -56,6 +56,19 @@ struct PenCatalogEntry<Subject: View, Content: View>: View {
     }
 }
 
+/// A toggle held on or off, as a value a specimen of a variants set is captioned by.
+struct PenCatalogIsOn: CustomStringConvertible {
+    private let isOn: Bool
+
+    init(_ isOn: Bool) {
+        self.isOn = isOn
+    }
+
+    var description: String {
+        "isOn: \(isOn)"
+    }
+}
+
 /// One specimen — a state of a component, a text style — over its caption.
 struct PenCatalogSpecimen<Content: View>: View {
     private let caption: String
@@ -70,6 +83,12 @@ struct PenCatalogSpecimen<Content: View>: View {
     /// captioned as the case is.
     init(_ pin: some RawRepresentable, @ViewBuilder content: () -> Content) {
         self.init(caption: String(describing: pin), content: content)
+    }
+
+    /// The specimen of a variant of a variants set, pinned to every value in `pins` — each
+    /// parameter's enum case, then the state — captioned by the values themselves, joined.
+    init(_ pins: Any..., @ViewBuilder content: () -> Content) {
+        self.init(caption: pins.map { String(describing: $0) }.joined(separator: ", "), content: content)
     }
 
     /// The specimen of a toggle held `isOn`.

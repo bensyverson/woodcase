@@ -100,6 +100,9 @@ extension HelpTopic {
       — the sibling is ignored in silence, so give it a role. tabBar is the other exception:
       its variants are siblings at its own level, may themselves be reusable, and merge
       into one component with selected?: "home" | "log" instead of booleans.
+      A Pen 2.0 variants set is one component: with a codegen.role, the axis whose values are
+      the role's states (hover, pressed, …) is its drawn states; every other axis is a typed
+      parameter defaulting to its first value, ButtonView(size: .large). React still inlines.
 
     WORKED EXAMPLE: A BUTTON, FROM NOTHING TO A TYPED PROP
       woodcase new design.pen

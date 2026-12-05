@@ -18,7 +18,7 @@ extension SwiftUINodeEmitter {
     func text(_ node: PenNode, data: PenNode.TextData, in container: Container) -> SwiftUIViewCode {
         var unemitted = unemittedStrokes(data.stroke)
         // In a component's body, a text prop is the copy: `Text(label)`, verbatim.
-        let head = scope.prop(.text, at: node.id).map { "Text(\($0.name))" } ?? textHead(data.content, unemitted: &unemitted)
+        let head = scope.prop(.text, at: node.id).map { "Text(\($0.themedRead))" } ?? textHead(data.content, unemitted: &unemitted)
         var view = SwiftUIViewCode(head: head)
 
         if let spacing = data.letterSpacing.flatMap({ number($0, unemitted: &unemitted) }), !spacing.isZero {

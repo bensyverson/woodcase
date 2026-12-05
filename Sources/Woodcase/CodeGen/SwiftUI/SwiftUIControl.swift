@@ -76,13 +76,25 @@ struct SwiftUIControl: Friendly {
     var cases: [String]
 
     /// The control `definition` becomes, or `nil` when it has neither a role nor states.
+    ///
+    /// For a variants set (``ComponentDefinition/variantSet``) it is the merge of its
+    /// variants' controls (``init(merging:role:)``).
     init?(_ definition: ComponentDefinition) {
-        guard definition.role != nil || !definition.states.isEmpty else { return nil }
-        kind = Kind(definition.role)
+        if let set = definition.variantSet {
+            self.init(merging: set, role: definition.role)
+        } else {
+            self.init(role: definition.role, states: definition.states)
+        }
+    }
+
+    /// The control a component of `role` with `states` becomes, or `nil` when it has neither.
+    init?(role: ComponentRole?, states: [StateDefinition]) {
+        guard role != nil || !states.isEmpty else { return nil }
+        kind = Kind(role)
         var faces: [Face] = []
         var effects: [StateDefinition] = []
         var skipped: [StateDefinition] = []
-        for state in definition.states {
+        for state in states {
             if state.source == .smartDefault {
                 effects.append(state)
             } else if let node = state.variantNode {

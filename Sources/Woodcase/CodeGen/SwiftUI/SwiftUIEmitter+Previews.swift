@@ -35,6 +35,11 @@ extension SwiftUIEmitter {
         /// A toggle held on or off.
         case isOn(Bool)
 
+        /// A variant of a set, in a state or not: the Swift expressions of each value it pins,
+        /// which `PenCatalogSpecimen` captions itself by (`ButtonView.Size.large`,
+        /// `PenControlState.hovered`).
+        case pins([String])
+
         /// A `PenControlState` member.
         enum Control: String, Friendly {
             case hovered, pressed, focused, disabled
@@ -48,6 +53,7 @@ extension SwiftUIEmitter {
             case let .control(control): "PenControlState.\(control.rawValue)"
             case let .variant(type, enumName, caseName): "\(type).\(enumName).\(caseName)"
             case let .isOn(isOn): "isOn: \(isOn)"
+            case let .pins(pins): pins.joined(separator: ", ")
             }
         }
     }
@@ -56,6 +62,9 @@ extension SwiftUIEmitter {
     /// can pin, each framed to the component's own fixed size — its body only prefers that
     /// size (``SwiftUINodeEmitter/Dimension/ideal(_:)``), and a preview offers it a screen.
     static func specimens(of component: SwiftUIComponent) -> [Specimen] {
+        if let view = SwiftUIVariantSetView(component) {
+            return specimens(of: view, type: component.typeName)
+        }
         let bare = SwiftUIControl(component.definition).map { specimens($0, type: component.typeName, reference: component.referenceType) }
             ?? [Specimen(name: nil, call: ["\(component.typeName)()"])]
         guard let frame = ownFrame(of: component.definition.sourceNode) else { return bare }

@@ -29,6 +29,9 @@ extension SwiftUIEmitter {
     static func emitComponent(
         _ component: SwiftUIComponent, scope: SwiftUIComponentScope, diagnostics: PenDiagnosticCollector?
     ) -> String {
+        if let view = SwiftUIVariantSetView(component) {
+            return emitVariantSet(component, view: view, scope: scope, diagnostics: diagnostics)
+        }
         let definition = component.definition
         let type = component.typeName
         warn(component, diagnostics: diagnostics)
@@ -62,7 +65,7 @@ extension SwiftUIEmitter {
     }
 
     /// The component's warnings: props left out, defaults drawn clear, slots drawn as frames.
-    private static func warn(_ component: SwiftUIComponent, diagnostics: PenDiagnosticCollector?) {
+    static func warn(_ component: SwiftUIComponent, diagnostics: PenDiagnosticCollector?) {
         let id = component.definition.id
         for prop in component.unbound {
             let target = prop.targetNodeID == nil ? "names no node" : "reads nothing SwiftUI can bind"

@@ -14,6 +14,10 @@ struct SwiftUIComponentScope: Friendly {
     /// `TabBar:home`), by the variant's id.
     var variants: [String: Variant] = [:]
 
+    /// The id of the variants set each of its variants belongs to, by the variant's id: a
+    /// `ref` to a variant is a call to the set's view.
+    var variantOwners: [String: String] = [:]
+
     /// Every reusable node in the document, by id: what an instance is inlined from, which
     /// includes reusable nodes that are no analyzed component (a state variant).
     var reusable: [String: PenNode] = [:]
@@ -59,6 +63,9 @@ struct SwiftUIComponentScope: Friendly {
         for definition in components {
             let name = typeNames[definition.id] ?? definition.name
             self.components[definition.id] = SwiftUIComponent(definition, typeName: name, theme: theme)
+            for member in definition.variantSet?.matcher.members ?? [] {
+                variantOwners[member.id] = definition.id
+            }
             for state in definition.states {
                 guard let id = definition.variantIDs[state.name], let node = state.variantNode, node.id == id else { continue }
                 variants[id] = Variant(componentID: definition.id, state: state)

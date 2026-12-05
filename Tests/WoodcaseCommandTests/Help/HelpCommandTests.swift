@@ -218,7 +218,7 @@ struct HelpCommandTests {
     /// --help` or in a lint message, not here. Raised from 120 to 136 for the SwiftUI
     /// target's section — the package, its fonts, and the four commands that build, open,
     /// snapshot and check it — which no other topic or verb help puts in one place.
-    private static let codegenTopicLineBudget = 136
+    private static let codegenTopicLineBudget = 140
 
     @Test("`woodcase help codegen` needs no file, and fits one screen's width")
     func codegenTopicPrints() throws {

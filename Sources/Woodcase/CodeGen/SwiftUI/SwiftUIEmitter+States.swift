@@ -100,21 +100,21 @@ extension SwiftUIEmitter {
 
     /// The body: the control around the default face, or, for a control without one, the
     /// states drawn in place.
-    private static func controlBody(_ control: SwiftUIControl, cornerRadius: Double) -> [String] {
+    static func controlBody(_ control: SwiftUIControl, cornerRadius: Double, names: SwiftUIFaceNames = SwiftUIFaceNames()) -> [String] {
         switch control.kind {
         case .button:
             [
                 "        Button(action: action) {",
-                "            face",
+                "            \(names.face)",
                 "        }",
-                "        .buttonStyle(Style(view: self))",
+                "        .buttonStyle(\(names.style)(view: self))",
             ]
         case .toggle:
             [
                 "        Toggle(isOn: $isOn) {",
                 "            EmptyView()",
                 "        }",
-                "        .toggleStyle(Style(view: self))",
+                "        .toggleStyle(\(names.style)(view: self))",
             ]
         case .picker:
             [
@@ -129,39 +129,41 @@ extension SwiftUIEmitter {
                 "            }",
                 "            .pickerStyle(.inline)",
                 "        } label: {",
-                "            face",
+                "            \(names.face)",
                 "        }",
                 "        .menuStyle(.button)",
                 "        .menuIndicator(.hidden)",
-                "        .buttonStyle(Style(view: self))",
+                "        .buttonStyle(\(names.style)(view: self))",
             ]
         case .textField:
-            stateLines(control, indent: 2, reader: "PenStateReader(isFocused: isFocused)", fallback: "face",
-                       cornerRadius: cornerRadius) { $0 }
+            stateLines(control, indent: 2, reader: "PenStateReader(isFocused: isFocused)", fallback: names.face,
+                       cornerRadius: cornerRadius) { names.member($0) }
         case .tabBar:
-            stateLines(control, indent: 2, reader: "PenStateReader", fallback: "face", cornerRadius: cornerRadius) { $0 }
+            stateLines(control, indent: 2, reader: "PenStateReader", fallback: names.face, cornerRadius: cornerRadius) { names.member($0) }
                 + ["        .accessibilityElement(children: .contain)", "        .accessibilityAddTraits(.isTabBar)"]
         case .plain:
-            stateLines(control, indent: 2, reader: "PenStateReader", fallback: "face", cornerRadius: cornerRadius) { $0 }
+            stateLines(control, indent: 2, reader: "PenStateReader", fallback: names.face, cornerRadius: cornerRadius) { names.member($0) }
         }
     }
 
     /// The nested style that draws a button's, a toggle's or a picker's states.
-    private static func styleLines(_ control: SwiftUIControl, type: String, cornerRadius: Double) -> [String] {
+    static func styleLines(
+        _ control: SwiftUIControl, type: String, cornerRadius: Double, names: SwiftUIFaceNames = SwiftUIFaceNames()
+    ) -> [String] {
         let (protocolName, what, reader, fallback) = switch control.kind {
-        case .toggle: ("ToggleStyle", "toggle", "PenStateReader", "view.face")
+        case .toggle: ("ToggleStyle", "toggle", "PenStateReader", "view.\(names.face)")
         case .picker: ("ButtonStyle", "picker's label", "PenStateReader(isPressed: configuration.isPressed)", "configuration.label")
         default: ("ButtonStyle", "button", "PenStateReader(isPressed: configuration.isPressed)", "configuration.label")
         }
         var lines = [
             "    /// Draws the \(what) in each state: the designer's frame where there is one, the",
             "    /// smart default's effects for the rest.",
-            "    private struct Style: \(protocolName) {",
+            "    private struct \(names.style): \(protocolName) {",
             "        let view: \(type)",
             "",
             "        func makeBody(configuration: Configuration) -> some View {",
         ]
-        lines += stateLines(control, indent: 3, reader: reader, fallback: fallback, cornerRadius: cornerRadius) { "view.\($0)" }
+        lines += stateLines(control, indent: 3, reader: reader, fallback: fallback, cornerRadius: cornerRadius) { "view.\(names.member($0))" }
         if control.kind == .toggle {
             lines += ["            .onTapGesture {", "                configuration.isOn.toggle()", "            }"]
         }
@@ -172,7 +174,7 @@ extension SwiftUIEmitter {
     /// The states drawn at `indent`: the face whose state holds — `fallback` when none
     /// does — with every smart default's modifiers, inside a reader when any of them
     /// depends on an interaction.
-    private static func stateLines(
+    static func stateLines(
         _ control: SwiftUIControl, indent: Int, reader: String, fallback: String, cornerRadius: Double,
         member: (String) -> String
     ) -> [String] {
@@ -205,12 +207,12 @@ extension SwiftUIEmitter {
     }
 
     /// A private face property drawing `view`.
-    private static func faceLines(_ name: String, doc: String, view: SwiftUIViewCode) -> [String] {
+    static func faceLines(_ name: String, doc: String, view: SwiftUIViewCode) -> [String] {
         ["", "    /// \(doc)", "    private var \(name): some View {"] + view.lines(indent: 2) + ["    }"]
     }
 
     /// The uniform corner radius a focus ring follows, or 0.
-    private static func cornerRadius(of node: PenNode) -> Double {
+    static func cornerRadius(of node: PenNode) -> Double {
         let radius: PenCornerRadius? = switch node.kind {
         case let .frame(data): data.cornerRadius
         case let .rectangle(data): data.cornerRadius
@@ -222,7 +224,7 @@ extension SwiftUIEmitter {
 
     /// The control's warnings: designer states drawn as a smart default, and props whose
     /// names a control member takes.
-    private static func warn(_ control: SwiftUIControl, of component: SwiftUIComponent, diagnostics: PenDiagnosticCollector?) {
+    static func warn(_ control: SwiftUIControl, of component: SwiftUIComponent, diagnostics: PenDiagnosticCollector?) {
         let id = component.definition.id
         for state in control.skipped {
             diagnostics?.warn(
