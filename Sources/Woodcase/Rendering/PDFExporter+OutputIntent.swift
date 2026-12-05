@@ -13,8 +13,9 @@ public extension PDFExporter {
     /// they were drawn in, and the printer's RIP converts them to this condition.
     ///
     /// With ``DocumentOptions/PDFXVersion/x3_2002`` claimed as well, Quartz gives every
-    /// page without a ``PageBoxes/trimBox`` one equal to its media box, since PDF/X
-    /// requires one.
+    /// page with neither a ``PageBoxes/trimBox`` nor a ``PageBoxes/artBox`` a trim box
+    /// equal to its media box, since PDF/X requires one of them, until a page draws a
+    /// transparency layer and Quartz drops the marker.
     struct OutputIntent: Friendly {
         /// The ICC profile of the printing condition, embedded as the intent's
         /// `/DestOutputProfile`; `nil` when ``outputConditionIdentifier`` names a

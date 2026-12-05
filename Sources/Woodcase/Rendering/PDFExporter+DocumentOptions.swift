@@ -15,7 +15,9 @@ public extension PDFExporter {
     /// writes a PDF 1.3 file, which is the base PDF/X-3:2002 requires, but it does not
     /// stop a page using what that standard forbids — transparency (any alpha below 1, a
     /// soft mask, a blend mode), which Woodcase's renderer draws freely — so set
-    /// ``pdfxVersion`` only for pages known to avoid it, and preflight the file. See
+    /// ``pdfxVersion`` only for pages known to avoid it, and preflight the file. Quartz
+    /// writes the marker only beside an ``outputIntent``, and silently drops it from a
+    /// file in which a page draws a transparency layer (a node's opacity below 1). See
     /// <doc:PenRendering#PDF-for-print>.
     struct DocumentOptions: Friendly {
         /// The PDF/X version a document claims in its info dictionary's `GTS_PDFXVersion`.
@@ -40,7 +42,8 @@ public extension PDFExporter {
         public var outputIntent: OutputIntent?
         /// The PDF/X version to claim, or `nil` to claim none.
         public var pdfxVersion: PDFXVersion?
-        /// Whether the document has been trapped, or `nil` to leave the key out.
+        /// Whether the document has been trapped, or `nil` to leave the key out. Quartz
+        /// writes it under the same conditions as the marker.
         public var trapped: Trapped?
 
         /// Document options.

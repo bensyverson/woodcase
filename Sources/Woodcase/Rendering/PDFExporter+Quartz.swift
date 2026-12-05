@@ -11,7 +11,8 @@ extension PDFExporter {
     /// The context's auxiliary dictionary for a document's options.
     ///
     /// `GTS_PDFXVersion` and `Trapped` have no `kCGPDFContext` constant; Quartz copies
-    /// them from this dictionary into the document info, writing `Trapped` as a name.
+    /// them from this dictionary into the document info, writing `Trapped` as a name, but
+    /// only beside an output intent and only while no page draws a transparency layer.
     ///
     /// - Throws: ``ExportError/invalidICCProfile`` when the intent's profile cannot be read.
     static func auxiliaryInfo(_ options: DocumentOptions) throws -> [CFString: Any] {

@@ -103,6 +103,61 @@ struct PDFExporterOutputIntentTests {
         #expect(String(decoding: data.prefix(8), as: UTF8.self) == "%PDF-1.3", "PDF/X-3:2002 is based on PDF 1.3")
     }
 
+    @Test("A transparency layer makes Quartz drop the PDF/X marker and raise the version to 1.4")
+    func transparencyLayerDropsMarker() throws {
+        let options = try PDFExporter.DocumentOptions(
+            title: "Train Book", outputIntent: Self.intent(), pdfxVersion: .x3_2002, trapped: .false
+        )
+        // What the renderer draws for a node with an opacity below 1.
+        let layered = PDFExporter.Page(width: 100, height: 100) { context in
+            context.setAlpha(0.5)
+            context.beginTransparencyLayer(auxiliaryInfo: nil)
+            context.fill(CGRect(x: 0, y: 0, width: 50, height: 50))
+            context.endTransparencyLayer()
+        }
+
+        let data = try PDFExporter.data(pages: [Self.page, layered, Self.page], options: options)
+        let pdf = try PDFReadBack.document(data)
+
+        // Pins Quartz (macOS 27): the marker is dropped, the catalog says 1.4 over the
+        // 1.3 header, and only the pages before the layer got the implied trim box.
+        let info = try #require(pdf.info)
+        #expect(PDFReadBack.string("GTS_PDFXVersion", in: info) == nil)
+        #expect(PDFReadBack.name("Trapped", in: info) == nil)
+        #expect(try PDFReadBack.name("Version", in: #require(pdf.catalog)) == "1.4")
+        #expect(try PDFReadBack.outputIntents(pdf).count == 1, "the intent itself stays")
+        #expect(try PDFReadBack.box("TrimBox", ofPage: 1, in: pdf) != nil)
+        #expect(try PDFReadBack.box("TrimBox", ofPage: 3, in: pdf) == nil)
+    }
+
+    @Test("Quartz writes the PDF/X marker only beside an output intent")
+    func markerNeedsOutputIntent() throws {
+        let options = PDFExporter.DocumentOptions(pdfxVersion: .x3_2002, trapped: .false)
+
+        let pdf = try PDFReadBack.document(PDFExporter.data(pages: [Self.page], options: options))
+
+        let info = try #require(pdf.info)
+        #expect(PDFReadBack.string("GTS_PDFXVersion", in: info) == nil)
+        #expect(PDFReadBack.name("Trapped", in: info) == nil)
+    }
+
+    @Test("In a PDF/X file Quartz keeps a trim box over an art box, and adds no trim to an art-boxed page")
+    func pdfxTrimOrArt() throws {
+        let box = CGRect(x: 10, y: 10, width: 80, height: 80)
+        let pages = [
+            PDFExporter.Page(width: 100, height: 100, boxes: PDFExporter.PageBoxes(trimBox: box, artBox: box)) { _ in },
+            PDFExporter.Page(width: 100, height: 100, boxes: PDFExporter.PageBoxes(artBox: box)) { _ in },
+        ]
+        let options = try PDFExporter.DocumentOptions(outputIntent: Self.intent(), pdfxVersion: .x3_2002)
+
+        let pdf = try PDFReadBack.document(PDFExporter.data(pages: pages, options: options))
+
+        #expect(try PDFReadBack.box("TrimBox", ofPage: 1, in: pdf) == box)
+        #expect(try PDFReadBack.box("ArtBox", ofPage: 1, in: pdf) == nil, "PDF/X allows one or the other")
+        #expect(try PDFReadBack.box("TrimBox", ofPage: 2, in: pdf) == nil)
+        #expect(try PDFReadBack.box("ArtBox", ofPage: 2, in: pdf) == box)
+    }
+
     @Test("Without the marker the info has no PDF/X keys")
     func noMarkerByDefault() throws {
         let options = try PDFExporter.DocumentOptions(outputIntent: Self.intent())
