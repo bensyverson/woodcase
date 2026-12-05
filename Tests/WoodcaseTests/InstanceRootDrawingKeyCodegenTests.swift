@@ -58,21 +58,31 @@ struct InstanceRootDrawingKeyCodegenTests {
 
     // MARK: - The dash
 
+    /// Whether React draws a dash: a dasharray, or a box's dashes fitted to each side and
+    /// stroked as many subpaths (leaf jCIsgI).
+    private static func drawsDashes(_ screen: String) -> Bool {
+        screen.lowercased().contains("dasharray") || screen.components(separatedBy: "\n").contains { line in
+            line.contains("stroke=") && line.filter { $0 == "M" }.count > 4
+        }
+    }
+
     @Test("SwiftUI draws the dash Pen writes on an instance's root")
     func swiftRootDash() throws {
-        #expect(try Self.swiftScreen(#","strokeDash":[6,3]"#).contains("dash: [6, 3]"))
+        // A box's dash is fitted to each side (leaf jCIsgI): a shape of its dashes, stroked.
+        let screen = try Self.swiftScreen(#","strokeDash":[6,3]"#)
+        #expect(screen.contains("dash: [6, 3]") || screen.contains("fitted to each side"), "\(screen)")
     }
 
     @Test("React's inlined instance draws the dash Pen writes on its root")
     func reactInlinedRootDash() throws {
         let screen = try Self.reactScreen(#","strokeDash":[6,3]"# + Self.descendantOverride)
-        #expect(screen.lowercased().contains("dasharray"), "\(screen)")
+        #expect(Self.drawsDashes(screen), "\(screen)")
     }
 
     @Test("React inlines an instance whose only override is its root's dash, and draws it")
     func reactRootDashAlone() throws {
         let screen = try Self.reactScreen(#","strokeDash":[6,3]"#)
-        #expect(screen.lowercased().contains("dasharray"), "\(screen)")
+        #expect(Self.drawsDashes(screen), "\(screen)")
     }
 
     @Test("SwiftUI draws an instance that clears its component's dash solid")

@@ -22,8 +22,8 @@ extension EditPlanner {
     ///   - props: The write, deep metadata keys already folded onto `common.metadata`.
     ///   - node: The node written, for the values it holds now.
     ///   - address: The address as written, for the refusal.
-    /// - Throws: ``EditRefusal`` with ``EditRefusal/Code/invalidForm``,
-    ///   ``EditRefusal/Code/outOfRange`` or ``EditRefusal/Code/dashOnPerSideStroke``.
+    /// - Throws: ``EditRefusal`` with ``EditRefusal/Code/invalidForm`` or
+    ///   ``EditRefusal/Code/outOfRange``.
     static func checkStrokeDash(_ props: [String: AnyCodable], on node: PenNode, address: String) throws {
         let current = node.common.metadata
         // A write that empties the metadata folds to `null`: the node then holds none.
@@ -56,34 +56,7 @@ extension EditPlanner {
                 message: "\(address)'s \(dashPath) \(PenPostIt.json(newDash)) \(problem.reason)."
             )
         }
-
-        let widthWrite = props[strokeWidthPath]
-        let perSide: Bool = if let widthWrite {
-            if case .dictionary = widthWrite {
-                true
-            } else {
-                false
-            }
-        } else {
-            node.hasPerSideStroke
-        }
-        let dash = (written ?? current)?[woodcase: .strokeDash]
-        guard perSide, newDash != nil || widthWrite != nil,
-              let dash, let lengths = PenStrokeDash.lengths(in: dash), !lengths.isEmpty
-        else { return }
-        throw EditRefusal(
-            code: .dashOnPerSideStroke,
-            address: address,
-            property: newDash != nil ? dashPath : strokeWidthPath,
-            expected: "a uniform strokeWidth under a dash",
-            suggestion: "\(dashPath)=null",
-            message: "\(address) would have a dash on a stroke of per-side widths; dashes flow round the whole "
-                + "outline, which per-side bands are not. Write one strokeWidth, or remove the dash."
-        )
     }
-
-    /// The codec path of a stroke's width.
-    private static let strokeWidthPath = "kind.strokeWidth"
 
     /// The value the write gives `key`, when it writes one that differs from what the node
     /// holds; `nil` when it leaves the key as it was or removes it.

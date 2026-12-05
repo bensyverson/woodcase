@@ -8,9 +8,9 @@ import Testing
 @testable import Woodcase
 
 /// What a write to `metadata.woodcase.strokeDash` and `strokeDashOffset` is held to: a dash
-/// of at most 16 non-negative lengths that are not all zero, an offset that is a number, and
-/// never a dash on a per-side stroke, whose bands the dashes cannot flow around (Ben's
-/// ruling and the integrator's, 2026-10-14).
+/// of at most 16 non-negative lengths that are not all zero and an offset that is a number
+/// (Ben's ruling and the integrator's, 2026-10-14). A per-side stroke may be dashed since
+/// Pen fits a dash to each side (leaf jCIsgI).
 @MainActor
 struct EditPlannerStrokeDashTests {
     private static let board = """
@@ -65,18 +65,19 @@ struct EditPlannerStrokeDashTests {
         #expect(offset.property == Self.offset)
     }
 
-    @Test("A dash on a per-side stroke is refused")
+    /// Changed in leaf jCIsgI: Pen 2.25 fits a dash to each side, so a per-side stroke
+    /// draws its dash and a write of one plans; both were refused while dashes flowed round
+    /// the whole outline.
+    @Test("A dash on a per-side stroke plans")
     func dashOnPerSide() throws {
-        let refusal = try #require(try refusal([Self.dash: [8, 4]], at: "Board/Sides"))
-        #expect(refusal.code == .dashOnPerSideStroke)
-        #expect(refusal.property == Self.dash)
+        let refusal = try refusal([Self.dash: [8, 4]], at: "Board/Sides")
+        #expect(refusal == nil, "\(String(describing: refusal))")
     }
 
-    @Test("Making a dashed stroke per-side is refused, naming the dash to remove")
+    @Test("Making a dashed stroke per-side plans")
     func perSideOnDash() throws {
-        let refusal = try #require(try refusal(["kind.strokeWidth": ["top": 2, "left": 1]], at: "Board/Dashed"))
-        #expect(refusal.code == .dashOnPerSideStroke)
-        #expect(refusal.suggestion?.contains("\(Self.dash)=null") == true, "\(String(describing: refusal.suggestion))")
+        let refusal = try refusal(["kind.strokeWidth": ["top": 2, "left": 1]], at: "Board/Dashed")
+        #expect(refusal == nil, "\(String(describing: refusal))")
     }
 
     @Test("Removing the dash while making the stroke per-side plans, and an empty dash is solid")

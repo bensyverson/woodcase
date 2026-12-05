@@ -170,8 +170,8 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// so its styling is ignored and it draws plain (``PenNode/hasStaleTextSpans``).
     case spansStale = "spans-stale"
 
-    /// A node whose `metadata.woodcase.strokeDash` every target draws solid: a dash on a
-    /// per-side stroke, or one no target can draw (``PenStrokeDash/problem(in:)``).
+    /// A node whose `metadata.woodcase.strokeDash` every target draws solid: one no target
+    /// can draw (``PenStrokeDash/problem(in:)``).
     case strokeDashIgnored = "stroke-dash-ignored"
 
     /// A connection whose `metadata.woodcase` routing or arrowhead is not a spelling Woodcase

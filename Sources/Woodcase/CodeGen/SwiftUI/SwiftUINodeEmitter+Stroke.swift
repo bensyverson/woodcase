@@ -19,15 +19,17 @@ extension SwiftUINodeEmitter {
     /// filled or clipped to like a node's outline. A sideless shape is handed its stroke as
     /// ``PenStrokable/drawn(on:)`` gives it: Pen strokes a per-side width there at the top
     /// width alone, so it arrives uniform; a per-side width on a shape without corners
-    /// draws nothing. A dash (``PenNode/strokeDash``) goes in the uniform stroke's
-    /// `StrokeStyle` — SwiftUI's own shapes start their outlines where they choose, so its
-    /// dashes need not start where the renderer's do; a per-side band takes none. A
+    /// draws nothing. A centered dash of one paint on a box of known size is the box's dashes
+    /// fitted to each side, stroked (``fittedDashShape(_:alignment:shape:box:nodeID:)``);
+    /// any other dash (``PenNode/strokeDash``) goes in the uniform stroke's `StrokeStyle` —
+    /// SwiftUI's own shapes start their outlines where they choose, so its dashes need not
+    /// start where the renderer's do; a per-side band takes none. A
     /// `miterLimit` (``writtenMiterLimit(of:)``) goes in the same `StrokeStyle`. With
     /// `overFills` false, the stroke's lowest paint is the node's lowest and is written
     /// without its blend mode (``paintLayers(_:box:of:overPaints:unemitted:)``).
     func strokeView(
         _ stroke: any PenStrokable, shape: Outline, box: FillBox, dash: PenStrokeDash? = nil, miterLimit: Double? = nil,
-        overFills: Bool, unemitted: inout [String]
+        nodeID: String = "", overFills: Bool, unemitted: inout [String]
     ) -> SwiftUIViewCode? {
         guard PaintRoute(stroke.stroke) != .none else { return nil }
         let region: Outline
@@ -43,8 +45,8 @@ extension SwiftUINodeEmitter {
         case let .uniform(value):
             guard let width = number(value, unemitted: &unemitted) else { return nil }
             return uniformStroke(
-                stroke, width: width, shape: shape, box: box, dash: dash, miterLimit: miterLimit, overFills: overFills,
-                unemitted: &unemitted
+                stroke, width: width, shape: shape, box: box, dash: dash, miterLimit: miterLimit, nodeID: nodeID,
+                overFills: overFills, unemitted: &unemitted
             )
         case nil:
             // No width is no stroke, as Pen draws it.
@@ -56,7 +58,7 @@ extension SwiftUINodeEmitter {
     /// its widest value.
     private func uniformStroke(
         _ stroke: any PenStrokable, width number: SwiftUINumber, shape: Outline, box: FillBox, dash: PenStrokeDash?,
-        miterLimit: Double?, overFills: Bool, unemitted: inout [String]
+        miterLimit: Double?, nodeID: String, overFills: Bool, unemitted: inout [String]
     ) -> SwiftUIViewCode? {
         guard number.largest > 0 else { return nil }
         let width = number.largest
@@ -69,6 +71,12 @@ extension SwiftUINodeEmitter {
             let widths = EdgeValues(top: number, right: number, bottom: number, left: number)
             let region = sideRegion(widths, alignment: alignment, shape: shape, corners: corners)
             return painted(region, layers: layers, reach: width * Self.outsideShare(alignment))
+        }
+        if layers.count == 1, let paint = layers[0].style, let dash,
+           let dashes = fittedDashShape(dash, alignment: alignment, shape: shape, box: box, nodeID: nodeID)
+        {
+            let style = strokeStyle(number.code, cap: stroke.strokeLinecap, join: stroke.strokeLinejoin, miterLimit: miterLimit)
+            return SwiftUIViewCode(head: dashes).modified(".stroke(\(paint), \(style))")
         }
         let style = strokeStyle(
             number.code, cap: stroke.strokeLinecap, join: stroke.strokeLinejoin, dash: dash, miterLimit: miterLimit

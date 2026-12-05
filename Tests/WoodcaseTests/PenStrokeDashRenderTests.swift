@@ -5,10 +5,11 @@ import Testing
 
 /// How the CG renderer dashes a stroke.
 ///
-/// Dashes flow continuously around the whole outline from a pinned start, clockwise on
-/// screen, as SVG starts each shape: a rectangle or rounded rectangle at `(x + r, y)`, an
-/// ellipse at its rightmost point, a polygon at its first vertex's rounding, a path or
-/// line in its own order (integrator's ruling, 2026-10-14). Every probe here strokes 4 pt
+/// A rectangle's or frame's dash is fitted to each side, as Pen draws format 2.25's
+/// `strokeDash` (``PenBoxDashes``). Every other shape's flows continuously around its outline
+/// from a pinned start, clockwise on screen, as SVG starts each shape: an ellipse at its
+/// rightmost point, a polygon at its first vertex's rounding, a path or line in its own
+/// order (integrator's ruling, 2026-10-14). Every probe here strokes 4 pt
 /// red, centered, with butt caps, and samples a pixel well inside a dash or a gap.
 struct PenStrokeDashRenderTests {
     private typealias Rendering = PenStrokeDashRendering
@@ -34,44 +35,55 @@ struct PenStrokeDashRenderTests {
 
     // MARK: - Rectangles
 
-    @Test("A rectangle's dashes start at its top-left corner and run right along the top")
-    func rectangleStartsTopLeft() throws {
+    // Format 2.25 fits a box's dash to each side, a corner the middle of a dash, as Pen
+    // draws it; these replace the continuous flow from `(x + r, y)` that the integrator's
+    // ruling of 2026-10-14 chose before Pen drew dashes (leaf jCIsgI).
+
+    @Test("A rectangle's top starts halfway through a dash at its top-left corner")
+    func rectangleStartsMidDash() throws {
+        // 100 along holds 5 periods: dashes at 0–5, 15–25, …
         let grid = try Rendering.grid(node("rectangle", woodcase: #""strokeDash": [10, 10]"#))
-        #expect(inked(grid, 25, 20), "first dash: \(grid.pixel(25, 20))")
-        #expect(clear(grid, 35, 20), "first gap: \(grid.pixel(35, 20))")
-        #expect(inked(grid, 45, 20), "second dash: \(grid.pixel(45, 20))")
+        #expect(inked(grid, 22, 20), "the corner's half dash: \(grid.pixel(22, 20))")
+        #expect(clear(grid, 30, 20), "first gap: \(grid.pixel(30, 20))")
+        #expect(inked(grid, 40, 20), "second dash: \(grid.pixel(40, 20))")
     }
 
-    @Test("A rounded rectangle's dashes start where the top edge leaves the top-left corner")
-    func roundedRectangleStartsPastTheRadius() throws {
+    @Test("A rounded rectangle's corner is the middle of a dash, its sides running arc middle to arc middle")
+    func roundedCornerIsMidDash() throws {
+        // The top runs 80 straight plus two half arcs (7.85 each): 95.71 holds 5 periods of
+        // 19.14, so its second dash runs 14.36–23.93 along, x 36.5–46.1.
         let grid = try Rendering.grid(node("rectangle", extra: #", "cornerRadius": 10"#, woodcase: #""strokeDash": [10, 10]"#))
-        #expect(inked(grid, 35, 20), "first dash: \(grid.pixel(35, 20))")
-        #expect(clear(grid, 45, 20), "first gap: \(grid.pixel(45, 20))")
-        #expect(inked(grid, 55, 20), "second dash: \(grid.pixel(55, 20))")
+        #expect(inked(grid, 23, 23), "the arc's middle: \(grid.pixel(23, 23))")
+        #expect(clear(grid, 33, 20), "first gap: \(grid.pixel(33, 20))")
+        #expect(inked(grid, 41, 20), "second dash: \(grid.pixel(41, 20))")
     }
 
-    @Test("A rounded rectangle's dashes flow on around the corner, measured along the arc")
-    func dashesFlowAroundCorners() throws {
-        // The top edge runs 80 from (30, 20), the corner a quarter turn of radius 10
-        // (15.71), so the right edge at y = 30 + d lies 95.71 + d along the outline.
+    @Test("Each side of a rounded rectangle is fitted on its own")
+    func sidesFitSeparately() throws {
+        // The right side, 40 straight plus two half arcs, 55.71: 3 periods of 18.57. Its
+        // second dash runs y 36.1–45.4, its third y 54.6–63.9.
         let grid = try Rendering.grid(node("rectangle", extra: #", "cornerRadius": 10"#, woodcase: #""strokeDash": [10, 10]"#))
-        #expect(inked(grid, 120, 39), "105 along, in a dash: \(grid.pixel(120, 39))")
-        #expect(clear(grid, 120, 49), "115 along, in a gap: \(grid.pixel(120, 49))")
-    }
-
-    @Test("The offset moves the pattern back along the outline")
-    func offsetShiftsThePattern() throws {
-        let grid = try Rendering.grid(node("rectangle", woodcase: #""strokeDash": [10, 10], "strokeDashOffset": 10"#))
-        #expect(clear(grid, 25, 20), "the first 10 is now a gap: \(grid.pixel(25, 20))")
-        #expect(inked(grid, 35, 20), "then a dash: \(grid.pixel(35, 20))")
+        #expect(inked(grid, 120, 41), "second dash: \(grid.pixel(120, 41))")
+        #expect(clear(grid, 120, 50), "gap: \(grid.pixel(120, 50))")
+        #expect(inked(grid, 120, 59), "third dash: \(grid.pixel(120, 59))")
     }
 
     @Test("A painted stroke is dashed too")
     func paintedStrokeIsDashed() throws {
         let gradient = ##"{"type": "gradient", "gradientType": "linear", "colors": [{"color": "#FF0000", "position": 0}, {"color": "#0000FF", "position": 1}]}"##
         let grid = try Rendering.grid(node("rectangle", paint: gradient, woodcase: #""strokeDash": [10, 10]"#))
-        #expect(inked(grid, 25, 20), "first dash: \(grid.pixel(25, 20))")
-        #expect(clear(grid, 35, 20), "first gap: \(grid.pixel(35, 20))")
+        #expect(inked(grid, 22, 20), "the corner's half dash: \(grid.pixel(22, 20))")
+        #expect(clear(grid, 30, 20), "first gap: \(grid.pixel(30, 20))")
+    }
+
+    @Test("A per-side stroke is dashed side by side")
+    func perSideIsDashed() throws {
+        let grid = try Rendering.grid(node(
+            "rectangle", extra: #", "strokeWidth": {"top": 4, "bottom": 4}"#, woodcase: #""strokeDash": [10, 10]"#
+        ))
+        #expect(inked(grid, 40, 20), "a dash on the top: \(grid.pixel(40, 20))")
+        #expect(clear(grid, 30, 20), "a gap on the top: \(grid.pixel(30, 20))")
+        #expect(clear(grid, 20, 50), "no left side: \(grid.pixel(20, 50))")
     }
 
     // MARK: - Ellipses, paths, polygons

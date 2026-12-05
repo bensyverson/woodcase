@@ -69,7 +69,6 @@ lays the document out for it, and only for a write that changes `textGrowth`.
 | ``EditRefusal/Code/setInsideInstance`` | a set, bind or unbind aimed inside a component instance; ``EditRefusal/suggestion`` is the override to request instead |
 | ``EditRefusal/Code/positionIgnoredByLayout`` | an `x` or `y` on a node its parent's layout places; ``EditRefusal/suggestion`` is the `layoutPosition` write that would honor it |
 | ``EditRefusal/Code/storedAtNaturalPath`` | a write names a Woodcase-owned key at its storage path, such as `common.metadata.woodcase.strokeDash`; ``EditRefusal/suggestion`` names its natural path, `kind.strokeDash` (<doc:PenMetadataNamespace>, *Natural paths*) |
-| ``EditRefusal/Code/dashOnPerSideStroke`` | a `metadata.woodcase.strokeDash` on a stroke of per-side widths, or per-side widths on a dashed stroke: dashes flow round one outline, which per-side bands are not; ``EditRefusal/suggestion`` removes the dash. A dash itself is held to ``PenStrokeDash``: more than 16 lengths, a negative one or all zeros is ``EditRefusal/Code/outOfRange``, anything but an array of numbers ``EditRefusal/Code/invalidForm`` |
 | ``EditRefusal/Code/unknownProperty``, ``EditRefusal/Code/invalidForm`` | a key the node's type lacks, a value of a form it does not take |
 | ``EditRefusal/Code/nodeLocked`` | a write to a locked node or anything inside it, an add into one, or a removal of one; ``EditRefusal/suggestion`` is the unlock, `common.locked=false` — see *Locked nodes* below |
 

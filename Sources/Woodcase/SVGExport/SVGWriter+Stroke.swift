@@ -14,7 +14,8 @@ extension SVGWriter {
     /// clip to the shape or a mask of its complement — the CG renderer's own construction.
     /// Its solid colors and gradients are stroke paints; an image, angular or mesh paint
     /// fills the stroke's outline instead. A per-side stroke and a zero-area box's band,
-    /// which SVG's stroke model cannot say, are their ring filled even-odd.
+    /// which SVG's stroke model cannot say, are their ring filled even-odd, a per-side one cut
+    /// into its dashes.
     ///
     /// - Parameters:
     ///   - strokable: The node's stroke keys, per-side widths already made uniform where the
@@ -24,7 +25,9 @@ extension SVGWriter {
     ///   - roundedBox: The node's box and radii when it is box-shaped.
     ///   - dash: The node's dash, or `nil` for a solid stroke: `stroke-dasharray` and
     ///     `stroke-dashoffset` on a stroke paint, the dashed outline for a filled one. The
-    ///     outline starts where the CG renderer's does, so the dashes land alike.
+    ///     outline starts where the CG renderer's does, so the dashes land alike. A box's
+    ///     dashes, fitted to each side (``PenBoxDashes``), are stroked or filled as they are,
+    ///     a per-side band cut into them.
     ///   - miterLimit: The node's miter limit (``PenNode/strokeMiterLimit``), written as
     ///     `stroke-miterlimit` on a mitered stroke paint.
     /// - Returns: The stroke's elements, one per paint.
@@ -43,20 +46,23 @@ extension SVGWriter {
         if case let .perSide(sides) = strokable.strokeWidth, let roundedBox {
             let widths = PenStrokeRenderer.SideWidths(sides)
             guard !widths.isEmpty else { return [] }
-            let ring = PenStrokeRenderer.perSideRing(widths: widths, alignment: alignment, box: roundedBox)
+            let ring = PenStrokeRenderer.perSideRegion(widths: widths, alignment: alignment, box: roundedBox, dash: dash)
             return paint(fills, through: SVGShape(path: ring, rule: .evenOdd), domain: domain)
         }
         guard let width = strokable.uniformStrokeWidth.map({ CGFloat($0) }), width > 0 else { return [] }
         let style = PenStrokeRenderer.Style(
             width: width, alignment: alignment, penJoin: strokable.strokeLinejoin, penCap: strokable.strokeLinecap,
-            dash: dash, miterLimit: CGFloat(miterLimit)
+            dash: dash, miterLimit: CGFloat(miterLimit), fittingBox: roundedBox
         )
         if let band = PenStrokeRenderer.zeroAreaBand(width: width, alignment: alignment, box: roundedBox) {
             return paint(fills, through: SVGShape(path: band, rule: .evenOdd), domain: domain)
         }
 
         let cut = alignmentCut(style, path: path)
-        let d = path.svgPathData
+        // A box's dashes are fitted to each side, which a dasharray cannot say: the stroke
+        // draws them as they are.
+        let fitted = style.dash != nil && roundedBox != nil
+        let d = fitted ? style.dashed(path).svgPathData : path.svgPathData
         return fills.all.flatMap { fill -> [SVGElement] in
             var layers: [SVGElement]
             if let paint = strokePaint(fill, domain: domain) {
@@ -68,7 +74,7 @@ extension SVGWriter {
                 if style.join == .miter {
                     element["stroke-miterlimit"] = Double(style.miterLimit).svgNumber
                 }
-                if let dash = style.dash {
+                if let dash = style.dash, !fitted {
                     element["stroke-dasharray"] = dash.lengths.map(\.svgNumber).joined(separator: " ")
                     element["stroke-dashoffset"] = dash.phase == 0 ? nil : dash.phase.svgNumber
                 }

@@ -168,3 +168,19 @@ extension PenStrokeRenderer {
         path.closeSubpath()
     }
 }
+
+extension PenStrokeRenderer {
+    /// The region a per-side stroke covers (``perSideRing(widths:alignment:box:)``), cut to
+    /// its dashes when it has one (``PenBoxDashes/dashedRegion(_:dash:box:)``); to fill even-odd.
+    ///
+    /// - Parameters:
+    ///   - widths: The stroke's width per side.
+    ///   - alignment: Where the stroke sits relative to the box's edge.
+    ///   - box: The node's box and corner radii.
+    ///   - dash: The node's dash, or `nil` for a solid stroke.
+    static func perSideRegion(widths: SideWidths, alignment: PenStrokeAlign, box: RoundedBox, dash: PenStrokeDash?) -> CGPath {
+        let ring = perSideRing(widths: widths, alignment: alignment, box: box)
+        guard let dash else { return ring }
+        return PenBoxDashes.dashedRegion(ring, dash: dash, box: box)
+    }
+}

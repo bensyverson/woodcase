@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""gen-stroke-dash-fixture — write Tests/WoodcaseTests/Fixtures/render-stroke-dash.pen:
+one 160x120 white board per case of a node stroked red with format 2.26's native
+`strokeDash` (leaf jCIsgI), the evidence for how Pen dashes each shape.
+
+Cases: rectangles of exact and inexact side lengths, rounded (small, large, mixed radii),
+translucent, inside and outside, with a dash-dot, an odd-count pattern, a long dash and
+round-capped dots; a frame; an ellipse, a closed path, a line and a polygon; and per-side
+widths on rectangles and frames, square and rounded, centered and outside.
+
+Usage:
+    scripts/gen-stroke-dash-fixture [<out.pen>]     (default: the fixture's path)
+    scripts/pen-oracle Tests/WoodcaseTests/Fixtures/render-stroke-dash.pen --scale 2
+
+The second command (sandbox disabled, `pen` logged in) writes Pen's layout, its 2x exports
+and its re-save beside the fixture. `PenStrokeDashSnapshotTests` gates the CG renderer
+against the exports. Standard library only; runs sandboxed.
+"""
+
+import json, os, sys
+
+RED, HALF_RED = "#FF0000", "#FF000080"
+STROKE = {"stroke": RED, "strokeWidth": 4}
+BOX = {"x": 20, "y": 20, "width": 100, "height": 60}
+
+CASES = [
+    ("rect", {"type": "rectangle", **BOX, **STROKE, "strokeDash": [10, 10]}),
+    ("rect-fit", {"type": "rectangle", "x": 20, "y": 20, "width": 103, "height": 57, **STROKE, "strokeDash": [10, 10]}),
+    ("rect-round", {"type": "rectangle", **BOX, "cornerRadius": 10, **STROKE, "strokeDash": [10, 10]}),
+    ("rect-round-big", {"type": "rectangle", **BOX, "cornerRadius": 30, **STROKE, "strokeDash": [10, 10]}),
+    ("rect-mixed-radii", {"type": "rectangle", **BOX, "cornerRadius": [0, 10, 20, 0], **STROKE, "strokeDash": [10, 10]}),
+    ("rect-translucent", {"type": "rectangle", **BOX, "stroke": HALF_RED, "strokeWidth": 8, "strokeDash": [10, 10]}),
+    ("rect-inner", {"type": "rectangle", **BOX, **STROKE, "strokeAlignment": "inner", "strokeDash": [10, 10]}),
+    ("rect-outer", {"type": "rectangle", **BOX, **STROKE, "strokeAlignment": "outer", "strokeDash": [10, 10]}),
+    ("rect-dashdot", {"type": "rectangle", **BOX, **STROKE, "strokeDash": [12, 4, 2, 4]}),
+    ("rect-odd-count", {"type": "rectangle", **BOX, **STROKE, "strokeDash": [10, 5, 3]}),
+    ("rect-long", {"type": "rectangle", **BOX, **STROKE, "strokeDash": [30, 10]}),
+    ("rect-dots", {"type": "rectangle", **BOX, **STROKE, "strokeLinecap": "round", "strokeDash": [0, 8]}),
+    ("frame", {"type": "frame", **BOX, **STROKE, "strokeDash": [10, 10]}),
+    ("ellipse", {"type": "ellipse", **BOX, **STROKE, "strokeDash": [10, 10]}),
+    ("path", {"type": "path", **BOX, "geometry": "M0 0 L100 0 L50 60 Z", **STROKE, "strokeDash": [10, 10]}),
+    ("line", {"type": "line", **BOX, **STROKE, "strokeDash": [10, 10]}),
+    ("polygon", {"type": "polygon", **BOX, "polygonCount": 5, **STROKE, "strokeDash": [10, 10]}),
+    ("perside-rect", {"type": "rectangle", **BOX, "stroke": RED,
+                      "strokeWidth": {"top": 4, "right": 2, "bottom": 6}, "strokeDash": [10, 10]}),
+    ("perside-frame", {"type": "frame", **BOX, "stroke": RED, "strokeWidth": {"top": 4, "left": 4},
+                       "strokeDash": [10, 10]}),
+    ("perside-round", {"type": "rectangle", **BOX, "cornerRadius": 12, "stroke": RED,
+                       "strokeWidth": {"top": 6, "right": 2, "bottom": 4, "left": 2}, "strokeDash": [10, 10]}),
+    ("perside-outer", {"type": "frame", **BOX, "stroke": RED, "strokeAlignment": "outer",
+                       "strokeWidth": {"top": 4, "right": 4, "bottom": 2, "left": 2}, "strokeDash": [8, 6]}),
+]
+
+
+def board(index, name, node):
+    node = dict(node, id=f"N{index:02d}")
+    return {"type": "frame", "id": f"B{index:02d}", "name": name, "x": index % 4 * 200, "y": index // 4 * 160,
+            "width": 160, "height": 120, "fill": "#FFFFFF", "layout": "none", "children": [node]}
+
+
+def document():
+    boards = [board(i, name, node) for i, (name, node) in enumerate(CASES)]
+    return {"version": "2.26", "children": [{"type": "page", "id": "PG", "name": "Dashes", "children": boards}]}
+
+
+if __name__ == "__main__":
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
+        here, "..", "Tests", "WoodcaseTests", "Fixtures", "render-stroke-dash.pen")
+    with open(out, "w") as f:
+        json.dump(document(), f, indent=1)
+        f.write("\n")

@@ -21,6 +21,9 @@ extension PenStrokeRenderer {
         /// The miter limit both the solid and the painted path use: the node's
         /// (``PenNode/strokeMiterLimit``), Pen's 4 by default.
         var miterLimit = CGFloat(PenNode.defaultMiterLimit)
+        /// The box a rectangle's or frame's dash is fitted to, side by side
+        /// (``PenBoxDashes``); `nil` for any other shape, whose dash runs continuously.
+        var fittingBox: RoundedBox?
 
         /// The CoreGraphics line join.
         var join: CGLineJoin {
@@ -46,9 +49,14 @@ extension PenStrokeRenderer {
             alignment == .center ? width : width * 2
         }
 
-        /// `path` cut into its dashes from its start, or `path` itself for a solid stroke.
+        /// `path` cut into its dashes, or `path` itself for a solid stroke: fitted to each
+        /// side of ``fittingBox`` when there is one (``PenBoxDashes/path(dash:box:)``),
+        /// otherwise continuously from the path's start.
         func dashed(_ path: CGPath) -> CGPath {
             guard let dash else { return path }
+            if let fittingBox {
+                return PenBoxDashes.path(dash: dash, box: fittingBox)
+            }
             return path.copy(dashingWithPhase: dash.phase, lengths: dash.lengths.map { CGFloat($0) })
         }
 

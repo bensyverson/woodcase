@@ -23,9 +23,10 @@ enum PenStrokeRenderer {
     ///     ``roundedBox(for:rect:)``); a per-side stroke is laid out on it. Any other shape
     ///     is handed its stroke as ``PenStrokable/drawn(on:)`` gives it, uniform; a per-side
     ///     width without a box draws nothing.
-    ///   - dash: The node's dash (``PenNode/strokeDash``), or `nil` for a solid stroke. It
-    ///     follows `path` from its start; a per-side stroke and a zero-area box's band,
-    ///     which are not one outline, are drawn solid.
+    ///   - dash: The node's dash (``PenNode/strokeDash``), or `nil` for a solid stroke. A
+    ///     box's dash, uniform or per side, is fitted to each of its sides (``PenBoxDashes``);
+    ///     any other shape's follows `path` from its start. A zero-area box's band, which
+    ///     has no sides, is drawn solid.
     ///   - miterLimit: The node's miter limit (``PenNode/strokeMiterLimit``).
     ///   - context: The context to draw into.
     ///   - imageProvider: Resolves an image paint's URL to an image.
@@ -51,7 +52,7 @@ enum PenStrokeRenderer {
         if case let .perSide(sides) = node.strokeWidth, let roundedBox {
             let widths = SideWidths(sides)
             guard !widths.isEmpty else { return }
-            paint(perSideRing(widths: widths, alignment: node.strokeAlignment ?? .center, box: roundedBox), .evenOdd)
+            paint(perSideRegion(widths: widths, alignment: node.strokeAlignment ?? .center, box: roundedBox, dash: dash), .evenOdd)
             return
         }
 
@@ -62,7 +63,8 @@ enum PenStrokeRenderer {
             penJoin: node.strokeLinejoin,
             penCap: node.strokeLinecap,
             dash: dash,
-            miterLimit: CGFloat(miterLimit)
+            miterLimit: CGFloat(miterLimit),
+            fittingBox: roundedBox
         )
         if let band = zeroAreaBand(width: width, alignment: style.alignment, box: roundedBox) {
             paint(band, .evenOdd)
@@ -84,12 +86,17 @@ enum PenStrokeRenderer {
         context.setLineJoin(style.join)
         context.setLineCap(style.cap)
         context.setMiterLimit(style.miterLimit)
+        var stroked = path
         if let dash = style.dash {
-            context.setLineDash(phase: dash.phase, lengths: dash.lengths.map { CGFloat($0) })
+            if style.fittingBox == nil {
+                context.setLineDash(phase: dash.phase, lengths: dash.lengths.map { CGFloat($0) })
+            } else {
+                stroked = style.dashed(path)
+            }
         }
         clipToAlignment(style, path: path, outerBounds: style.solidOuterBounds(of: path), in: context)
         context.setLineWidth(style.outlineWidth)
-        context.addPath(path)
+        context.addPath(stroked)
         context.strokePath()
         context.restoreGState()
     }

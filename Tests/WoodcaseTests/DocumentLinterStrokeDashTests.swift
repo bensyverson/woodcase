@@ -8,7 +8,7 @@ import Testing
 @testable import Woodcase
 
 /// `stroke-dash-ignored`: a file's `metadata.woodcase.strokeDash` that every target draws
-/// solid — on a per-side stroke, whose bands dashes cannot flow around, or a dash no target
+/// solid — a dash no target
 /// can draw (a negative length, all zeros, more than 16 lengths, not numbers). A write is
 /// refused all of these; a file is only told.
 @MainActor
@@ -27,15 +27,12 @@ struct DocumentLinterStrokeDashTests {
         return try DocumentLinter.findings(in: document).filter { $0.check == .strokeDashIgnored }
     }
 
-    @Test("A dash on a per-side stroke is a warning that it draws solid")
+    /// Changed in leaf jCIsgI: Pen 2.25 fits a dash to each side, so a per-side stroke's
+    /// dash draws and is no finding; it was a warning while dashes flowed round the outline.
+    @Test("A dash on a per-side stroke draws, so it is no finding")
     func perSide() throws {
         let found = try findings(width: #"{"top": 2, "bottom": 4}"#, dash: "[8, 4]")
-        let finding = try #require(found.first)
-        #expect(found.count == 1)
-        #expect(finding.nodeID == "Rct01")
-        #expect(finding.severity == .warning)
-        #expect(finding.message.contains("per-side"), "\(finding.message)")
-        #expect(finding.message.contains("solid"), "\(finding.message)")
+        #expect(found.isEmpty, "\(found)")
     }
 
     @Test("A dash no target can draw is a warning that it draws solid, saying why",

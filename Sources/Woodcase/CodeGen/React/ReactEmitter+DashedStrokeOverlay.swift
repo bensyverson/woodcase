@@ -9,9 +9,11 @@ extension ReactEmitter {
     /// time (warned once; the stroke is then drawn solid by CSS).
     ///
     /// CSS's `dashed` border cannot say a dash's lengths or where it starts, so the stroke
-    /// is an absolutely placed SVG over the node's box, stroking the renderer's own outline
-    /// (``PenShapeGeometry``) — which starts where the renderer's dashes start, at
-    /// `(x + r, y)`, and runs clockwise — with `stroke-dasharray` and `stroke-dashoffset`.
+    /// is an absolutely placed SVG over the node's box. A frame's or rectangle's dashes are
+    /// fitted to each side (``PenBoxDashes``) and stroked as they are; a per-side band is
+    /// filled, cut into them, in its one color. A CSS ellipse strokes the renderer's own
+    /// outline (``PenShapeGeometry``), which starts where the renderer's dashes start, with
+    /// `stroke-dasharray` and `stroke-dashoffset`.
     /// An inner or outer stroke is drawn at twice its width and cut to the shape or its
     /// complement, as every SVG stroke is (``emitPaintedSVGShape(_:fills:stroke:indent:ctx:)``).
     ///
@@ -41,15 +43,37 @@ extension ReactEmitter {
             return nil
         }
 
-        let shape = SVGStrokedShape(
-            element: "path", geometry: "d=\"\(outline.svgPathData { cssNumber($0, decimals: 3) })\"", fill: "fill=\"none\"",
-            fillRule: nil, domain: .init(x: 0, y: 0, width: width, height: height), nodeID: node.id, dash: dash
-        )
-        let saved = ctx.lines
-        ctx.lines = []
-        emitPaintedSVGShape(shape, fills: fills, stroke: stroke, indent: 2, ctx: ctx)
-        let drawn = ctx.lines
-        ctx.lines = saved
+        let box = PenRect(x: 0, y: 0, width: width, height: height)
+        let corners = PenStrokeRenderer.roundedBox(for: node, rect: box)?.corners
+        func pathData(_ outline: PenShapeOutline) -> String {
+            "d=\"\(outline.svgPathData { cssNumber($0, decimals: 3) })\""
+        }
+        let drawn: [String]
+        if case let .perSide(sides) = stroke.strokeWidth, let corners {
+            // A per-side band is a region, not a stroke: filled, cut into its dashes.
+            guard let color = route.plainColor, let region = PenStrokeRenderer.perSideRegionPathData(
+                sides, alignment: stroke.strokeAlignment ?? .center, rect: box, corners: corners, dash: dash
+            ) else {
+                ctx.warnOnce(paintedSideDashWarning, nodeID: node.id)
+                return nil
+            }
+            drawn = ["  <path d=\"\(region)\" fill=\"\(cssColorReference(color))\" fillRule=\"evenodd\" />"]
+        } else {
+            var shape = SVGStrokedShape(
+                element: "path", geometry: pathData(outline), fill: "fill=\"none\"",
+                fillRule: nil, domain: .init(x: 0, y: 0, width: width, height: height), nodeID: node.id, dash: dash
+            )
+            if let corners {
+                // A box's dash is fitted to each side, which a dasharray cannot say.
+                shape.strokedGeometry = pathData(PenBoxDashes.outline(dash: dash, rect: box, corners: corners))
+                shape.dash = nil
+            }
+            let saved = ctx.lines
+            ctx.lines = []
+            emitPaintedSVGShape(shape, fills: fills, stroke: stroke, indent: 2, ctx: ctx)
+            drawn = ctx.lines
+            ctx.lines = saved
+        }
 
         let svg = ["<svg width={\(cssNumber(width))} height={\(cssNumber(height))} overflow=\"visible\">"]
             + drawn + ["</svg>"]
@@ -60,6 +84,11 @@ extension ReactEmitter {
         styles.append(("pointerEvents", "\"none\""))
         return FillLayer(styles, content: svg.joined(separator: "\n"))
     }
+
+    /// What generation says when a dashed per-side stroke has a paint other than one color.
+    static let paintedSideDashWarning =
+        "A dashed per-side stroke of a gradient, an image or several paints is drawn solid: "
+            + "its dashes are filled in one color."
 
     /// What generation says when a dashed box's size is only known at layout time.
     static let unsizedDashWarning =

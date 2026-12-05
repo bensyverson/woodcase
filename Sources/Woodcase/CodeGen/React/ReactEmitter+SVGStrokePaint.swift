@@ -26,6 +26,10 @@ extension ReactEmitter {
         var scale = Scale.identity
         /// The node's dash (``PenNode/strokeDash``), or `nil` for a solid stroke.
         var dash: PenStrokeDash?
+        /// The geometry attributes the stroke draws when they are not the shape's own: a
+        /// box's dashes fitted to each side (``PenBoxDashes``), which a dasharray cannot say.
+        /// The shape's own still clips an inner stroke and masks an outer one.
+        var strokedGeometry: String?
         /// The node's miter limit (``PenNode/strokeMiterLimit``).
         var miterLimit = PenNode.defaultMiterLimit
 
@@ -126,6 +130,7 @@ extension ReactEmitter {
         // The fill rides on the first stroke when nothing about that stroke would also
         // change the fill (a clip, a mask, a blend mode, a conic layer).
         let fillSeparately = alignment != .center || layers.first?.blend != nil || layers.first?.isServer != true
+            || shape.strokedGeometry != nil
         if fillSeparately, let fill = shape.fill, !fill.hasPrefix("fill=\"none\"") {
             ctx.lines.append("\(pad)<\(shape.element) \(shape.geometry) \(fill) />")
         }
@@ -140,7 +145,8 @@ extension ReactEmitter {
                     ""
                 }
                 let strokeAttributes = "stroke=\"\(paint)\" strokeWidth=\"\(cssNumber(drawnWidth))\"\(shape.strokeScaling)\(svgStrokeStyle(stroke, dash: shape.dash, miterLimit: shape.miterLimit))"
-                ctx.lines.append("\(pad)<\(shape.element) \(shape.geometry)\(fill) \(strokeAttributes)\(strokeClip)\(blend) />")
+                let geometry = shape.strokedGeometry ?? shape.geometry
+                ctx.lines.append("\(pad)<\(shape.element) \(geometry)\(fill) \(strokeAttributes)\(strokeClip)\(blend) />")
             case let .conic(gradient):
                 // Every conic layer is masked by the same stroked shape: define it once.
                 let mask: String

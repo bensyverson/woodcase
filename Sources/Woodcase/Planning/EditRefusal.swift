@@ -93,9 +93,6 @@ public struct EditRefusal: Error, Friendly {
         /// ignored.
         case positionIgnoredByLayout
 
-        /// A dash on a stroke of per-side widths, whose bands dashes cannot flow around.
-        case dashOnPerSideStroke
-
         // MARK: Structure
 
         /// A group, frame selection or ungroup named nothing to act on.

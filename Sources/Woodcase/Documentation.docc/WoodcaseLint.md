@@ -94,7 +94,7 @@ no document, so accepting any of those would be accepting an argument it ignores
 | `pen-drops-override` | notice | An instance overrides a Woodcase-owned key — a miter limit, a blend, its own lock — which Woodcase keeps in metadata and Pen drops when it saves the file; it draws as written here, and nothing needs fixing |
 | `note-state` | notice | A plain note — not a comment — carries a `state`, in either spelling. Only comments are open or resolved, so it draws nothing; remove it, or make the note a comment |
 | `spans-stale` | warning | A text whose `metadata.woodcase.spans` were made for other words than its content, so its runs over part of the text are ignored |
-| `stroke-dash-ignored` | warning | A `metadata.woodcase.strokeDash` every target draws solid: on a per-side `strokeWidth`, or one that is not an array of at most 16 non-negative lengths, not all zero |
+| `stroke-dash-ignored` | warning | A `metadata.woodcase.strokeDash` every target draws solid: one that is not an array of at most 16 non-negative lengths, not all zero |
 | `connection-across-pages` | error | A connection with an end on a page other than its own, so it draws nothing |
 | `connection-end-missing` | warning | A connection whose source or target names no node, so it draws nothing, and a write keeps only the line its file last drew |
 | `page-key-stripped` | warning | A page holding keys beyond `id`, `name` and `children` (`metadata` among them), which Pen strips when it saves the file |
@@ -549,14 +549,14 @@ warning  spans-stale  "has 1 styled run made for \"Make this bold\", not its con
 ```
 
 `stroke-dash-ignored` is a warning, one finding per node with a stroke paint whose
-`metadata.woodcase.strokeDash` no target draws (``PenNode/strokeDash``): on a per-side
-`strokeWidth`, since dashes flow round one outline and per-side bands are not one, or a
-dash that is not at most 16 non-negative lengths, not all zero. The stroke draws solid
-on every target. An edit refuses both (<doc:EditPlanning>); a file written by hand or by
-another tool can still hold one.
+`metadata.woodcase.strokeDash` no target draws (``PenNode/strokeDash``): a dash that is
+not at most 16 non-negative lengths, not all zero. The stroke draws solid on every
+target. An edit refuses it (<doc:EditPlanning>); a file written by hand or by another
+tool can still hold one. A dash on a per-side `strokeWidth` draws, fitted to each side as
+Pen draws it, so it is no finding (leaf jCIsgI).
 
 ```text
-warning  stroke-dash-ignored  "has a dash on a per-side strokeWidth, so its stroke draws solid: dashes flow round the whole outline, which per-side bands are not. Write one strokeWidth, or remove kind.strokeDash."  Board/Card  Rct01
+warning  stroke-dash-ignored  "has a kind.strokeDash that has a negative length, so its stroke draws solid. Write an array of at most 16 non-negative lengths, not all zero, such as [8, 4]."  Board/Card  Rct01
 ```
 
 There is no `pen-deletes-connection` check any more (retired 2026-12-05): Woodcase writes

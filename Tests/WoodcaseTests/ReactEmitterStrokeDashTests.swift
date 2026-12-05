@@ -32,15 +32,24 @@ struct ReactEmitterStrokeDashTests {
         #expect(content.contains(#"strokeDashoffset="3""#), "\(content)", sourceLocation: sourceLocation)
     }
 
+    /// A box's dash fitted to each side (``PenBoxDashes``): the overlay strokes the dashes
+    /// themselves, many subpaths and no dasharray. Changed in leaf jCIsgI from the outline
+    /// with a dasharray, as Pen 2.25 fits a box's dash to each side.
+    private func expectFitted(_ content: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        #expect(!content.contains("strokeDasharray"), "\(content)", sourceLocation: sourceLocation)
+        let stroked = content.components(separatedBy: "\n").filter { $0.contains("stroke=\"#FF0000\"") }
+        #expect(stroked.count == 1, "\(content)", sourceLocation: sourceLocation)
+        #expect(stroked.first.map { $0.filter { $0 == "M" }.count > 4 } == true, "\(content)", sourceLocation: sourceLocation)
+    }
+
     @Test("A dashed rectangle's stroke is an SVG overlay, not a CSS box-shadow")
     func rectangle() throws {
         let content = try card(child: """
         {"type": "rectangle", "id": "Rect1", "name": "Box", "width": 200, "height": 120, "cornerRadius": 12,
          "fill": "#FFFFFF", "stroke": "#FF0000", "strokeWidth": 2, \(Self.dashed)}
         """)
-        expectDashed(content)
+        expectFitted(content)
         #expect(!content.contains("0 0 0 1px #FF0000"), "the CSS stroke is not drawn too: \(content)")
-        #expect(content.contains(#"d="M12 0 L188 0"#), "the overlay starts past the top-left corner: \(content)")
     }
 
     @Test("A dashed frame's stroke is an SVG overlay beside its children")
@@ -50,8 +59,21 @@ struct ReactEmitterStrokeDashTests {
          "stroke": "#FF0000", "strokeWidth": 2, \(Self.dashed),
          "children": [{"type": "rectangle", "id": "Chip1", "name": "Chip", "width": 20, "height": 20, "fill": "#00FF00"}]}
         """)
-        expectDashed(content)
+        expectFitted(content)
         #expect(content.contains("#00FF00"), "the child is still drawn: \(content)")
+    }
+
+    @Test("A dashed per-side stroke is its band cut into dashes, filled in an SVG overlay")
+    func perSide() throws {
+        let content = try card(child: """
+        {"type": "rectangle", "id": "Rect1", "name": "Box", "width": 200, "height": 120,
+         "stroke": "#FF0000", "strokeWidth": {"top": 2, "bottom": 4}, \(Self.dashed)}
+        """)
+        #expect(content.contains("<svg"), "\(content)")
+        let fills = content.components(separatedBy: "\n").filter { $0.contains("fill=\"#FF0000\"") }
+        let d = try #require(fills.first)
+        #expect(d.filter { $0 == "M" }.count > 4, "the top's and bottom's dashes: \(d)")
+        #expect(!content.contains("borderTopWidth") && !content.contains("borderWidth"), "no solid border too: \(content)")
     }
 
     @Test("A dashed ellipse, path, polygon and line dash their own SVG",

@@ -54,10 +54,12 @@ struct PenStrokeDashTests {
         #expect(try rectangle(woodcase: #""strokeDash": [0, 8]"#).strokeDash == PenStrokeDash(lengths: [0, 8], phase: 0))
     }
 
-    @Test("A dash on a per-side stroke is solid: dashes flow around the whole outline, which per-side bands do not")
-    func perSideIsSolid() throws {
+    /// Changed in leaf jCIsgI: Pen 2.25 fits a dash to each side, so a per-side stroke is
+    /// dashed too, where it was drawn solid while dashes flowed round the whole outline.
+    @Test("A dash on a per-side stroke is drawn: each side is dashed on its own")
+    func perSideIsDashed() throws {
         let node = try rectangle(woodcase: #""strokeDash": [8, 4]"#, width: #"{"top": 4, "bottom": 2}"#)
-        #expect(node.strokeDash == nil)
+        #expect(node.strokeDash == PenStrokeDash(lengths: [8, 4], phase: 0))
     }
 
     // MARK: - Schema

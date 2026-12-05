@@ -8,8 +8,8 @@ import Foundation
 /// The ``LintCheck/strokeDashIgnored`` check.
 ///
 /// A node's `metadata.woodcase.strokeDash` is drawn only where every target can draw it
-/// (``PenNode/strokeDash``): on one outline, which per-side bands are not, and as at most
-/// sixteen non-negative lengths, not all zero. An edit refuses anything else; a file can
+/// (``PenNode/strokeDash``): as at most sixteen non-negative lengths, not all zero. A
+/// per-side stroke's dash draws, fitted to each side as Pen draws it. An edit refuses anything else; a file can
 /// still hold it, written by hand or by another tool, and then the stroke draws solid on
 /// every target. The finding says which, and how to make it draw.
 extension DocumentLinter {
@@ -31,11 +31,6 @@ extension DocumentLinter {
                     + "\(PenStrokeDash.writtenForm)."
             )]
         }
-        guard node.hasPerSideStroke, PenStrokeDash.lengths(in: value)?.isEmpty == false else { return [] }
-        return [finding(
-            .strokeDashIgnored, row,
-            "has a dash on a per-side strokeWidth, so its stroke draws solid: dashes flow round the whole "
-                + "outline, which per-side bands are not. Write one strokeWidth, or remove \(key)."
-        )]
+        return []
     }
 }

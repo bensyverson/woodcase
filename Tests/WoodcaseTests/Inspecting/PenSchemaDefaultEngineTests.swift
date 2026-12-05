@@ -35,9 +35,9 @@ struct PenSchemaDefaultEngineTests {
         "fill": "#3366FF", "stroke": "#FF0000", "strokeWidth": 8,
     ])
 
-    /// The rectangle with a dash, so the dash's offset has something to move.
-    private static let dashedRectangle = document([
-        "type": "rectangle", "id": "t", "x": 20, "y": 20, "width": 100, "height": 60,
+    /// An ellipse with a dash, so the dash's offset has something to move.
+    private static let dashedEllipse = document([
+        "type": "ellipse", "id": "t", "x": 20, "y": 20, "width": 100, "height": 60,
         "fill": "#3366FF", "stroke": "#FF0000", "strokeWidth": 8,
         "metadata": ["type": "woodcase", "woodcase": ["strokeDash": [20, 10]]],
     ])
@@ -139,7 +139,10 @@ struct PenSchemaDefaultEngineTests {
         Pin(type: .rectangle, path: "kind.strokeLinejoin", fixture: rectangle, alternative: "round"),
         Pin(type: .rectangle, path: "kind.blendMode", fixture: rectangle, alternative: "multiply"),
         Pin(type: .rectangle, path: "kind.strokeDash", fixture: rectangle, alternative: [8, 4]),
-        Pin(type: .rectangle, path: "kind.strokeDashOffset", fixture: dashedRectangle, alternative: 5),
+        // On an ellipse: a box's dash is fitted to each side as Pen draws it, its corners
+        // pinned mid-dash, so no offset moves it (leaf jCIsgI); the key is being retired
+        // (leaf QeGWPo).
+        Pin(type: .ellipse, path: "kind.strokeDashOffset", fixture: dashedEllipse, alternative: 5),
         // A right angle's miter reaches √2 stroke widths: Pen's 4 keeps it, 1 bevels it.
         Pin(type: .rectangle, path: "kind.strokeMiterLimit", fixture: rectangle, alternative: 1),
         Pin(type: .line, path: "kind.strokeLinecap", fixture: line, alternative: "round"),

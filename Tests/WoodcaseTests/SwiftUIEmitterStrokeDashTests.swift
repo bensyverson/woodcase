@@ -27,7 +27,6 @@ struct SwiftUIEmitterStrokeDashTests {
 
     @Test("A dashed centered stroke names its dash and phase in its StrokeStyle",
           arguments: [
-              #""type": "rectangle", "width": 80, "height": 40, "cornerRadius": 8"#,
               #""type": "ellipse", "width": 80, "height": 40"#,
               #""type": "path", "width": 80, "height": 40, "geometry": "M0 0 L80 0 L80 40""#,
           ])
@@ -36,6 +35,22 @@ struct SwiftUIEmitterStrokeDashTests {
         {\(keys), "id": "s", "name": "Shape", "stroke": "#FF0000", "strokeWidth": 2, "strokeLinecap": "round", \(Self.dashed)}
         """)
         #expect(code.contains("StrokeStyle(lineWidth: 2, lineCap: .round, dash: [8, 4], dashPhase: 3)"), "\(code)")
+    }
+
+    /// Changed in leaf jCIsgI: a box's dash is fitted to each side, as Pen draws it, so a
+    /// centered one of a known size strokes the dashes themselves; it was a dasharray.
+    @Test("A dashed centered stroke on a box of known size strokes its dashes fitted to each side",
+          arguments: [
+              #""type": "rectangle", "width": 80, "height": 40, "cornerRadius": 8"#,
+              #""type": "frame", "width": 80, "height": 40, "layout": "none""#,
+          ])
+    func boxFitted(keys: String) throws {
+        let code = try page(child: """
+        {\(keys), "id": "s", "name": "Shape", "stroke": "#FF0000", "strokeWidth": 2, "strokeLinecap": "round", \(Self.dashed)}
+        """)
+        #expect(code.contains("StrokeStyle(lineWidth: 2, lineCap: .round)"), "\(code)")
+        #expect(!code.contains("dash: [8, 4]"), "\(code)")
+        #expect(code.contains("dashes, fitted to each side"), "a shape of its dashes: \(code)")
     }
 
     @Test("A dashed inner stroke dashes the band it is drawn as")

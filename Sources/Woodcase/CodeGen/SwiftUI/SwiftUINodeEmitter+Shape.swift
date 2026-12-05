@@ -152,7 +152,7 @@ extension SwiftUINodeEmitter {
         if let drawn {
             let stroked = outset.map { shape.outset($0) } ?? shape
             if var strokeView = strokeView(
-                drawn, shape: stroked, box: box, dash: node.strokeDash, miterLimit: Self.writtenMiterLimit(of: node),
+                drawn, shape: stroked, box: box, dash: node.strokeDash, miterLimit: Self.writtenMiterLimit(of: node), nodeID: node.id,
                 overFills: !layers.isEmpty, unemitted: &unemitted
             ) {
                 if let outset {
