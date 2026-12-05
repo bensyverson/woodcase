@@ -47,7 +47,7 @@ struct ScriptSynchronyTests {
 
     @Test("a top-level import is refused with the sentence, not a bare syntax error")
     func aTopLevelImportIsRefusedWithASentence() throws {
-        let error = try failure(of: "import fs from 'fs';\ndoc.rev")
+        let error = try failure(of: "import fs from 'fs';\ndoc.docrev")
         #expect(error.code == ScriptErrorCode.synchronousOnly)
         #expect(error.message.contains("is not a module"))
         #expect(error.message.contains("-F helpers.js -F run.js"))

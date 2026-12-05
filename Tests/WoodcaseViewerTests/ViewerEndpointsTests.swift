@@ -131,7 +131,7 @@ struct ViewerEndpointsTests {
         defer { bench.clean() }
 
         let expected = try await PenFileTransaction.read(at: bench.file, timeout: ViewerFixtures.lockBudget) { document in
-            try TreeFormatter.json(TreeView.rows(of: document), revision: document.documentRevision)
+            try TreeFormatter.json(TreeView.rows(of: document), documentRevision: document.documentRevision)
         }.value
 
         let response = try await ViewerEndpoints.tree(
@@ -143,7 +143,7 @@ struct ViewerEndpointsTests {
 
         let report = try JSONDecoder().decode(TreeReport.self, from: Data(served.utf8))
         #expect(!report.rows.isEmpty)
-        #expect(!report.revision.isEmpty)
+        #expect(!report.documentRevision.isEmpty)
     }
 
     @Test("?node= and ?depth= narrow the tree the way the verb's flags do")

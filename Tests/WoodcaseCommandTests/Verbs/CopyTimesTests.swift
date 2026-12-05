@@ -31,7 +31,7 @@ struct CopyTimesTests {
         #expect(lines[0].hasPrefix(#""Bar 1"  "#))
         #expect(lines[1].hasPrefix(#""Bar 2"  "#))
         #expect(lines[2].hasPrefix(#""Bar 3"  "#))
-        #expect(lines[3].hasPrefix("document  "))
+        #expect(lines[3].hasPrefix("docrev  "))
 
         let probe = try PenFileProbe(fixture.file)
         let bar1 = try #require(probe.node("Canvas/Cards/Bar 1"))

@@ -41,7 +41,7 @@ extension WriteReport {
             lines.append("rev  \(nodeRevision)")
         }
         if let documentRevision {
-            lines.append("document  \(documentRevision)")
+            lines.append("docrev  \(documentRevision)")
         }
         if let lint, !lint.isEmpty {
             lines.append(LintFormatter.text(lint))

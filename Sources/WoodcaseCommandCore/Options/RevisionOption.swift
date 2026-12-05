@@ -37,7 +37,7 @@ struct RevisionOption: ParsableArguments {
         name: .long,
         help: ArgumentHelp(
             """
-            The revision you last observed for this node. A stale value fails with \
+            The rev you last observed for this node. A stale value fails with \
             exit 3 and changes nothing.
             """,
             valueName: "hash"

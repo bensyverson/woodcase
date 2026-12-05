@@ -48,13 +48,13 @@ struct VarsAxisAdd: AsyncParsableCommand {
         init(
             axis: VariableFormatter.Axis,
             added: [String],
-            revision: String,
+            documentRevision: String,
             dryRun: Bool = false,
             lint: [LintFinding] = []
         ) {
             self.axis = axis
             self.added = added
-            self.revision = dryRun ? nil : revision
+            self.documentRevision = dryRun ? nil : documentRevision
             self.dryRun = dryRun ? true : nil
             self.lint = dryRun ? lint : nil
         }
@@ -67,7 +67,7 @@ struct VarsAxisAdd: AsyncParsableCommand {
 
         /// The document revision the write left behind, or `nil` for a dry run — which
         /// made none, and leaves the file at the one it already had.
-        let revision: String?
+        let documentRevision: String?
 
         /// `true` when nothing was written, `nil` when something was.
         let dryRun: Bool?
@@ -132,8 +132,8 @@ struct VarsAxisAdd: AsyncParsableCommand {
                     + "nothing was added."
             )
         }
-        if let revision = report.revision {
-            lines.append("revision \(revision)")
+        if let documentRevision = report.documentRevision {
+            lines.append("docrev  \(documentRevision)")
         }
         if let lint = report.lint, !lint.isEmpty {
             lines.append(LintFormatter.text(lint))
@@ -215,7 +215,7 @@ struct VarsAxisAdd: AsyncParsableCommand {
         try Report(
             axis: axis,
             added: added,
-            revision: document.documentRevision,
+            documentRevision: document.documentRevision,
             dryRun: effect == .dryRun,
             lint: findings?.introduced(in: document) ?? []
         )

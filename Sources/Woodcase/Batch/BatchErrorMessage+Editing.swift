@@ -467,7 +467,7 @@ extension BatchErrorMessage {
                     \(actual)
                     """,
                     batch: "re-read the page and rebuild this line with the current `rev`",
-                    command: "re-read it with `woodcase pages \(file) --json` and retry with the revision its row prints",
+                    command: "re-read it with `woodcase pages \(file) --json` and retry with the rev its row prints",
                     in: dialect
                 )
             }
@@ -476,7 +476,7 @@ extension BatchErrorMessage {
                 \(name(nodeID, in: document)) has changed: rev was \(expected), the node is now \(actual)
                 """,
                 batch: "re-read the node and rebuild this line with the current `rev`",
-                command: "re-read it with `woodcase get \(file) \(nodeID)` and retry with the revision it prints",
+                command: "re-read it with `woodcase get \(file) \(nodeID)` and retry with the rev it prints",
                 in: dialect
             )
         }

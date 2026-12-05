@@ -22,7 +22,7 @@ public extension ChangeFeed {
         /// - Parameters:
         ///   - file: The canonical path of the .pen file.
         ///   - identity: Who looked.
-        ///   - revision: The document's revision when it was read.
+        ///   - documentRevision: The document's revision when it was read.
         ///   - since: Where the read started.
         ///   - cursor: Where the next read should start.
         ///   - origin: Where ``since`` came from.
@@ -33,7 +33,7 @@ public extension ChangeFeed {
         public init(
             file: String,
             identity: String,
-            revision: String,
+            documentRevision: String,
             since: ActivityCursor,
             cursor: ActivityCursor,
             origin: Origin,
@@ -43,7 +43,7 @@ public extension ChangeFeed {
         ) {
             self.file = file
             self.identity = identity
-            self.revision = revision
+            self.documentRevision = documentRevision
             self.since = since
             self.cursor = cursor
             self.origin = origin
@@ -88,7 +88,7 @@ public extension ChangeFeed {
         public var identity: String
 
         /// The document's revision when it was read.
-        public var revision: String
+        public var documentRevision: String
 
         /// Where the read started.
         public var since: ActivityCursor

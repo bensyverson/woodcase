@@ -57,8 +57,8 @@ struct CreatedTreeFormatterTests {
     func deterministic() throws {
         #expect(CreatedTreeFormatter.text([card]) == CreatedTreeFormatter.text([card]))
         #expect(
-            try CreatedTreeFormatter.json([card], revision: "r1")
-                == CreatedTreeFormatter.json([card], revision: "r1")
+            try CreatedTreeFormatter.json([card], documentRevision: "r1")
+                == CreatedTreeFormatter.json([card], documentRevision: "r1")
         )
     }
 
@@ -66,30 +66,30 @@ struct CreatedTreeFormatterTests {
 
     @Test("The JSON form carries what was created and the revision it left behind")
     func jsonShape() throws {
-        let json = try CreatedTreeFormatter.json([card], revision: "rev-9")
+        let json = try CreatedTreeFormatter.json([card], documentRevision: "rev-9")
         let report = try JSONDecoder().decode(
             CreatedTreeReport.self, from: Data(json.utf8)
         )
-        #expect(report.revision == "rev-9")
+        #expect(report.documentRevision == "rev-9")
         #expect(report.created == [card])
     }
 
     @Test("The JSON form is pretty-printed with sorted keys")
     func jsonIsReadable() throws {
-        let json = try CreatedTreeFormatter.json([card], revision: "rev-9")
+        let json = try CreatedTreeFormatter.json([card], documentRevision: "rev-9")
         #expect(json.contains("\n"))
         let createdIndex = try #require(json.range(of: "\"created\""))
-        let revisionIndex = try #require(json.range(of: "\"revision\""))
+        let revisionIndex = try #require(json.range(of: "\"documentRevision\""))
         #expect(createdIndex.lowerBound < revisionIndex.lowerBound)
     }
 
     @Test("A verb that created nothing still reports the revision")
     func jsonWithNothingCreated() throws {
-        let json = try CreatedTreeFormatter.json([], revision: "rev-9")
+        let json = try CreatedTreeFormatter.json([], documentRevision: "rev-9")
         let report = try JSONDecoder().decode(
             CreatedTreeReport.self, from: Data(json.utf8)
         )
         #expect(report.created.isEmpty)
-        #expect(report.revision == "rev-9")
+        #expect(report.documentRevision == "rev-9")
     }
 }

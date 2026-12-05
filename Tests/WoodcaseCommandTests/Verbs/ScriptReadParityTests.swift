@@ -54,8 +54,8 @@ struct ScriptReadParityTests {
             return
         }
         #expect(try script("doc.tree()") == report["rows"])
-        let revision = try stringResult(of: "doc.rev")
-        #expect(try report["revision"] == .string(#require(revision)))
+        let revision = try stringResult(of: "doc.docrev")
+        #expect(try report["documentRevision"] == .string(#require(revision)))
     }
 
     @Test("doc.tree with a subtree, a depth and expansion equals the verb's rows")

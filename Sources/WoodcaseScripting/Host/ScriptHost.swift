@@ -49,7 +49,7 @@
     ///
     /// ## Reading and writing
     ///
-    /// `doc` exposes `rev`, `tree`, `get`, `lint` and `schema` for reading, and `set`,
+    /// `doc` exposes `docrev`, `tree`, `get`, `lint` and `schema` for reading, and `set`,
     /// `add`, `replace`, `cp`, `mv`, `rm`, `override`, `vars` and `themes` for writing.
     /// Every write is one ``Woodcase/BatchOperation`` through
     /// ``Woodcase/BatchApplier/applyOne(_:to:recorder:log:file:)``, so the divergence

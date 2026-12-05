@@ -45,7 +45,7 @@
 
         /// What a member is.
         public enum Kind: String, Friendly, CaseIterable {
-            /// Read, not called: `doc.rev`.
+            /// Read, not called: `doc.docrev`.
             case value
 
             /// Called: `doc.tree(…)`.

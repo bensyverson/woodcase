@@ -48,7 +48,7 @@ package struct ComponentCatalog: Friendly {
     }
 
     /// The document's revision, to quote back on the write that follows.
-    package var revision: String
+    package var documentRevision: String
 
     /// The components, in document order.
     package var components: [Entry]
@@ -88,7 +88,7 @@ package struct ComponentCatalog: Friendly {
             found.append(entry)
         }
         components = found
-        revision = document.documentRevision
+        documentRevision = document.documentRevision
     }
 
     /// One line a component, each set's variants indented under it.

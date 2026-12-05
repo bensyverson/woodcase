@@ -33,7 +33,7 @@ struct OverrideCommandTests {
         try #require(lines.count == 3)
         #expect(lines[0] == "Dashboard/Body/Nav  Nav01")
         #expect(lines[1].hasPrefix("rev  "))
-        #expect(lines[2].hasPrefix("document  "))
+        #expect(lines[2].hasPrefix("docrev  "))
 
         let probe = try PenFileProbe(fixture.file)
         #expect(overrides(of: probe.node("Dashboard/Body/Nav"))["Lbl01"]?.properties["content"]

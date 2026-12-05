@@ -64,7 +64,7 @@ struct StreamOrderingTests {
 
         // Everything before it is the report: the header, the column names and 9 rows.
         #expect(advisory == lines.count - 1)
-        #expect(lines[0].hasPrefix("rev "))
+        #expect(lines[0].hasPrefix("docrev "))
         #expect(lines.count == 12)
     }
 

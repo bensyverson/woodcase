@@ -27,8 +27,8 @@ struct GetInstancesFillTests {
         #expect(run.status == 0)
         // Row shape (leaf 3HsmAU): two header lines, the count, a header row, then rows
         // of `rev  placement  path  id`.
-        #expect(run.stdoutLines[2] == "4 instances")
-        let rows = Array(run.stdoutLines.dropFirst(4))
+        #expect(run.stdoutLines[3] == "4 instances")
+        let rows = Array(run.stdoutLines.dropFirst(5))
         let ids = rows.compactMap { RowCell.cells(in: $0).last ?? nil }
         #expect(ids == Self.ids)
     }
@@ -42,7 +42,7 @@ struct GetInstancesFillTests {
         let swapper = try Self.revision(of: "Swp01", in: fixture)
 
         // Row shape (leaf 3HsmAU): `rev  placement  path  id`, every row placed.
-        let rows = Array(run.stdoutLines.dropFirst(4)).map(RowCell.cells(in:))
+        let rows = Array(run.stdoutLines.dropFirst(5)).map(RowCell.cells(in:))
         try #require(rows.count == 4)
         #expect(rows[1] == [holder, "fill", "Board/Holder/Body/Filled", "Hld01/Fil01"])
         #expect(rows[2] == [swapper, "replacement", "Board/Swapper/#Pin01", "Swp01/Pin01"])

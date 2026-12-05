@@ -11,7 +11,7 @@ import Foundation
 public extension ActivityChangeSummary {
     /// The summary's keys on the wire.
     private enum CodingKeys: String, CodingKey {
-        case time, identity, file, op, revision, batch, changes
+        case time, identity, file, op, documentRevision, batch, changes
     }
 
     /// Reads a summary.
@@ -33,7 +33,7 @@ public extension ActivityChangeSummary {
         identity = try container.decode(String.self, forKey: .identity)
         file = try container.decode(String.self, forKey: .file)
         op = try container.decode(ActivityEvent.Kind.self, forKey: .op)
-        revision = try container.decode(String.self, forKey: .revision)
+        documentRevision = try container.decode(String.self, forKey: .documentRevision)
         batch = try container.decodeIfPresent(String.self, forKey: .batch)
         changes = try container.decode([Change].self, forKey: .changes)
     }
@@ -48,7 +48,7 @@ public extension ActivityChangeSummary {
         try container.encode(identity, forKey: .identity)
         try container.encode(file, forKey: .file)
         try container.encode(op, forKey: .op)
-        try container.encode(revision, forKey: .revision)
+        try container.encode(documentRevision, forKey: .documentRevision)
         try container.encodeIfPresent(batch, forKey: .batch)
         try container.encode(changes, forKey: .changes)
     }

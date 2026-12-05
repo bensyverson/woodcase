@@ -56,7 +56,7 @@ struct UndoTransactionTests {
         // One row per event still — the log's rows are what was reversed — but one
         // command's worth of them, and one revision line.
         #expect(run.stdoutLines.count == 8) // Row shape (leaf 3HsmAU): one more line, the header row above the reversed rows.
-        #expect(run.stdoutLines.last?.hasPrefix("revision ") == true)
+        #expect(run.stdoutLines.last?.hasPrefix("docrev  ") == true)
         #expect(try Data(contentsOf: fixture.file) == before)
     }
 

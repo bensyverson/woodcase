@@ -149,7 +149,7 @@ struct ChangesCommandTests {
         #expect(report.changes.first?.changes.first?.new == 140)
         #expect(report.unlogged == nil)
         let object = try #require(try JSONSerialization.jsonObject(with: Data(run.stdout.utf8)) as? [String: Any])
-        #expect(Set(object.keys).isSuperset(of: ["file", "revision", "cursor", "since", "unlogged", "changes"]))
+        #expect(Set(object.keys).isSuperset(of: ["file", "documentRevision", "cursor", "since", "unlogged", "changes"]))
     }
 
     // MARK: - Waiting
@@ -200,7 +200,7 @@ struct ChangesCommandTests {
         let json = try Self.changes(fixture, "--as", "claude", "--json", "--peek")
 
         #expect(run.status == 0)
-        #expect(run.stdout.contains("changed outside woodcase since rev"))
+        #expect(run.stdout.contains("changed outside woodcase since docrev"))
         #expect(run.stdout.contains("woodcase tree"))
         let report = try JSONDecoder().decode(ChangeFeed.Report.self, from: Data(json.stdout.utf8))
         #expect(report.unlogged != nil)

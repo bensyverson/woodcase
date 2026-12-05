@@ -14,7 +14,7 @@ import WoodcaseScripting
 /// set          Canvas/Title  Ttl01
 ///              kind.content stored the number 42 as the text "42" — the property takes text, not a number
 /// result  0
-/// document  4f2a1b0c9d8e7f60
+/// docrev  4f2a1b0c9d8e7f60
 /// ```
 ///
 /// Both forms are pure functions of one ``ScriptRunReport``, so they cannot say
@@ -103,7 +103,7 @@ enum ScriptRunFormatter {
             lines.append("result  \(text)")
         }
         if let revision = report.documentRevision {
-            lines.append("document  \(revision)")
+            lines.append("docrev  \(revision)")
         }
         return lines
     }

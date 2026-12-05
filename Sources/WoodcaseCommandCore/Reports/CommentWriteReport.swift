@@ -12,7 +12,7 @@ import Woodcase
 /// ```text
 /// reply  Rp7Qx  thread Cm01
 /// rev  4f2a1b0c9d8e7f60
-/// document  a1b2c3d4e5f60718
+/// docrev  a1b2c3d4e5f60718
 /// ```
 ///
 /// The first line leads with what happened — `thread`, `reply`, `resolved` or `open` —
@@ -69,7 +69,7 @@ struct CommentWriteReport: Friendly {
             lines.append("rev  \(rev)")
         }
         if let documentRevision {
-            lines.append("document  \(documentRevision)")
+            lines.append("docrev  \(documentRevision)")
         }
         return lines.joined(separator: "\n")
     }

@@ -16,7 +16,7 @@ struct DocumentRevisionBatchTokenTests {
         let run = try fixture.run("tree", fixture.file.path, "--json")
         let report = try JSONDecoder().decode(TreeReport.self, from: Data(run.stdout.utf8))
         let row = try #require(report.rows.first { $0.id == id }, "no row for \(id)")
-        return (report.revision, row.rev)
+        return (report.documentRevision, row.rev)
     }
 
     @Test(
@@ -47,7 +47,7 @@ struct DocumentRevisionBatchTokenTests {
         let run = try fixture.run(["apply", fixture.file.path, "-F", "-"], stdin: ops)
 
         #expect(run.status == ExitCode.conflict.rawValue)
-        #expect((run.stdout + run.stderr).contains("\(token) is the document's revision"))
+        #expect((run.stdout + run.stderr).contains("\(token) is a docrev"))
     }
 
     @Test(
@@ -67,7 +67,7 @@ struct DocumentRevisionBatchTokenTests {
 
         let retry = try fixture.run("apply", fixture.file.path, "-F", opsURL.path, "--retry", reportURL.path)
 
-        #expect(!retry.stderr.contains("document's revision"))
+        #expect(!retry.stderr.contains("a docrev"))
     }
 
     @Test("A genuinely stale node rev on an apply line gets the plain conflict, with no document-revision note")
@@ -81,7 +81,7 @@ struct DocumentRevisionBatchTokenTests {
 
         #expect(run.status == ExitCode.conflict.rawValue)
         #expect(run.stdout.contains("has changed: rev was \(nodeRev)"))
-        #expect(!(run.stdout + run.stderr).contains("is the document's revision"))
+        #expect(!(run.stdout + run.stderr).contains("is a docrev"))
     }
 
     @Test("A document-wide rev quoting a pre-batch revision after a foreign write refuses, and the batch's start revision passes")

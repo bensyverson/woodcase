@@ -9,7 +9,8 @@ struct Themes: AsyncParsableCommand {
         discussion: """
         A read verb, and the one that says what --theme will accept elsewhere: every \
         axis with its options, the first of each being the one that is active when \
-        nothing pins it. A file that defines no themes says so and exits 0.
+        nothing pins it, under a header line carrying the document's `docrev`. A file \
+        that defines no themes says so and exits 0.
 
           woodcase themes design.pen
         """
@@ -25,11 +26,12 @@ struct Themes: AsyncParsableCommand {
     func run() async throws {
         let url = try input.existingFile()
         let document = try PenParser.parse(contentsOf: url)
+        let header = "docrev \(EditableDocument(from: document).documentRevision)"
 
         guard let output = ThemeFormatter.format(document.themes) else {
-            throw CleanExit.message("No themes defined in \(url.lastPathComponent).")
+            throw CleanExit.message("\(header)\nNo themes defined in \(url.lastPathComponent).")
         }
 
-        print(output)
+        print(header + "\n" + output)
     }
 }

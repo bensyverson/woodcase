@@ -26,10 +26,27 @@ struct GetCommandTests {
         // get opens with the ack's two lines (row shape, leaf 3HsmAU).
         #expect(lines.prefix(2) == ["Canvas/Title  Ttl01", "rev  \(revision)"])
 
-        let body = lines.dropFirst(2).joined(separator: "\n")
+        // Then the document's revision, under its own word: `rev` is the node's, `docrev` the file's.
+        let documentRevision = try Self.documentRevision(in: fixture)
+        #expect(lines[2] == "docrev  \(documentRevision)")
+
+        let body = lines.dropFirst(3).joined(separator: "\n")
         let node = try JSONDecoder().decode(PenNode.self, from: Data(body.utf8))
         #expect(node.id == "Ttl01")
         #expect(node.common.name == "Title")
+    }
+
+    @MainActor
+    @Test("--json names the node's revision and the document's, and no bare `revision`")
+    func jsonNamesBothRevisions() throws {
+        let fixture = try CommandFixture(fixture: "batch.pen")
+        let run = try fixture.run("get", fixture.file.path, "Title", "--json")
+        let object = try #require(
+            JSONSerialization.jsonObject(with: Data(run.stdout.utf8)) as? [String: Any]
+        )
+        #expect(try object["nodeRevision"] as? String == Self.revision(of: "Ttl01", in: fixture))
+        #expect(try object["documentRevision"] as? String == Self.documentRevision(in: fixture))
+        #expect(object["revision"] == nil)
     }
 
     @Test("The JSON is canonical: sorted keys, two-space indent, tightened colons")
@@ -37,7 +54,7 @@ struct GetCommandTests {
         let fixture = try CommandFixture(fixture: "batch.pen")
         let run = try fixture.run("get", fixture.file.path, "Title")
 
-        #expect(run.stdoutLines[2] == "{") // After get's two header lines (row shape, leaf 3HsmAU).
+        #expect(run.stdoutLines[3] == "{") // After get's three header lines (row shape, leaf 3HsmAU).
         #expect(run.stdoutLines.contains(#"  "id": "Ttl01","#))
         #expect(run.stdoutLines.last == "}")
         // Sorted keys: content, id, name, type.
@@ -69,22 +86,26 @@ struct GetCommandTests {
 
         #expect(run.status == 0)
         let report = try JSONDecoder().decode(NodeReport.self, from: Data(run.stdout.utf8))
-        #expect(report.revision == revision)
+        #expect(report.nodeRevision == revision)
         #expect(report.node.id == "Ttl01")
     }
 
-    @Test("The revision moves with the node and stays put for a sibling's edit")
+    @Test("The node revision moves with the node and stays put for a sibling's edit; the docrev moves for both")
     func revisionIsPerNode() throws {
         let fixture = try CommandFixture(fixture: "batch.pen")
         let before = try fixture.run("get", fixture.file.path, "Title", "--json")
+        let first = try JSONDecoder().decode(NodeReport.self, from: Data(before.stdout.utf8))
 
         try Self.replace("\"content\": \"chip\"", with: "\"content\": \"CHIP\"", in: fixture.file)
         let afterSibling = try fixture.run("get", fixture.file.path, "Title", "--json")
-        #expect(afterSibling.stdout == before.stdout)
+        let sibling = try JSONDecoder().decode(NodeReport.self, from: Data(afterSibling.stdout.utf8))
+        #expect(sibling.nodeRevision == first.nodeRevision)
+        #expect(sibling.documentRevision != first.documentRevision)
 
         try Self.replace("\"content\": \"Canvas\"", with: "\"content\": \"Board\"", in: fixture.file)
         let afterSelf = try fixture.run("get", fixture.file.path, "Title", "--json")
-        #expect(afterSelf.stdout != before.stdout)
+        let own = try JSONDecoder().decode(NodeReport.self, from: Data(afterSelf.stdout.utf8))
+        #expect(own.nodeRevision != first.nodeRevision)
     }
 
     // MARK: - Expansion
@@ -133,7 +154,7 @@ struct GetCommandTests {
             return
         }
         #expect(data.content?.literalValue == "3")
-        #expect(report.revision == revision)
+        #expect(report.nodeRevision == revision)
     }
 
     // MARK: - Errors
@@ -178,14 +199,14 @@ struct GetCommandTests {
 
     // MARK: - Help
 
-    @Test("get --help says --json nests the node under \"node\" beside \"revision\"")
+    @Test("get --help says --json nests the node under \"node\" beside \"nodeRevision\"")
     func helpNamesTheJSONShape() throws {
         let fixture = try CommandFixture(fixture: "batch.pen")
         let run = try fixture.run("get", "--help")
 
         #expect(run.status == 0)
         #expect(run.stdout.contains("\"node\""))
-        #expect(run.stdout.contains("\"revision\""))
+        #expect(run.stdout.contains("\"nodeRevision\""))
     }
 
     // MARK: - Helpers
@@ -196,6 +217,12 @@ struct GetCommandTests {
     private static func revision(of nodeID: String, in fixture: CommandFixture) throws -> String {
         let parsed = try PenParser.parse(contentsOf: fixture.file)
         return try #require(EditableDocument(from: parsed).revision(of: nodeID))
+    }
+
+    /// The document revision the library computes, which the header's `docrev` row must match.
+    @MainActor
+    private static func documentRevision(in fixture: CommandFixture) throws -> String {
+        try EditableDocument(from: PenParser.parse(contentsOf: fixture.file)).documentRevision
     }
 
     /// Rewrites one literal in the fixture's copy, failing loudly if it is not there.

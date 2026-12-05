@@ -186,7 +186,7 @@
             + '`doc.set(hero.id, …)`';
 
           const MEMBERS = {
-            rev: { kind: 'value' },
+            docrev: { kind: 'value' },
             tree: {
               kind: 'call',
               address: 'optional',

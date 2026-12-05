@@ -17,15 +17,15 @@ public struct CreatedTreeReport: Friendly {
     ///
     /// - Parameters:
     ///   - created: The subtrees the verb made, in the order it made them.
-    ///   - revision: The document revision the write left behind.
-    public init(created: [CreatedNode], revision: String) {
+    ///   - documentRevision: The document revision the write left behind.
+    public init(created: [CreatedNode], documentRevision: String) {
         self.created = created
-        self.revision = revision
+        self.documentRevision = documentRevision
     }
 
     /// The subtrees the verb made.
     public let created: [CreatedNode]
 
     /// The document revision the write left behind.
-    public let revision: String
+    public let documentRevision: String
 }

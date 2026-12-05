@@ -30,11 +30,18 @@ struct ScriptHostTests {
         #expect(run.events.isEmpty)
     }
 
-    @Test("doc.rev is the document's own revision")
+    @Test("doc.docrev is the document's own revision")
     func revIsLive() throws {
         let document = try ScriptFixture.document("batch.pen")
-        let run = ScriptHost.run([.text("doc.rev", name: "<argv>")], over: document)
+        let run = ScriptHost.run([.text("doc.docrev", name: "<argv>")], over: document)
         #expect(run.result == .string(document.documentRevision))
+    }
+
+    @Test("doc.rev is refused, since rev names a node revision")
+    func bareRevIsRefused() throws {
+        let document = try ScriptFixture.document("batch.pen")
+        let run = ScriptHost.run([.text("doc.rev", name: "<argv>")], over: document)
+        #expect(run.error?.code == ScriptErrorCode.unknownMember)
     }
 
     // MARK: - One context

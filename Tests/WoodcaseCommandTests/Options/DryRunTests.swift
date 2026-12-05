@@ -95,14 +95,14 @@ struct DryRunTests {
     }
 
     /// A real write's answer with every revision taken out of it: the `rev` and
-    /// `document` rows a single verb prints, and the ` — revision <hash>` clause on a
+    /// `document` rows a single verb prints, and the ` — docrev <hash>` clause on a
     /// batch's summary.
     private static func withoutRevisions(_ output: String) -> [String] {
         output
             .split(separator: "\n", omittingEmptySubsequences: false)
-            .filter { !$0.hasPrefix("rev  ") && !$0.hasPrefix("document  ") }
+            .filter { !$0.hasPrefix("rev  ") && !$0.hasPrefix("docrev  ") }
             .map { line in
-                guard let clause = line.range(of: " — revision ") else { return String(line) }
+                guard let clause = line.range(of: " — docrev ") else { return String(line) }
                 return String(line[line.startIndex ..< clause.lowerBound])
             }
     }
@@ -205,7 +205,7 @@ struct DryRunTests {
         let run = try fixture.run(Self.argv(verb, in: fixture) + ["--as", "ana"])
 
         #expect(!run.stdout.contains(DryRunOption.marker))
-        #expect(run.stdout.contains("revision ") || run.stdout.contains("document  "))
+        #expect(run.stdout.contains("docrev "))
     }
 
     // MARK: - Lint

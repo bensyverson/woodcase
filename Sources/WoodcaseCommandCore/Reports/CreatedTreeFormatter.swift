@@ -34,13 +34,13 @@ enum CreatedTreeFormatter {
     ///
     /// - Parameters:
     ///   - roots: The subtrees, in the order they were made.
-    ///   - revision: The document revision the write left behind.
+    ///   - documentRevision: The document revision the write left behind.
     /// - Returns: The JSON text of a ``Woodcase/CreatedTreeReport``.
     /// - Throws: Whatever `JSONEncoder` throws.
-    static func json(_ roots: [CreatedNode], revision: String) throws -> String {
+    static func json(_ roots: [CreatedNode], documentRevision: String) throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
-        let data = try encoder.encode(CreatedTreeReport(created: roots, revision: revision))
+        let data = try encoder.encode(CreatedTreeReport(created: roots, documentRevision: documentRevision))
         return String(decoding: data, as: UTF8.self)
     }
 

@@ -62,7 +62,7 @@ return are listed here, so a script knows what it must branch on.
 |---|---|---|---|
 | `tree` | read | The settled node tree, one row per node with its rect | 0 2 3 4 |
 | `find` | read | The rows of that tree a JavaScript predicate keeps | 0 1 2 3 4 |
-| `get` | read | One node as canonical .pen JSON, with its revision | 0 2 3 4 |
+| `get` | read | One node as canonical .pen JSON, with its `rev` and the `docrev` | 0 2 3 4 |
 | `components` | read | The components, each variants set with its axes and variants | 0 2 3 4 |
 | `clip` | read | What Copy takes: the nodes as a self-contained .pen, with their components and variables | 0 2 3 4 |
 | `lint` | read | What is wrong with the file, from its settled layout | 0 1 2 3 4 |
@@ -212,7 +212,7 @@ repository's `.gitignore`; a bundle never does. `$WOODCASE_HOME` overrides a bar
 log with a single one — see <doc:WoodcaseActivityLog>.
 
 A write that finds the file changed since the log's newest entry leads its answer with
-one note on stdout — `note  <file> was rewritten outside woodcase since rev …` — records
+one note on stdout — `note  <file> was rewritten outside woodcase since docrev …` — records
 that fact in the log as an `external` row, and carries on. It fires once per hole, and
 under `--json` it goes to stderr so the answer stays one document.
 
@@ -220,8 +220,8 @@ under `--json` it goes to stderr so the answer stays one document.
 
 The default output is the tersest faithful form — an indented outline, one row per
 item. `--json` is always one flag away and gives the stable machine shape, including
-the document revision (and a `rev` per node, which is what a later mutation passes back
-as `--rev`). Both go to stdout and
+the `docrev` as `documentRevision` (and a `rev` per node, which is what a later mutation
+passes back as `--rev`; `get` names it `nodeRevision`). Both go to stdout and
 produce the same bytes in a pipe as in a terminal; messages, warnings and refusals go
 to stderr, so a parse never has to filter them out.
 
@@ -285,10 +285,10 @@ Three things differ from the real write's answer.
 
 - **A marker leads standard output**, so a rehearsal in a log can never be read as a
   write. `--json` carries `"dryRun": true` instead — a marker line would not parse.
-- **No revision is printed.** The file is still at the revision it had, and the one this
+- **No `docrev` is printed.** The file is still at the docrev it had, and the one this
   edit would have made names nothing on disk; printing it would be the plausible wrong
   answer `rm` already declines to give for the node it deleted. Rehearse, then run the
-  verb for real, and read the revision from that.
+  verb for real, and read the docrev from that.
 - **The findings the write would introduce** follow the report, in `lint`'s own rows
   under its header, so `--dry-run | grep '^error'` reads the same as `lint | grep '^error'`. Only
   the *new* ones: a node that already tripped a check still trips it, so a file that
@@ -303,7 +303,7 @@ The verbs that answer with something other than a node keep their own shape and 
 same three differences — `vars set` and `vars axis add` print their variable or axis
 rows, `imports set` its import row, `vars rm` and `imports rm` their `Removed …`
 sentence, `undo` its reversed rows, `new` the path — each
-without the revision line it would have ended on. `vars rm --force --dry-run` is the one
+without the `docrev` line it would have ended on. `vars rm --force --dry-run` is the one
 worth knowing by name: it is how you see, before removing anything, exactly which nodes
 would be left holding an unresolved `$name`.
 
@@ -315,7 +315,7 @@ that puts them together into a working loop, with a real transcript for each.
 ### `tree`
 
 Print the settled node tree, one row per node — the read that replaces most
-screenshots. The first line carries the document revision and the second names the
+screenshots. The first line carries the `docrev` and the second names the
 columns; each row is the node's name indented by depth (JSON-quoted when it holds a
 space), its type, the settled rect as `x,y,w×h`, its flags, any `--props` columns, and
 its id. A `*` before the name marks a reusable component definition. The flags cell is
@@ -338,7 +338,7 @@ woodcase tree design.pen --expand --json
 | `--props` | — | Property paths to show as columns, comma separated |
 | `--theme` | — | Pin theme axes before resolving variables: `"mode=dark"` |
 | `--expand` | `false` | Walk into component instances, addressing their nodes by id path |
-| `--json` | `false` | The machine-readable form, including the revision |
+| `--json` | `false` | The machine-readable form, including the `documentRevision` |
 
 **Metadata columns.** `--props` takes a deep key inside `common.metadata`, the same
 form `set` writes: `--props common.metadata.woodcase.author,common.metadata.woodcase.leaf`.
@@ -380,7 +380,7 @@ nothing — a wrong answer to a question nobody asked. The refusal names the row
 happened on and lists the members a row carries. `rect` and `absRect` are held to the
 same rule — `r.rect.w` is refused, naming `r.rect.width` and the four members a rect has.
 
-The output is `tree`'s, filtered: the same header carrying the same revision, the same
+The output is `tree`'s, filtered: the same header carrying the same `docrev`, the same
 columns, the same `--json` report, so `find` pipes wherever `tree` does. Column widths
 are measured over the rows that matched, and `+N` counts the children *this* listing
 left out — so a row whose children did not match reads `+N` where `tree` showed them.
@@ -400,18 +400,18 @@ the predicate is already given, so a lone operand is the subtree.
 | `--props` | — | Property paths to show as columns and expose as `r.props[…]` |
 | `--expand` | `false` | Walk into component instances, addressing their nodes by id path |
 | `--absolute` | `false` | Print rects in document space rather than relative to each parent |
-| `--json` | `false` | The machine-readable form, including the revision |
+| `--json` | `false` | The machine-readable form, including the `documentRevision` |
 
 ### `get`
 
-Print one node as canonical `.pen` JSON, under the two lines a write answers with — its
-name path and id, then `rev` and its revision. The node
+Print one node as canonical `.pen` JSON, under the three lines a write answers with — its
+name path and id, then `rev` (the node's) and `docrev` (the document's). The node
 is printed as the file *stores* it, children stripped — `tree` is the structural read.
 `--expand` prints it as it renders instead: instances expanded, overrides applied.
 
 `--instances` asks the opposite question of a reusable component — which `ref` nodes
 draw it, those slot fills and replacing overrides write included — and prints one row
-per instance instead of a node: its revision, its placement (`stored`, `fill`,
+per instance instead of a node: its `rev`, its placement (`stored`, `fill`,
 `replacement` or `repoint`), its path and its id. See <doc:WoodcaseEditor>.
 
 ```bash
@@ -426,7 +426,7 @@ woodcase get design.pen Button --instances
 |--------|---------|-------------|
 | `--expand` | `false` | Print the node as it renders, children and all |
 | `--instances` | `false` | List every `ref` that draws this component, one row each |
-| `--json` | `false` | `{"node":…,"revision":…}`, or `{"definition":…,"instances":[…]}` |
+| `--json` | `false` | `{"node":…,"nodeRevision":…,"documentRevision":…}`, or `{"documentRevision":…,"definition":…,"instances":[…]}` |
 
 ### `clip`
 
@@ -475,12 +475,12 @@ woodcase lint design.pen Dashboard/Header --theme "mode=dark" --json
 List the post-its: plain notes that are not comment messages. A note has
 no state and no kind; each row is its author, its tint (`-` is Post-it yellow), the size
 it lays out at — it grows to fit its text — the first line of its markdown, and its id.
-The header carries the document revision; `--json` carries each note's rev and whole
+The header carries the `docrev`; `--json` carries each note's rev and whole
 content. An empty listing prints nothing and exits 1. See <doc:PenPostItConvention>.
 
 ```text
 $ woodcase notes board.pen
-rev 4f2a1b0c9d8e7f60  3 notes
+docrev 4f2a1b0c9d8e7f60  3 notes
 author  tint     size     text               id
 ana     #A5D6A7  200×160  Plan               Nte01
 claude  #90CAF9  200×200  Old-style post-it  Nte02
@@ -492,7 +492,7 @@ claude  #90CAF9  200×200  Old-style post-it  Nte02
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--author` | — | Only this author's notes; a misspelling of a name the file holds is refused |
-| `--json` | `false` | `{"revision":…,"notes":[…]}` |
+| `--json` | `false` | `{"documentRevision":…,"notes":[…]}` |
 
 ### `comments`
 
@@ -515,7 +515,7 @@ leads with `⚠ orphan` rather than vanishing, and a misspelled state leads as
 
 ```text
 $ woodcase comments design.pen --mentions claude
-rev 4f2a1b0c9d8e7f60  1 thread  3 messages
+docrev 4f2a1b0c9d8e7f60  1 thread  3 messages
 state    anchor       author  created               mentions  text                                id
 open     Btn01 @12,4  ana     2026-10-11T20:41:07Z  @claude   Should this be 44pt tall, @claude?  Cm01
   reply  -            claude  2026-10-11T20:43:30Z  @ana      Yes, per the HIG. @ana              Cm02
@@ -539,7 +539,7 @@ error who the file does name. A misspelled `--state` is refused with its choices
 | `--mentions` | — | Threads that `@mention` this identity |
 | `--state` | `open` with `--mentions`, else `all` | `open`, `resolved` or `all` |
 | `--author` | — | Threads this identity wrote any message in |
-| `--json` | `false` | `{"revision":…,"threads":[{"id","state","anchor","placement","messages":[…]}]}`, each message with its `rev`, `createdAt` and whole `content`; `placement` is `node`, `canvas`, `deletedNode`, `unreadable` or `unanchored` |
+| `--json` | `false` | `{"documentRevision":…,"threads":[{"id","state","anchor","placement","messages":[…]}]}`, each message with its `rev`, `createdAt` and whole `content`; `placement` is `node`, `canvas`, `deletedNode`, `unreadable` or `unanchored` |
 
 ### `comment`, `reply`, `resolve`
 
@@ -562,7 +562,7 @@ woodcase resolve design.pen Cm01 --reopen --as ana
   instance is stored as the expanded id path (`instance/child`). With no node, or
   `--canvas`, the point is in page coordinates and is required. The note is placed past
   every root, as `add` places a root that names no position. It answers
-  `thread  <id>`, then the revisions.
+  `thread  <id>`, then the `rev` and `docrev`.
 - **`reply <file> <thread> <text>`** adds a message whose `replyTo` is the thread's
   **first** message, even when `<thread>` is a reply's id. It answers
   `reply  <id>  thread <first>`.
@@ -585,7 +585,7 @@ threads there are; a node that does not resolve, with its near misses.
 | `--id` | `comment`, `reply` | The new message's id |
 | `-F <file>` | `comment`, `reply` | The text from a file; `-` is standard input |
 | `--reopen` | `resolve` | Set the thread open instead of resolved |
-| `--rev` | `resolve` | The first message's revision you last read |
+| `--rev` | `resolve` | The first message's rev you last read |
 | `--dry-run` | all three | Rehearse; write nothing |
 | `--as` | all three | The author (required for `comment` and `reply`) |
 | `--json` | all three | `{"action","thread","message","createdAt","unchanged","dryRun","rev","documentRevision"}` |
@@ -655,15 +655,15 @@ woodcase changes design.pen --as claude --wait 300
 | `--peek` | `false` | Read without moving your cursor |
 | `--mine` | `false` | Include your own rows |
 | `--wait` | — | Block up to N seconds for someone else's edit; none by then exits 3 |
-| `--json` | `false` | `{file, identity, revision, since, cursor, origin, restarted, unlogged, changes}` |
+| `--json` | `false` | `{file, identity, documentRevision, since, cursor, origin, restarted, unlogged, changes}` |
 
 Your last look is kept per identity and file in `.woodcase/cursors/<identity>.json`
 beside a bare file's log, or in a bundle's local `.woodcase/`, and every run but a `--peek` moves it to the end, so nothing is
 listed twice. The first run lists nothing and says so — the feed starts then. A file
-changed outside woodcase prints `note  … changed outside woodcase since rev … — re-read
+changed outside woodcase prints `note  … changed outside woodcase since docrev … — re-read
 it`, because the log has no record of what changed; that also ends a `--wait`. A
 `--wait` that times out still prints and saves the cursor, then exits 3. In `--json`,
-each of `changes` is one row — `time`, `identity`, `op`, `batch`, `revision` — with its
+each of `changes` is one row — `time`, `identity`, `op`, `batch`, `documentRevision` — with its
 `changes`: `{kind, node, path, key, old, new}`, plus `parent` and `index` for an insert,
 delete or move and `descendant` for an override; `old` or `new` absent means nothing
 was there.
@@ -786,7 +786,7 @@ tree` is the read that shows what is there. The parent directory has to exist al
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--as` | `$WOODCASE_AS` | Who the file's first activity-log row, `new`, is attributed to; with neither, it is unattributed |
-| `--dry-run` | `false` | Run both refusals and print the path, creating nothing. No revision, because no file was made |
+| `--dry-run` | `false` | Run both refusals and print the path, creating nothing. No docrev, because no file was made |
 | `--json` | `false` | `{"path":…,"documentRevision":…}` |
 
 ### `bundle`
@@ -878,7 +878,7 @@ echo '{"type":"text","name":"Caption","content":"Hi"}' | woodcase add design.pen
 |--------|---------|-------------|
 | `-F` | — | A .pen subtree as JSON; `-` reads standard input (required) |
 | `--at` | append | Position among the parent's children, counting from 0 |
-| `--rev` | — | The revision you last observed for the *parent* |
+| `--rev` | — | The rev you last observed for the *parent* |
 | `--as` | `$WOODCASE_AS` | Who to attribute the edit to |
 | `--json` | `false` | The machine-readable created-tree report |
 
@@ -901,7 +901,7 @@ woodcase set design.pen Card/Title kind.content=Hello kind.fontSize=18 \
 | Option | Default | Description |
 |--------|---------|-------------|
 | `-F` | — | A JSON object of properties; a `key=value` argument wins over the same key in it |
-| `--rev` | — | The revision you last observed for this node |
+| `--rev` | — | The rev you last observed for this node |
 | `--as` | `$WOODCASE_AS` | Who to attribute the edit to |
 | `--json` | `false` | The machine-readable write report |
 
@@ -937,7 +937,7 @@ woodcase tree design.pen Card                            # verify
 | Option | Default | Description |
 |--------|---------|-------------|
 | `-F` | — | A .pen subtree as JSON; `-` reads standard input (required) |
-| `--rev` | — | The revision you last observed for *this node* |
+| `--rev` | — | The rev you last observed for *this node* |
 | `--as` | `$WOODCASE_AS` | Who to attribute the edit to |
 | `--json` | `false` | The machine-readable created-tree report |
 
@@ -1008,7 +1008,7 @@ woodcase clip design.pen Hero --json | woodcase paste other.pen - --at 0,0 --as 
 | `--after <node>` | — | Right after the node in its parent: in a stack, in the flow; elsewhere to its right, top-aligned |
 | `--at x,y` | — | On the canvas, as roots, centered on the point |
 | `--in-place` | on | On the canvas, as roots, where the nodes were copied |
-| `--json` | `false` | `{"insertedRootIDs":[…],"reusedComponents":{…},"renamedComponents":[…],"reusedVariables":[…],"renamedVariables":[…],"insertedConnectorIDs":[…],"droppedConnectorIDs":[…],"revision":…}`; the two connector lists are left out when empty |
+| `--json` | `false` | `{"insertedRootIDs":[…],"reusedComponents":{…},"renamedComponents":[…],"reusedVariables":[…],"renamedVariables":[…],"insertedConnectorIDs":[…],"droppedConnectorIDs":[…],"documentRevision":…}`; the two connector lists are left out when empty |
 
 Pass at most one placement. `--dry-run` and `--as` work as for every write verb.
 `--into` and `--after` also take a slot of an instance (`Filled/List`) or a node of its
@@ -1050,7 +1050,7 @@ woodcase group design.pen Hero Footer --frame --as ana
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--frame` | `false` | Wrap in a frame with `layout: none`, no fill and no clip, sized to the nodes |
-| `--json` | `false` | `{"id":…,"path":…,"revision":…}` |
+| `--json` | `false` | `{"id":…,"path":…,"documentRevision":…}` |
 
 ### `ungroup`
 
@@ -1066,7 +1066,7 @@ refused.
 woodcase ungroup design.pen Card/Header --as ana
 ```
 
-`--json` prints `{"ids":[…],"deletedConnectors":[…],"connectorNote":…,"revision":…}`, the
+`--json` prints `{"ids":[…],"deletedConnectors":[…],"connectorNote":…,"documentRevision":…}`, the
 connector fields only when one was removed.
 
 ### `scale`
@@ -1087,7 +1087,7 @@ woodcase scale design.pen Hero/Logo Hero/Title --by 0.5 --anchor center --as ana
 |--------|---------|-------------|
 | `--by` | — | The factor: a positive number (`2`, `0.5`) or a percentage (`200%`, `50%`) |
 | `--anchor` | `top-left` | The point of the nodes' union that stays still: `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom`, `bottom-right` |
-| `--json` | `false` | `{"operations":…,"unscaled":[…],"revision":…}` |
+| `--json` | `false` | `{"operations":…,"unscaled":[…],"documentRevision":…}` |
 
 ### `rm`
 
@@ -1112,14 +1112,14 @@ woodcase rm design.pen Parts/Library --move-components --as ana
 |--------|---------|-------------|
 | `--detach` | `false` | Turn every instance left elsewhere into a standalone copy |
 | `--move-components` | `false` | Move the components still used elsewhere to the first page first |
-| `--rev` | — | The revision you last observed for this node |
+| `--rev` | — | The rev you last observed for this node |
 | `--as` | `$WOODCASE_AS` | Who to attribute the edit to |
 | `--json` | `false` | The machine-readable write report |
 
 ### `pages`
 
 The pages of a file: `pages <file>` lists them, first page first, each with its id and
-board count (`--json` adds each page's revision). A page is named by its name or id.
+board count (`--json` adds each page's `nodeRevision`). A page is named by its name or id.
 
 ```bash
 woodcase pages design.pen
@@ -1185,7 +1185,7 @@ woodcase apply design.pen --retry report.json --as ana
 | `--as` | `$WOODCASE_AS` | Who to attribute the edits to |
 | `--json` | `false` | The full ``BatchReport`` |
 
-Exit 0 when every line applied, 3 when a line failed on a stale revision, 1 for any
+Exit 0 when every line applied, 3 when a line failed on a stale rev, 1 for any
 other failure in the mix, and 2 for malformed JSONL — which never opens the document.
 
 ### `js`
@@ -1213,7 +1213,7 @@ cp           banking-home/transactions-section/row-Transit  Yname
 cp           banking-home/transactions-section/row-Coffee  QdQkT
 rm           banking-home/transactions-section/t1  aqCub
 result  10
-document  8989ea918f5d755c
+docrev  8989ea918f5d755c
 ```
 
 **Nothing is written until the script ends without an uncaught error.** A throw, a
@@ -1270,7 +1270,7 @@ One step is one **transaction**: every event of one command shares a batch id, s
 batch, a `cp --times 3` or an `apply` goes back with a single `undo`, and `-n` counts
 commands rather than log rows. `--event` reverses one row instead. It answers with the
 rows it reversed, newest first, in `activity`'s shape under its header, then the
-revision the file is now at.
+docrev the file is now at.
 
 ```bash
 woodcase undo design.pen --as ana
@@ -1652,7 +1652,7 @@ Each file is parsed through the version gate — which runs ``PenLegacyMigrator`
 document older than 2.20 — turning a pre-2.19 inner shadow into an outer one and moving its
 `spread` into `metadata.woodcase.shadowSpread`, and renaming a pre-2.20 image mode, as Pen does — and written back with sorted keys and two-space indentation,
 under the file's lock. A rewrite adds one `migrate` row to the activity log; the
-document's revision does not change, so `undo` passes over it.
+document's docrev does not change, so `undo` passes over it.
 Directories are searched recursively; a file already at the current version is left
 alone unless `--force` is given. A file of a newer minor or another major is read-only,
 `--force` or not: it counts as a failure, and is left untouched. Every migration diagnostic goes to stderr, prefixed

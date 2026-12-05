@@ -72,10 +72,14 @@ struct InstanceReport: Friendly {
     ///   - definition: The reusable component the instances point at.
     ///   - instances: Every `ref` targeting it, in document order, each written one
     ///     where the stored ref that writes it sits.
-    init(definition: Row, instances: [Row]) {
+    init(documentRevision: String, definition: Row, instances: [Row]) {
+        self.documentRevision = documentRevision
         self.definition = definition
         self.instances = instances
     }
+
+    /// The document revision the report was read at.
+    let documentRevision: String
 
     /// The reusable component the listing is about.
     let definition: Row

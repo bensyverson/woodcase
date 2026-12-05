@@ -71,7 +71,7 @@ public enum ViewerEndpoints {
                     theme: theme.isEmpty ? nil : theme,
                     properties: properties
                 )
-                return try TreeFormatter.json(rows, revision: document.documentRevision)
+                return try TreeFormatter.json(rows, documentRevision: document.documentRevision)
             }.value
             return .json(text: json)
         } catch let error as EditingError {

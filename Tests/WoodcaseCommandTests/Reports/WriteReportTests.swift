@@ -28,7 +28,7 @@ struct WriteReportTests {
         Hero  k2Bq9
           Caption  Tz01m
         rev  1111111111111111
-        document  2222222222222222
+        docrev  2222222222222222
         """)
     }
 
@@ -44,7 +44,7 @@ struct WriteReportTests {
         #expect(report.text == """
         Canvas/Title  Ttl01
         rev  1111111111111111
-        document  2222222222222222
+        docrev  2222222222222222
         """)
     }
 
@@ -58,7 +58,7 @@ struct WriteReportTests {
 
         #expect(report.text == """
         Canvas/Title  Ttl01
-        document  2222222222222222
+        docrev  2222222222222222
         """)
     }
 
@@ -112,7 +112,7 @@ struct WriteReportTests {
         #expect(report.text == """
         Canvas/Title  Ttl01
         rev  1111111111111111
-        document  2222222222222222
+        docrev  2222222222222222
         """)
     }
 
@@ -133,7 +133,7 @@ struct WriteReportTests {
         Canvas/Title  Ttl01
         kind.content stored the number 3 as the text "3"
         rev  1111111111111111
-        document  2222222222222222
+        docrev  2222222222222222
         """)
     }
 

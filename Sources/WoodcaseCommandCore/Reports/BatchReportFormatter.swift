@@ -11,9 +11,9 @@ import Woodcase
 ///
 /// ```text
 /// line 0  applied  Canvas/Hero  k2Bq9
-/// line 1  failed   the document has changed: rev was 000... — re-read it and rebuild this line
+/// line 1  failed   the document has changed: docrev was 000... — re-read it and rebuild this line
 /// line 2  cascaded discarded: the batch is atomic, and line 1 failed
-/// 1 applied, 1 failed, 1 cascaded — revision aB3xQ...
+/// 1 applied, 1 failed, 1 cascaded — docrev aB3xQ...
 /// ```
 ///
 /// An applied line that stored something other than what it said carries its
@@ -121,6 +121,6 @@ enum BatchReportFormatter {
         let cascaded = report.count(of: .cascaded)
         let counts = "\(applied) applied, \(failed) failed, \(cascaded) cascaded"
         guard let revision = report.documentRevision else { return counts }
-        return "\(counts) — revision \(revision)"
+        return "\(counts) — docrev \(revision)"
     }
 }

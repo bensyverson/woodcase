@@ -39,7 +39,7 @@ struct ComponentsCommand: AsyncParsableCommand {
             let catalog = try await CommandTransaction.read(at: url, fonts: .shared) { document in
                 ComponentCatalog(of: document)
             }.value
-            try print(output.json ? CanonicalJSON.text(catalog) : "rev \(catalog.revision)\n\(catalog.text)")
+            try print(output.json ? CanonicalJSON.text(catalog) : "docrev \(catalog.documentRevision)\n\(catalog.text)")
         }
     }
 }

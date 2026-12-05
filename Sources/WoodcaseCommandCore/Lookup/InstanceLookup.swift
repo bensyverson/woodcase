@@ -48,6 +48,7 @@ enum InstanceLookup {
         }
 
         return InstanceReport(
+            documentRevision: document.documentRevision,
             definition: InstanceReport.Row(id: id, address: document.namePath(of: id), rev: revision),
             instances: rows
         )

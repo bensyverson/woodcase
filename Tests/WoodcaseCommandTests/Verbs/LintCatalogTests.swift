@@ -125,14 +125,14 @@ struct LintCatalogTests {
         let fixture = try CommandFixture(fixture: "lint/clipped-trips.pen")
         let run = try fixture.run("lint", fixture.file.path, "--summary")
         #expect(run.status == 1)
-        #expect(run.stdoutLines == ["warning clipped  2"])
+        #expect(run.lintBody == ["warning clipped  2"])
     }
 
     @Test("--summary omits a check that found nothing")
     func summaryOmitsZeroRows() throws {
         let fixture = try CommandFixture(fixture: "lint/clipped-trips.pen")
         let run = try fixture.run("lint", fixture.file.path, "--summary")
-        #expect(run.stdoutLines.count == 1)
+        #expect(run.lintBody.count == 1)
         #expect(!run.stdout.contains("broken-ref"))
     }
 
@@ -145,12 +145,12 @@ struct LintCatalogTests {
         #expect(counts == ["clipped": 2])
     }
 
-    @Test("A clean file's summary says nothing and exits 0")
+    @Test("A clean file's summary prints only its docrev header and exits 0")
     func cleanSummary() throws {
         let fixture = try CommandFixture(fixture: "lint/clean.pen")
         let run = try fixture.run("lint", fixture.file.path, "--summary")
         #expect(run.status == 0)
-        #expect(run.stdout.isEmpty)
+        #expect(run.isCleanLint)
     }
 
     @Test("A clean file's summary JSON is an empty object")
@@ -166,7 +166,7 @@ struct LintCatalogTests {
         let fixture = try CommandFixture(fixture: "lint/clipped-trips.pen")
         let run = try fixture.run("lint", fixture.file.path, "--summary", "--exclude", "clipped")
         #expect(run.status == 0)
-        #expect(run.stdout.isEmpty)
+        #expect(run.isCleanLint)
     }
 
     @Test("--summary composes with a node argument, which scopes the counts")
@@ -174,6 +174,6 @@ struct LintCatalogTests {
         let fixture = try CommandFixture(fixture: "lint/clipped-trips.pen")
         let run = try fixture.run("lint", fixture.file.path, "Root/Overflows", "--summary")
         #expect(run.status == 0)
-        #expect(run.stdout.isEmpty)
+        #expect(run.isCleanLint)
     }
 }

@@ -80,7 +80,7 @@ struct JsOutputTests {
         let lines = run.stdoutLines
         try #require(lines.count >= 2)
         #expect(lines[lines.count - 2] == #"result  {"titles":2}"#)
-        #expect(lines[lines.count - 1].hasPrefix("document  "))
+        #expect(lines[lines.count - 1].hasPrefix("docrev  "))
     }
 
     @Test("--json prints nothing live: one object and nothing else on stdout")
@@ -116,7 +116,7 @@ struct JsOutputTests {
 
         // The revision the text form ends with is the JSON's documentRevision.
         let documentRow = try #require(textRun.stdoutLines.last)
-        #expect(try documentRow == "document  \(#require(object["documentRevision"] as? String))")
+        #expect(try documentRow == "docrev  \(#require(object["documentRevision"] as? String))")
 
         // The result row is the JSON's result, compactly encoded.
         #expect(object["result"] as? [String: Any] != nil)

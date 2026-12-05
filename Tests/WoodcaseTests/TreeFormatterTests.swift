@@ -144,17 +144,17 @@ struct TreeFormatterTests {
     func jsonRoundTrips() throws {
         let doc = try document("tree-overflow.pen")
         let rows = try TreeView.rows(of: doc, properties: ["kind.width"])
-        let json = try TreeFormatter.json(rows, revision: doc.documentRevision)
+        let json = try TreeFormatter.json(rows, documentRevision: doc.documentRevision)
 
         let report = try JSONDecoder().decode(TreeReport.self, from: Data(json.utf8))
-        #expect(report.revision == doc.documentRevision)
+        #expect(report.documentRevision == doc.documentRevision)
         #expect(report.rows == rows)
     }
 
     @Test("The JSON form is pretty-printed with sorted keys")
     func jsonIsPrettySorted() throws {
         let doc = try document("tree-overflow.pen")
-        let json = try TreeFormatter.json(TreeView.rows(of: doc), revision: doc.documentRevision)
+        let json = try TreeFormatter.json(TreeView.rows(of: doc), documentRevision: doc.documentRevision)
 
         #expect(json.contains("\n"))
         let addressIndex = try #require(json.range(of: "\"address\"")).lowerBound
@@ -162,7 +162,7 @@ struct TreeFormatterTests {
         let depthIndex = try #require(json.range(of: "\"depth\"")).lowerBound
         #expect(addressIndex < clipIndex)
         #expect(clipIndex < depthIndex)
-        #expect(json.range(of: "\"revision\"") != nil)
+        #expect(json.range(of: "\"documentRevision\"") != nil)
     }
 
     @Test("overflowAxes encodes in a canonical order, never Set's hash order")
@@ -173,7 +173,7 @@ struct TreeFormatterTests {
         // "many fresh Sets" without needing 30 separate process launches.
         for _ in 0 ..< 30 {
             let rows = try TreeView.rows(of: doc)
-            let json = try TreeFormatter.json(rows, revision: doc.documentRevision)
+            let json = try TreeFormatter.json(rows, documentRevision: doc.documentRevision)
             let object = try #require(
                 JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
             )

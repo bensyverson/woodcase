@@ -24,7 +24,7 @@ struct RemoveCommandTests {
         let lines = run.stdoutLines
         try #require(lines.count == 2)
         #expect(lines[0] == "Canvas/Cards/First  Cd101")
-        #expect(lines[1].hasPrefix("document  "))
+        #expect(lines[1].hasPrefix("docrev  "))
 
         #expect(try PenFileProbe(fixture.file).node("Canvas/Cards/First") == nil)
 

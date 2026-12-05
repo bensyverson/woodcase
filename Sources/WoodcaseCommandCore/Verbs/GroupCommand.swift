@@ -31,7 +31,7 @@ struct GroupCommand: AsyncParsableCommand {
         is left where it is. A node inside a component instance is refused, and so \
         is a wrap that would put a component inside itself.
 
-        The report names the wrapper. --json prints {"id", "path", "revision"}.
+        The report names the wrapper. --json prints {"id", "path", "documentRevision"}.
 
         \(AddressArgument.addressForms)
 
@@ -50,7 +50,7 @@ struct GroupCommand: AsyncParsableCommand {
         let path: String
 
         /// The document revision the write left behind, or `nil` for a dry run.
-        let revision: String?
+        let documentRevision: String?
 
         /// `true` when nothing was written, `nil` when something was.
         let dryRun: Bool?
@@ -95,7 +95,7 @@ struct GroupCommand: AsyncParsableCommand {
                     return Report(
                         id: plan.wrapperID,
                         path: document.namePath(of: plan.wrapperID),
-                        revision: effect == .dryRun ? nil : document.documentRevision,
+                        documentRevision: effect == .dryRun ? nil : document.documentRevision,
                         dryRun: effect == .dryRun ? true : nil
                     )
                 } catch {
@@ -126,8 +126,8 @@ struct GroupCommand: AsyncParsableCommand {
     static func text(_ report: Report) -> String {
         var lines: [String] = report.dryRun == true ? [DryRunOption.marker] : []
         lines.append("\(report.path)  \(report.id)")
-        if let revision = report.revision {
-            lines.append("revision \(revision)")
+        if let documentRevision = report.documentRevision {
+            lines.append("docrev  \(documentRevision)")
         }
         return lines.joined(separator: "\n")
     }

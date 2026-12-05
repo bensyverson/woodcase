@@ -20,6 +20,7 @@ import Woodcase
 /// ```text
 /// Chip  Cmp01
 /// rev  3f2a19c0be47d581
+/// docrev  9d41c7a05be8f326
 /// 4 instances
 /// rev               placement  path                    id
 /// 6b1d0a94f2c37e58  stored     Board/Zeta              Zta01
@@ -36,7 +37,7 @@ enum InstanceReportFormatter {
     ///   reader could mistake for a failed read.
     static func text(_ report: InstanceReport) -> String {
         let definition = report.definition
-        let header = "\(RowCell.text(definition.address))  \(definition.id)\nrev  \(definition.rev)\n\(count(report))"
+        let header = "\(RowCell.text(definition.address))  \(definition.id)\nrev  \(definition.rev)\ndocrev  \(report.documentRevision)\n\(count(report))"
         guard !report.instances.isEmpty else { return header }
 
         let rows = report.instances.map { instance in

@@ -71,7 +71,7 @@ extension VarsSet {
             variables: written,
             previous: previous,
             axes: axes,
-            revision: document.documentRevision,
+            documentRevision: document.documentRevision,
             dryRun: effect == .dryRun,
             lint: findings?.introduced(in: document) ?? []
         )

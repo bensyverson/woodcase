@@ -9,12 +9,12 @@ import Woodcase
 @testable import WoodcaseCommandCore
 
 struct LintCommandTests {
-    @Test("A clean file prints nothing and exits 0")
+    @Test("A clean file prints only its docrev header and exits 0")
     func cleanFileExitsZero() throws {
         let fixture = try CommandFixture(fixture: "lint/clean.pen")
         let run = try fixture.run("lint", fixture.file.path)
         #expect(run.status == 0)
-        #expect(run.stdout.isEmpty)
+        #expect(run.isCleanLint)
         #expect(run.stderr.isEmpty)
     }
 
@@ -30,10 +30,11 @@ struct LintCommandTests {
     func findingsExitOne() throws {
         let fixture = try CommandFixture(fixture: "lint/clipped-trips.pen")
         let run = try fixture.run("lint", fixture.file.path)
-        let lines = run.stdoutLines
+        let lines = run.lintBody
         #expect(run.status == 1)
         // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
         #expect(lines.count == 3)
+        #expect(run.stdoutLines.first?.hasPrefix("docrev ") == true && run.stdoutLines.first?.hasSuffix("  2 findings") == true)
         #expect(lines.first == "severity  check  message  path  id")
         #expect(lines[1].hasPrefix("warning  clipped  ") && lines[1].hasSuffix("  Root/Overflows  Ovr01"))
         #expect(lines[2].hasPrefix("warning  clipped  ") && lines[2].hasSuffix("  Root/Outside  Out01"))
@@ -54,11 +55,11 @@ struct LintCommandTests {
         let fixture = try CommandFixture(fixture: "lint/clipped-trips.pen")
         let whole = try fixture.run("lint", fixture.file.path, "Root")
         #expect(whole.status == 1)
-        #expect(whole.stdoutLines.count == 3) // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
+        #expect(whole.lintBody.count == 3) // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
 
         let leaf = try fixture.run("lint", fixture.file.path, "Root/Overflows")
         #expect(leaf.status == 0)
-        #expect(leaf.stdout.isEmpty)
+        #expect(leaf.isCleanLint)
     }
 
     @Test("A node that names nothing is a usage error naming the address")
@@ -90,14 +91,14 @@ struct LintCommandTests {
         let fixture = try CommandFixture(fixture: "lint/clean.pen")
         let run = try fixture.run("lint", fixture.file.path, "--theme", "mode=dark")
         #expect(run.status == 0)
-        #expect(run.stdout.isEmpty)
+        #expect(run.isCleanLint)
     }
 
     @Test("The pipeline's own diagnostics are reported as document-level findings")
     func pipelineDiagnosticsAreReported() throws {
         let fixture = try CommandFixture(fixture: "lint/pipeline-trips.pen")
         let run = try fixture.run("lint", fixture.file.path)
-        let lines = run.stdoutLines
+        let lines = run.lintBody
         #expect(run.status == 1)
         // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
         #expect(lines.count == 2)
@@ -122,7 +123,7 @@ struct LintCommandTests {
         let fixture = try CommandFixture(fixture: "lint/clipped-trips.pen")
         let run = try fixture.run("lint", fixture.file.path, "--exclude", "clipped")
         #expect(run.status == 0)
-        #expect(run.stdout.isEmpty)
+        #expect(run.isCleanLint)
     }
 
     @Test("--exclude is repeatable, and drops only the named checks")
@@ -132,7 +133,7 @@ struct LintCommandTests {
             "lint", fixture.file.path, "--exclude", "clipped", "--exclude", "broken-ref"
         )
         #expect(run.status == 0)
-        #expect(run.stdout.isEmpty)
+        #expect(run.isCleanLint)
     }
 
     @Test("--exclude leaves other checks' findings alone — the everything-but-clipped case")
@@ -140,7 +141,7 @@ struct LintCommandTests {
         let fixture = try CommandFixture(fixture: "lint/mixed-severity-trips.pen")
         let run = try fixture.run("lint", fixture.file.path, "--exclude", "clipped")
         #expect(run.status == 1)
-        let lines = run.stdoutLines
+        let lines = run.lintBody
         // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
         #expect(lines.count == 2)
         #expect(lines.last?.hasPrefix("error  broken-ref  ") == true)
@@ -163,7 +164,7 @@ struct LintCommandTests {
         let fixture = try CommandFixture(fixture: "lint/mixed-severity-trips.pen")
         let run = try fixture.run("lint", fixture.file.path, "--severity", "error")
         #expect(run.status == 1)
-        let lines = run.stdoutLines
+        let lines = run.lintBody
         // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
         #expect(lines.count == 2)
         #expect(lines.last?.hasPrefix("error  broken-ref  ") == true)
@@ -174,7 +175,7 @@ struct LintCommandTests {
         let fixture = try CommandFixture(fixture: "lint/clipped-trips.pen")
         let run = try fixture.run("lint", fixture.file.path, "--severity", "error")
         #expect(run.status == 0)
-        #expect(run.stdout.isEmpty)
+        #expect(run.isCleanLint)
     }
 
     @Test("With no --severity, warnings and errors both print, as before")
@@ -182,7 +183,7 @@ struct LintCommandTests {
         let fixture = try CommandFixture(fixture: "lint/mixed-severity-trips.pen")
         let run = try fixture.run("lint", fixture.file.path)
         #expect(run.status == 1)
-        #expect(run.stdoutLines.count == 3) // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
+        #expect(run.lintBody.count == 3) // Row shape (leaf 3HsmAU): a header row leads, then `severity  check  "message"  path  id`.
     }
 
     @Test("An unknown --severity level is a usage error listing the valid ones")
@@ -204,7 +205,7 @@ struct LintCommandTests {
             "lint", fixture.file.path, "--exclude", "broken-ref", "--severity", "error"
         )
         #expect(run.status == 0)
-        #expect(run.stdout.isEmpty)
+        #expect(run.isCleanLint)
     }
 
     // MARK: - Codegen readiness

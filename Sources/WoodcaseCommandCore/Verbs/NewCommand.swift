@@ -33,7 +33,7 @@ struct NewCommand: AsyncParsableCommand {
 
         --dry-run has nothing to lock or roll back here — there is no file yet — so it \
         runs both refusals above and then prints the path, creating nothing. No \
-        revision, because no file was made.
+        docrev, because no file was made.
 
         A path ending in .umbra creates a bundle — the directory, holding \
         document.pen, with its shared history in design.umbra/history/ — and is the \

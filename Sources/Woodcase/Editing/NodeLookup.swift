@@ -32,19 +32,22 @@ public enum NodeLookup {
         /// - Parameters:
         ///   - address: The id-form address that resolves back to this node.
         ///   - path: The node's full name path.
-        ///   - revision: The revision a write against this address must quote.
+        ///   - nodeRevision: The node revision a write against this address must quote.
+        ///   - documentRevision: The document's revision at the read.
         ///   - node: The node itself.
         ///   - parameters: The parameters the node publishes, empty for most nodes.
         public init(
             address: String,
             path: String,
-            revision: String,
+            nodeRevision: String,
+            documentRevision: String,
             node: PenNode,
             parameters: [ComponentParameter] = []
         ) {
             self.address = address
             self.path = path
-            self.revision = revision
+            self.nodeRevision = nodeRevision
+            self.documentRevision = documentRevision
             self.node = node
             self.parameters = parameters
         }
@@ -56,8 +59,11 @@ public enum NodeLookup {
         /// The node's full name path, for a human reading the line.
         public let path: String
 
-        /// The revision a write against this address must quote.
-        public let revision: String
+        /// The node revision a write against this address must quote.
+        public let nodeRevision: String
+
+        /// The document's revision at the read: it changes under any write in the file.
+        public let documentRevision: String
 
         /// The node itself.
         public let node: PenNode
@@ -74,8 +80,8 @@ public enum NodeLookup {
         public var report: NodeReport {
             let natural = NodePropertyCodec.naturalValues(of: node)
             return NodeReport(
-                revision: revision, node: node, props: parameters.isEmpty ? nil : parameters,
-                properties: natural.isEmpty ? nil : natural
+                nodeRevision: nodeRevision, documentRevision: documentRevision, node: node,
+                props: parameters.isEmpty ? nil : parameters, properties: natural.isEmpty ? nil : natural
             )
         }
     }
@@ -107,8 +113,8 @@ public enum NodeLookup {
             }
             let node = try expanding ? expanded(resolved, in: document) : stored
             return Result(
-                address: id, path: path, revision: revision, node: node,
-                parameters: document.parameters(ofComponent: id)
+                address: id, path: path, nodeRevision: revision, documentRevision: document.documentRevision,
+                node: node, parameters: document.parameters(ofComponent: id)
             )
 
         case let .instanceDescendant(refID, key):
@@ -119,7 +125,9 @@ public enum NodeLookup {
             }
             let id = "\(refID)\(NodeAddress.separator)\(key)"
             let node = try expanded(resolved, in: document)
-            return Result(address: id, path: path, revision: revision, node: node)
+            return Result(
+                address: id, path: path, nodeRevision: revision, documentRevision: document.documentRevision, node: node
+            )
         }
     }
 

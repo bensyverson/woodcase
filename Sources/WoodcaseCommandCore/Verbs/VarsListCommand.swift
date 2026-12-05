@@ -26,7 +26,7 @@ struct VarsList: AsyncParsableCommand {
         A read verb: it takes a shared lock and writes nothing. Each row is the \
         variable's name, its declared type, the value it resolves to under each theme, \
         and how many nodes bind a property to it — so "is this still used?" needs no \
-        second command. The header carries the document revision.
+        second command. The header carries the document's `docrev`.
 
           woodcase vars list design.pen --json
         """

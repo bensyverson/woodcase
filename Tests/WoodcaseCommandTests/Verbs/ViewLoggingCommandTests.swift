@@ -73,7 +73,7 @@ struct ViewLoggingCommandTests {
         #expect(view.nodes == Array(ids.prefix(ViewEvent.nodeLimit)))
         #expect(view.covered == ids.count)
         #expect(view.scope == .nodes)
-        #expect(view.revision == report?["revision"] as? String)
+        #expect(view.revision == report?["documentRevision"] as? String)
     }
 
     @Test("$WOODCASE_AS names the reader when --as is absent")

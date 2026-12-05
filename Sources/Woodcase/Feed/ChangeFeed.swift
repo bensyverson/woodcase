@@ -107,7 +107,7 @@ public struct ChangeFeed: Friendly {
         return Report(
             file: ActivityEvent.canonicalPath(for: file),
             identity: identity,
-            revision: revision,
+            documentRevision: revision,
             since: since,
             cursor: page.cursor ?? since,
             origin: origin,

@@ -36,9 +36,10 @@ struct RowShapeCommandTests {
         #expect(run.status == 0)
         #expect(run.stdoutLines[0] == "Chip  Cmp01")
         #expect(run.stdoutLines[1].hasPrefix("rev  "))
-        #expect(run.stdoutLines[2] == "3 instances")
-        #expect(RowCell.cells(in: run.stdoutLines[3]) == ["rev", "placement", "path", "id"])
-        let ids = run.stdoutLines.dropFirst(4).map { RowCell.cells(in: $0).last ?? nil }
+        #expect(run.stdoutLines[2].hasPrefix("docrev  "))
+        #expect(run.stdoutLines[3] == "3 instances")
+        #expect(RowCell.cells(in: run.stdoutLines[4]) == ["rev", "placement", "path", "id"])
+        let ids = run.stdoutLines.dropFirst(5).map { RowCell.cells(in: $0).last ?? nil }
         #expect(ids == ["Zta01", "Alp01", "Mid01"])
     }
 
@@ -46,7 +47,7 @@ struct RowShapeCommandTests {
     func lintRows() throws {
         let fixture = try CommandFixture(fixture: "banking.pen")
         let run = try fixture.run("lint", fixture.file.path)
-        #expect(RowCell.cells(in: run.stdoutLines[0]) == ["severity", "check", "message", "path", "id"])
+        #expect(RowCell.cells(in: run.lintBody[0]) == ["severity", "check", "message", "path", "id"])
         let bell = try #require(run.stdoutLines.first { $0.hasSuffix("  E97qI") })
         let cells = RowCell.cells(in: bell)
         #expect(cells.count == 5)
@@ -88,7 +89,7 @@ struct RowShapeCommandTests {
         #expect(run.status == 0)
         #expect(run.stdoutLines[0] == ActivityRowFormatter.header)
         #expect(RowCell.cells(in: run.stdoutLines[1]).suffix(2) == ["banking-home/status bar", "DLRXo"])
-        #expect(run.stdoutLines[2].hasPrefix("revision "))
+        #expect(run.stdoutLines[2].hasPrefix("docrev  "))
     }
 
     @Test("generate swiftui warns in the house diagnostic form, node last, like every other verb")

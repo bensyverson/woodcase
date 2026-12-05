@@ -267,13 +267,13 @@ that matches no node, which is a failure — never a silent no-op.
 
 ## Revisions
 
-Every line may carry `rev`, the revision the caller last read. It guards the
+Every line may carry `rev`, the revision the caller last read (a node's; the document's token is a `docrev`). It guards the
 line's `target` where there is one, otherwise its `parent` — or the whole
 document, via ``EditableDocument/documentRevision``, when there is no parent
-either. A stale `rev` fails that line, names both revisions, and changes
+either. A stale `rev` fails that line, names both revs, and changes
 nothing; see ``EditableDocument/apply(_:expecting:)``.
 
-A `rev` (or a bare `guard`) that quotes the document's revision where a node's belongs
+A `rev` (or a bare `guard`) that quotes the `docrev` where a node's `rev` belongs
 holds while that revision is current, as the document as the line finds it, or is the
 revision the document had when the batch started: the batch holds the file's lock, so its
 own earlier lines are not foreign writes. The line applies and carries a ``RevisionHint``
@@ -283,7 +283,7 @@ repeat the hints of lines it carried over). A token from before a write by anyth
 no longer equals the starting revision, so it is refused as a stale `rev`. The library
 reads no log: the refused line carries ``BatchLineResult/staleRevision`` (the token and the
 node's revision now), and `woodcase apply` looks the token up in the activity log, only for
-a refused line, and says when it was the document's revision.
+a refused line, and says when it was a docrev.
 
 This is how two agents work the same file without a lock: they collide only when
 they touch the same node, and then they get an error rather than a silent

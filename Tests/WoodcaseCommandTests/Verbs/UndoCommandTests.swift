@@ -43,7 +43,7 @@ struct UndoCommandTests {
         }
 
         let file: String
-        let revision: String
+        let documentRevision: String
         let undone: [Row]
     }
 
@@ -127,7 +127,7 @@ struct UndoCommandTests {
         #expect(lines[0] == ActivityRowFormatter.header)
         #expect(RowCell.cells(in: lines[1])[1 ... 2] == ["ana", "add"])
         #expect(Self.path(of: lines[1]) == "Canvas/Badge")
-        #expect(lines[2].hasPrefix("revision "))
+        #expect(lines[2].hasPrefix("docrev  "))
     }
 
     // MARK: - Criterion: another identity's later edit is a conflict
@@ -308,7 +308,7 @@ struct UndoCommandTests {
         #expect(!report.undone[0].time.isEmpty)
 
         let settled = try await PenFileTransaction.read(at: fixture.file) { $0.documentRevision }
-        #expect(report.revision == settled.value)
+        #expect(report.documentRevision == settled.value)
     }
 
     // MARK: - The undo is itself logged

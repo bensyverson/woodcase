@@ -117,7 +117,7 @@ extension HelpTopic {
           if (error.code !== 'revisionConflict') throw error;
           console.warn(`Canvas/Title moved since ${pinned} — re-reading and retrying`);
           doc.set('Canvas/Title', { 'kind.content': 'Hello' },
-            { rev: doc.get('Canvas/Title').revision });
+            { rev: doc.get('Canvas/Title').nodeRevision });
         }
         doc.get('Canvas/Title').node.content
 
@@ -133,11 +133,11 @@ extension HelpTopic {
 
       declare const doc: {
         /** The document's revision, live: it changes after every write. */
-        readonly rev: string;
+        readonly docrev: string;
 
         /** One row per node under `address`, or the whole file — `tree --json`. */
         tree(address?: string | null, options?: TreeOptions): TreeRow[];
-        /** One node as the file stores it, with its revision — `get --json`. */
+        /** One node as the file stores it, with both revisions — `get --json`. */
         get(address: string, options?: GetOptions): NodeReport;
         /** What is wrong with the document as it stands now — `lint --json`. */
         lint(address?: string | null, options?: LintOptions): LintFinding[];
@@ -182,7 +182,7 @@ extension HelpTopic {
       interface PlaceOptions { at?: number; rev?: string }
       interface CpOptions { at?: number; props?: Props; each?: Props[]; rev?: string }
       interface RmOptions { detach?: boolean; moveComponents?: boolean; rev?: string }
-      interface Page { id: string; name?: string; boards: number; revision?: string }
+      interface Page { id: string; name?: string; boards: number; nodeRevision?: string }
       interface OverrideOptions { unset?: string[]; rev?: string }
       interface ForceOptions { force?: boolean }
 
@@ -217,7 +217,8 @@ extension HelpTopic {
       interface CreatedNode { id: string; name?: string; children: CreatedNode[] }
       interface Divergence { kind: string; severity: 'divergence' | 'note'; target: string;
         requested: string; applied: string; note: string }
-      interface NodeReport { revision: string; node: PenNode; props?: object[]; properties?: Props }
+      interface NodeReport { nodeRevision: string; documentRevision: string; node: PenNode;
+        props?: object[]; properties?: Props }
       interface LintFinding { check: string; severity: string; message: string;
         nodeID?: string; path?: string }
       interface Schema { type?: string; summary?: string; properties?: object; [key: string]: any }

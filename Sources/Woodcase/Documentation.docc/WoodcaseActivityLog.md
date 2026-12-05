@@ -278,7 +278,7 @@ When it fails, somebody rewrote the file without asking for the lock — another
 saving, a script with a JSON parser. The write says so on standard output and carries on:
 
 ```text
-note  banking.pen was rewritten outside woodcase since rev 9c1b04e6 (ana, 10:32); the log has no record of that change
+note  banking.pen was rewritten outside woodcase since docrev 9c1b04e6 (ana, 10:32); the log has no record of that change
 ```
 
 A note and not a refusal: the outside edit may be perfectly legitimate, and refusing

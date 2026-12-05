@@ -13,7 +13,7 @@ import Woodcase
 /// time  who  op  nodes  path  id
 /// 2026-08-29T18:41:07.123Z  ana  set  1  Canvas/Title  Ttl01
 /// 2026-08-29T18:40:55.900Z  ana  add  1  Canvas/Badge  Bdg01
-/// revision 6c1f0a72b48d3e91
+/// docrev  6c1f0a72b48d3e91
 /// ```
 ///
 /// A row is one *event*, not one operation: an event's inverse may be several
@@ -21,7 +21,7 @@ import Woodcase
 /// own (``ActivityRowFormatter``) — so what `activity` showed is what `undo` names —
 /// under the same header, with the address last and a path with a space JSON-quoted.
 ///
-/// The trailing `revision` line is the token a following command passes back, per
+/// The trailing `docrev` line is the token a following command passes back, per
 /// `project/agents/cli-design.md`: anything an agent might reason about and then
 /// mutate hands back a revision. A `--dry-run` prints the same rows between
 /// ``DryRunOption/marker`` and the findings the reversal would introduce, and no
@@ -80,13 +80,13 @@ struct UndoReport: Friendly {
     ///     Only a dry run has any.
     init(
         file: URL,
-        revision: String,
+        documentRevision: String,
         undone: [ActivityEvent],
         dryRun: Bool = false,
         lint: [LintFinding] = []
     ) {
         self.file = ActivityEvent.canonicalPath(for: file)
-        self.revision = dryRun ? nil : revision
+        self.documentRevision = dryRun ? nil : documentRevision
         self.undone = undone.map(Row.init)
         self.dryRun = dryRun ? true : nil
         self.lint = dryRun ? lint : nil
@@ -97,7 +97,7 @@ struct UndoReport: Friendly {
 
     /// The document revision the undo left behind, or `nil` for a dry run — which made
     /// none, and leaves the file at the one it already had.
-    let revision: String?
+    let documentRevision: String?
 
     /// The events reversed, newest first.
     let undone: [Row]
@@ -118,8 +118,8 @@ struct UndoReport: Friendly {
             lines.append(ActivityRowFormatter.header)
         }
         lines += undone.map(\.line)
-        if let revision {
-            lines.append("revision \(revision)")
+        if let documentRevision {
+            lines.append("docrev  \(documentRevision)")
         }
         if let lint, !lint.isEmpty {
             lines.append(LintFormatter.text(lint))

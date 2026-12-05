@@ -62,7 +62,7 @@
             of runner: ScriptRunner
         ) -> [(String, @convention(block) (String) -> Any?)] {
             [
-                ("rev", bridge(runner) { runner, _ in try ScriptBridge.rev(runner) }),
+                ("docrev", bridge(runner) { runner, _ in try ScriptBridge.docrev(runner) }),
                 ("tree", bridge(runner) { runner, json in try ScriptBridge.tree(json, runner) }),
                 ("get", bridge(runner) { runner, json in try ScriptBridge.get(json, runner) }),
                 ("lint", bridge(runner) { runner, json in try ScriptBridge.lint(json, runner) }),

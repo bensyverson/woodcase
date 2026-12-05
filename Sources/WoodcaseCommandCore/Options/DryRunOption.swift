@@ -49,7 +49,7 @@ struct DryRunOption: ParsableArguments {
         Rehearse: run the whole write — its refusals, its guards and its settling \
         included — print the answer it would give plus the lint findings it would \
         introduce, and keep none of it. The file, its revisions and the activity log \
-        are untouched, and no revision is printed because none was made.
+        are untouched, and no docrev is printed because none was made.
         """
     )
     var dryRun: Bool = false

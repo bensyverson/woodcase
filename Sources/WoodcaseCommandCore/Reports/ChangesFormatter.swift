@@ -75,7 +75,7 @@ enum ChangesFormatter {
         }
         if let unlogged = report.unlogged {
             notes.append("""
-            note  \(file) changed outside woodcase since rev \(unlogged.since.prefix(8)) — the log \
+            note  \(file) changed outside woodcase since docrev \(unlogged.since.prefix(8)) — the log \
             has no record of what changed; re-read it: `woodcase tree \(file)`
             """)
         }

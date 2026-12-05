@@ -25,10 +25,10 @@ struct InjectedAddressCommandTests {
         let run = try fixture.run("get", fixture.file.path, "Inst0/Note0")
 
         #expect(run.status == 0, "\(run.stderr)")
-        // get opens with the ack's two lines, `path  id` then `rev  <rev>` (row shape, leaf 3HsmAU).
+        // get opens with the ack's three lines, `path  id`, `rev  <rev>` then `docrev  <docrev>` (row shape, leaf 3HsmAU).
         #expect(run.stdoutLines.first == "Page/Filled/Body/Note  Inst0/Note0")
         #expect(run.stdoutLines.dropFirst().first?.hasPrefix("rev  ") == true)
-        let body = run.stdoutLines.dropFirst(2).joined(separator: "\n")
+        let body = run.stdoutLines.dropFirst(3).joined(separator: "\n")
         let node = try JSONDecoder().decode(PenNode.self, from: Data(body.utf8))
         #expect(node.common.name == "Note")
     }
@@ -40,7 +40,7 @@ struct InjectedAddressCommandTests {
         let run = try fixture.run("get", fixture.file.path, "Page/Filled/Body/Note")
 
         #expect(run.status == 0, "\(run.stderr)")
-        #expect((run.stdoutLines.first ?? "").hasSuffix("  Inst0/Note0")) // get opens with the ack's two lines, `path  id` then `rev  <rev>` (row shape, leaf 3HsmAU).
+        #expect((run.stdoutLines.first ?? "").hasSuffix("  Inst0/Note0")) // get opens with the ack's three lines, `path  id`, `rev  <rev>` then `docrev  <docrev>` (row shape, leaf 3HsmAU).
     }
 
     @Test("get answers a descendant of an injected ref")
@@ -50,7 +50,7 @@ struct InjectedAddressCommandTests {
         let run = try fixture.run("get", fixture.file.path, "Inst0/Tag00/BTxt0")
 
         #expect(run.status == 0, "\(run.stderr)")
-        // get opens with the ack's two lines, `path  id` then `rev  <rev>` (row shape, leaf 3HsmAU).
+        // get opens with the ack's three lines, `path  id`, `rev  <rev>` then `docrev  <docrev>` (row shape, leaf 3HsmAU).
         #expect(run.stdoutLines.first == "Page/Filled/Body/Tag/BadgeText  Inst0/Tag00/BTxt0")
         // The override the injected ref carries is what renders, so it is what `get` says.
         #expect(run.stdout.contains(#""content": "live""#))

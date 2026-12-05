@@ -16,13 +16,13 @@ import Foundation
 /// Hero  k2Bq9
 ///   Caption  Tz01m
 /// rev  61b1a0c2d4e5f607
-/// document  a1b2c3d4e5f60718
+/// docrev  a1b2c3d4e5f60718
 /// ```
 ///
 /// ```text
 /// Canvas/Title  Ttl01
 /// rev  4f2a1b0c9d8e7f60
-/// document  a1b2c3d4e5f60718
+/// docrev  a1b2c3d4e5f60718
 /// ```
 ///
 /// `rm` prints no `rev` line, because the node it names is gone and a revision for

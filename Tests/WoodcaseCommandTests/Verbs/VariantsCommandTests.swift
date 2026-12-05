@@ -77,13 +77,13 @@ struct VariantsCommandTests {
         let listing = try scratch.run(["components", "FILE"]).stdout
         #expect(listing.contains("Button  btn  variants  size=small|large|huge tone=red|blue  1 instance"))
         #expect(listing.contains("  Button/LargeBlue  lb  variant  size=large tone=blue"))
-        #expect(listing.contains("rev "))
+        #expect(listing.contains("docrev "))
         try scratch.run(["lint", "FILE"])
 
         let json = try scratch.run(["components", "FILE", "--json"]).stdout
         let object = try JSONDecoder().decode([String: AnyCodable].self, from: Data(json.utf8))
         #expect(object["components"] != nil)
-        #expect(object["revision"] != nil)
+        #expect(object["documentRevision"] != nil)
 
         let written = try PenParser.parse(Data(contentsOf: scratch.file))
         #expect(written.firstPageChildren.first { $0.id == "btn" }?.isVariantSet == true)

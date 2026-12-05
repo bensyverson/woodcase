@@ -39,7 +39,7 @@ struct ReplacementAddressTests {
 
         #expect(found.address == "Swp01/Pin01")
         #expect(found.node.id == "Swp01/Pin01/Cmp01")
-        #expect(found.revision == doc.revision(of: "Swp01"))
+        #expect(found.nodeRevision == doc.revision(of: "Swp01"))
     }
 
     @Test("The replacement's expanded id is its component root under its address")

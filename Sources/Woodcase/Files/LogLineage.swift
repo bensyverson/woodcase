@@ -161,7 +161,7 @@ public enum LogLineage: Friendly {
     public func note(naming url: URL) -> String? {
         guard case let .diverged(since, _) = self else { return nil }
         return """
-        \(url.path) was rewritten outside woodcase since rev \(Self.short(since.revision)) \
+        \(url.path) was rewritten outside woodcase since docrev \(Self.short(since.revision)) \
         (\(Self.writer(of: since)), \(ActivityEvent.clockTime(since.time))); the log has no \
         record of that change
         """

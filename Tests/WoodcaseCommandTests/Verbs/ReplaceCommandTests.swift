@@ -46,7 +46,7 @@ struct ReplaceCommandTests {
         #expect(lines[0] == "Cards  Crd01")
         #expect(lines[1].hasPrefix("  Only  "))
         #expect(lines[2].hasPrefix("rev  "))
-        #expect(lines[3].hasPrefix("document  "))
+        #expect(lines[3].hasPrefix("docrev  "))
 
         let probe = try PenFileProbe(fixture.file)
         let canvas = try #require(probe.node("Canvas"))

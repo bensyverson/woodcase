@@ -41,6 +41,6 @@ struct TreeSlotExpandTests {
         let run = try fixture.run("lint", fixture.file.path, "Card0")
 
         #expect(run.status == 0)
-        #expect(run.stdout.isEmpty)
+        #expect(run.isCleanLint)
     }
 }

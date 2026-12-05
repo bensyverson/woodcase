@@ -44,7 +44,7 @@ struct ScriptDeadlineTests {
                 """
                 const codes = [];
                 for (let i = 0; i < 3; i++) {
-                  try { doc.rev; } catch (e) { codes.push(e.code); }
+                  try { doc.docrev; } catch (e) { codes.push(e.code); }
                 }
                 codes
                 """,

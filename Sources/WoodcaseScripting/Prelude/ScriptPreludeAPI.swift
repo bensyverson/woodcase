@@ -275,7 +275,7 @@
           globalThis.doc = new Proxy({}, {
             get: function (target, name) {
               if (typeof name === 'symbol') return undefined;
-              if (name === 'rev') return JSON.parse(native.rev('{}'));
+              if (name === 'docrev') return JSON.parse(native.docrev('{}'));
               if (Object.prototype.hasOwnProperty.call(api, name)) return api[name];
               if (PASSTHROUGH.indexOf(name) !== -1) return undefined;
               unknownMember('doc', name, MEMBER_NAMES);

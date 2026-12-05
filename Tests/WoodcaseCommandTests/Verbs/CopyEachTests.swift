@@ -58,7 +58,7 @@ struct CopyEachTests {
         #expect(lines[0].hasPrefix(#""Chip A"  "#))
         #expect(lines[1].hasPrefix(#""Chip B"  "#))
         #expect(lines[2].hasPrefix(#""Chip C"  "#))
-        #expect(lines[3].hasPrefix("document  "))
+        #expect(lines[3].hasPrefix("docrev  "))
 
         let probe = try PenFileProbe(fixture.file)
         #expect(overrides(of: probe.node("Canvas/Cards/Chip A"))["Lbl01"]?

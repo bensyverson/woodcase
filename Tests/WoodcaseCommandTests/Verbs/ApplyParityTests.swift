@@ -161,7 +161,7 @@ struct ApplyParityTests {
             into: fixture
         )
         let tree = try fixture.run("tree", fixture.file.path, "--json")
-        let pin = try JSONDecoder().decode(TreeReport.self, from: Data(tree.stdout.utf8)).revision
+        let pin = try JSONDecoder().decode(TreeReport.self, from: Data(tree.stdout.utf8)).documentRevision
 
         let run = try fixture.run("apply", fixture.file.path, "-F", opsPath, "--guard", pin)
 
@@ -197,7 +197,7 @@ struct ApplyParityTests {
     func aBareApplyGuardPinsTheDocument() throws {
         let fixture = try CommandFixture(fixture: "batch.pen")
         let tree = try fixture.run("tree", fixture.file.path, "--json")
-        let stale = try JSONDecoder().decode(TreeReport.self, from: Data(tree.stdout.utf8)).revision
+        let stale = try JSONDecoder().decode(TreeReport.self, from: Data(tree.stdout.utf8)).documentRevision
         let moved = try fixture.run("set", fixture.file.path, "Canvas/Title", "kind.content=Moved")
         #expect(moved.status == 0, "set failed: \(moved.stderr)")
         let opsPath = try writeOps(
@@ -222,7 +222,7 @@ struct ApplyParityTests {
         let run = try fixture.run("apply", fixture.file.path, "-F", opsPath, "--guard", "nonsense")
 
         #expect(run.status == ExitCode.usage.rawValue)
-        #expect(run.stderr.contains("not a revision"))
+        #expect(run.stderr.contains("not a rev"))
     }
 
     @Test("An argv guard and a per-line guard are both asserted")
@@ -232,7 +232,7 @@ struct ApplyParityTests {
         let moved = try fixture.run("set", fixture.file.path, "Canvas/Cards/First", "common.name=Gone")
         #expect(moved.status == 0, "set failed: \(moved.stderr)")
         let tree = try fixture.run("tree", fixture.file.path, "--json")
-        let fresh = try JSONDecoder().decode(TreeReport.self, from: Data(tree.stdout.utf8)).revision
+        let fresh = try JSONDecoder().decode(TreeReport.self, from: Data(tree.stdout.utf8)).documentRevision
         let opsPath = try writeOps(
             """
             {"op":"set","target":"Canvas/Title","props":{"kind.content":"Hi"},\

@@ -20,7 +20,7 @@ struct Tree: AsyncParsableCommand {
         A read verb: it takes a shared lock, writes nothing, and leaves the file's \
         bytes and modification date alone.
 
-        The header line carries the document's revision, which changes under any write \
+        The header line carries the document's `docrev`, which changes under any write \
         anywhere in the file — to guard a write, quote a node's `rev` (`get`, or --json \
         here) with --rev, so a node that changed underneath fails loudly instead of \
         being edited blind. A second line names the columns. Each row is the \
@@ -32,11 +32,11 @@ struct Tree: AsyncParsableCommand {
         its parent. A cell with a space is JSON-quoted and `-` is absent, so a row \
         splits on runs of spaces; a --props cell is the value as `set` takes it back.
 
-        --json carries a per-node `rev` on every row: a content hash of everything that \
+        --json carries the header's docrev as "documentRevision" and a per-node `rev` on every row: a content hash of everything that \
         node renders — what the file stores under it, and, through each component \
         instance, the definition it draws — so one frame's rev pins its whole subtree. \
-        That is the token to quote on --rev or --guard; the document revision \
-        moves under any writer, a subtree's does not, and quoting the document's earns \
+        That is the token to quote on --rev or --guard; the docrev \
+        moves under any writer, a subtree's rev does not, and quoting the docrev earns \
         a hint when it is current and a refusal when it is not. Editing a component definition \
         moves the definition's rev and every instance's, because every instance now \
         draws something else.
@@ -162,12 +162,12 @@ struct Tree: AsyncParsableCommand {
         _ rows: [TreeRow], revision: String, properties: [String], pages: [TreeReport.Page]
     ) throws -> String {
         guard !output.json else {
-            return try TreeFormatter.json(rows, revision: revision, pages: pages)
+            return try TreeFormatter.json(rows, documentRevision: revision, pages: pages)
         }
         // The header says which coordinate system the rect column is in, because a
         // saved outline outlives the command line that produced it and the two forms
         // are indistinguishable on a top-level node.
-        let header = "rev \(revision)  \(rows.count) \(rows.count == 1 ? "row" : "rows")"
+        let header = "docrev \(revision)  \(rows.count) \(rows.count == 1 ? "row" : "rows")"
             + (absolute ? "  absolute" : "")
         let outline = TreeFormatter.text(rows, properties: properties, absolute: absolute, pages: pages)
         return outline.isEmpty ? header : "\(header)\n\(outline)"

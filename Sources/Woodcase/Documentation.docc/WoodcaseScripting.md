@@ -35,7 +35,7 @@ $ woodcase js batch.pen -F fan-out.js --as ana
 cp           Board/Chip Alpha  3uKNL
 cp           Board/Chip Beta  iPAIz
 result  ["Board/Chip","Board/Chip Alpha","Board/Chip Beta"]
-document  3db8fa5305c3a62b
+docrev  3db8fa5305c3a62b
 ```
 
 Every transcript here is real output from `Tests/WoodcaseTests/Fixtures/batch.pen` and
@@ -109,7 +109,7 @@ doc.tree('banking-home/transactions-section')
 $ woodcase js banking.pen -F measure.js --as ana
 override     banking-home/transactions-section/t1  aqCub
 result  [30,59,59,59,59]
-document  62ba351b0d8a2cba
+docrev  62ba351b0d8a2cba
 ```
 
 Lower that 64 to 40 and the same script refuses to commit what it just wrote. The write
@@ -150,7 +150,7 @@ what makes a one-line question worth writing:
 ```text
 $ echo 'doc.lint().length' | woodcase js batch.pen -F -
 result  3
-document  4370d9cd421d3a17
+docrev  4370d9cd421d3a17
 ```
 
 ## What comes back
@@ -203,7 +203,7 @@ try {
   if (error.code !== 'revisionConflict') throw error;
   console.warn(`Canvas/Title moved since ${pinned} — re-reading and retrying`);
   doc.set('Canvas/Title', { 'kind.content': 'Hello' },
-    { rev: doc.get('Canvas/Title').revision });
+    { rev: doc.get('Canvas/Title').nodeRevision });
 }
 doc.get('Canvas/Title').node.content
 ```
@@ -233,11 +233,11 @@ worse than none, because it teaches a call that throws.
 ```typescript
 declare const doc: {
   /** The document's revision, live: it changes after every write. */
-  readonly rev: string;
+  readonly docrev: string;
 
   /** One row per node under `address`, or the whole file — `tree --json`. */
   tree(address?: string | null, options?: TreeOptions): TreeRow[];
-  /** One node as the file stores it, with its revision — `get --json`. */
+  /** One node as the file stores it, with both revisions — `get --json`. */
   get(address: string, options?: GetOptions): NodeReport;
   /** What is wrong with the document as it stands now — `lint --json`. */
   lint(address?: string | null, options?: LintOptions): LintFinding[];
@@ -282,7 +282,7 @@ interface RevOptions { rev?: string }
 interface PlaceOptions { at?: number; rev?: string }
 interface CpOptions { at?: number; props?: Props; each?: Props[]; rev?: string }
 interface RmOptions { detach?: boolean; moveComponents?: boolean; rev?: string }
-interface Page { id: string; name?: string; boards: number; revision?: string }
+interface Page { id: string; name?: string; boards: number; nodeRevision?: string }
 interface OverrideOptions { unset?: string[]; rev?: string }
 interface ForceOptions { force?: boolean }
 
@@ -317,7 +317,8 @@ interface WriteReport {
 interface CreatedNode { id: string; name?: string; children: CreatedNode[] }
 interface Divergence { kind: string; severity: 'divergence' | 'note'; target: string;
   requested: string; applied: string; note: string }
-interface NodeReport { revision: string; node: PenNode; props?: object[]; properties?: Props }
+interface NodeReport { nodeRevision: string; documentRevision: string; node: PenNode;
+  props?: object[]; properties?: Props }
 interface LintFinding { check: string; severity: string; message: string;
   nodeID?: string; path?: string }
 interface Schema { type?: string; summary?: string; properties?: object; [key: string]: any }

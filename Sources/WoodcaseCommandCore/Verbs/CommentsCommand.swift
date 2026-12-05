@@ -28,7 +28,7 @@ struct Comments: AsyncParsableCommand {
         message: the first message's row leads with the thread's state and anchor \
         (`Btn01 @12,4`), each reply's with `reply`, then the author, the names it \
         @mentions, its first line, and its id, always last. A reply whose first message \
-        is gone leads with `⚠ orphan`. The header carries the document's revision; \
+        is gone leads with `⚠ orphan`. The header carries the document's `docrev`; \
         --json nests each thread's messages, with each message's rev and whole content.
 
         FILTERS combine. --mentions keeps threads in which any message mentions the \
@@ -64,12 +64,12 @@ struct Comments: AsyncParsableCommand {
         let state = state
         try await NoteBoardRead.run(
             self, file: url, identities: [("--mentions", mentions), ("--author", author)]
-        ) { board, names, revision in
+        ) { board, names, documentRevision in
             let query = PenNoteBoard.CommentQuery(mentions: names["--mentions"], state: state, author: names["--author"])
             let threads = board.threads(query)
             let text = json
-                ? try PenNoteBoardFormatter.json(PenNoteBoard.CommentsReport(revision: revision, threads: threads))
-                : PenNoteBoardFormatter.text(threads: threads, revision: revision)
+                ? try PenNoteBoardFormatter.json(PenNoteBoard.CommentsReport(documentRevision: documentRevision, threads: threads))
+                : PenNoteBoardFormatter.text(threads: threads, documentRevision: documentRevision)
             return NoteBoardRead.Listing(count: threads.count, text: text)
         }
     }

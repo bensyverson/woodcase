@@ -73,7 +73,7 @@ struct JsCommandTests {
         // The document really moved, the revision printed is the file's own, and the
         // overrides the copies carried landed on the descendants they named.
         let document = try EditableDocument(from: PenParser.parse(contentsOf: fixture.file))
-        #expect(lines[5] == "document  \(document.documentRevision)")
+        #expect(lines[5] == "docrev  \(document.documentRevision)")
         let merchants = document.nodes.values
             .compactMap { node -> String? in
                 guard case let .ref(data) = node.kind,
@@ -156,7 +156,7 @@ struct JsCommandTests {
         #expect(run.status == 0)
         try #require(run.stdoutLines.count == 2)
         #expect(run.stdoutLines[0] == "result  5")
-        #expect(run.stdoutLines[1].hasPrefix("document  "))
+        #expect(run.stdoutLines[1].hasPrefix("docrev  "))
         try #expect(Data(contentsOf: fixture.file) == before)
     }
 
@@ -453,7 +453,7 @@ struct JsCommandTests {
         #expect(run.stdoutLines.contains { $0.hasPrefix("warning  clipped  ") && $0.hasSuffix("  Canvas/Cards/First  Cd101") })
         #expect(run.stdoutLines.contains { $0.hasPrefix("warning  clipped  ") && $0.hasSuffix("  Canvas/Cards/Second  Cd201") })
         // A rehearsal made no revision, so it names none — as every other verb's does.
-        #expect(!run.stdout.contains("document  "))
+        #expect(!run.stdout.contains("docrev  "))
         try #expect(Data(contentsOf: fixture.file) == before)
         #expect(!FileManager.default.fileExists(atPath: fixture.activityLog.path))
     }

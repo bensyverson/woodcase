@@ -10,7 +10,7 @@ workflow is three commands:
 
 ```bash
 woodcase tree design.pen                 # read: what is there, and what it is called
-woodcase set design.pen Card/Title …     # write: change one node, guarded by a revision
+woodcase set design.pen Card/Title …     # write: change one node, guarded by a rev
 woodcase tree design.pen Card            # verify: read back the settled result
 ```
 
@@ -38,11 +38,11 @@ ids and revisions differ on every insert, so yours will differ.
 indented by depth, the type, the settled rect, the flags, and the id — always the last
 cell. A cell with a space is JSON-quoted (`"banking-home / Dark"`) and `-` is absent, so
 a row splits on runs of spaces into exactly the header's columns. The first line carries
-the *document* revision.
+the *document* revision, as `docrev`; a node's own revision is `rev`.
 
 ```text
 $ woodcase tree banking.pen --depth 1
-rev dc6b9085906499ba  25 rows
+docrev dc6b9085906499ba  25 rows
 name                        type   rect               flags        id
 #j4hLC                      note   3053,-288,200×200  -            j4hLC
 *banking-home               frame  3053,-10,402×874   -            nSNTs
@@ -71,7 +71,7 @@ is never ambiguous:
 
 ```text
 $ woodcase tree banking.pen banking-home/header --absolute
-rev dc6b9085906499ba  5 rows  absolute
+docrev dc6b9085906499ba  5 rows  absolute
 name       type   absRect         flags  id
 header     frame  3053,22,402×70  -      6m90O
   hdrG     frame  3077,42,95×50   -      CcYdb
@@ -88,7 +88,7 @@ Narrow to a subtree and ask for the properties you care about as columns — or 
 
 ```text
 $ woodcase tree banking.pen banking-home/header --props kind.content
-rev dc6b9085906499ba  5 rows
+docrev dc6b9085906499ba  5 rows
 name       type   rect          flags  kind.content    id
 header     frame  0,32,402×70   -      -               6m90O
   hdrG     frame  24,20,95×50   -      -               CcYdb
@@ -103,12 +103,13 @@ its escaped form — copy either into `set … kind.content=<cell>` and the text
 
 `--json` prints the same rows as a decodable report, and there every row carries a
 `rev` of its own — the node's revision, the token a write to that row quotes back. The
-text outline has room for the document revision only, in its header:
+text outline has room for the `docrev` only, in its header; the JSON calls it
+`documentRevision`:
 
 ```text
 $ woodcase tree banking.pen --json
 {
-  "revision" : "7cf8d84e7b6b9b23",
+  "documentRevision" : "dc6b9085906499ba",
   "rows" : [
     {
       "address" : "banking-home/header",
@@ -118,13 +119,14 @@ $ woodcase tree banking.pen --json
       …
 ```
 
-`get` prints one node as the file stores it, children stripped, under the two lines a
-write answers with — its name path and id, then that *node's* revision:
+`get` prints one node as the file stores it, children stripped, under the lines a write
+answers with — its name path and id, that *node's* `rev`, then the document's `docrev`:
 
 ```text
 $ woodcase get banking.pen hdrL
 banking-home/header/hdrG/hdrL  DhDsc
 rev  fc0db203760457c2
+docrev  dc6b9085906499ba
 {
   "content": "Good morning",
   "fill": "$ink-soft",
@@ -137,21 +139,21 @@ rev  fc0db203760457c2
 }
 ```
 
-**Write.** Quote that revision back with `--rev` and the write is guarded: if anything
+**Write.** Quote that `rev` back with `--rev` and the write is guarded: if anything
 changed the node in between, it fails instead of overwriting blind. A write answers
-with the name → id tree of what it touched and both revisions.
+with the name → id tree of what it touched, then the node's `rev` and the document's `docrev`.
 
 ```text
 $ woodcase set banking.pen hdrL kind.content="Good evening" --rev fc0db203760457c2
 banking-home/header/hdrG/hdrL  DhDsc
 rev  8fbaa75444b5a51e
-document  835597b6f3326942
+docrev  835597b6f3326942
 ```
 
 Three lines and no more is the write saying *what you asked for is what it stored*.
 A write reports three-way — requested → applied-as → the line's status — and when all
 three agree it prints exactly the report above. Anything extra between the path and
-the revisions is a **divergence**: one whole sentence saying what the stored form now
+the `rev` and `docrev` is a **divergence**: one whole sentence saying what the stored form now
 means, and the remedy where there is one.
 
 ```text
@@ -159,7 +161,7 @@ $ woodcase set banking.pen hdrL kind.content='$ink-soft'
 banking-home/header/hdrG/hdrL  DhDsc
 kind.content resolved $ink-soft as a reference to the color variable ink-soft — write \$ink-soft for the literal
 rev  0f328acb9f9e5b9e
-document  ae2a80ee7eda2696
+docrev  ae2a80ee7eda2696
 ```
 
 The write still happened; the line is not a failure. It is the tool telling you that
@@ -185,12 +187,12 @@ a property the component leaves unset is the only note today, because
 `override Card1/Label enabled=false` is *how* a variant differs from its component
 rather than a mistake to warn about.
 
-**Verify.** Read the same subtree back. The header's revision is the one the write
+**Verify.** Read the same subtree back. The header's `docrev` is the one the write
 just reported, which is how you know you are looking at your own edit.
 
 ```text
 $ woodcase tree banking.pen banking-home/header --props kind.content
-rev 835597b6f3326942  5 rows
+docrev 835597b6f3326942  5 rows
 name       type   rect          flags  kind.content    id
 header     frame  0,32,402×70   -      -               6m90O
   hdrG     frame  24,20,92×50   -      -               CcYdb
@@ -266,7 +268,7 @@ those nodes take:
 
 ```text
 $ woodcase tree banking.pen banking-home/quick-actions --expand --depth 2 --props kind.content
-rev 835597b6f3326942  13 rows
+docrev 835597b6f3326942  13 rows
 name              type   rect            flags  kind.content  id
 quick-actions     frame  0,342,402×73    -      -             X0xcX
   qa1             ref    46.75,4,42×65   -      -             zHahn
@@ -408,7 +410,7 @@ file untouched, so a typo in the third assignment does not half-apply the first 
 $ woodcase set banking.pen hdrL common.name=Greeting kind.fontSize=16 kind.fills='$ink'
 banking-home/header/hdrG/Greeting  DhDsc
 rev  c473caf8b4d0bff4
-document  b69f6dc48a5ddc6c
+docrev  b69f6dc48a5ddc6c
 ```
 
 Setting a path to `null` clears it. Reading the vocabulary programmatically is
@@ -554,7 +556,7 @@ $ woodcase add banking.pen banking-home/header -F notice.json --at 0
 Notice  2w9T3
   NoticeTitle  3GgTo
 rev  0517029fde265e14
-document  7da5c16401e62e08
+docrev  7da5c16401e62e08
 ```
 
 An id you supply has to be one the file format allows and one nothing else is using:
@@ -625,7 +627,7 @@ line per pair on standard error, and `--json` carries the same lines in the repo
 $ woodcase set design.pen Chk01 common.x=100
 Checkout  Chk01
 rev  14dd63dffcbe1a8b
-document  ccda9abcd2c4bc85
+docrev  ccda9abcd2c4bc85
 warning  artboard-overlap  "100,0 200×100 overlaps Home (Home1) 0,0 200×100. Artboards do not overlap: run `woodcase set design.pen Chk01 common.x=300` to put it clear by 100pt."  Checkout  Chk01
 ```
 
@@ -664,7 +666,7 @@ $ woodcase cp batch.pen Canvas/Cards/First Canvas/Cards common.name='Card {n}' -
 "Card 1"  Q8R6g
 "Card 2"  rH9MB
 "Card 3"  27QaM
-document  8cfcb98d74bf3962
+docrev  8cfcb98d74bf3962
 ```
 
 `{n}` is replaced with `1`, `2`, … `N` in every property that carries it, not only
@@ -705,7 +707,7 @@ $ woodcase cp design.pen Chip Board --each rows.jsonl
 Chip 1  kmucG
 Chip 2  oOwV3
 Chip 3  UTB9Q
-document  50e8fe3366ef6a5f
+docrev  50e8fe3366ef6a5f
 ```
 
 A key given on the command line is the default for every row, and a row's own key wins
@@ -745,7 +747,7 @@ hdrG  CcYdb
   Greeting  mg6AA
   hdrN  nC2gn
 rev  7b0756f5c60c4191
-document  ecd6ea9d16fb0f94
+docrev  ecd6ea9d16fb0f94
 ```
 
 `hdrG` kept `CcYdb`; its children are new nodes with new ids. One `replace` is one
@@ -754,7 +756,7 @@ entry in the activity log, so `undo` puts the old subtree back in one step:
 ```text
 $ woodcase undo banking.pen --as ana
 replace  ana  2026-09-26T15:44:21.739Z  banking-home/header/hdrG
-revision b69f6dc48a5ddc6c
+docrev  b69f6dc48a5ddc6c
 ```
 
 Two things it refuses. A root `id` that is not the target's, because the target's is
@@ -799,14 +801,15 @@ the escape hatch when a rebuild really is the shape of the change.
 
 ## Revision tokens
 
-Every read hands back a revision; every write accepts one as `--rev`. It is optimistic
+Every read hands back a `rev` for a node and a `docrev` for the document; every write
+accepts a `rev` as `--rev`. It is optimistic
 concurrency scoped as narrowly as the edit: the token guards the node the verb acts on
 (the *parent* for `add` and `cp`, the whole document at the root), so two agents
 editing two cards never collide.
 
 ```text
 $ woodcase set banking.pen Greeting kind.content=Hi --rev 0000000000000000
-banking-home/header/hdrG/Greeting (DhDsc) has changed: rev was 0000000000000000, the node is now c473caf8b4d0bff4 — re-read it with `woodcase get banking.pen DhDsc` and retry with the revision it prints
+banking-home/header/hdrG/Greeting (DhDsc) has changed: rev was 0000000000000000, the node is now c473caf8b4d0bff4 — re-read it with `woodcase get banking.pen DhDsc` and retry with the rev it prints
 [exit 3]
 ```
 
@@ -815,22 +818,22 @@ decide whether your change still makes sense, and re-issue it with the new token
 never to retry without `--rev`. Omitting `--rev` means "apply regardless", which is
 right for a first write and wrong for the second half of a loop.
 
-**Quote the node's `rev`, not the header's.** The revision on `tree`'s header line is the
+**Quote the node's `rev`, not the header's.** The `docrev` on `tree`'s header line is the
 *document's*, and it moves under any write anywhere in the file. Quoted as `--rev` (or as a
 bare `--guard`) while it is current, it is accepted, because a document match is strictly
 stronger than a node match: the write proceeds, exits 0, and says on stderr that the token
-was the document's and that it will fail on any foreign write, so quote the node's `rev`
+was a docrev and that it will fail on any foreign write, so quote the node's `rev`
 instead. Once anything in the file has moved it is refused, exit 3; when the activity log
-still records the token as one of the file's revisions, the message also says it was the
-document's and names the node's `rev` to quote. The rule behind
+still records the token as one of the file's docrevs, the message also says it was a
+docrev and names the node's `rev` to quote. The rule behind
 both: refuse when the result would be wrong, hint when it is right but suboptimal.
 
 **Where a token comes from.** `get`'s header line, a write's `rev` line, and the `rev`
-field on every row of `tree --json`. The text outline prints only the document
-revision, so a per-node token comes from `--json` or from `get`.
+field on every row of `tree --json`. The text outline prints only the `docrev`, so a
+per-node token comes from `--json` or from `get`.
 
 **A rev pins a whole subtree, in one comparison.** A revision is a Merkle content hash:
-16 hex characters over the node's own properties and, in order, each child's revision.
+16 hex characters over the node's own properties and, in order, each child's rev.
 So it changes when any descendant changes and does not change when a sibling does —
 and a *frame's* rev covers everything the file stores under it. "I read this whole
 frame and composed against it" is therefore one token, not one per descendant: quote
@@ -878,7 +881,7 @@ $ woodcase tree banking.pen --json | jq -r '.rows[] | select(.address=="banking-
 $ woodcase set banking.pen Greeting kind.content=Hi --guard hdrG=5774ee7ba5cc6fed --as ana
 banking-home/header/hdrG/Greeting  DhDsc
 rev  9c09bfd7c969c73a
-document  ae82f344ac86b43f
+docrev  ae82f344ac86b43f
 ```
 
 Three things make it a different tool from `--rev`.
@@ -936,7 +939,7 @@ Every write verb takes `--dry-run` — `add`, `apply`, `cp`, `mv`, `override`, `
 `rm`, `set`, `undo`, `vars set`, `vars rm`, `vars axis add`, `imports set`, `imports rm`
 and `new`. It is the write,
 run and thrown away: the same lock, the same `--rev` and `--guard`, the same edit, the
-same settling, and then the transaction rolls it back. The file, its revisions and the
+same settling, and then the transaction rolls it back. The file, its revs and the
 activity log are what they were.
 
 ```text
@@ -950,7 +953,7 @@ warning  clipped  "900,0 100×60 sits entirely outside Cards (380×200). None of
 
 Three things differ from the real answer. A marker leads standard output, so a rehearsal
 in a log can never be read as a write (`--json` carries `"dryRun": true` instead — a
-marker line would not parse). **No revision is printed**, because none was made: the file
+marker line would not parse). **No `rev` or `docrev` is printed**, because none was made: the file
 is still at the one it had, and the one this edit would have produced names nothing on
 disk. And the findings the write would *introduce* follow the report, in `lint`'s own
 line format — only the new ones, so a file that already lints dirty does not bury the
@@ -962,7 +965,7 @@ exits 0, and one a guard refuses still exits 3 having printed no report at all. 
 `lint` describes the file as it stands, not as your edit would leave it.
 
 The verbs that answer with something other than a node keep their own shape and drop
-their own revision line. `new` is the one exception to the mechanism: there is no file
+their own `docrev` line. `new` is the one exception to the mechanism: there is no file
 yet to lock, so its rehearsal runs both refusals — the path exists (exit 3), the parent
 directory does not (exit 4) — and then prints the path without creating anything.
 
@@ -983,7 +986,7 @@ line 0  applied  banking-home/header/hdrG/hdrN
 line 1  applied  banking-home/header/Pill  Ozb3f
 line 2  applied  banking-home/header/Pill
 line 3  failed   nope matches no node in this document — check the path, or point it at the `@tag` of an earlier line that creates it
-3 applied, 1 failed, 0 cascaded — revision 6a3defd427ca347d
+3 applied, 1 failed, 0 cascaded — docrev 6a3defd427ca347d
 [exit 1]
 ```
 
@@ -1085,7 +1088,7 @@ time  who  op  nodes  path  id
 2026-12-05T15:30:45.475Z  ana  add  2  banking-home/header/Pill  SH7Tz
 2026-12-05T15:30:45.474Z  ana  set  1  banking-home/header/hdrG/hdrN  4YeMj
 2026-12-05T15:30:45.414Z  ana  var  0  -  -
-revision 38da156fd468f8c5
+docrev  38da156fd468f8c5
 ```
 
 **One step is one command.** Every event of one write shares a batch id, and `undo`
@@ -1105,7 +1108,7 @@ refused because the node has moved since:
 ```text
 $ woodcase undo banking.pen --as bo
 Cannot undo banking.pen: ana made a later set to banking-home/header/hdrG/hdrN at
-2026-09-26T15:48:27.433Z, leaving it at revision 95ab8eb3e3a02da2. Undo never guesses.
+2026-09-26T15:48:27.433Z, leaving it at docrev 95ab8eb3e3a02da2. Undo never guesses.
 See it with `woodcase activity --file banking.pen`, or pass --all to undo across
 identities.
 [exit 3]
@@ -1120,17 +1123,17 @@ longer describing the file. The wire format and rotation are <doc:WoodcaseActivi
 ### When somebody edits the file behind the log's back
 
 Every write checks, as it opens the file, that the log accounts for the bytes it just
-parsed: the newest event records the revision it produced, and a document revision is a
+parsed: the newest event records the docrev it produced, and a docrev is a
 content hash. When they disagree, something rewrote the file without asking for the lock
 — another editor saving, a script with a JSON parser — and the write says so and carries
 on:
 
 ```text
 $ woodcase set banking.pen hdrN kind.content=New --as ana
-note  banking.pen was rewritten outside woodcase since rev 38da156f (ana, 09:30); the log has no record of that change
+note  banking.pen was rewritten outside woodcase since docrev 38da156f (ana, 09:30); the log has no record of that change
 banking-home/header/hdrG/hdrN  4YeMj
 rev  bfbf43f5f0f4afe0
-document  d78e4d34963d2078
+docrev  d78e4d34963d2078
 ```
 
 It is a note, not a refusal — the outside edit may be perfectly good. The write records
@@ -1147,10 +1150,10 @@ with no inverse:
 $ woodcase undo banking.pen --as ana
 time  who  op  nodes  path  id
 2026-12-05T15:30:45.616Z  ana  set  1  banking-home/header/hdrG/hdrN  4YeMj
-revision 786ee22cf94ad1cb
+docrev  786ee22cf94ad1cb
 
 $ woodcase undo banking.pen --as ana
-Cannot undo banking.pen: cannot undo past an edit made outside woodcase at 09:30, which left it at revision 786ee22cf94ad1cb. Nothing woodcase did produced that change, so there is no inverse to replay. See the history with `woodcase activity --file banking.pen`.
+Cannot undo banking.pen: cannot undo past an edit made outside woodcase at 09:30, which left it at docrev 786ee22cf94ad1cb. Nothing woodcase did produced that change, so there is no inverse to replay. See the history with `woodcase activity --file banking.pen`.
 [exit 3]
 ```
 
@@ -1227,7 +1230,7 @@ command to run instead.
 $ woodcase override banking.pen banking-home/quick-actions/qa1/label content=Top-up
 banking-home/quick-actions/qa1  zHahn
 rev  f479a8178a6cd161
-document  3a7cd56b1641f783
+docrev  3a7cd56b1641f783
 ```
 
 **Overrides are keyed by the definition's child ids, never by their names.** The map
@@ -1253,7 +1256,7 @@ $ woodcase override banking.pen banking-home/quick-actions/qa1/label content=42
 banking-home/quick-actions/qa1  zHahn
 content stored the number 42 as the text "42" — the property takes text, not a number
 rev  ce885479b77e3750
-document  7bda5905da07c6c3
+docrev  7bda5905da07c6c3
 ```
 
 A descendant key that names nothing in the component is **refused**, with the keys it
@@ -1277,7 +1280,7 @@ $ woodcase override banking.pen banking-home/quick-actions/qa1/label letterSpaci
 banking-home/quick-actions/qa1  zHahn
 note  banking-home/quick-actions/qa1/label adds letterSpacing rather than replacing it — component/QuickAction does not set letterSpacing, which is how an instance varies from its component
 rev  b23b4ce4c4fe4813
-document  e995738237ba9be3
+docrev  e995738237ba9be3
 ```
 
 That is the ordinary way to write a variant: `enabled=false` on a descendant the
@@ -1343,7 +1346,7 @@ the node and property the declaration names:
 $ woodcase override design.pen Page/Card label=Revenue
 Page/Card  Crd01
 rev  6364cb651bbad74b
-document  b2a456870b128afb
+docrev  b2a456870b128afb
 ```
 
 Three rules go with it. A name the addressed node already has a property of is the
@@ -1412,7 +1415,7 @@ there:
 $ woodcase override design.pen Card1/Body -F children.json
 Canvas/Card1  Card1
 rev  4f2a1b0c9d8e7f60
-document  a1b2c3d4e5f60718
+docrev  a1b2c3d4e5f60718
 ```
 
 ```json
@@ -1447,7 +1450,7 @@ $ woodcase override design.pen Card1/Note0 content="Filled again" --as ana
 Canvas/Card1  Card1
 note  Card1/Note0 is content this instance wrote into the slot Canvas/Card1/Body itself, so the change was written there, on the node in the slot's children — Pen ignores an override an instance keys to its own slot content
 rev  62b06f8ec3102d5c
-document  0d8e7f604f2a1b0c
+docrev  0d8e7f604f2a1b0c
 
 $ woodcase tree design.pen Card1 --expand --props kind.content
 ```
@@ -1477,12 +1480,12 @@ without a `key=value` — but never for the same key as one.
 $ woodcase override banking.pen banking-home/quick-actions/qa1/label fontSize=18
 banking-home/quick-actions/qa1  zHahn
 rev  b23b4ce4c4fe4813
-document  e995738237ba9be3
+docrev  e995738237ba9be3
 
 $ woodcase override banking.pen banking-home/quick-actions/qa1/label --unset fontSize
 banking-home/quick-actions/qa1  zHahn
 rev  b090a7b4c731c3a6
-document  c06303709f9f65bb
+docrev  c06303709f9f65bb
 ```
 
 A null over a value the definition *does* set is the destructive case, and says so:
@@ -1492,7 +1495,7 @@ $ woodcase override banking.pen banking-home/quick-actions/qa1/label content=nul
 banking-home/quick-actions/qa1  zHahn
 banking-home/quick-actions/qa1/label sets content in component/QuickAction — the null override clears it rather than removing the override; unset content instead to show the component's value again
 rev  00fd062478308537
-document  abc71b7df4007428
+docrev  abc71b7df4007428
 ```
 
 A null over a property the definition never sets patches nothing, and stays quiet.
@@ -1521,7 +1524,7 @@ instance alone:
 $ woodcase override banking.pen banking-home/quick-actions/qa1/#M7RGT ref=V:jyrsO
 banking-home/quick-actions/qa1  zHahn
 rev  c1b92d8ebab9b7da
-document  6bad4bb240de0f49
+docrev  6bad4bb240de0f49
 ```
 
 The instance settles at the new component immediately: its rect, its children and
@@ -1540,7 +1543,7 @@ $ woodcase override banking.pen banking-home/quick-actions/qa1 width=80
 banking-home/quick-actions/qa1  zHahn
 note  banking-home/quick-actions/qa1 adds width rather than replacing it — component/QuickAction does not set width, which is how an instance varies from its component
 rev  aced155966a27569
-document  c2b1cbdf8de5285a
+docrev  c2b1cbdf8de5285a
 ```
 
 One address, two verbs, and the split is the format's own. `set` on that same address
@@ -1576,13 +1579,14 @@ edit that applies, reads back, and does nothing.
 **Who instances this component?** `get <definition> --instances` is the read side of
 the guard `rm` and `replace` enforce. Under the same two header lines a plain `get`
 prints and a count, one row per `ref` that draws it, in document order — its own
-revision, how it is placed, its address and its id — so the pin for the write that
+rev, how it is placed, its address and its id — so the pin for the write that
 follows is already in hand:
 
 ```text
 $ woodcase get banking.pen '#msdSu' --instances
 #msdSu  msdSu
 rev  2682c83b7d405b3a
+docrev  dc6b9085906499ba
 4 instances
 rev               placement  path                            id
 6540fdabf053fe1c  stored     banking-home/quick-actions/qa1  zHahn
@@ -1598,8 +1602,8 @@ cannot survive the round trip.
 An instance written inside a slot fill, or by an override that replaces a node with a
 `ref` or repoints a nested `ref` at the component, is listed too — these are the instances `rm` counts — where the ref that writes it
 sits. It has no id of its own, so its row names it by expanded address (`Card1/Btn2`),
-carries the revision of that ref, and ends `fill`, `replacement` or `repoint`: a `set` on it is an
-override on the ref, which that revision pins. Either address is one `get` reads back,
+carries the rev of that ref, and ends `fill`, `replacement` or `repoint`: a `set` on it is an
+override on the ref, which that rev pins. Either address is one `get` reads back,
 and `tree --expand` lists what is drawn there and inside it. A replacement keeps only the
 id of the node it replaced, so one written without a `name` is listed by its id marker
 (`Board/Swapper/#Pin01`).
@@ -1696,6 +1700,7 @@ name last — and the axes underneath:
 
 ```text
 $ woodcase vars banking.pen
+docrev dc6b9085906499ba
 variables
 type    refs  vars  theme                       value      name
 color   1     1     *                           #3d5a80    accent
@@ -1731,7 +1736,7 @@ color  1     1     tint=moss               #3f7d4e  accent
 color  1     1     tint=clay               #b5543c  accent
 color  1     1     scheme=night            #22c55e  accent
 …
-revision cc831b64e3c8e2f1
+docrev  cc831b64e3c8e2f1
 ```
 
 `set` adds *or* changes, and the outline is the same either way — so a name the document
@@ -1781,7 +1786,9 @@ expansion — the read side of the refusals **Overrides**, above, describes at t
 It exits 1 when it finds something, so it composes as an assertion.
 
 ```text
-$ woodcase lint banking.pen Dt9Jv --severity error
+$ woodcase lint banking.pen '#Dt9Jv' --severity error
+docrev dc6b9085906499ba  1 finding
+severity  check  message  path  id
 error  unknown-icon  "uses icon `home` from library `lucide`, which has no icon of that name. No similar name was found in `lucide`."  #Dt9Jv/icon  qbtkE
 [exit 1]
 ```

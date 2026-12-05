@@ -23,7 +23,7 @@ struct GetInstancesTests {
         #expect(run.status == 0)
         // Row shape (leaf 3HsmAU): two header lines, the count and a header row, then
         // `rev  placement  path  id`.
-        let rows = run.stdoutLines.dropFirst(4)
+        let rows = run.stdoutLines.dropFirst(5)
         #expect(rows.count == 3)
         let ids = rows.compactMap { RowCell.cells(in: $0).last ?? nil }
         #expect(ids == ["Zta01", "Alp01", "Mid01"])
@@ -38,7 +38,8 @@ struct GetInstancesTests {
         let revision = try Self.revision(of: "Cmp01", in: fixture)
 
         // Row shape (leaf 3HsmAU): get's own two header lines, then the count.
-        #expect(run.stdoutLines.prefix(3) == ["Chip  Cmp01", "rev  \(revision)", "3 instances"])
+        let documentRevision = try Self.documentRevision(in: fixture)
+        #expect(run.stdoutLines.prefix(4) == ["Chip  Cmp01", "rev  \(revision)", "docrev  \(documentRevision)", "3 instances"])
     }
 
     @MainActor
@@ -49,7 +50,7 @@ struct GetInstancesTests {
         let revision = try Self.revision(of: "Zta01", in: fixture)
 
         // Row shape (leaf 3HsmAU): `rev  placement  path  id`, under a header row.
-        let first = try #require(run.stdoutLines.dropFirst(4).first)
+        let first = try #require(run.stdoutLines.dropFirst(5).first)
         #expect(RowCell.cells(in: first) == [revision, "stored", "Board/Zeta", "Zta01"])
     }
 
@@ -59,9 +60,9 @@ struct GetInstancesTests {
         let run = try fixture.run("get", fixture.file.path, "Lonely", "--instances")
 
         #expect(run.status == 0)
-        // Row shape (leaf 3HsmAU): get's two header lines, then the count.
-        #expect(run.stdoutLines.count == 3)
-        #expect(run.stdoutLines[2] == "no instances")
+        // Row shape (leaf 3HsmAU): get's three header lines, then the count.
+        #expect(run.stdoutLines.count == 4)
+        #expect(run.stdoutLines[3] == "no instances")
     }
 
     // MARK: - JSON
@@ -76,6 +77,7 @@ struct GetInstancesTests {
         let report = try JSONDecoder().decode(InstanceReport.self, from: Data(run.stdout.utf8))
         let definitionRevision = try Self.revision(of: "Cmp01", in: fixture)
         let instanceRevision = try Self.revision(of: "Zta01", in: fixture)
+        #expect(try report.documentRevision == Self.documentRevision(in: fixture))
         #expect(report.definition.id == "Cmp01")
         #expect(report.definition.address == "Chip")
         #expect(report.definition.rev == definitionRevision)
@@ -126,6 +128,12 @@ struct GetInstancesTests {
     }
 
     // MARK: - Helpers
+
+    /// The document revision the library computes, which the header's `docrev` row must match.
+    @MainActor
+    private static func documentRevision(in fixture: CommandFixture) throws -> String {
+        try EditableDocument(from: PenParser.parse(contentsOf: fixture.file)).documentRevision
+    }
 
     /// The revision the library computes for a node, so the test asserts against the
     /// same source of truth a later `--rev` will be checked against.

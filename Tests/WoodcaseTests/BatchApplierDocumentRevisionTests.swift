@@ -60,7 +60,7 @@ struct BatchApplierDocumentRevisionTests {
     @Test("The hint names the option, the token and the commands that print a node's rev")
     func hintMessage() {
         let message = RevisionHint(option: .pin, token: "0123456789abcdef").message(file: "a.pen")
-        #expect(message.contains("--guard 0123456789abcdef is the document's revision"))
+        #expect(message.contains("--guard 0123456789abcdef is a docrev"))
         #expect(message.contains("woodcase get a.pen"))
         #expect(message.contains("woodcase tree a.pen --json"))
     }

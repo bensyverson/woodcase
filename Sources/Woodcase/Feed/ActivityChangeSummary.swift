@@ -48,7 +48,7 @@ public struct ActivityChangeSummary: Friendly {
         identity = event.identity
         file = event.file
         op = event.op
-        revision = event.revision
+        documentRevision = event.revision
         batch = event.batch
         var pairing = Pairing(event)
         changes = pairing.changes()
@@ -67,7 +67,7 @@ public struct ActivityChangeSummary: Friendly {
     public var op: ActivityEvent.Kind
 
     /// The document's revision after the row.
-    public var revision: String
+    public var documentRevision: String
 
     /// The transaction the row belongs to, shared by every row one command wrote.
     public var batch: String?

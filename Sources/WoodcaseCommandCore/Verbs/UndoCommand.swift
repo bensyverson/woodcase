@@ -19,7 +19,7 @@ struct Undo: AsyncParsableCommand {
         An act verb. Working back from the newest entry in the activity log for this \
         file, undo replays the inverse of up to N edits made by you — or by anyone, \
         with --all. It refuses rather than guesses: an edit is only reversed when the \
-        file's revision is still the one that edit produced, so a later edit by \
+        file's docrev is still the one that edit produced, so a later edit by \
         somebody else stops the undo and names them (exit 3).
 
         One step is one TRANSACTION — one command's worth of writes, however many \
@@ -172,7 +172,7 @@ struct Undo: AsyncParsableCommand {
         return try Result(
             report: UndoReport(
                 file: url,
-                revision: document.documentRevision,
+                documentRevision: document.documentRevision,
                 undone: reversal.undone,
                 dryRun: effect == .dryRun,
                 lint: findings?.introduced(in: document) ?? []

@@ -20,8 +20,8 @@
     /// *vocabulary* — is `clipped` a lint check, is `text` a node type — which is
     /// knowledge the prelude does not have.
     enum ScriptBridge {
-        /// `doc.rev` — the document revision, live.
-        static func rev(_ runner: ScriptRunner) throws -> String {
+        /// `doc.docrev` — the document revision, live.
+        static func docrev(_ runner: ScriptRunner) throws -> String {
             try ScriptJSON.encode(runner.document.documentRevision)
         }
 

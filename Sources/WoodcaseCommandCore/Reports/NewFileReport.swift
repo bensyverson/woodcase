@@ -16,7 +16,7 @@ import Woodcase
 ///
 /// ```text
 /// design.pen
-/// document  a1b2c3d4e5f60718
+/// docrev  a1b2c3d4e5f60718
 /// ```
 ///
 /// A `--dry-run` prints the path between ``DryRunOption/marker`` and the findings the
@@ -59,7 +59,7 @@ struct NewFileReport: Friendly {
         var lines: [String] = dryRun == true ? [DryRunOption.marker] : []
         lines.append(path)
         if let documentRevision {
-            lines.append("document  \(documentRevision)")
+            lines.append("docrev  \(documentRevision)")
         }
         if let lint, !lint.isEmpty {
             lines.append(LintFormatter.text(lint))

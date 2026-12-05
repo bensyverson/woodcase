@@ -24,7 +24,7 @@ struct DocumentRevisionTokenTests {
         let run = try fixture.run("tree", fixture.file.path, "--json")
         let report = try JSONDecoder().decode(TreeReport.self, from: Data(run.stdout.utf8))
         let row = try #require(report.rows.first { $0.id == id }, "no row for \(id)")
-        return (report.revision, row.rev)
+        return (report.documentRevision, row.rev)
     }
 
     private func title(_ fixture: CommandFixture) throws -> String? {
@@ -44,7 +44,7 @@ struct DocumentRevisionTokenTests {
 
         #expect(run.status == 0)
         #expect(try title(fixture) == "Hello")
-        #expect(run.stderr.contains("--rev \(token) is the document's revision"))
+        #expect(run.stderr.contains("--rev \(token) is a docrev"))
         #expect(run.stderr.contains("any foreign write anywhere"))
         #expect(run.stderr.contains("woodcase get"))
     }
@@ -60,7 +60,7 @@ struct DocumentRevisionTokenTests {
 
         #expect(run.status == 0)
         #expect(try title(fixture) == "Hello")
-        #expect(run.stderr.contains("--guard \(token) is the document's revision"))
+        #expect(run.stderr.contains("--guard \(token) is a docrev"))
         #expect(run.stderr.contains("any foreign write anywhere"))
     }
 
@@ -83,7 +83,7 @@ struct DocumentRevisionTokenTests {
             let run = try fixture.run(arguments, stdin: subtree)
 
             #expect(run.status == 0, "\(invocation.joined(separator: " ")) exited \(run.status): \(run.stderr)")
-            #expect(run.stderr.contains("document's revision"), "\(invocation[0]): \(run.stderr)")
+            #expect(run.stderr.contains("a docrev"), "\(invocation[0]): \(run.stderr)")
         }
     }
 
@@ -99,7 +99,7 @@ struct DocumentRevisionTokenTests {
 
         #expect(run.status == 0)
         #expect(try Data(contentsOf: fixture.file) == before)
-        #expect(run.stderr.contains("--rev \(token) is the document's revision"))
+        #expect(run.stderr.contains("--rev \(token) is a docrev"))
         #expect(!run.stderr.contains("went ahead"))
     }
 
@@ -117,7 +117,7 @@ struct DocumentRevisionTokenTests {
 
         #expect(run.status != 0)
         #expect(try Data(contentsOf: fixture.file) == before)
-        #expect(run.stderr.contains("--guard \(token) is the document's revision"))
+        #expect(run.stderr.contains("--guard \(token) is a docrev"))
         #expect(!run.stderr.contains("went ahead"))
     }
 
@@ -132,7 +132,7 @@ struct DocumentRevisionTokenTests {
         #expect(run.status == 0)
         let report = try JSONDecoder().decode(BatchReport.self, from: Data(run.stdout.utf8))
         #expect(report.lines[0].revisionHints == [RevisionHint(option: .rev, token: token)])
-        #expect(run.stderr.contains("--rev \(token) is the document's revision"))
+        #expect(run.stderr.contains("--rev \(token) is a docrev"))
     }
 
     @Test("An explicit --guard <node>=<document revision> is held to the node")
@@ -182,7 +182,7 @@ struct DocumentRevisionTokenTests {
 
         #expect(run.status == ExitCode.conflict.rawValue)
         #expect(run.stdout.isEmpty)
-        #expect(run.stderr.contains("\(token) is the document's revision"))
+        #expect(run.stderr.contains("\(token) is a docrev"))
         #expect(run.stderr.contains("the node's rev"))
         #expect(run.stderr.contains(nodeRev))
         #expect(try Data(contentsOf: fixture.file) == before)
@@ -202,7 +202,7 @@ struct DocumentRevisionTokenTests {
         )
 
         #expect(run.status == ExitCode.conflict.rawValue)
-        #expect(run.stderr.contains("\(token) is the document's revision"))
+        #expect(run.stderr.contains("\(token) is a docrev"))
         #expect(run.stderr.contains("the node's rev"))
     }
 
@@ -215,7 +215,7 @@ struct DocumentRevisionTokenTests {
         )
 
         #expect(run.status == ExitCode.conflict.rawValue)
-        #expect(!run.stderr.contains("document's revision"))
+        #expect(!run.stderr.contains("a docrev"))
     }
 
     // MARK: - What the help says

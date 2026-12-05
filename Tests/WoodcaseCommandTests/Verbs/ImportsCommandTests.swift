@@ -34,12 +34,15 @@ struct ImportsCommandTests {
 
     // MARK: - Listing
 
-    @Test("A bare `imports <file>` lists each alias, its reference count and its path")
+    @MainActor
+    @Test("A bare `imports <file>` lists each alias, its reference count and its path, under the docrev")
     func listsImports() throws {
         let fixture = try CommandFixture(fixture: "imports.pen")
         let run = try fixture.run("imports", fixture.file.path)
+        let docrev = try EditableDocument(from: PenParser.parse(contentsOf: fixture.file)).documentRevision
         #expect(run.status == 0)
         #expect(run.stdout == """
+        docrev \(docrev)
         imports
           V      2 refs  ./library.pen
           icons  0 refs  ../shared/icons.pen
@@ -53,19 +56,21 @@ struct ImportsCommandTests {
         let run = try fixture.run("imports", fixture.file.path, "--json")
         #expect(run.status == 0)
         let object = json(run)
-        #expect(object["revision"] is String)
+        #expect(object["documentRevision"] is String)
         let rows = try #require(object["imports"] as? [[String: Any]])
         #expect(rows.map { $0["alias"] as? String } == ["V", "icons"])
         #expect(rows[0]["path"] as? String == "./library.pen")
         #expect(rows[0]["references"] as? Int == 2)
     }
 
+    @MainActor
     @Test("A document with no imports says so and exits 0")
     func listsNothing() throws {
         let fixture = try CommandFixture(fixture: "batch.pen")
         let run = try fixture.run("imports", fixture.file.path)
+        let docrev = try EditableDocument(from: PenParser.parse(contentsOf: fixture.file)).documentRevision
         #expect(run.status == 0)
-        #expect(run.stdout == "No imports in batch.pen.\n")
+        #expect(run.stdout == "docrev \(docrev)\nNo imports in batch.pen.\n")
     }
 
     @Test("A missing file is a target failure")
@@ -87,7 +92,7 @@ struct ImportsCommandTests {
         )
         #expect(run.status == 0)
         #expect(run.stdout.contains("lib  0 refs  ./library.pen"))
-        #expect(run.stdout.contains("revision "))
+        #expect(run.stdout.contains("docrev  "))
         #expect(imports(in: fixture.file) == ["lib": "./library.pen"])
     }
 
@@ -123,7 +128,7 @@ struct ImportsCommandTests {
         )
         #expect(run.status == 0)
         #expect(run.stdout.contains(DryRunOption.marker))
-        #expect(!run.stdout.contains("revision "))
+        #expect(!run.stdout.contains("docrev  "))
         #expect(try String(contentsOf: fixture.file, encoding: .utf8) == before)
     }
 
@@ -136,7 +141,7 @@ struct ImportsCommandTests {
         let run = try fixture.run("imports", "rm", fixture.file.path, "icons", "--as", "ana")
         #expect(run.status == 0)
         #expect(run.stdout.contains("Removed icons (../shared/icons.pen)."))
-        #expect(run.stdout.contains("revision "))
+        #expect(run.stdout.contains("docrev  "))
         #expect(imports(in: fixture.file)["icons"] == nil)
         let log = try String(contentsOf: fixture.activityLog, encoding: .utf8)
         #expect(log.contains("\"op\":\"import\""))
@@ -184,7 +189,7 @@ struct ImportsCommandTests {
         #expect(run.status == 0, "\(run.stderr)")
         #expect(run.stdout.contains(DryRunOption.marker))
         #expect(run.stdout.contains("Removed V (./library.pen)."))
-        #expect(!run.stdout.contains("revision "))
+        #expect(!run.stdout.contains("docrev  "))
         #expect(try String(contentsOf: fixture.file, encoding: .utf8) == before)
     }
 

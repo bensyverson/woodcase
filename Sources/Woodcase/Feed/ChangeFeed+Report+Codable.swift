@@ -8,7 +8,7 @@ import Foundation
 public extension ChangeFeed.Report {
     /// The report's keys on the wire.
     private enum CodingKeys: String, CodingKey {
-        case file, identity, revision, since, cursor, origin, restarted, unlogged, changes
+        case file, identity, documentRevision, since, cursor, origin, restarted, unlogged, changes
     }
 
     /// Reads a report, its cursors from their tokens.
@@ -20,7 +20,7 @@ public extension ChangeFeed.Report {
         try self.init(
             file: container.decode(String.self, forKey: .file),
             identity: container.decode(String.self, forKey: .identity),
-            revision: container.decode(String.self, forKey: .revision),
+            documentRevision: container.decode(String.self, forKey: .documentRevision),
             since: Self.cursor(.since, in: container),
             cursor: Self.cursor(.cursor, in: container),
             origin: container.decode(Origin.self, forKey: .origin),
@@ -38,7 +38,7 @@ public extension ChangeFeed.Report {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(file, forKey: .file)
         try container.encode(identity, forKey: .identity)
-        try container.encode(revision, forKey: .revision)
+        try container.encode(documentRevision, forKey: .documentRevision)
         try container.encode(since.token, forKey: .since)
         try container.encode(cursor.token, forKey: .cursor)
         try container.encode(origin, forKey: .origin)

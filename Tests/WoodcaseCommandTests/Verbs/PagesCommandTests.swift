@@ -118,7 +118,7 @@ struct PagesCommandTests {
         #expect(run.status == 0, "\(run.stderr)")
         #expect(run.stdout.contains("Parts  pgTwo  1 board"), "\(run.stdout)")
         #expect(run.stdout.contains("Home  pgOne  2 boards"), "\(run.stdout)")
-        #expect(run.stdout.contains("revision "))
+        #expect(run.stdout.contains("docrev "))
         let json = try scratch.run(["pages", "FILE", "--json"])
         #expect(json.stdout.contains(#""id" : "pgThr""#), "\(json.stdout)")
     }

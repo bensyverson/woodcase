@@ -11,7 +11,7 @@ import Woodcase
 ///
 /// ```text
 /// Design.umbra/document.pen
-/// document  a1b2c3d4e5f60718
+/// docrev  a1b2c3d4e5f60718
 /// copied    4 files
 /// history   2 files
 /// missing   ./missing.png
@@ -62,7 +62,7 @@ struct BundleReport: Friendly {
 
     /// The outline form.
     var text: String {
-        var lines = [path, "document  \(documentRevision)", "\(verb.rawValue)  \(files) file\(files == 1 ? "" : "s")"]
+        var lines = [path, "docrev  \(documentRevision)", "\(verb.rawValue)  \(files) file\(files == 1 ? "" : "s")"]
         if historyFiles > 0 {
             lines.append("history   \(historyFiles) file\(historyFiles == 1 ? "" : "s")")
         }

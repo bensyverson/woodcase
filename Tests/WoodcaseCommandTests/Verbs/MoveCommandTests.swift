@@ -25,7 +25,7 @@ struct MoveCommandTests {
         try #require(lines.count == 3)
         #expect(lines[0] == "Board/Title  Ttl01")
         #expect(lines[1].hasPrefix("rev  "))
-        #expect(lines[2].hasPrefix("document  "))
+        #expect(lines[2].hasPrefix("docrev  "))
 
         let probe = try PenFileProbe(fixture.file)
         let board = try #require(probe.node("Board"))

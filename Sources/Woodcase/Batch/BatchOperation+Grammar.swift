@@ -72,10 +72,10 @@ public extension BatchOperation {
                 again. Not the same as writing null, which stores a null and
                 clears the property while the override stays. A line may carry
                 "props", "unset" or both; one with neither is refused.
-      rev       the revision the caller last observed. It guards `target` where
-                there is one, otherwise `parent` — or the whole document when
-                there is no parent either. A stale rev fails that line and
-                changes nothing.
+      rev       the rev the caller last observed. It guards `target` where
+                there is one, otherwise `parent` — or the whole document, whose
+                token is the docrev, when there is no parent either. A stale
+                rev fails that line and changes nothing.
       guard     a premise, checked once before line 0 runs. See below.
 
     Guards
@@ -93,7 +93,7 @@ public extension BatchOperation {
       "rev", which each line checks as it is applied.
 
       A moved premise refuses the WHOLE batch before a single line applies,
-      with exit 3, naming the node, both revisions and who moved it. Guards are
+      with exit 3, naming the node, both revs and who moved it. Guards are
       entry gates, not per-line statuses, so they never appear in the report.
       A guard cannot name @tag: nothing a line creates exists at entry.
 

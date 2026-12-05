@@ -27,7 +27,7 @@ struct SetCommandTests {
         try #require(lines.count == 3)
         #expect(lines[0] == "Canvas/Title  Ttl01")
         #expect(lines[1].hasPrefix("rev  "))
-        #expect(lines[2].hasPrefix("document  "))
+        #expect(lines[2].hasPrefix("docrev  "))
 
         #expect(try PenFileProbe(fixture.file).node("Canvas/Title")?.textContent == "Hello")
 
@@ -306,7 +306,7 @@ struct SetCommandTests {
         #expect(run.stdoutLines.count == 3)
         #expect(run.stdoutLines[0] == "Canvas/Title  Ttl01")
         #expect(run.stdoutLines[1].hasPrefix("rev  "))
-        #expect(run.stdoutLines[2].hasPrefix("document  "))
+        #expect(run.stdoutLines[2].hasPrefix("docrev  "))
     }
 
     @Test("--json carries the post-state node the write left behind")

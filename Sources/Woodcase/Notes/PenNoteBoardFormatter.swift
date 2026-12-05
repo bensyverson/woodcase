@@ -35,9 +35,9 @@ public enum PenNoteBoardFormatter {
     ///
     /// - Parameters:
     ///   - notes: The notes to list.
-    ///   - revision: The document's revision.
+    ///   - documentRevision: The document's revision.
     /// - Returns: The header line and the listing, with no trailing newline.
-    public static func text(notes: [PenNoteBoard.Note], revision: String) -> String {
+    public static func text(notes: [PenNoteBoard.Note], documentRevision: String) -> String {
         var table = [["author", "color", "size", "text", "id"]]
         for note in notes {
             let size = note.size.map { "\(TreeFormatter.number($0.width))×\(TreeFormatter.number($0.height))" }
@@ -45,7 +45,7 @@ public enum PenNoteBoardFormatter {
                 cell(note.author), cell(note.color), cell(size), TreeFormatter.oneLine(note.firstLine), note.id,
             ])
         }
-        return header(revision, count: notes.count, noun: "note") + "\n" + AlignedTable.text(table)
+        return header(documentRevision, count: notes.count, noun: "note") + "\n" + AlignedTable.text(table)
     }
 
     /// The threads as an aligned listing, one row per message: state (or `reply`),
@@ -53,9 +53,9 @@ public enum PenNoteBoardFormatter {
     ///
     /// - Parameters:
     ///   - threads: The threads to list.
-    ///   - revision: The document's revision.
+    ///   - documentRevision: The document's revision.
     /// - Returns: The header line and the listing, with no trailing newline.
-    public static func text(threads: [PenCommentThread], revision: String) -> String {
+    public static func text(threads: [PenCommentThread], documentRevision: String) -> String {
         var table = [["state", "anchor", "author", "created", "mentions", "text", "id"]]
         var messages = 0
         for thread in threads {
@@ -78,7 +78,7 @@ public enum PenNoteBoardFormatter {
                 ])
             }
         }
-        let count = header(revision, count: threads.count, noun: "thread")
+        let count = header(documentRevision, count: threads.count, noun: "thread")
             + "  \(messages) \(messages == 1 ? "message" : "messages")"
         return count + "\n" + AlignedTable.text(table)
     }
@@ -100,8 +100,8 @@ public enum PenNoteBoardFormatter {
     // MARK: - Cells
 
     /// The header line: the revision and how many items.
-    private static func header(_ revision: String, count: Int, noun: String) -> String {
-        "rev \(revision)  \(count) \(noun)\(count == 1 ? "" : "s")"
+    private static func header(_ documentRevision: String, count: Int, noun: String) -> String {
+        "docrev \(documentRevision)  \(count) \(noun)\(count == 1 ? "" : "s")"
     }
 
     /// A value on one line, or `-` when there is none.

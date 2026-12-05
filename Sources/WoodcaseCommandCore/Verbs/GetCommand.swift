@@ -14,20 +14,20 @@ import Woodcase
 /// pasted back into one.
 struct Get: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
-        abstract: "Read: one node of a .pen file as canonical .pen JSON, with its revision.",
+        abstract: "Read: one node of a .pen file as canonical .pen JSON, with its rev and the docrev.",
         discussion: """
         A read verb: it takes a shared lock, writes nothing, and leaves the file's \
         bytes and modification date alone.
 
-        The first two lines are the ones a write answers with: the node's name path \
-        (JSON-quoted when it holds a space) and its id-form address, then `rev` and \
-        the node's revision — quote that back with --rev on the write that follows (it \
-        is the node's, not the document's). The JSON is \
+        The first three lines are the ones a write answers with: the node's name path \
+        (JSON-quoted when it holds a space) and its id-form address, then `rev` (the \
+        node's rev — quote that back with --rev on the write that follows) and \
+        `docrev` (the document's, which moves under any write in the file). The JSON is \
         the node as the file stores it, without its children: `woodcase tree` is the \
         structural read.
 
         --json wraps the same answer as one object instead: the node under "node", \
-        beside "revision" — "props" when the node publishes parameters, and "properties" \
+        beside "nodeRevision" and "documentRevision" — "props" when the node publishes parameters, and "properties" \
         when it sets a Woodcase-owned value (kind.strokeDash, common.locked, …), by the \
         path `set` writes; the JSON keeps those in metadata.woodcase, and the outline \
         lists them in a "woodcase-owned" block above it. That is \
@@ -40,18 +40,18 @@ struct Get: AsyncParsableCommand {
         own root is an expansion artifact (`Nav01/Btn01`) and is still addressed as \
         the ref, which is what the header lines print. An address that points \
         *inside* an instance is always answered this way, because it names no stored \
-        node; its revision is the instance's, since that is where an override to it \
+        node; its rev is the instance's, since that is where an override to it \
         is written. Variables are left as written — `woodcase tree --props` reports \
         resolved values.
 
         --instances asks the opposite question of a reusable component: which `ref` \
-        nodes draw it. Under the same two header lines and a count, one row per \
-        instance in document order — its own revision, how it is placed, its address \
+        nodes draw it. Under the same three header lines and a count, one row per \
+        instance in document order — its own rev, how it is placed, its address \
         and its id, under a header row — so an agent about to override \
         one already holds the pin that write needs. An instance written inside a slot \
         fill, or as an override replacing a node or repointing a nested ref, has no id \
         of its own: its row names it by expanded address (`Card1/Btn2`), carries the \
-        revision of the ref whose override writes it, and is placed `fill`, \
+        rev of the ref whose override writes it, and is placed `fill`, \
         `replacement` or `repoint` rather than `stored` — a `set` on it is an override \
         on that ref. These are the instances `rm` counts too. It prints no \
         node, so it does not combine with --expand, and a node that is not reusable is \
@@ -131,7 +131,7 @@ struct Get: AsyncParsableCommand {
         guard !output.json else {
             return try CanonicalJSON.text(found.report)
         }
-        let header = "\(RowCell.text(found.path))  \(found.address)\nrev  \(found.revision)"
+        let header = "\(RowCell.text(found.path))  \(found.address)\nrev  \(found.nodeRevision)\ndocrev  \(found.documentRevision)"
         let json = try CanonicalJSON.text(found.node)
         let props = ParameterListFormatter.text(found.parameters)
         let natural = NaturalPathListFormatter.text(found.report.properties)

@@ -312,3 +312,7 @@ Pen drops `metadata` inside a `descendants` override and on a `ref` node (natura
 **Why parked:** the cost is one extra expansion per newly registered face, once per process. Stamping after the expansion would hide a face another thread registered while it ran, which places an instance from the wrong font: a wrong drawing to save one expansion.
 
 **What would un-park it:** a measurement showing the extra expansion matters (a large document opening with many declared fonts), or a way to tell the expansion's own registrations from another thread's.
+
+## 2026-12-05: Rename the activity log's `revision` and `parent` keys to the docrev vocabulary
+
+The revision vocabulary (`project/2026-12-05-revision-vocabulary.md`, leaf `fVgF7s`) gives JSON one key per meaning: `nodeRevision` and `documentRevision`. The activity log's stored events, which `activity --json` prints as they are, keep `revision` (the document revision after the write) and `parent` (the one before). Parked because the log is a persisted format that existing projects hold, and in the log both keys can only mean document revisions, so nothing is ambiguous to a reader. Un-park if an agent confuses a log `revision` with a node rev, or when the log format changes for another reason, so one break carries both.

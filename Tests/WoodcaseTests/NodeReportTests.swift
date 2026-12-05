@@ -19,7 +19,8 @@ struct NodeReportTests {
     @Test("A node report round-trips through JSON")
     func roundTrips() throws {
         let report = NodeReport(
-            revision: "abc123",
+            nodeRevision: "abc123",
+            documentRevision: "def456",
             node: title,
             props: [ComponentParameter(name: "label", path: "Body/Title")]
         )
@@ -32,8 +33,8 @@ struct NodeReportTests {
 
     @Test("A node with no published parameters omits the key when re-encoded")
     func equatableWithoutProps() {
-        let one = NodeReport(revision: "abc123", node: title)
-        let other = NodeReport(revision: "abc123", node: title, props: nil)
+        let one = NodeReport(nodeRevision: "abc123", documentRevision: "def456", node: title)
+        let other = NodeReport(nodeRevision: "abc123", documentRevision: "def456", node: title, props: nil)
         #expect(one == other)
         #expect(one.props == nil)
     }

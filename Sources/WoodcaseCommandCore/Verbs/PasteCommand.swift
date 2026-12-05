@@ -91,7 +91,7 @@ struct PasteCommand: AsyncParsableCommand {
         let droppedConnectorIDs: [String]?
 
         /// The document revision the write left behind, or `nil` for a dry run.
-        let revision: String?
+        let documentRevision: String?
 
         /// `true` when nothing was written, `nil` when something was.
         let dryRun: Bool?
@@ -145,7 +145,7 @@ struct PasteCommand: AsyncParsableCommand {
                         renamedVariables: plan.renamedVariables,
                         insertedConnectorIDs: plan.insertedConnectorIDs.isEmpty ? nil : plan.insertedConnectorIDs,
                         droppedConnectorIDs: plan.droppedConnectorIDs.isEmpty ? nil : plan.droppedConnectorIDs,
-                        revision: effect == .dryRun ? nil : document.documentRevision,
+                        documentRevision: effect == .dryRun ? nil : document.documentRevision,
                         dryRun: effect == .dryRun ? true : nil
                     )
                 } catch {
@@ -284,8 +284,8 @@ struct PasteCommand: AsyncParsableCommand {
         for rename in report.renamedVariables {
             lines.append("renamed variable $\(rename.from) → $\(rename.to)")
         }
-        if let revision = report.revision {
-            lines.append("revision \(revision)")
+        if let documentRevision = report.documentRevision {
+            lines.append("docrev  \(documentRevision)")
         }
         return lines.joined(separator: "\n")
     }

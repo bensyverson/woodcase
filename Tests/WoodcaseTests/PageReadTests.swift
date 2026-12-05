@@ -38,7 +38,7 @@ struct PageReadTests {
         #expect(rows.allSatisfy { $0.page == nil })
         let pages = TreeView.pageHeadings(of: one)
         #expect(pages.isEmpty)
-        let json = try TreeFormatter.json(rows, revision: "r", pages: pages)
+        let json = try TreeFormatter.json(rows, documentRevision: "r", pages: pages)
         #expect(!json.contains("\"page"))
         #expect(TreeFormatter.text(rows, pages: pages) == TreeFormatter.text(rows))
     }

@@ -204,9 +204,9 @@ struct Find: AsyncParsableCommand {
     ) throws -> String {
         guard !output.json else {
             let covered = pages.filter { page in rows.contains { $0.page == page.id } }
-            return try TreeFormatter.json(rows, revision: revision, pages: covered)
+            return try TreeFormatter.json(rows, documentRevision: revision, pages: covered)
         }
-        let header = "rev \(revision)  \(rows.count) \(rows.count == 1 ? "row" : "rows")"
+        let header = "docrev \(revision)  \(rows.count) \(rows.count == 1 ? "row" : "rows")"
             + (absolute ? "  absolute" : "")
         let listing = TreeFormatter.text(
             rows, properties: properties, absolute: absolute, listing: .selection, pages: pages

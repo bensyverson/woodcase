@@ -26,7 +26,7 @@ struct Notes: AsyncParsableCommand {
         and no kind; what tells notes apart is who wrote them, their paper and their \
         words. Each row is the author, the color (`-` is Pen's yellow, #FEE484), the size the \
         note lays out at — it grows to fit its text — the first line of its markdown, \
-        and the id, always last. The header carries the document's revision; --json \
+        and the id, always last. The header carries the document's `docrev`; --json \
         carries each note's own rev and its whole content.
 
         Metadata is read under `metadata.woodcase`, old spellings included. An empty \
@@ -48,11 +48,11 @@ struct Notes: AsyncParsableCommand {
     func run() async throws {
         let url = try file.existingFile()
         let json = output.json
-        try await NoteBoardRead.run(self, file: url, identities: [("--author", author)]) { board, names, revision in
+        try await NoteBoardRead.run(self, file: url, identities: [("--author", author)]) { board, names, documentRevision in
             let notes = board.notes(PenNoteBoard.NoteQuery(author: names["--author"]))
             let text = json
-                ? try PenNoteBoardFormatter.json(PenNoteBoard.NotesReport(revision: revision, notes: notes))
-                : PenNoteBoardFormatter.text(notes: notes, revision: revision)
+                ? try PenNoteBoardFormatter.json(PenNoteBoard.NotesReport(documentRevision: documentRevision, notes: notes))
+                : PenNoteBoardFormatter.text(notes: notes, documentRevision: documentRevision)
             return NoteBoardRead.Listing(count: notes.count, text: text)
         }
     }

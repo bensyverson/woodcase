@@ -25,7 +25,7 @@ package struct WoodcaseCommand: AsyncParsableCommand {
 
           read    tree  find  get  shot  lint  activity  changes  vars  imports  schema
                   icons  notes  comments  clip  pages  components
-                  never write; --json on every one, and a document read carries a revision
+                  never write; --json on every one, and a document read carries the docrev
           write   new  add  set  replace  cp  paste  mv  group  ungroup  scale  rm  override
                   apply  js  undo  bundle  unbundle  embed  comment  reply  resolve
                   pages add|rename|mv|rm
@@ -35,7 +35,7 @@ package struct WoodcaseCommand: AsyncParsableCommand {
 
         START HERE with `woodcase tree design.pen`. It prints one row per node — type, \
         name, the settled rectangle, and the id — and every row's address is one any \
-        other verb accepts; its header line carries the document's revision, and \
+        other verb accepts; its header line carries the document's `docrev`, and \
         `woodcase get` or `tree --json` a node's `rev`, which is what to quote back with \
         --rev on the write that follows.
 

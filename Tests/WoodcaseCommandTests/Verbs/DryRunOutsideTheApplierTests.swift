@@ -78,7 +78,7 @@ struct DryRunOutsideTheApplierTests {
     private static func withoutRevisions(_ output: String) -> [String] {
         output
             .split(separator: "\n", omittingEmptySubsequences: false)
-            .filter { !$0.hasPrefix("revision ") && !$0.hasPrefix("document  ") }
+            .filter { !$0.hasPrefix("docrev  ") }
             .map(String.init)
     }
 
@@ -206,7 +206,7 @@ struct DryRunOutsideTheApplierTests {
 
         #expect(run.status == 0)
         #expect(!run.stdout.contains(DryRunOption.marker))
-        #expect(run.stdout.contains("revision ") || run.stdout.contains("document  "))
+        #expect(run.stdout.contains("docrev  "))
     }
 
     @Test("A real undo is unmarked and still carries its revision")
@@ -217,7 +217,7 @@ struct DryRunOutsideTheApplierTests {
 
         #expect(run.status == 0)
         #expect(!run.stdout.contains(DryRunOption.marker))
-        #expect(run.stdout.contains("revision "))
+        #expect(run.stdout.contains("docrev  "))
     }
 
     // MARK: - Lint
@@ -315,7 +315,7 @@ struct DryRunOutsideTheApplierTests {
 
         let object = try Self.json(run)
         #expect(object["dryRun"] as? Bool == true)
-        #expect(object["revision"] == nil)
+        #expect(object["documentRevision"] == nil)
         #expect(object["documentRevision"] == nil)
     }
 
@@ -327,7 +327,7 @@ struct DryRunOutsideTheApplierTests {
 
         let object = try Self.json(run)
         #expect(object["dryRun"] as? Bool == true)
-        #expect(object["revision"] == nil)
+        #expect(object["documentRevision"] == nil)
         #expect(object["undone"] != nil)
     }
 
@@ -354,6 +354,6 @@ struct DryRunOutsideTheApplierTests {
         let object = try Self.json(run)
         #expect(object["dryRun"] == nil)
         #expect(object["lint"] == nil)
-        #expect(object["revision"] != nil || object["documentRevision"] != nil)
+        #expect(object["documentRevision"] != nil)
     }
 }

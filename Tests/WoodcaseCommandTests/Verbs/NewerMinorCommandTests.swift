@@ -245,7 +245,7 @@ struct NewerMinorCommandTests {
         let run = try fixture.run("lint", clean.path)
 
         #expect(run.status == 0, "\(run.stdout)\(run.stderr)")
-        #expect(run.stdout.isEmpty)
+        #expect(run.isCleanLint)
     }
 
     @Test("lint --severity notice shows the notice and still exits 0")
@@ -260,7 +260,7 @@ struct NewerMinorCommandTests {
 
         #expect(run.status == 0, "\(run.stdout)\(run.stderr)")
         // Row shape (leaf 3HsmAU): lint rows are `severity  check  "message"  path  id` under a header.
-        #expect(run.stdoutLines.dropFirst().first?.hasPrefix("notice  pipeline") == true)
+        #expect(run.lintBody.dropFirst().first?.hasPrefix("notice  pipeline") == true)
         #expect(run.stdout.contains(Self.newer))
     }
 

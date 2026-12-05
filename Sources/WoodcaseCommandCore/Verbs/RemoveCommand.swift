@@ -26,7 +26,7 @@ struct RemoveCommand: AsyncParsableCommand {
         the same edit, so none is left pointing at nothing; one undo brings both back.
 
         The answer names what went, the connectors included, and the document's new \
-        revision. There is no node revision to report, because there is no longer a node.
+        docrev. There is no node rev to report, because there is no longer a node.
 
         \(AddressArgument.addressForms)
 

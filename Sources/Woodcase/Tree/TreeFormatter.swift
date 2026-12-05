@@ -130,15 +130,15 @@ public enum TreeFormatter {
     ///
     /// - Parameters:
     ///   - rows: The rows to render.
-    ///   - revision: The document revision the rows were read at
+    ///   - documentRevision: The document revision the rows were read at
     ///     (``EditableDocument/documentRevision``).
     ///   - pages: The pages the read covers, in a document of several.
     /// - Returns: The JSON text of a ``TreeReport``.
     /// - Throws: Whatever `JSONEncoder` throws for a value that cannot be encoded.
-    public static func json(_ rows: [TreeRow], revision: String, pages: [TreeReport.Page] = []) throws -> String {
+    public static func json(_ rows: [TreeRow], documentRevision: String, pages: [TreeReport.Page] = []) throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
-        let data = try encoder.encode(TreeReport(revision: revision, rows: rows, pages: pages.isEmpty ? nil : pages))
+        let data = try encoder.encode(TreeReport(documentRevision: documentRevision, rows: rows, pages: pages.isEmpty ? nil : pages))
         return String(decoding: data, as: UTF8.self)
     }
 

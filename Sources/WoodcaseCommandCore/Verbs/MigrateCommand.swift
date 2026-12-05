@@ -16,7 +16,7 @@ struct Migrate: AsyncParsableCommand {
 
         Each file is rewritten under its lock, like any other write, and gains one \
         `migrate` row in the activity log, attributed to --as. A migration changes the \
-        file's bytes, not its document, so its revision is unchanged and `undo` passes \
+        file's bytes, not its document, so its docrev is unchanged and `undo` passes \
         over the row.
 
         Each file's old-style Woodcase metadata — the underscore code-gen keys (_props, \

@@ -21,7 +21,7 @@ struct CreatedTreeReportTests {
 
     @Test("A created-tree report round-trips through JSON")
     func roundTrips() throws {
-        let report = CreatedTreeReport(created: [card], revision: "rev-9")
+        let report = CreatedTreeReport(created: [card], documentRevision: "rev-9")
 
         let data = try JSONEncoder().encode(report)
         let decoded = try JSONDecoder().decode(CreatedTreeReport.self, from: data)
@@ -31,15 +31,15 @@ struct CreatedTreeReportTests {
 
     @Test("Two reports built from the same facts are equal")
     func equatable() {
-        let one = CreatedTreeReport(created: [card], revision: "rev-9")
-        let other = CreatedTreeReport(created: [card], revision: "rev-9")
+        let one = CreatedTreeReport(created: [card], documentRevision: "rev-9")
+        let other = CreatedTreeReport(created: [card], documentRevision: "rev-9")
         #expect(one == other)
     }
 
     @Test("A verb that created nothing still carries the revision")
     func emptyCreated() {
-        let report = CreatedTreeReport(created: [], revision: "rev-9")
+        let report = CreatedTreeReport(created: [], documentRevision: "rev-9")
         #expect(report.created.isEmpty)
-        #expect(report.revision == "rev-9")
+        #expect(report.documentRevision == "rev-9")
     }
 }

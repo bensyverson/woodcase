@@ -30,9 +30,9 @@ enum ImportFormatter {
         /// - Parameters:
         ///   - imports: One row per alias, sorted by alias.
         ///   - revision: The document revision this was read at.
-        init(imports: [Row], revision: String) {
+        init(imports: [Row], documentRevision: String) {
             self.imports = imports
-            self.revision = revision
+            self.documentRevision = documentRevision
         }
 
         /// One row per alias, sorted by alias.
@@ -40,7 +40,7 @@ enum ImportFormatter {
 
         /// The document revision this was read at, so a caller that reasons and then
         /// writes can say what it was looking at.
-        let revision: String
+        let documentRevision: String
     }
 
     /// One import.
@@ -78,7 +78,7 @@ enum ImportFormatter {
             imports: (document.imports ?? [:])
                 .sorted { $0.key < $1.key }
                 .map { alias, path in row(for: alias, path: path, in: document) },
-            revision: document.documentRevision
+            documentRevision: document.documentRevision
         )
     }
 
@@ -107,8 +107,9 @@ enum ImportFormatter {
     ///     an empty listing is a true answer, not an error.
     /// - Returns: The text, with no trailing newline.
     static func text(_ listing: Listing, in fileName: String) -> String {
-        guard !listing.imports.isEmpty else { return "No imports in \(fileName)." }
-        return (["imports"] + lines(for: listing.imports)).joined(separator: "\n")
+        let header = "docrev \(listing.documentRevision)"
+        guard !listing.imports.isEmpty else { return header + "\nNo imports in \(fileName)." }
+        return ([header, "imports"] + lines(for: listing.imports)).joined(separator: "\n")
     }
 
     /// Import rows, aligned so the paths line up.

@@ -156,7 +156,7 @@ struct ViewerServerTests {
         defer { Task { await bench.stop() } }
 
         let expected = try await PenFileTransaction.read(at: bench.file, timeout: ViewerFixtures.lockBudget) { document in
-            try TreeFormatter.json(TreeView.rows(of: document), revision: document.documentRevision)
+            try TreeFormatter.json(TreeView.rows(of: document), documentRevision: document.documentRevision)
         }.value
 
         let (data, response) = try await bench.get("/files/\(bench.fileID)/tree.json")

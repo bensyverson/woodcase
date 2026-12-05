@@ -42,10 +42,10 @@ enum VariableFormatter {
         ///   - variables: One row per variable, sorted by name.
         ///   - axes: One row per theme axis, sorted by name.
         ///   - revision: The document revision this was read at.
-        init(variables: [Row], axes: [Axis], revision: String) {
+        init(variables: [Row], axes: [Axis], documentRevision: String) {
             self.variables = variables
             self.axes = axes
-            self.revision = revision
+            self.documentRevision = documentRevision
         }
 
         /// One row per variable, sorted by name.
@@ -56,7 +56,7 @@ enum VariableFormatter {
 
         /// The document revision this was read at, so a caller that reasons and then
         /// writes can say what it was looking at.
-        let revision: String
+        let documentRevision: String
     }
 
     /// One variable.
@@ -145,7 +145,7 @@ enum VariableFormatter {
                     values: variants(of: variable.value)
                 )
             }
-        return Listing(variables: variables, axes: axes(of: document), revision: document.documentRevision)
+        return Listing(variables: variables, axes: axes(of: document), documentRevision: document.documentRevision)
     }
 
     /// One variable's row, read from the document as it now stands.
@@ -210,8 +210,9 @@ enum VariableFormatter {
         if !listing.axes.isEmpty {
             blocks.append((["axes"] + lines(for: listing.axes)).joined(separator: "\n"))
         }
-        guard !blocks.isEmpty else { return "No variables or theme axes in \(fileName)." }
-        return blocks.joined(separator: "\n\n")
+        let header = "docrev \(listing.documentRevision)"
+        guard !blocks.isEmpty else { return header + "\nNo variables or theme axes in \(fileName)." }
+        return header + "\n" + blocks.joined(separator: "\n\n")
     }
 
     /// The header row and one row per variant.

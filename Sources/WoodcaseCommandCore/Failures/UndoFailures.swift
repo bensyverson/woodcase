@@ -31,7 +31,7 @@ enum UndoFailures {
                 message: """
                 Cannot undo \(url.path): \(event.identity) made a later \(event.op.rawValue) to \
                 \(target(of: event)) at \(ActivityEvent.wireTime(event.time)), leaving it at \
-                revision \(event.revision). Undo never guesses. See it with \
+                docrev \(event.revision). Undo never guesses. See it with \
                 `woodcase activity --file \(url.path)`, or pass --all to undo across identities.
                 """,
                 exitCode: .conflict
@@ -39,9 +39,9 @@ enum UndoFailures {
         case let .blockedByStale(event):
             CommandFailure(
                 message: """
-                Cannot undo \(url.path): it is at revision \(currentRevision), but \
+                Cannot undo \(url.path): it is at docrev \(currentRevision), but \
                 \(event.identity)'s \(event.op.rawValue) to \(target(of: event)) at \
-                \(ActivityEvent.wireTime(event.time)) left it at revision \(event.revision) — \
+                \(ActivityEvent.wireTime(event.time)) left it at docrev \(event.revision) — \
                 something changed the file outside the log. Undo never guesses. See the history \
                 with `woodcase activity --file \(url.path)`.
                 """,
@@ -52,7 +52,7 @@ enum UndoFailures {
                 message: """
                 Cannot undo \(url.path): cannot undo past `woodcase migrate` at \
                 \(ActivityEvent.clockTime(migration?.time ?? event.time)). The history before it does \
-                not explain the file it found, at revision \(event.revision): either a woodcase \
+                not explain the file it found, at docrev \(event.revision): either a woodcase \
                 that read an older .pen format recorded that history, and its rows cannot be \
                 replayed, or the file changed outside woodcase before the migrate. See the \
                 history with `woodcase activity --file \(url.path)`.
@@ -63,7 +63,7 @@ enum UndoFailures {
             CommandFailure(
                 message: """
                 Cannot undo \(url.path): cannot undo past an edit made outside woodcase at \
-                \(ActivityEvent.clockTime(event.time)), which left it at revision \
+                \(ActivityEvent.clockTime(event.time)), which left it at docrev \
                 \(event.revision). Nothing woodcase did produced that change, so there is no \
                 inverse to replay. See the history with `woodcase activity --file \(url.path)`.
                 """,
@@ -82,7 +82,7 @@ enum UndoFailures {
     ///     was ever logged; more than zero means everything logged has been undone
     ///     already — or the file has moved outside the log, which the message says,
     ///     because the two are not distinguishable from the log alone.
-    ///   - revision: The document's revision, so a reader can compare it against the
+    ///   - revision: The document docrev, so a reader can compare it against the
     ///     log's own rows.
     /// - Returns: The message and ``ArgumentParser/ExitCode/cleanNegative``.
     static func nothingToUndo(
@@ -92,7 +92,7 @@ enum UndoFailures {
             ? "no edits to it are recorded"
             : """
             every recorded edit has already been undone, or the file changed outside the log — \
-            it is at revision \(revision)
+            it is at docrev \(revision)
             """
         return CommandFailure(
             message: """

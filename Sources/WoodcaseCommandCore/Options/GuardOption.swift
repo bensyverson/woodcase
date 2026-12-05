@@ -41,9 +41,9 @@ struct GuardOption: ParsableArguments {
         parsing: .singleValue,
         help: ArgumentHelp(
             """
-            A premise: the revision you read, unchanged by anyone else. Bare, it pins \
+            A premise: the rev you read, unchanged by anyone else. Bare, it pins \
             what this verb acts on; <node>=<rev> pins that node's whole subtree, and \
-            document=<rev> the whole file. Repeatable. A moved premise fails with exit \
+            document=<docrev> the whole file. Repeatable. A moved premise fails with exit \
             3 and changes nothing.
             """,
             valueName: "rev"
@@ -92,7 +92,7 @@ struct GuardOption: ParsableArguments {
         else {
             throw CommandFailure(
                 message: """
-                --guard \(raw) is not a revision: a revision is \(revisionLength) lowercase hex \
+                --guard \(raw) is not a rev: a rev is \(revisionLength) lowercase hex \
                 characters, like 4f2a1b0c9d8e7f60. Read one with `woodcase get <file> <node>`, or \
                 from a row of `woodcase tree <file> --json`. To pin a named node, write \
                 --guard <node>=<rev>.

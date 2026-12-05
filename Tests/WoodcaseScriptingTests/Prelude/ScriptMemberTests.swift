@@ -28,7 +28,7 @@ struct ScriptMemberTests {
     /// - Returns: The expression to run, or `nil` when the member takes no options slot.
     private func call(_ member: ScriptMember, options: String) -> String? {
         switch member.name {
-        case "rev": nil
+        case "docrev": nil
         case "set": "doc.set('Cnv01', { 'kind.content': 'x' }, { \(options) })"
         case "override": "doc.override('Chi01/Label', { content: 'x' }, { \(options) })"
         case "add", "replace": "doc.\(member.name)('Cnv01', { type: 'frame', name: 'X' }, { \(options) })"
@@ -55,7 +55,7 @@ struct ScriptMemberTests {
     @Test("the table is every member, reads then writes, in declaration order")
     func theTableIsEveryMember() {
         #expect(ScriptHost.members().map(\.name) == [
-            "rev", "tree", "get", "lint", "schema",
+            "docrev", "tree", "get", "lint", "schema",
             "set", "add", "replace", "cp", "mv", "rm", "override",
             "vars", "vars.set", "vars.rm",
             "themes", "themes.set", "themes.rm",
@@ -67,17 +67,17 @@ struct ScriptMemberTests {
     @Test("the top level is what doc itself exposes")
     func theTopLevelIsWhatDocExposes() {
         #expect(ScriptHost.topLevelMembers().map(\.name) == [
-            "rev", "tree", "get", "lint", "schema",
+            "docrev", "tree", "get", "lint", "schema",
             "set", "add", "replace", "cp", "mv", "rm", "override", "vars", "themes", "pages", "imports",
         ])
     }
 
-    @Test("rev is read, the nested objects are namespaces, and the rest are called")
+    @Test("docrev is read, the nested objects are namespaces, and the rest are called")
     func theKindsAreRight() {
         let kinds = Dictionary(
             uniqueKeysWithValues: ScriptHost.members().map { ($0.name, $0.kind) }
         )
-        #expect(kinds["rev"] == .value)
+        #expect(kinds["docrev"] == .value)
         #expect(kinds["tree"] == .call)
         #expect(kinds["set"] == .call)
         #expect(kinds["vars"] == .namespace)

@@ -37,7 +37,7 @@ struct OutsideWriteNoteTests {
     ///   - url: The .pen file to rewrite.
     ///   - opacity: The opacity to give the document's first top-level node. A property
     ///     rather than a name, so that every address these tests use still resolves and
-    ///     the only thing that changed is the document's revision.
+    ///     the only thing that changed is a docrev.
     /// - Throws: ``TestFailure/pythonFailed(_:)`` if the interpreter refused.
     private static func rewriteWithPython(_ url: URL, opacity: Double) throws {
         let script = """
@@ -93,7 +93,7 @@ struct OutsideWriteNoteTests {
         #expect(notes.first?.contains(String(known.revision.prefix(8))) == true)
         #expect(notes.first?.contains("the log has no record of that change") == true)
         // The write itself still happened, and still answers as it always does.
-        #expect(second.stdoutLines.contains { $0.hasPrefix("document  ") })
+        #expect(second.stdoutLines.contains { $0.hasPrefix("docrev  ") })
 
         let third = try fixture.run("set", fixture.file.path, Self.titlePath, "kind.content=Three", "--as", "ana")
         #expect(third.status == 0)

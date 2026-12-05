@@ -32,7 +32,7 @@ struct BatchReportFormatterTests {
         line 1  applied  Canvas/Title
         line 2  failed   boom
         line 3  cascaded skipped: it depends on line 2
-        2 applied, 1 failed, 1 cascaded — revision abc123
+        2 applied, 1 failed, 1 cascaded — docrev abc123
         """
         #expect(BatchReportFormatter.text(mixedReport()) == expected)
     }
@@ -45,14 +45,14 @@ struct BatchReportFormatterTests {
         )
         #expect(BatchReportFormatter.text(report) == """
         line 0  applied  document
-        1 applied, 0 failed, 0 cascaded — revision rev1
+        1 applied, 0 failed, 0 cascaded — docrev rev1
         """)
     }
 
     @Test("An empty batch still renders its summary")
     func textRendersEmptyBatch() {
         let report = BatchReport(lines: [], documentRevision: "rev0")
-        #expect(BatchReportFormatter.text(report) == "0 applied, 0 failed, 0 cascaded — revision rev0")
+        #expect(BatchReportFormatter.text(report) == "0 applied, 0 failed, 0 cascaded — docrev rev0")
     }
 
     @Test("JSON output decodes back to an equal report, so --retry can read it")
@@ -90,7 +90,7 @@ struct BatchReportFormatterTests {
 
         #expect(BatchReportFormatter.text(report) == """
         line 0  applied  Canvas/Title
-        1 applied, 0 failed, 0 cascaded — revision abc123
+        1 applied, 0 failed, 0 cascaded — docrev abc123
         """)
     }
 
@@ -119,7 +119,7 @@ struct BatchReportFormatterTests {
         line 0  applied  Canvas/Title
                 kind.content stored the number 3 as the text "3"
                 kind.fontFamily resolved $brand as a reference
-        1 applied, 0 failed, 0 cascaded — revision abc123
+        1 applied, 0 failed, 0 cascaded — docrev abc123
         """)
     }
 }

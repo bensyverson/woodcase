@@ -95,7 +95,7 @@ struct OutsideWriteTests {
             let second = try await Self.rename(url, log: log, to: "Two")
             #expect(second.lineage == .diverged(since: known, found: found))
             let note = try #require(second.lineage.note(naming: url))
-            #expect(note.contains("was rewritten outside woodcase since rev"))
+            #expect(note.contains("was rewritten outside woodcase since docrev"))
             #expect(note.contains(String(known.revision.prefix(8))))
 
             // The row goes in first, carrying the revision the file was found at, so

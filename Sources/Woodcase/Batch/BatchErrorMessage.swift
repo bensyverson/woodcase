@@ -288,9 +288,9 @@ public enum BatchErrorMessage {
 
         case let .documentRevisionConflict(expected, actual):
             return sentence(
-                "the document has changed: rev was \(expected), the document is now \(actual)",
-                batch: "re-read it and rebuild this line with the current `rev`",
-                command: "re-read it with `woodcase tree \(file)` and retry with the revision it prints",
+                "the document has changed: docrev was \(expected), the document is now \(actual)",
+                batch: "re-read it and rebuild this line with the current docrev as its `rev`",
+                command: "re-read it with `woodcase tree \(file)` and retry with the docrev it prints",
                 in: dialect
             )
 

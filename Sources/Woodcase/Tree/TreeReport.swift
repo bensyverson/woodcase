@@ -17,11 +17,11 @@ import Foundation
 /// fails loudly instead of silently applying to a different tree, while an edit
 /// somewhere else in the file does not get in the way.
 ///
-/// This is the one struct both the producer (``TreeFormatter/json(_:revision:)``) and
+/// This is the one struct both the producer (``TreeFormatter/json(_:documentRevision:pages:)``) and
 /// any consumer decode, so the wire shape cannot drift.
 public struct TreeReport: Friendly {
     /// The document revision the rows were read at.
-    public let revision: String
+    public let documentRevision: String
 
     /// The rows, in pre-order.
     public let rows: [TreeRow]
@@ -48,11 +48,11 @@ public struct TreeReport: Friendly {
     /// Creates a report.
     ///
     /// - Parameters:
-    ///   - revision: The document revision the rows were read at.
+    ///   - documentRevision: The document revision the rows were read at.
     ///   - rows: The rows, in pre-order.
     ///   - pages: The pages the read covers, or `nil` for one page.
-    public init(revision: String, rows: [TreeRow], pages: [Page]? = nil) {
-        self.revision = revision
+    public init(documentRevision: String, rows: [TreeRow], pages: [Page]? = nil) {
+        self.documentRevision = documentRevision
         self.rows = rows
         self.pages = pages
     }

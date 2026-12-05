@@ -31,7 +31,7 @@ struct UngroupCommand: AsyncParsableCommand {
         has instances.
 
         The report names the children and any connector removed. --json prints \
-        {"ids", "deletedConnectors", "connectorNote", "revision"}.
+        {"ids", "deletedConnectors", "connectorNote", "documentRevision"}.
 
         \(AddressArgument.addressForms)
 
@@ -53,7 +53,7 @@ struct UngroupCommand: AsyncParsableCommand {
         let connectorNote: String?
 
         /// The document revision the write left behind, or `nil` for a dry run.
-        let revision: String?
+        let documentRevision: String?
 
         /// `true` when nothing was written, `nil` when something was.
         let dryRun: Bool?
@@ -96,7 +96,7 @@ struct UngroupCommand: AsyncParsableCommand {
                         ids: children,
                         deletedConnectors: connectors.isEmpty ? nil : connectors,
                         connectorNote: Self.note(removing: names, from: group),
-                        revision: effect == .dryRun ? nil : document.documentRevision,
+                        documentRevision: effect == .dryRun ? nil : document.documentRevision,
                         dryRun: effect == .dryRun ? true : nil
                     )
                 } catch {
@@ -127,8 +127,8 @@ struct UngroupCommand: AsyncParsableCommand {
         if let note = report.connectorNote {
             lines.append(note)
         }
-        if let revision = report.revision {
-            lines.append("revision \(revision)")
+        if let documentRevision = report.documentRevision {
+            lines.append("docrev  \(documentRevision)")
         }
         return lines.joined(separator: "\n")
     }

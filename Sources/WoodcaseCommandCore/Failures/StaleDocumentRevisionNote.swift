@@ -42,7 +42,7 @@ enum StaleDocumentRevisionNote {
     private static func sentence(for conflict: Conflict, editing file: URL?) -> String? {
         guard let file, isDocumentRevision(conflict.token, of: file) else { return nil }
         return """
-        \(conflict.token) is the document's revision, not the node's, so it moves under any \
+        \(conflict.token) is a docrev, not a node rev, so it moves under any \
         write in the file. Quote the node's rev instead, \(conflict.nodeRevision) now, from \
         `woodcase get \(file.path) <node>` or `woodcase tree \(file.path) --json`.
         """

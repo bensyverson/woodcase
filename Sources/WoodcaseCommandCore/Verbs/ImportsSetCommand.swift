@@ -59,12 +59,12 @@ struct ImportsSet: AsyncParsableCommand {
         ///     ``Woodcase/LintPreview``. Only a dry run has any.
         init(
             importRow: ImportFormatter.Row,
-            revision: String,
+            documentRevision: String,
             dryRun: Bool = false,
             lint: [LintFinding] = []
         ) {
             self.importRow = importRow
-            self.revision = dryRun ? nil : revision
+            self.documentRevision = dryRun ? nil : documentRevision
             self.dryRun = dryRun ? true : nil
             self.lint = dryRun ? lint : nil
         }
@@ -74,7 +74,7 @@ struct ImportsSet: AsyncParsableCommand {
 
         /// The document revision the write left behind, or `nil` for a dry run — which
         /// made none, and leaves the file at the one it already had.
-        let revision: String?
+        let documentRevision: String?
 
         /// `true` when nothing was written, `nil` when something was.
         let dryRun: Bool?
@@ -89,8 +89,8 @@ struct ImportsSet: AsyncParsableCommand {
         var text: String {
             var lines: [String] = dryRun == true ? [DryRunOption.marker] : []
             lines += ImportFormatter.lines(for: [importRow])
-            if let revision {
-                lines.append("revision \(revision)")
+            if let documentRevision {
+                lines.append("docrev  \(documentRevision)")
             }
             if let lint, !lint.isEmpty {
                 lines.append(LintFormatter.text(lint))
@@ -101,7 +101,7 @@ struct ImportsSet: AsyncParsableCommand {
         /// `import` on the wire: the Swift name only avoids the keyword.
         private enum CodingKeys: String, CodingKey {
             case importRow = "import"
-            case revision, dryRun, lint
+            case documentRevision, dryRun, lint
         }
     }
 
@@ -207,7 +207,7 @@ struct ImportsSet: AsyncParsableCommand {
         }
         return try Report(
             importRow: ImportFormatter.row(for: alias, path: path, in: document),
-            revision: document.documentRevision,
+            documentRevision: document.documentRevision,
             dryRun: effect == .dryRun,
             lint: findings?.introduced(in: document) ?? []
         )

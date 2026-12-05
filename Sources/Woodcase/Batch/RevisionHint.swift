@@ -43,7 +43,7 @@ public struct RevisionHint: Friendly {
     /// - Returns: The sentence, without a prefix.
     public func message(file: String) -> String {
         """
-        --\(option.rawValue) \(token) is the document's revision, not the node's. It matched, so the \
+        --\(option.rawValue) \(token) is a docrev, not a node rev. It matched, so the \
         check passed, but it will fail on any foreign write anywhere in the file. Quote the \
         node's `rev` instead: `woodcase get \(file) <node>` or `woodcase tree \(file) --json` prints it.
         """

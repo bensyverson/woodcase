@@ -133,7 +133,7 @@ struct ChangeFeedTests {
 
             let unlogged = try #require(report.unlogged)
             #expect(unlogged.since == logged.revision)
-            #expect(unlogged.found == report.revision)
+            #expect(unlogged.found == report.documentRevision)
             #expect(unlogged.found != logged.revision)
         }
     }

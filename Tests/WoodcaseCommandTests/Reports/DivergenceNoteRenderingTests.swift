@@ -47,7 +47,7 @@ struct DivergenceNoteRenderingTests {
         kind.content stored the number 3 as the text "3"
         note  Card1/Title adds enabled rather than replacing it
         rev  1111111111111111
-        document  2222222222222222
+        docrev  2222222222222222
         """)
     }
 
@@ -64,7 +64,7 @@ struct DivergenceNoteRenderingTests {
         #expect(BatchReportFormatter.text(report) == """
         line 0  applied  Canvas/Card1
                 note  Card1/Title adds enabled rather than replacing it
-        1 applied, 0 failed, 0 cascaded — revision abc123
+        1 applied, 0 failed, 0 cascaded — docrev abc123
         """)
     }
 

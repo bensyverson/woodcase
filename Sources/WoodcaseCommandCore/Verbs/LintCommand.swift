@@ -10,11 +10,16 @@ struct Lint: AsyncParsableCommand {
         file is clean, so `woodcase lint design.pen && woodcase render design.pen` \
         renders only a file that passed.
 
-        A header row, then one row per finding in document order — the sentence \
-        JSON-quoted, the node's path and id last (`-  -` for the document):
+        A header line with the document's `docrev` and the count — printed even for a \
+        clean file — then a column-name row and one row per finding in document order, \
+        the sentence JSON-quoted, the node's path and id last (`-  -` for the document):
 
+            docrev 3f2a91c0d4e5b678  1 finding
             severity  check  message  path  id
             warning  clipped  "20,80 160×24 sits partly outside Card (200×100)"  Card/Title  x9Kqp
+
+        `--json` stays the bare array of findings, as `doc.lint()` in a script returns it, \
+        so it carries no docrev; read one from the text header, `tree` or `get`.
 
         The checks are the pipeline's own diagnostics plus, from the layout as it \
         settles for the chosen theme: a text node with no fill, a fill_container node \
@@ -159,23 +164,21 @@ struct Lint: AsyncParsableCommand {
             let diagnostics = PenDiagnosticCollector()
             let outcome = try await CommandTransaction.read(at: url, diagnostics: diagnostics, fonts: .shared) { document in
                 do {
-                    return try DocumentLinter.findings(
+                    let found = try DocumentLinter.findings(
                         in: document,
                         root: node,
                         page: pageFilter.pageID(in: document),
                         theme: pins,
                         diagnostics: diagnostics.diagnostics
                     )
+                    return (findings: found, documentRevision: document.documentRevision)
                 } catch {
                     throw CommandFailure.describing(error, in: document, editing: url)
                 }
             }
 
-            let findings = outcome.value.filter(keeps)
-            let report = try report(of: findings)
-            if !report.isEmpty {
-                print(report)
-            }
+            let findings = outcome.value.findings.filter(keeps)
+            try print(report(LintReport(documentRevision: outcome.value.documentRevision, findings: findings)))
             // A notice is printed when asked for and never fails the check: lint's
             // exit says whether the design has a problem, and a newer Pen is not one.
             guard !findings.contains(where: { $0.severity.meetsOrExceeds(.warning) }) else {
@@ -197,12 +200,12 @@ struct Lint: AsyncParsableCommand {
     }
 
     /// The findings, as lines or as counted rows.
-    private func report(of findings: [LintFinding]) throws -> String {
+    private func report(_ report: LintReport) throws -> String {
         switch (summary, output.json) {
-        case (true, true): try LintFormatter.summaryJSON(findings)
-        case (true, false): LintFormatter.summary(findings)
-        case (false, true): try LintFormatter.json(findings)
-        case (false, false): LintFormatter.text(findings)
+        case (true, true): try LintFormatter.summaryJSON(report.findings)
+        case (true, false): report.summaryText
+        case (false, true): try LintFormatter.json(report.findings)
+        case (false, false): report.text
         }
     }
 

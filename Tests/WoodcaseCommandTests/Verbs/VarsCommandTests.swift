@@ -32,12 +32,15 @@ struct VarsCommandTests {
     // MARK: - Listing
 
     /// Row shape (leaf 3HsmAU): a header, then `type  refs  vars  theme  value  name` per value.
-    @Test("A bare `vars <file>` lists each variable's type, reference counts, value and name")
+    @MainActor
+    @Test("A bare `vars <file>` lists each variable's type, reference counts, value and name, under the docrev")
     func listsSimpleVariables() throws {
         let fixture = try CommandFixture(fixture: "parser-variables.pen")
         let run = try fixture.run("vars", fixture.file.path)
+        let docrev = try EditableDocument(from: PenParser.parse(contentsOf: fixture.file)).documentRevision
         #expect(run.status == 0)
         #expect(run.stdout == """
+        docrev \(docrev)
         variables
         type     refs  vars  theme  value            name
         string   1     0     -      "Breaking News"  headline
@@ -69,7 +72,7 @@ struct VarsCommandTests {
         let run = try fixture.run("vars", fixture.file.path, "--json")
         #expect(run.status == 0)
         let object = json(run)
-        #expect(object["revision"] is String)
+        #expect(object["documentRevision"] is String)
         let variables = try #require(object["variables"] as? [[String: Any]])
         let bgColor = try #require(variables.first { $0["name"] as? String == "bgColor" })
         #expect(bgColor["type"] as? String == "color")
@@ -83,12 +86,14 @@ struct VarsCommandTests {
         #expect(axes.map { $0["name"] as? String } == ["density", "mode"])
     }
 
+    @MainActor
     @Test("A document with neither variables nor axes says so and exits 0")
     func listsNothing() throws {
         let fixture = try CommandFixture(fixture: "batch.pen")
         let run = try fixture.run("vars", fixture.file.path)
+        let docrev = try EditableDocument(from: PenParser.parse(contentsOf: fixture.file)).documentRevision
         #expect(run.status == 0)
-        #expect(run.stdout == "No variables or theme axes in batch.pen.\n")
+        #expect(run.stdout == "docrev \(docrev)\nNo variables or theme axes in batch.pen.\n")
     }
 
     @Test("A missing file is a target failure")
@@ -107,7 +112,7 @@ struct VarsCommandTests {
         let run = try fixture.run("vars", "set", fixture.file.path, "brand=#123456", "--as", "ana")
         #expect(run.status == 0)
         #expect(run.stdoutLines.contains { RowCell.cells(in: $0) == ["color", "0", "0", nil, "#123456", "brand"] }) // Row shape (leaf 3HsmAU): a header, then `type  refs  vars  theme  value  name` per value.
-        #expect(run.stdout.contains("revision "))
+        #expect(run.stdout.contains("docrev  "))
         let stored = try #require(variable("brand", in: fixture.file))
         #expect(stored["type"] as? String == "color")
         #expect(stored["value"] as? String == "#123456")
@@ -275,7 +280,7 @@ struct VarsCommandTests {
         )
         #expect(run.status == 0)
         #expect(run.stdout.contains("primaryColor"))
-        #expect(run.stdout.contains("revision "))
+        #expect(run.stdout.contains("docrev  "))
         #expect(variable("primaryColor", in: fixture.file) == nil)
     }
 
@@ -316,7 +321,7 @@ struct VarsCommandTests {
         )
         #expect(run.status == 0)
         #expect(run.stdoutLines.contains { RowCell.cells(in: $0) == ["light,dark", "mode"] }) // Row shape (leaf 3HsmAU): an axis is an `options  name` row under a header.
-        #expect(run.stdout.contains("revision "))
+        #expect(run.stdout.contains("docrev  "))
         let themes = try #require(document(fixture.file)["themes"] as? [String: [String]])
         #expect(themes == ["mode": ["light", "dark"]])
     }

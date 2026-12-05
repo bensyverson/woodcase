@@ -54,13 +54,13 @@ struct ImportsRemove: AsyncParsableCommand {
         init(
             alias: String,
             path: String,
-            revision: String,
+            documentRevision: String,
             dryRun: Bool = false,
             lint: [LintFinding] = []
         ) {
             self.alias = alias
             self.path = path
-            self.revision = dryRun ? nil : revision
+            self.documentRevision = dryRun ? nil : documentRevision
             self.dryRun = dryRun ? true : nil
             self.lint = dryRun ? lint : nil
         }
@@ -73,7 +73,7 @@ struct ImportsRemove: AsyncParsableCommand {
 
         /// The document revision the write left behind, or `nil` for a dry run — which
         /// made none, and leaves the file at the one it already had.
-        let revision: String?
+        let documentRevision: String?
 
         /// `true` when nothing was written, `nil` when something was.
         let dryRun: Bool?
@@ -88,8 +88,8 @@ struct ImportsRemove: AsyncParsableCommand {
         var text: String {
             var lines: [String] = dryRun == true ? [DryRunOption.marker] : []
             lines.append("Removed \(alias) (\(path)).")
-            if let revision {
-                lines.append("revision \(revision)")
+            if let documentRevision {
+                lines.append("docrev  \(documentRevision)")
             }
             if let lint, !lint.isEmpty {
                 lines.append(LintFormatter.text(lint))
@@ -189,7 +189,7 @@ struct ImportsRemove: AsyncParsableCommand {
         return try Report(
             alias: alias,
             path: path,
-            revision: document.documentRevision,
+            documentRevision: document.documentRevision,
             dryRun: effect == .dryRun,
             lint: findings?.introduced(in: document) ?? []
         )

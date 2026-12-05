@@ -25,7 +25,7 @@ struct CommentsCommandTests {
         #expect(run.status == 0, "comments refused: \(run.stderr)")
         let lines = run.stdoutLines
         try #require(lines.count > 2)
-        #expect(lines[0].hasPrefix("rev "))
+        #expect(lines[0].hasPrefix("docrev "))
         #expect(lines[0].hasSuffix("4 threads  7 messages"))
         #expect(lines[1].split(separator: " ", omittingEmptySubsequences: true)
             == ["state", "anchor", "author", "created", "mentions", "text", "id"])
@@ -118,7 +118,7 @@ struct CommentsCommandTests {
         try #require(thread.messages.map(\.id) == ["Cm01", "Cm02", "Cm03"])
         #expect(thread.messages.allSatisfy { !$0.rev.isEmpty })
         #expect(thread.messages[1].replyTo == "Cm01")
-        #expect(!report.revision.isEmpty)
+        #expect(!report.documentRevision.isEmpty)
     }
 
     @Test("A thread whose node was deleted lists as on a deleted node; undoing the delete restores it")

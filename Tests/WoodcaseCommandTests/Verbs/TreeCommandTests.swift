@@ -26,7 +26,7 @@ struct TreeCommandTests {
         let lines = run.stdoutLines
         // Cnv01, Ttl01, Crd01, Cd101, Cd201, Brd01, Chi01, Cmp01, Lbl01.
         #expect(lines.count == 11)
-        #expect(lines[0].hasPrefix("rev "))
+        #expect(lines[0].hasPrefix("docrev "))
         #expect(lines[0].hasSuffix("9 rows"))
         #expect(lines[1].split(separator: " ") == ["name", "type", "rect", "flags", "id"]) // Row shape, leaf 3HsmAU.
         for name in ["Canvas", "Title", "Cards", "First", "Second", "Board", "Chip", "Component", "Label"] {
@@ -67,7 +67,7 @@ struct TreeCommandTests {
         let json = try fixture.run("tree", fixture.file.path, "--json")
 
         let report = try JSONDecoder().decode(TreeReport.self, from: Data(json.stdout.utf8))
-        #expect(text.stdoutLines[0] == "rev \(report.revision)  9 rows")
+        #expect(text.stdoutLines[0] == "docrev \(report.documentRevision)  9 rows")
     }
 
     // MARK: - Scope
@@ -121,7 +121,7 @@ struct TreeCommandTests {
 
         #expect(run.status == 0)
         #expect(run.stderr.isEmpty)
-        #expect(run.stdoutLines[0].hasPrefix("rev "))
+        #expect(run.stdoutLines[0].hasPrefix("docrev "))
         #expect(run.stdoutLines[1].hasPrefix("name"))
         #expect(run.stdoutLines[1].contains("kind.content"))
         #expect(run.stdoutLines[1].hasSuffix("id"))
@@ -192,7 +192,7 @@ struct TreeCommandTests {
         #expect(run.status == 0)
         let report = try JSONDecoder().decode(TreeReport.self, from: Data(run.stdout.utf8))
         #expect(report.rows.count == 9)
-        #expect(report.revision.count == 16)
+        #expect(report.documentRevision.count == 16)
         let chip = try #require(report.rows.first { $0.id == "Chi01" })
         #expect(chip.type == "ref")
         #expect(chip.isInstance)
@@ -264,7 +264,7 @@ struct TreeCommandTests {
         let report = try JSONDecoder().decode(TreeReport.self, from: Data(tree.stdout.utf8))
         let node = try JSONDecoder().decode(NodeReport.self, from: Data(get.stdout.utf8))
         let cards = try #require(report.rows.first { $0.id == "Crd01" })
-        #expect(cards.rev == node.revision)
+        #expect(cards.rev == node.nodeRevision)
     }
 
     @Test("Two separate processes reading the same bytes print identical revisions")
@@ -275,7 +275,7 @@ struct TreeCommandTests {
 
         let one = try JSONDecoder().decode(TreeReport.self, from: Data(first.stdout.utf8))
         let two = try JSONDecoder().decode(TreeReport.self, from: Data(second.stdout.utf8))
-        #expect(one.revision == two.revision)
+        #expect(one.documentRevision == two.documentRevision)
         #expect(one.rows.map(\.rev) == two.rows.map(\.rev))
         #expect(!one.rows.isEmpty)
     }

@@ -31,7 +31,7 @@ struct VarsSetPairsTests {
         let variables = try #require(object["variables"] as? [String: Any])
         #expect((variables["a"] as? [String: Any])?["value"] as? Int == 1)
         #expect((variables["b"] as? [String: Any])?["value"] as? Int == 2)
-        #expect(run.stdoutLines.count(where: { $0.hasPrefix("revision ") }) == 1, "more than one revision")
+        #expect(run.stdoutLines.count(where: { $0.hasPrefix("docrev  ") }) == 1, "more than one revision")
     }
 
     @Test("Each variable is one `var` event, and the two share one transaction")

@@ -38,7 +38,7 @@ struct AddCommandTests {
         #expect(lines[0].hasPrefix("Hero  "))
         #expect(lines[1].hasPrefix("  Caption  "))
         #expect(lines[2].hasPrefix("rev  "))
-        #expect(lines[3].hasPrefix("document  "))
+        #expect(lines[3].hasPrefix("docrev  "))
 
         let probe = try PenFileProbe(fixture.file)
         #expect(probe.node("Canvas/Hero/Caption")?.textContent == "hi")

@@ -43,8 +43,8 @@ struct ReplaceCommand: AsyncParsableCommand {
         Changing what *kind* of node the definition is, while instances point at \
         it, is refused: the instances would silently draw something else.
 
-        The answer is the new subtree's name → id tree, then the node's revision \
-        and the document's — the same shape `add` prints, because the next command \
+        The answer is the new subtree's name → id tree, then the node's `rev` \
+        and the document's `docrev` — the same shape `add` prints, because the next command \
         needs the same three things.
 
         \(AddressArgument.addressForms)

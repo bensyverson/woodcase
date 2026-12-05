@@ -223,10 +223,10 @@ enum HelpTopic: String, CaseIterable, ExpressibleByArgument {
       what you read: guards are checked once, before line 0 of a batch runs, so a batch never
       trips its own. Both are opt-in and both exit 3. A guard fits a short structural batch
       whose premise you read a moment before, not a session-long lease: nothing renews one.
-      The tree header's revision is the DOCUMENT's: as --rev it passes while current (with a
-      stderr hint) and fails on any foreign write anywhere. Quote the node's.
+      The tree header's `docrev` is the DOCUMENT's: as --rev it passes while current (with a
+      stderr hint) and fails on any foreign write anywhere. Quote the node's `rev`.
       Every write verb takes --dry-run: the same lock, guards, edit and settle, then the lint
-      findings it would introduce, and nothing written — no revision, because none was made.
+      findings it would introduce, and nothing written — no docrev, because none was made.
 
     THE LOOP: read, write, verify, attribute
       woodcase tree design.pen                       # addresses; `get` or --json gives a node's rev

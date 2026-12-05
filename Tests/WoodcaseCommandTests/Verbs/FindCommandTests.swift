@@ -24,7 +24,7 @@ struct FindCommandTests {
         #expect(run.status == 0)
         let lines = run.stdoutLines
         #expect(lines.count == 4)
-        #expect(lines[0].hasPrefix("rev "))
+        #expect(lines[0].hasPrefix("docrev "))
         #expect(lines[0].hasSuffix("2 rows"))
         #expect(lines[1].split(separator: " ") == ["name", "type", "rect", "flags", "id"]) // Row shape, leaf 3HsmAU.
         #expect(lines[2].hasSuffix("Ttl01"))
@@ -78,7 +78,7 @@ struct FindCommandTests {
         #expect(run.status == 0)
         let report = try JSONDecoder().decode(TreeReport.self, from: Data(run.stdout.utf8))
         #expect(report.rows.map(\.id) == ["Ttl01", "Lbl01"])
-        #expect(!report.revision.isEmpty)
+        #expect(!report.documentRevision.isEmpty)
     }
 
     // MARK: - Parity with tree
@@ -94,7 +94,7 @@ struct FindCommandTests {
     ) throws -> String {
         let document = try EditableDocument(from: PenParser.parse(contentsOf: fixture.file))
         let rows = try TreeView.rows(of: document, root: root, expandInstances: expand, properties: properties)
-        let header = "rev \(document.documentRevision)  \(rows.count) rows" + (absolute ? "  absolute" : "")
+        let header = "docrev \(document.documentRevision)  \(rows.count) rows" + (absolute ? "  absolute" : "")
         let listing = TreeFormatter.text(rows, properties: properties, absolute: absolute, listing: .selection)
         return "\(header)\n\(listing)\n"
     }
@@ -124,7 +124,7 @@ struct FindCommandTests {
 
         let document = try EditableDocument(from: PenParser.parse(contentsOf: fixture.file))
         let matching = try TreeView.rows(of: document).filter { $0.type == "text" }
-        let expected = "rev \(document.documentRevision)  2 rows\n"
+        let expected = "docrev \(document.documentRevision)  2 rows\n"
             + TreeFormatter.text(matching, listing: .selection) + "\n"
         #expect(run.stdout == expected)
     }

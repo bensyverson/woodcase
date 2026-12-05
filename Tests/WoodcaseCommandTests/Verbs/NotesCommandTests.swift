@@ -20,7 +20,7 @@ struct NotesCommandTests {
         #expect(run.status == 0, "notes refused: \(run.stderr)")
         let lines = run.stdoutLines
         try #require(lines.count == 5)
-        #expect(lines[0].hasPrefix("rev "))
+        #expect(lines[0].hasPrefix("docrev "))
         #expect(lines[0].hasSuffix("3 notes"))
         #expect(lines[1].split(separator: " ") == ["author", "color", "size", "text", "id"])
         #expect(lines[2].split(separator: " ") == ["ana", "#A5D6A7", "200×160", "Plan", "Nte01"])

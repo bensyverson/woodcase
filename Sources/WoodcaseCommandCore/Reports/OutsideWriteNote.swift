@@ -9,7 +9,7 @@ import Woodcase
 /// The note a write prints when it finds the file was rewritten outside woodcase.
 ///
 /// ```text
-/// note  /Users/ana/Designs/banking.pen was rewritten outside woodcase since rev
+/// note  /Users/ana/Designs/banking.pen was rewritten outside woodcase since docrev
 /// 9c1b04e6 (ana, 10:32); the log has no record of that change
 /// ```
 ///

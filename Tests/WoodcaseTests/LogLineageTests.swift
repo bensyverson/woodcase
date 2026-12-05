@@ -87,7 +87,7 @@ struct LogLineageTests {
             documentRevision: "0123456789abcdef", newest: Self.event(revision: "9c1b04e6f0011223")
         )
         let note = try #require(lineage.note(naming: Self.file))
-        #expect(note == "/tmp/lineage.pen was rewritten outside woodcase since rev 9c1b04e6 "
+        #expect(note == "/tmp/lineage.pen was rewritten outside woodcase since docrev 9c1b04e6 "
             + "(ana, \(ActivityEvent.clockTime(Self.tenThirtyTwo))); the log has no record of that change")
         #expect(note.contains("10:32"))
     }
