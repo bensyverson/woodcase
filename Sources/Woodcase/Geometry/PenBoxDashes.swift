@@ -14,10 +14,10 @@ import Foundation
 /// shared by its two sides. Measured from Pen's exports (`render-stroke-dash.pen`, leaf
 /// jCIsgI): the dashes run along the box's edge whatever the alignment, their ends square to
 /// it — radial on a rounded corner — and a uniform stroke's corner dash turns the corner with
-/// the stroke's join. A per-side stroke's band is cut by the same dashes (``dashedRegion(_:dash:box:)``).
+/// the stroke's join. A per-side stroke's band is cut by the same dashes (`dashedRegion(_:dash:box:)`).
 ///
-/// Every other shape is dashed continuously from where it starts (``PenStrokeRenderer/Style/dashed(_:)``).
-enum PenBoxDashes {
+/// Every other shape is dashed continuously from where it starts, as the renderer strokes it.
+public enum PenBoxDashes {
     /// Whether `dash` is fitted to the box's sides: whether its four sides together hold at
     /// most ``PenStrokeDash/maximumFittedDashes``. A box past it is dashed continuously,
     /// as every other shape is, on every target.
@@ -27,7 +27,7 @@ enum PenBoxDashes {
     ///   - rect: The node's box.
     ///   - corners: Its corner radii, before clamping to the box.
     /// - Returns: Whether the box's dashes are fitted.
-    static func fits(dash: PenStrokeDash, rect: PenRect, corners: PenCornerRadius.Corners) -> Bool {
+    public static func fits(dash: PenStrokeDash, rect: PenRect, corners: PenCornerRadius.Corners) -> Bool {
         let count = sides(of: rect, corners: corners).reduce(0.0) { $0 + dash.fittedDashCount(along: length(of: $1)) }
         return count <= Double(PenStrokeDash.maximumFittedDashes)
     }

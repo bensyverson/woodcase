@@ -36,6 +36,20 @@ public extension PenCornerRadius {
         public let bottomRight: Double
         public let bottomLeft: Double
 
+        /// Creates resolved radii, clockwise from the top-left corner.
+        ///
+        /// - Parameters:
+        ///   - topLeft: The top-left radius, in points.
+        ///   - topRight: The top-right radius, in points.
+        ///   - bottomRight: The bottom-right radius, in points.
+        ///   - bottomLeft: The bottom-left radius, in points.
+        public init(topLeft: Double, topRight: Double, bottomRight: Double, bottomLeft: Double) {
+            self.topLeft = topLeft
+            self.topRight = topRight
+            self.bottomRight = bottomRight
+            self.bottomLeft = bottomLeft
+        }
+
         public var isUniform: Bool {
             topLeft == topRight && topRight == bottomRight && bottomRight == bottomLeft
         }
