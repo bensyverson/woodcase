@@ -19,17 +19,18 @@ extension SwiftUINodeEmitter {
     /// filled or clipped to like a node's outline. A sideless shape is handed its stroke as
     /// ``PenStrokable/drawn(on:)`` gives it: Pen strokes a per-side width there at the top
     /// width alone, so it arrives uniform; a per-side width on a shape without corners
-    /// draws nothing. A centered dash of one paint on a box of known size is the box's dashes
-    /// fitted to each side, stroked (``fittedDashShape(_:alignment:shape:box:nodeID:)``);
-    /// any other dash (``PenNode/strokeDash``) goes in the uniform stroke's `StrokeStyle` —
+    /// draws nothing. A dash (``PenNode/strokeDash``) on a box, uniform or per side, is
+    /// `PenDashedBoxStroke` or `PenSideStroke`'s own, which fit it to each of the box's sides at
+    /// run time as the renderer does (``PenBoxDashes``), whatever the box's size or the stroke's
+    /// alignment; any other shape's dash goes in the uniform stroke's `StrokeStyle` —
     /// SwiftUI's own shapes start their outlines where they choose, so its dashes need not
-    /// start where the renderer's do; a per-side band takes none. A
+    /// start where the renderer's do. A
     /// `miterLimit` (``writtenMiterLimit(of:)``) goes in the same `StrokeStyle`. With
     /// `overFills` false, the stroke's lowest paint is the node's lowest and is written
     /// without its blend mode (``paintLayers(_:box:of:overPaints:unemitted:)``).
     func strokeView(
         _ stroke: any PenStrokable, shape: Outline, box: FillBox, dash: PenStrokeDash? = nil, miterLimit: Double? = nil,
-        nodeID: String = "", overFills: Bool, unemitted: inout [String]
+        overFills: Bool, unemitted: inout [String]
     ) -> SwiftUIViewCode? {
         guard PaintRoute(stroke.stroke) != .none else { return nil }
         let region: Outline
@@ -39,13 +40,13 @@ extension SwiftUINodeEmitter {
             let layers = paintLayers(stroke.stroke, box: box, overPaints: overFills, unemitted: &unemitted)
             guard !layers.isEmpty else { return nil }
             let alignment = stroke.strokeAlignment ?? .center
-            region = sideRegion(widths, alignment: alignment, shape: shape, corners: corners)
+            region = sideRegion(widths, alignment: alignment, shape: shape, corners: corners, dash: dash)
             let widest = max(widths.top.largest, widths.right.largest, widths.bottom.largest, widths.left.largest)
             return painted(region, layers: layers, reach: widest * Self.outsideShare(alignment))
         case let .uniform(value):
             guard let width = number(value, unemitted: &unemitted) else { return nil }
             return uniformStroke(
-                stroke, width: width, shape: shape, box: box, dash: dash, miterLimit: miterLimit, nodeID: nodeID,
+                stroke, width: width, shape: shape, box: box, dash: dash, miterLimit: miterLimit,
                 overFills: overFills, unemitted: &unemitted
             )
         case nil:
@@ -58,7 +59,7 @@ extension SwiftUINodeEmitter {
     /// its widest value.
     private func uniformStroke(
         _ stroke: any PenStrokable, width number: SwiftUINumber, shape: Outline, box: FillBox, dash: PenStrokeDash?,
-        miterLimit: Double?, nodeID: String, overFills: Bool, unemitted: inout [String]
+        miterLimit: Double?, overFills: Bool, unemitted: inout [String]
     ) -> SwiftUIViewCode? {
         guard number.largest > 0 else { return nil }
         let width = number.largest
@@ -72,11 +73,15 @@ extension SwiftUINodeEmitter {
             let region = sideRegion(widths, alignment: alignment, shape: shape, corners: corners)
             return painted(region, layers: layers, reach: width * Self.outsideShare(alignment))
         }
-        if layers.count == 1, let paint = layers[0].style, let dash,
-           let dashes = fittedDashShape(dash, alignment: alignment, shape: shape, box: box, nodeID: nodeID)
-        {
+        if let dash, let corners = shape.corners {
             let style = strokeStyle(number.code, cap: stroke.strokeLinecap, join: stroke.strokeLinejoin, miterLimit: miterLimit)
-            return SwiftUIViewCode(head: dashes).modified(".stroke(\(paint), \(style))")
+            let name = SwiftUIStrokeAlignment(alignment).rawValue
+            var arguments = [".\(name)", style, "dash: \(dashArray(dash))"]
+            arguments += cornerRadiiArgument(shape: shape, corners: corners).map { [$0] } ?? []
+            let region = "PenDashedBoxStroke(\(arguments.joined(separator: ", ")))" + (shape.flatOutset?.modifier ?? "")
+            let joinReach = (stroke.strokeLinejoin ?? .miter) == .miter ? miterLimit ?? Self.miterLimit : 2
+            let reach = width * Self.outsideShare(alignment) * joinReach
+            return painted(Outline(view: region, argument: region), layers: layers, reach: reach)
         }
         let style = strokeStyle(
             number.code, cap: stroke.strokeLinecap, join: stroke.strokeLinejoin, dash: dash, miterLimit: miterLimit
@@ -184,7 +189,7 @@ extension SwiftUINodeEmitter {
             parts.append("miterLimit: \(SwiftUILiteral.number(miterLimit))")
         }
         if let dash {
-            parts.append("dash: [\(dash.lengths.map(SwiftUILiteral.number).joined(separator: ", "))]")
+            parts.append("dash: \(dashArray(dash))")
         }
         return parts.count == 1 ? parts[0] : "style: StrokeStyle(\(parts.joined(separator: ", ")))"
     }
@@ -205,21 +210,37 @@ extension SwiftUINodeEmitter {
         return EdgeValues(top: values[0], right: values[1], bottom: values[2], left: values[3])
     }
 
-    /// The region a per-side stroke covers: `PenSideStroke` on the box `corners` rounds,
-    /// drawn inside the box it is offered when the box is flat (``Outline/flatOutset``).
-    func sideRegion(
-        _ widths: EdgeValues, alignment: PenStrokeAlign, shape: Outline, corners: PenCornerRadius.Corners
-    ) -> Outline {
-        let insets = "EdgeInsets(top: \(widths.top.code), leading: \(widths.left.code), "
-            + "bottom: \(widths.bottom.code), trailing: \(widths.right.code))"
-        var arguments = [insets, "alignment: .\(SwiftUIStrokeAlignment(alignment).rawValue)"]
+    /// A dash's lengths as a Swift array literal.
+    private func dashArray(_ dash: PenStrokeDash) -> String {
+        "[\(dash.lengths.map(SwiftUILiteral.number).joined(separator: ", "))]"
+    }
+
+    /// The `cornerRadii:` argument of a box whose corners are `corners` (or the theme's `shape.radii`),
+    /// or `nil` when it is square.
+    private func cornerRadiiArgument(shape: Outline, corners: PenCornerRadius.Corners) -> String? {
         let numbers = shape.radii ?? [corners.topLeft, corners.topRight, corners.bottomRight, corners.bottomLeft].map(SwiftUINumber.init)
         let radii = [
             ("topLeading", numbers[0]), ("bottomLeading", numbers[3]),
             ("bottomTrailing", numbers[2]), ("topTrailing", numbers[1]),
         ].filter { $0.1.largest > 0 }.map { "\($0.0): \($0.1.code)" }
-        if !radii.isEmpty {
-            arguments.append("cornerRadii: RectangleCornerRadii(\(radii.joined(separator: ", ")))")
+        return radii.isEmpty ? nil : "cornerRadii: RectangleCornerRadii(\(radii.joined(separator: ", ")))"
+    }
+
+    /// The region a per-side stroke covers: `PenSideStroke` on the box `corners` rounds, cut
+    /// into `dash` when it has one, drawn inside the box it is offered when the box is flat
+    /// (``Outline/flatOutset``).
+    func sideRegion(
+        _ widths: EdgeValues, alignment: PenStrokeAlign, shape: Outline, corners: PenCornerRadius.Corners,
+        dash: PenStrokeDash? = nil
+    ) -> Outline {
+        let insets = "EdgeInsets(top: \(widths.top.code), leading: \(widths.left.code), "
+            + "bottom: \(widths.bottom.code), trailing: \(widths.right.code))"
+        var arguments = [insets, "alignment: .\(SwiftUIStrokeAlignment(alignment).rawValue)"]
+        if let radii = cornerRadiiArgument(shape: shape, corners: corners) {
+            arguments.append(radii)
+        }
+        if let dash {
+            arguments.append("dash: \(dashArray(dash))")
         }
         let region = "PenSideStroke(\(arguments.joined(separator: ", ")))" + (shape.flatOutset?.modifier ?? "")
         return Outline(view: region, argument: region)

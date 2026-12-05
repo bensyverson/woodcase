@@ -67,7 +67,8 @@ struct PenStrokeRegion<S: Shape>: Shape {
 /// rounded corner of radius `r` keeps elliptical inner radii `max(0, r − (1 − k)·w)`, `w`
 /// being the width of the side each axis crosses, and a circular outer radius `r + k·m`,
 /// `m` the smaller adjacent width — except that a centered stroke whose half-width exceeds
-/// `r` rounds its outside by that half-width instead.
+/// `r` rounds its outside by that half-width instead. A dash cuts the band at each side's
+/// own dashes, as the renderer does.
 struct PenSideStroke: Shape {
     /// The width of each side.
     var widths: EdgeInsets
@@ -78,11 +79,20 @@ struct PenSideStroke: Shape {
     /// The box's corner radii.
     var cornerRadii: RectangleCornerRadii
 
-    /// A stroke of `widths` on a box with `cornerRadii`.
-    init(_ widths: EdgeInsets, alignment: PenStrokeAlignment, cornerRadii: RectangleCornerRadii = RectangleCornerRadii()) {
+    /// The dash's lengths, on then off; empty for a solid stroke. The band is cut into the
+    /// dashes Pen fits to each side of the box (``PenBoxDashes``), or drawn solid when the
+    /// box holds more than ``PenBoxDashes/maximumFittedDashes``.
+    var dash: [CGFloat]
+
+    /// A stroke of `widths` on a box with `cornerRadii`, dashed when `dash` is not empty.
+    init(
+        _ widths: EdgeInsets, alignment: PenStrokeAlignment, cornerRadii: RectangleCornerRadii = RectangleCornerRadii(),
+        dash: [CGFloat] = []
+    ) {
         self.widths = widths
         self.alignment = alignment
         self.cornerRadii = cornerRadii
+        self.dash = dash
     }
 
     func path(in rect: CGRect) -> Path {
@@ -117,7 +127,7 @@ struct PenSideStroke: Shape {
         // width, so a band wider than the box would come back as a hole cut out of it.
         let innerWidth = rect.width - inset * (left + right)
         let innerHeight = rect.height - inset * (top + bottom)
-        guard innerWidth > 0, innerHeight > 0 else { return outer }
+        guard innerWidth > 0, innerHeight > 0 else { return dashed(outer, rect: rect) }
         let innerRect = CGRect(
             x: rect.minX + inset * left, y: rect.minY + inset * top, width: innerWidth, height: innerHeight
         )
@@ -125,12 +135,19 @@ struct PenSideStroke: Shape {
             guard corner.r > 0 else { return .zero }
             return CGSize(width: max(0, corner.r - inset * corner.x), height: max(0, corner.r - inset * corner.y))
         }
-        return outer.subtracting(Self.roundedRect(innerRect, radii: innerRadii))
+        return dashed(outer.subtracting(Self.roundedRect(innerRect, radii: innerRadii)), rect: rect)
+    }
+
+    /// `ring` cut into the dash's dashes, or `ring` itself for a solid stroke or a box that
+    /// holds too many dashes to fit.
+    private func dashed(_ ring: Path, rect: CGRect) -> Path {
+        guard !dash.isEmpty, PenBoxDashes.fits(dash, rect: rect, cornerRadii: cornerRadii) else { return ring }
+        return PenBoxDashes.dashedRegion(ring, dash, rect: rect, cornerRadii: cornerRadii)
     }
 
     /// A rectangle with elliptical corners, top left first and clockwise, each clamped to
     /// half the rectangle; each quarter ellipse is one cubic Bézier.
-    private static func roundedRect(_ rect: CGRect, radii: [CGSize]) -> Path {
+    static func roundedRect(_ rect: CGRect, radii: [CGSize]) -> Path {
         let r = radii.map { CGSize(width: min($0.width, rect.width / 2), height: min($0.height, rect.height / 2)) }
         let kappa: CGFloat = 0.552_284_749_8
         let (tl, tr, br, bl) = (r[0], r[1], r[2], r[3])

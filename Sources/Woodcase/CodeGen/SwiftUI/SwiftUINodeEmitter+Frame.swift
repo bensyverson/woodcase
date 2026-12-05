@@ -52,7 +52,7 @@ extension SwiftUINodeEmitter {
             let outset = FlatOutset(width: width, height: height, stroke: data)
             var stroke = strokeView(
                 data, shape: outset.map { shape.outset($0) } ?? shape, box: box, dash: node.strokeDash,
-                miterLimit: Self.writtenMiterLimit(of: node), nodeID: node.id, overFills: !layers.isEmpty, unemitted: &unemitted
+                miterLimit: Self.writtenMiterLimit(of: node), overFills: !layers.isEmpty, unemitted: &unemitted
             )
             if let outset {
                 stroke = stroke?.modified(outset.padding)
