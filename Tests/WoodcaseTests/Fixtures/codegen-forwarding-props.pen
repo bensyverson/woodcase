@@ -1,348 +1,355 @@
 {
- "version": "2.26",
- "children": [
-  {
-   "id": "Btn01",
-   "type": "frame",
-   "name": "ActionButton",
-   "reusable": true,
-   "x": 0,
-   "y": 0,
-   "width": 120,
-   "height": 40,
-   "layout": "vertical",
-   "justifyContent": "center",
-   "alignItems": "center",
-   "cornerRadius": 10,
-   "fill": "#2563EB",
-   "metadata": {
-    "type": "woodcase",
-    "woodcase": {
-     "props": {
-      "label": "Label",
-      "labelTint": "Label@fill",
-      "hint": "Hint"
-     }
+  "children": [
+    {
+      "children": [
+        {
+          "alignItems": "center",
+          "children": [
+            {
+              "content": "Go",
+              "fill": "#FFFFFF",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "id": "Lbl01",
+              "name": "Label",
+              "type": "text"
+            },
+            {
+              "content": "tap",
+              "fill": "#CCCCCC",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "id": "Hnt01",
+              "name": "Hint",
+              "type": "text"
+            },
+            {
+              "content": "n/a",
+              "fill": "#999999",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "id": "Nte01",
+              "name": "Note",
+              "type": "text"
+            }
+          ],
+          "cornerRadius": 10,
+          "fill": "#2563EB",
+          "height": 40,
+          "id": "Btn01",
+          "justifyContent": "center",
+          "layout": "vertical",
+          "metadata": {
+            "type": "woodcase",
+            "woodcase": {
+              "props": {
+                "hint": "Hint",
+                "label": "Label",
+                "labelTint": "Label@fill"
+              }
+            }
+          },
+          "name": "ActionButton",
+          "reusable": true,
+          "type": "frame",
+          "width": 120,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "children": [
+            {
+              "content": "Headline",
+              "fill": "#111111",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "id": "Ttl01",
+              "name": "Title",
+              "type": "text"
+            },
+            {
+              "descendants": {
+                "Hnt01": {
+                  "content": "soon"
+                },
+                "Lbl01": {
+                  "content": "Add"
+                }
+              },
+              "id": "Buy01",
+              "name": "Buy",
+              "ref": "Btn01",
+              "type": "ref"
+            }
+          ],
+          "fill": "#FFFFFF",
+          "gap": 8,
+          "height": 120,
+          "id": "Crd01",
+          "layout": "vertical",
+          "metadata": {
+            "type": "woodcase",
+            "woodcase": {
+              "props": {
+                "buttonLabel": "Buy/Label",
+                "buttonNote": "Buy/Note",
+                "buttonTint": "Buy/Label@fill"
+              }
+            }
+          },
+          "name": "Card",
+          "padding": 12,
+          "reusable": true,
+          "type": "frame",
+          "width": 240,
+          "x": 0,
+          "y": 100
+        },
+        {
+          "children": [
+            {
+              "id": "Inn01",
+              "name": "Inner",
+              "ref": "Crd01",
+              "type": "ref"
+            }
+          ],
+          "fill": "#F4F4F5",
+          "gap": 8,
+          "height": 200,
+          "id": "Pnl01",
+          "layout": "vertical",
+          "metadata": {
+            "type": "woodcase",
+            "woodcase": {
+              "props": {
+                "panelLabel": "Inner/Buy/Label"
+              }
+            }
+          },
+          "name": "Panel",
+          "padding": 12,
+          "reusable": true,
+          "type": "frame",
+          "width": 280,
+          "x": 0,
+          "y": 300
+        },
+        {
+          "children": [
+            {
+              "alignItems": "center",
+              "children": [
+                {
+                  "content": "Tag",
+                  "fill": "#18181B",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "id": "LblSm",
+                  "name": "Label",
+                  "type": "text"
+                }
+              ],
+              "cornerRadius": 14,
+              "fill": "#E4E4E7",
+              "height": 28,
+              "id": "ChpSm",
+              "justifyContent": "center",
+              "layout": "vertical",
+              "name": "ChpSm",
+              "reusable": {
+                "size": "small"
+              },
+              "type": "frame",
+              "width": 60
+            },
+            {
+              "alignItems": "center",
+              "children": [
+                {
+                  "content": "Tag",
+                  "fill": "#18181B",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "id": "LblLg",
+                  "name": "Label",
+                  "type": "text"
+                }
+              ],
+              "cornerRadius": 14,
+              "fill": "#E4E4E7",
+              "height": 28,
+              "id": "ChpLg",
+              "justifyContent": "center",
+              "layout": "vertical",
+              "name": "ChpLg",
+              "reusable": {
+                "size": "large"
+              },
+              "type": "frame",
+              "width": 100
+            }
+          ],
+          "gap": 16,
+          "id": "Chp01",
+          "metadata": {
+            "type": "woodcase",
+            "woodcase": {
+              "props": {
+                "label": "Label"
+              }
+            }
+          },
+          "name": "Chip",
+          "padding": 16,
+          "reusable": {
+            "size": [
+              "small",
+              "large"
+            ]
+          },
+          "type": "variants",
+          "x": 400,
+          "y": 0
+        },
+        {
+          "children": [
+            {
+              "id": "Tag01",
+              "name": "Tag",
+              "ref": "Chp01",
+              "type": "ref",
+              "variant": {
+                "size": "large"
+              }
+            }
+          ],
+          "fill": "#FFFFFF",
+          "gap": 8,
+          "height": 60,
+          "id": "Shl01",
+          "layout": "horizontal",
+          "metadata": {
+            "type": "woodcase",
+            "woodcase": {
+              "props": {
+                "tagLabel": "Tag/Label"
+              }
+            }
+          },
+          "name": "Shelf",
+          "padding": 12,
+          "reusable": true,
+          "type": "frame",
+          "width": 200,
+          "x": 400,
+          "y": 300
+        },
+        {
+          "children": [
+            {
+              "id": "Plain1",
+              "name": "Plain",
+              "ref": "Crd01",
+              "type": "ref"
+            },
+            {
+              "descendants": {
+                "Buy01/Lbl01": {
+                  "content": "Buy",
+                  "fill": "#FF0000"
+                }
+              },
+              "id": "Over1",
+              "name": "Custom",
+              "ref": "Crd01",
+              "type": "ref"
+            },
+            {
+              "descendants": {
+                "Buy01/Lbl01": {
+                  "content": "Add"
+                }
+              },
+              "id": "Same1",
+              "name": "Default",
+              "ref": "Crd01",
+              "type": "ref"
+            },
+            {
+              "descendants": {
+                "Buy01/Nte01": {
+                  "content": "now"
+                }
+              },
+              "id": "Hint1",
+              "name": "Hinted",
+              "ref": "Crd01",
+              "type": "ref"
+            },
+            {
+              "descendants": {
+                "Buy01/Lbl01": {
+                  "x": 5,
+                  "y": 7
+                }
+              },
+              "id": "Quiet1",
+              "name": "Quiet",
+              "ref": "Crd01",
+              "type": "ref"
+            },
+            {
+              "descendants": {
+                "Buy01/Hnt01": {
+                  "content": "soon"
+                }
+              },
+              "id": "Same2",
+              "name": "Settled",
+              "ref": "Crd01",
+              "type": "ref"
+            },
+            {
+              "descendants": {
+                "Inn01/Buy01/Lbl01": {
+                  "content": "Pay"
+                }
+              },
+              "id": "Deep1",
+              "name": "Deep",
+              "ref": "Pnl01",
+              "type": "ref"
+            },
+            {
+              "descendants": {
+                "Tag01/LblLg": {
+                  "content": "New"
+                }
+              },
+              "id": "Shelf1",
+              "name": "Tagged",
+              "ref": "Shl01",
+              "type": "ref"
+            }
+          ],
+          "fill": "#FFFFFF",
+          "gap": 16,
+          "height": 900,
+          "id": "Scr01",
+          "layout": "vertical",
+          "name": "Screen",
+          "padding": 16,
+          "type": "frame",
+          "width": 400,
+          "x": 800,
+          "y": 0
+        }
+      ],
+      "id": "page",
+      "name": "Page 1",
+      "type": "page"
     }
-   },
-   "children": [
-    {
-     "id": "Lbl01",
-     "type": "text",
-     "name": "Label",
-     "content": "Go",
-     "fill": "#FFFFFF",
-     "fontFamily": "Inter",
-     "fontSize": 16
-    },
-    {
-     "id": "Hnt01",
-     "type": "text",
-     "name": "Hint",
-     "content": "tap",
-     "fill": "#CCCCCC",
-     "fontFamily": "Inter",
-     "fontSize": 16
-    },
-    {
-     "id": "Nte01",
-     "type": "text",
-     "name": "Note",
-     "content": "n/a",
-     "fill": "#999999",
-     "fontFamily": "Inter",
-     "fontSize": 16
-    }
-   ]
-  },
-  {
-   "id": "Crd01",
-   "type": "frame",
-   "name": "Card",
-   "reusable": true,
-   "x": 0,
-   "y": 100,
-   "width": 240,
-   "height": 120,
-   "layout": "vertical",
-   "gap": 8,
-   "padding": 12,
-   "fill": "#FFFFFF",
-   "metadata": {
-    "type": "woodcase",
-    "woodcase": {
-     "props": {
-      "buttonLabel": "Buy/Label",
-      "buttonTint": "Buy/Label@fill",
-      "buttonNote": "Buy/Note"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "Ttl01",
-     "type": "text",
-     "name": "Title",
-     "content": "Headline",
-     "fill": "#111111",
-     "fontFamily": "Inter",
-     "fontSize": 16
-    },
-    {
-     "id": "Buy01",
-     "type": "ref",
-     "name": "Buy",
-     "ref": "Btn01",
-     "descendants": {
-      "Lbl01": {
-       "content": "Add"
-      },
-      "Hnt01": {
-       "content": "soon"
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "Pnl01",
-   "type": "frame",
-   "name": "Panel",
-   "reusable": true,
-   "x": 0,
-   "y": 300,
-   "width": 280,
-   "height": 200,
-   "layout": "vertical",
-   "gap": 8,
-   "padding": 12,
-   "fill": "#F4F4F5",
-   "metadata": {
-    "type": "woodcase",
-    "woodcase": {
-     "props": {
-      "panelLabel": "Inner/Buy/Label"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "Inn01",
-     "type": "ref",
-     "name": "Inner",
-     "ref": "Crd01"
-    }
-   ]
-  },
-  {
-   "id": "Chp01",
-   "type": "variants",
-   "name": "Chip",
-   "reusable": {
-    "size": [
-     "small",
-     "large"
-    ]
-   },
-   "x": 400,
-   "y": 0,
-   "gap": 16,
-   "padding": 16,
-   "metadata": {
-    "type": "woodcase",
-    "woodcase": {
-     "props": {
-      "label": "Label"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "ChpSm",
-     "type": "frame",
-     "name": "ChpSm",
-     "reusable": {
-      "size": "small"
-     },
-     "width": 60,
-     "height": 28,
-     "layout": "vertical",
-     "justifyContent": "center",
-     "alignItems": "center",
-     "cornerRadius": 14,
-     "fill": "#E4E4E7",
-     "children": [
-      {
-       "id": "LblSm",
-       "type": "text",
-       "name": "Label",
-       "content": "Tag",
-       "fill": "#18181B",
-       "fontFamily": "Inter",
-       "fontSize": 16
-      }
-     ]
-    },
-    {
-     "id": "ChpLg",
-     "type": "frame",
-     "name": "ChpLg",
-     "reusable": {
-      "size": "large"
-     },
-     "width": 100,
-     "height": 28,
-     "layout": "vertical",
-     "justifyContent": "center",
-     "alignItems": "center",
-     "cornerRadius": 14,
-     "fill": "#E4E4E7",
-     "children": [
-      {
-       "id": "LblLg",
-       "type": "text",
-       "name": "Label",
-       "content": "Tag",
-       "fill": "#18181B",
-       "fontFamily": "Inter",
-       "fontSize": 16
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "Shl01",
-   "type": "frame",
-   "name": "Shelf",
-   "reusable": true,
-   "x": 400,
-   "y": 300,
-   "width": 200,
-   "height": 60,
-   "layout": "horizontal",
-   "gap": 8,
-   "padding": 12,
-   "fill": "#FFFFFF",
-   "metadata": {
-    "type": "woodcase",
-    "woodcase": {
-     "props": {
-      "tagLabel": "Tag/Label"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "Tag01",
-     "type": "ref",
-     "name": "Tag",
-     "ref": "Chp01",
-     "variant": {
-      "size": "large"
-     }
-    }
-   ]
-  },
-  {
-   "id": "Scr01",
-   "type": "frame",
-   "name": "Screen",
-   "x": 800,
-   "y": 0,
-   "width": 400,
-   "height": 900,
-   "layout": "vertical",
-   "gap": 16,
-   "padding": 16,
-   "fill": "#FFFFFF",
-   "children": [
-    {
-     "id": "Plain1",
-     "type": "ref",
-     "name": "Plain",
-     "ref": "Crd01"
-    },
-    {
-     "id": "Over1",
-     "type": "ref",
-     "name": "Custom",
-     "ref": "Crd01",
-     "descendants": {
-      "Buy01/Lbl01": {
-       "content": "Buy",
-       "fill": "#FF0000"
-      }
-     }
-    },
-    {
-     "id": "Same1",
-     "type": "ref",
-     "name": "Default",
-     "ref": "Crd01",
-     "descendants": {
-      "Buy01/Lbl01": {
-       "content": "Add"
-      }
-     }
-    },
-    {
-     "id": "Hint1",
-     "type": "ref",
-     "name": "Hinted",
-     "ref": "Crd01",
-     "descendants": {
-      "Buy01/Nte01": {
-       "content": "now"
-      }
-     }
-    },
-    {
-     "id": "Quiet1",
-     "type": "ref",
-     "name": "Quiet",
-     "ref": "Crd01",
-     "descendants": {
-      "Buy01/Lbl01": {
-       "x": 5,
-       "y": 7
-      }
-     }
-    },
-    {
-     "id": "Same2",
-     "type": "ref",
-     "name": "Settled",
-     "ref": "Crd01",
-     "descendants": {
-      "Buy01/Hnt01": {
-       "content": "soon"
-      }
-     }
-    },
-    {
-     "id": "Deep1",
-     "type": "ref",
-     "name": "Deep",
-     "ref": "Pnl01",
-     "descendants": {
-      "Inn01/Buy01/Lbl01": {
-       "content": "Pay"
-      }
-     }
-    },
-    {
-     "id": "Shelf1",
-     "type": "ref",
-     "name": "Tagged",
-     "ref": "Shl01",
-     "descendants": {
-      "Tag01/LblLg": {
-       "content": "New"
-      }
-     }
-    }
-   ]
-  }
- ]
+  ],
+  "version": "2.26"
 }
