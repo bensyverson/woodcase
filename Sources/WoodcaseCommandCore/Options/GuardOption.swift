@@ -69,8 +69,9 @@ struct GuardOption: ParsableArguments {
             return try BatchGuard(rev: revision(raw, in: raw))
         }
         let node = String(raw[raw.startIndex ..< separator])
-        let rev = try revision(String(raw[raw.index(after: separator)...]), in: raw)
-        guard node != AddressArgument.documentRoot else {
+        let isDocument = node == AddressArgument.documentRoot
+        let rev = try revision(String(raw[raw.index(after: separator)...]), in: raw, isDocument: isDocument)
+        guard !isDocument else {
             return BatchGuard(rev: rev, scope: .document)
         }
         guard let address = NodeAddress(node) else {
@@ -86,17 +87,22 @@ struct GuardOption: ParsableArguments {
     /// Refuses anything that is not a revision, which is what makes a mistyped guard a
     /// message rather than a check that quietly compares two things that were never
     /// going to be equal.
-    private static func revision(_ candidate: String, in raw: String) throws -> String {
+    private static func revision(_ candidate: String, in raw: String, isDocument: Bool = false) throws -> String {
         guard candidate.count == revisionLength,
               candidate.allSatisfy({ $0.isHexDigit && !$0.isUppercase })
         else {
             throw CommandFailure(
-                message: """
-                --guard \(raw) is not a rev: a rev is \(revisionLength) lowercase hex \
-                characters, like 4f2a1b0c9d8e7f60. Read one with `woodcase get <file> <node>`, or \
-                from a row of `woodcase tree <file> --json`. To pin a named node, write \
-                --guard <node>=<rev>.
-                """,
+                message: isDocument
+                    ? """
+                    --guard \(raw) is not a docrev: a docrev is \(revisionLength) lowercase hex \
+                    characters, like 4f2a1b0c9d8e7f60. Read it from the header of `woodcase tree <file>`.
+                    """
+                    : """
+                    --guard \(raw) is not a rev: a rev is \(revisionLength) lowercase hex \
+                    characters, like 4f2a1b0c9d8e7f60. Read one with `woodcase get <file> <node>`, or \
+                    from a row of `woodcase tree <file> --json`. To pin a named node, write \
+                    --guard <node>=<rev>.
+                    """,
                 exitCode: .usage
             )
         }

@@ -48,7 +48,7 @@ public enum ViewerEndpoints {
 
     /// `GET /files/{file}/tree.json` — the settled tree, in the tree verb's `--json` form.
     ///
-    /// The body is ``TreeFormatter/json(_:revision:)`` verbatim: the same bytes
+    /// The body is ``TreeFormatter/json(_:documentRevision:pages:)`` verbatim: the same bytes
     /// `woodcase tree --json` prints, so the page's overlay and a script share one
     /// decoder. `?node=`, `?depth=`, `?expand=` and `?props=` mirror the verb's flags.
     static func tree(_ request: ViewerRequest) async throws -> HTTPResponse {

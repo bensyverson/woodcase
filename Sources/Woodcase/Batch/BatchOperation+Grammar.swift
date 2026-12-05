@@ -80,7 +80,7 @@ public extension BatchOperation {
 
     Guards
       "guard" asserts that what you read has not been moved BY ANYONE ELSE. It
-      takes the same revision "rev" takes, in one of three shapes:
+      takes the same token "rev" takes, in one of three shapes:
 
         "guard":"REV"                      pins this line's own target
         "guard":{"node":ADDR,"rev":"REV"}  pins that node's whole subtree

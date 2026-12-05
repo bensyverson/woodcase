@@ -211,7 +211,7 @@ and `isSlot` says the frame itself is a slot. The artboard map draws the same
 
 ### `GET /files/{file}/tree.json`
 
-The body is ``TreeFormatter/json(_:revision:)`` verbatim — a ``TreeReport``, byte for
+The body is ``TreeFormatter/json(_:documentRevision:pages:)`` verbatim — a ``TreeReport``, byte for
 byte what `woodcase tree --json` prints — so the page's overlay, the CLI and a script all
 decode one shape.
 
