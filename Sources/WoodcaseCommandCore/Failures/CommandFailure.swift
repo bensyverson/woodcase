@@ -164,12 +164,18 @@ struct CommandFailure: Error, Friendly, CustomStringConvertible {
             failure
         case let editing as EditingError:
             CommandFailure(
-                message: BatchErrorMessage.describe(editing, in: document, dialect: dialect(editing: file)),
+                message: staleTokenNamed(
+                    BatchErrorMessage.describe(editing, in: document, dialect: dialect(editing: file)),
+                    for: editing, editing: file
+                ),
                 exitCode: exitCode(for: editing)
             )
         case let batch as BatchError:
             CommandFailure(
-                message: BatchErrorMessage.describe(batch, in: document, dialect: dialect(editing: file)),
+                message: staleTokenNamed(
+                    BatchErrorMessage.describe(batch, in: document, dialect: dialect(editing: file)),
+                    for: batch, editing: file
+                ),
                 exitCode: exitCode(for: batch)
             )
         case let refusal as EditRefusal:
@@ -180,6 +186,12 @@ struct CommandFailure: Error, Friendly, CustomStringConvertible {
     }
 
     // MARK: - Private
+
+    /// A conflict's message, with what its token was added when it was a document revision.
+    private static func staleTokenNamed(_ message: String, for error: any Error, editing file: URL?) -> String {
+        guard let note = StaleDocumentRevisionNote.sentence(for: error, editing: file) else { return message }
+        return "\(message). \(note)"
+    }
 
     /// A planner refusal's sentence, with a lock's unlock respelled as the command to run.
     ///

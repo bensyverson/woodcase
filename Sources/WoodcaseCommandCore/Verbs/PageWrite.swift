@@ -35,6 +35,7 @@ enum PageWrite {
                     line, to: document, recorder: recorder,
                     log: ActivityLogLocation.log(for: url), file: url
                 )
+                RevisionHintNote.say(result.revisionHints, file: url)
                 let id = before ?? result.id
                 let page = id.flatMap(document.page(id:))
                 return try WriteReport(

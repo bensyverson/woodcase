@@ -218,17 +218,19 @@ enum HelpTopic: String, CaseIterable, ExpressibleByArgument {
     PINNING WHAT YOU READ
       A node's `rev` — from `woodcase get`, or a --json tree row — covers everything that node
       renders: its whole subtree, and the definitions its instances draw. Quote it back as
-      --rev <rev>, which fails the write if that node moved at all, or as --guard <rev> /
+      --rev <node rev>, which fails the write if that node moved at all, or as --guard <rev> /
       --guard <node>=<rev> / --guard document=<rev>, which fails it only if someone ELSE moved
       what you read: guards are checked once, before line 0 of a batch runs, so a batch never
       trips its own. Both are opt-in and both exit 3. A guard fits a short structural batch
       whose premise you read a moment before, not a session-long lease: nothing renews one.
+      The tree header's revision is the DOCUMENT's: as --rev it passes while current (with a
+      stderr hint) and fails on any foreign write anywhere. Quote the node's.
       Every write verb takes --dry-run: the same lock, guards, edit and settle, then the lint
       findings it would introduce, and nothing written — no revision, because none was made.
 
     THE LOOP: read, write, verify, attribute
-      woodcase tree design.pen                       # addresses, and the revision
-      woodcase set design.pen Card/Title kind.content=Hi --rev <rev> --as ana
+      woodcase tree design.pen                       # addresses; `get` or --json gives a node's rev
+      woodcase set design.pen Card/Title kind.content=Hi --rev <node rev> --as ana
       woodcase tree design.pen Card                  # the layout as it settled
       woodcase lint design.pen && woodcase shot design.pen Card --out card.png
       woodcase activity design.pen                   # who wrote what, in order

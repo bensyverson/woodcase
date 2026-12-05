@@ -56,7 +56,7 @@ public extension BatchApplier {
         log: ActivityLog? = nil,
         file: URL? = nil
     ) throws -> BatchLineResult {
-        try checkGuards([operation], in: document, log: log, file: file)
+        let pinHints = try checkGuards([operation], in: document, log: log, file: file)
         var tags: [String: String] = [:]
         let session = writingSession(editing: document, recorder: recorder)
         let outcome = try perform(operation, on: session, tags: &tags)
@@ -68,7 +68,8 @@ public extension BatchApplier {
             inverse: outcome.inverse,
             id: outcome.id,
             node: outcome.node,
-            divergences: outcome.divergences
+            divergences: outcome.divergences,
+            revisionHints: pinHints + outcome.revisionHints
         )
     }
 }

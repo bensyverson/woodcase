@@ -103,7 +103,10 @@ extension BatchApplier {
                 throw BatchError.documentRevisionConflict(expected: expected, actual: actual)
             }
         }
-        let edit = LocalEdit(operations: plan.operations, expecting: plan.expecting)
+        let edit = LocalEdit(
+            operations: plan.operations,
+            expecting: acceptingDocumentRevision(in: plan.expecting, of: session.document, into: &outcome)
+        )
         let change = if let copyRootID {
             try session.submit(edit, exemptingLocksInside: copyRootID)
         } else {
@@ -114,6 +117,35 @@ extension BatchApplier {
         outcome.divergences += plan.divergences
         if let split = connectorsSplit(by: plan.operations, in: session.document) {
             outcome.divergences.append(split)
+        }
+    }
+
+    /// Drops the expectations that quote the document's current revision, noting each.
+    ///
+    /// A `rev` is a node's revision, but the document's revision is the token the
+    /// `tree` header prints, so callers quote it. When it is the document's *current*
+    /// revision the write is right, only brittle, so it is let through with a
+    /// ``RevisionHint``. A stale one is left in the map: it matches no node, and the
+    /// session refuses it as the conflict it is.
+    ///
+    /// - Parameters:
+    ///   - expecting: The line's revisions to check, keyed by node id.
+    ///   - document: The document as the line finds it.
+    ///   - outcome: The line's answer, which collects the hints.
+    /// - Returns: The expectations still to be checked against their nodes.
+    private static func acceptingDocumentRevision(
+        in expecting: [String: String],
+        of document: EditableDocument,
+        into outcome: inout LineOutcome
+    ) -> [String: String] {
+        guard !expecting.isEmpty else { return expecting }
+        let current = document.documentRevision
+        return expecting.filter { nodeID, expected in
+            guard expected == current, let actual = document.revision(of: nodeID), actual != expected else {
+                return true
+            }
+            outcome.revisionHints.append(RevisionHint(option: .rev, token: expected))
+            return false
         }
     }
 }

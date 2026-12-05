@@ -38,23 +38,29 @@ public extension BatchApplier {
     ///   - log: The activity log, so a failure can name who wrote in between. `nil`
     ///     leaves the message without that clause rather than guessing.
     ///   - file: The .pen file being edited, which is what the log is filtered by.
+    /// - Returns: A ``RevisionHint`` for each bare pin that quoted the document's current
+    ///   revision where its node's belongs: the pin held, so the write proceeds, but it
+    ///   will fail on any foreign write anywhere.
     /// - Throws: ``BatchError/guardConflict(node:address:expected:actual:writer:)`` when a
     ///   pinned revision has moved, ``BatchError/guardNodeMissing(node:)`` when the pinned node
     ///   is not in the document, ``BatchError/guardOnTag(tag:)`` for a guard naming a
     ///   batch tag, and ``BatchError/guardWithoutTarget(verb:)`` for a bare guard on a
     ///   line that acts on no node.
+    @discardableResult
     static func checkGuards(
         _ operations: [BatchOperation],
         in document: EditableDocument,
         log: ActivityLog? = nil,
         file: URL? = nil
-    ) throws {
+    ) throws -> [RevisionHint] {
+        var hints: [RevisionHint] = []
         for operation in operations {
-            try checkGuards(
+            try hints += checkGuards(
                 operation.guards, pinning: operation.guardTarget, of: operation.verb.rawValue,
                 in: document, log: log, file: file
             )
         }
+        return hints
     }
 
     /// Checks guards a *caller* carries rather than a line — `woodcase apply --guard`.
@@ -73,7 +79,9 @@ public extension BatchApplier {
     ///   - document: The document as the transaction found it.
     ///   - log: The activity log, so a failure can name who wrote in between.
     ///   - file: The .pen file being edited, which is what that log is filtered by.
+    /// - Returns: The hints ``checkGuards(_:in:log:file:)`` returns.
     /// - Throws: The same refusals ``checkGuards(_:in:log:file:)`` throws.
+    @discardableResult
     static func checkGuards(
         _ guards: [BatchGuard],
         pinning target: BatchOperation.GuardTarget,
@@ -81,10 +89,12 @@ public extension BatchApplier {
         in document: EditableDocument,
         log: ActivityLog? = nil,
         file: URL? = nil
-    ) throws {
+    ) throws -> [RevisionHint] {
+        var hints: [RevisionHint] = []
         for pin in guards {
-            try check(pin, pinning: target, of: verb, in: document, log: log, file: file)
+            try hints += check(pin, pinning: target, of: verb, in: document, log: log, file: file)
         }
+        return hints
     }
 
     // MARK: - One pin
@@ -97,7 +107,7 @@ public extension BatchApplier {
         in document: EditableDocument,
         log: ActivityLog?,
         file: URL?
-    ) throws {
+    ) throws -> [RevisionHint] {
         switch pin.scope {
         case .document:
             try checkDocument(pin, in: document, log: log, file: file)
@@ -106,23 +116,32 @@ public extension BatchApplier {
         case .target:
             switch target {
             case let .node(address):
-                try check(pin, at: address, in: document, log: log, file: file)
+                return try check(pin, at: address, acceptingDocumentRevision: true, in: document, log: log, file: file)
             case .document:
                 try checkDocument(pin, in: document, log: log, file: file)
             case .nothing:
                 throw BatchError.guardWithoutTarget(verb: verb)
             }
         }
+        return []
     }
 
     /// Checks a pin against one node's revision.
+    ///
+    /// - Parameter acceptingDocumentRevision: Whether a pin quoting the document's
+    ///   current revision holds, with a hint, as a bare pin's does: the caller quoted the
+    ///   `tree` header, which is stronger than the node match it meant. An explicit
+    ///   `<node>=<rev>` names its own token and is held to the node.
+    /// - Returns: The hint for an accepted document revision, otherwise empty.
+    @discardableResult
     private static func check(
         _ pin: BatchGuard,
         at address: NodeAddress,
+        acceptingDocumentRevision: Bool = false,
         in document: EditableDocument,
         log: ActivityLog?,
         file: URL?
-    ) throws {
+    ) throws -> [RevisionHint] {
         if let tag = address.tagName {
             throw BatchError.guardOnTag(tag: tag)
         }
@@ -143,7 +162,10 @@ public extension BatchApplier {
         guard let actual = document.revision(of: targetID) else {
             throw BatchError.guardNodeMissing(node: address.description)
         }
-        guard actual != pin.rev else { return }
+        guard actual != pin.rev else { return [] }
+        if acceptingDocumentRevision, pin.rev == document.documentRevision {
+            return [RevisionHint(option: .pin, token: pin.rev)]
+        }
         throw BatchError.guardConflict(
             node: document.page(id: targetID).map { "the page \($0.name ?? $0.id)" }
                 ?? BatchErrorMessage.name(targetID, in: document),

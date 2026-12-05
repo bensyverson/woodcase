@@ -43,6 +43,12 @@ Board (Brd01) has changed: rev was 3b26b4a88616583e, the node is now 7e235b54527
 Bare `--guard <docrev>` fails the same way; only `--guard document=<rev>` works. Fix:
 accept the document rev, or name the mistake in the error; correct the primer.
 
+> **Fixed (leaf `Q1Sj2e`).** `--rev` and a bare `--guard` accept the current document
+> revision, exit 0, with a stderr hint to quote the node's `rev`; a stale one fails and the
+> error names the token as the document's. `tree --help`, `help design` and the DocC
+> primers now point at the node `rev`. House rule: refuse when the result would be wrong,
+> hint when it is right but suboptimal.
+
 **F2. Plausible wrong answers at exit 0 or 1.**
 - `find … 'r => r.rect.w > 10'` answers "no matches" (exit 1): the unknown-member guard
   covers top-level row keys only, not `rect`, `absRect` or `props`.

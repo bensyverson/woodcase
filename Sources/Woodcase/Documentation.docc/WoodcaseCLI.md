@@ -208,7 +208,8 @@ under `--json` it goes to stderr so the answer stays one document.
 
 The default output is the tersest faithful form — an indented outline, one row per
 item. `--json` is always one flag away and gives the stable machine shape, including
-the document revision a later mutation can pass back as `--rev`. Both go to stdout and
+the document revision (and a `rev` per node, which is what a later mutation passes back
+as `--rev`). Both go to stdout and
 produce the same bytes in a pipe as in a terminal; messages, warnings and refusals go
 to stderr, so a parse never has to filter them out.
 

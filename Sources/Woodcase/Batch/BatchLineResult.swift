@@ -23,6 +23,7 @@ public struct BatchLineResult: Friendly {
     ///   - id: The id of the node it acted on.
     ///   - node: That node as the line left it.
     ///   - divergences: How the result differs from the line as it was written.
+    ///   - revisionHints: The document revisions the line quoted where a node's belongs.
     public init(
         line: Int,
         status: BatchLineStatus,
@@ -33,7 +34,8 @@ public struct BatchLineResult: Friendly {
         inverse: [EditOperation] = [],
         id: String? = nil,
         node: PenNode? = nil,
-        divergences: [WriteDivergence] = []
+        divergences: [WriteDivergence] = [],
+        revisionHints: [RevisionHint] = []
     ) {
         self.line = line
         self.status = status
@@ -45,6 +47,7 @@ public struct BatchLineResult: Friendly {
         self.id = id
         self.node = node
         self.divergences = divergences
+        self.revisionHints = revisionHints
     }
 
     /// The operation's 0-based index in the batch it came from.
@@ -118,4 +121,11 @@ public struct BatchLineResult: Friendly {
     /// Only ever populated for an ``BatchLineStatus/applied`` line: a line that failed
     /// changed nothing, so it has nothing to diverge from. See ``WriteDivergence``.
     public var divergences: [WriteDivergence]
+
+    /// The document revisions the line quoted as `rev` or a bare `guard` where a node's
+    /// belongs, and was let through on; empty for the ordinary line.
+    ///
+    /// The write is right, only brittle, so it applied: a caller says each hint beside
+    /// the answer (``RevisionHint/message(file:)``).
+    public var revisionHints: [RevisionHint]
 }

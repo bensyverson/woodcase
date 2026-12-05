@@ -110,12 +110,13 @@ struct Apply: AsyncParsableCommand {
                         pins, pinning: .document, of: "apply",
                         in: document, log: log, file: url
                     )
-                    try BatchApplier.checkGuards(
+                    let hints = try BatchApplier.checkGuards(
                         Apply.guardedLines(of: operations, retrying: previousReport),
                         in: document,
                         log: log,
                         file: url
                     )
+                    RevisionHintNote.say(hints, file: url)
                 } catch {
                     throw CommandFailure.describing(error, in: document, editing: url)
                 }
@@ -140,6 +141,7 @@ struct Apply: AsyncParsableCommand {
         }
 
         let report = outcome.value
+        RevisionHintNote.say(report.lines.flatMap(\.revisionHints), file: url)
         OutsideWriteNote.report(outcome, json: output.json)
         try print(output.json ? BatchReportFormatter.json(report) : BatchReportFormatter.text(report))
         RootOverlapWarnings.report(report.warnings ?? [])

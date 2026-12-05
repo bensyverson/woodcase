@@ -96,7 +96,10 @@ struct HelpCommandTests {
     /// rule cannot tell a lock from a broken file, nor find the unlock it must write first.
     /// Raised to 160 for pages: a path that names none means the first, and a reader who
     /// does not know it can lead a path with a page cannot address a later page's node.
-    private static let designTopicLineBudget = 160
+    /// Raised to 162 for revisions (leaf `Q1Sj2e`): the tree header's revision is the
+    /// document's, and an agent that quotes it as `--rev` meets a hint or a refusal it cannot
+    /// explain unless the topic says which token to quote.
+    private static let designTopicLineBudget = 162
 
     @Test("`woodcase help design` needs no file, and stays inside its budget")
     func designTopicFitsAScreen() throws {

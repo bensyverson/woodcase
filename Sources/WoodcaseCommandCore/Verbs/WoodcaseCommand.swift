@@ -35,7 +35,8 @@ package struct WoodcaseCommand: AsyncParsableCommand {
 
         START HERE with `woodcase tree design.pen`. It prints one row per node — type, \
         name, the settled rectangle, and the id — and every row's address is one any \
-        other verb accepts; its header line carries the revision to quote back with \
+        other verb accepts; its header line carries the document's revision, and \
+        `woodcase get` or `tree --json` a node's `rev`, which is what to quote back with \
         --rev on the write that follows.
 
         THEN `woodcase help design` for the flex-first layout rules, addressing, batch \

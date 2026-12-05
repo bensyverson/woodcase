@@ -60,7 +60,7 @@ struct TreeCommandTests {
         #expect(!fitting.contains("⚠"))
     }
 
-    @Test("The header's revision is the document revision --rev will be checked against")
+    @Test("The header's revision is the document revision, which is not the token --rev compares")
     func headerCarriesTheDocumentRevision() throws {
         let fixture = try CommandFixture(fixture: "batch.pen")
         let text = try fixture.run("tree", fixture.file.path)

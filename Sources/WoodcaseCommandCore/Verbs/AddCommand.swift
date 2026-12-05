@@ -97,6 +97,7 @@ struct AddCommand: AsyncParsableCommand {
                         log: ActivityLogLocation.log(for: url),
                         file: url
                     )
+                    RevisionHintNote.say(result.revisionHints, file: url)
                     let warnings = RootOverlapWarnings.lines(
                         since: overlapping, in: document, file: url.path
                     )

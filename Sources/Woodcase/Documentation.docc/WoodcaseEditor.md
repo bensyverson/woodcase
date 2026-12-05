@@ -802,6 +802,15 @@ decide whether your change still makes sense, and re-issue it with the new token
 never to retry without `--rev`. Omitting `--rev` means "apply regardless", which is
 right for a first write and wrong for the second half of a loop.
 
+**Quote the node's `rev`, not the header's.** The revision on `tree`'s header line is the
+*document's*, and it moves under any write anywhere in the file. Quoted as `--rev` (or as a
+bare `--guard`) while it is current, it is accepted, because a document match is strictly
+stronger than a node match: the write proceeds, exits 0, and says on stderr that the token
+was the document's and that it will fail on any foreign write, so quote the node's `rev`
+instead. Once anything in the file has moved it is refused, exit 3, and the message says
+the token was the document's revision and names the node's `rev` to quote. The rule behind
+both: refuse when the result would be wrong, hint when it is right but suboptimal.
+
 **Where a token comes from.** `get`'s header line, a write's `rev` line, and the `rev`
 field on every row of `tree --json`. The text outline prints only the document
 revision, so a per-node token comes from `--json` or from `get`.

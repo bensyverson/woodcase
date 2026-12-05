@@ -17,6 +17,11 @@ import ArgumentParser
 /// woodcase set design.pen Card/Title kind.content=Hi --rev 4f2a1b0c9d8e7f60
 /// ```
 ///
+/// The token is the *node's* `rev`, from `get` or a `--json` tree row. The document
+/// revision the `tree` header prints is accepted too while it is current, with a hint on
+/// standard error, because it is strictly stronger; once anything in the file moves it is
+/// refused, and the refusal says the token was the document's (``StaleDocumentRevisionNote``).
+///
 /// Omitting it means "apply regardless", which is right for a first write and wrong
 /// for a read-then-write. The check covers the node the verb acts on — for `add` and
 /// `cp` that is the parent, and at the document root it is the whole document.

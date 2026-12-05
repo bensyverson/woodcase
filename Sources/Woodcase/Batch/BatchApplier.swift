@@ -147,6 +147,9 @@ public enum BatchApplier {
         var node: PenNode?
         /// The ways the result differs from the line as it was written.
         var divergences: [WriteDivergence] = []
+        /// The document revisions the line quoted where a node's belongs, and was let
+        /// through on.
+        var revisionHints: [RevisionHint] = []
     }
 
     private static func run(
@@ -186,7 +189,8 @@ public enum BatchApplier {
                 results[line] = BatchLineResult(
                     line: line, status: .applied,
                     created: outcome.created, path: outcome.path, inverse: outcome.inverse,
-                    id: outcome.id, node: outcome.node, divergences: outcome.divergences
+                    id: outcome.id, node: outcome.node, divergences: outcome.divergences,
+                    revisionHints: outcome.revisionHints
                 )
                 staged.append((line, outcome.operations))
             } catch {

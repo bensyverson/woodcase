@@ -76,6 +76,7 @@ struct RemoveCommand: AsyncParsableCommand {
                         log: ActivityLogLocation.log(for: url),
                         file: url
                     )
+                    RevisionHintNote.say(result.revisionHints, file: url)
                     return try WriteReport(
                         path: path,
                         id: id,

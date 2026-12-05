@@ -20,7 +20,8 @@ struct Get: AsyncParsableCommand {
         bytes and modification date alone.
 
         The first line is the node's id-form address, its name path, and its \
-        revision — quote that back with --rev on the write that follows. The JSON is \
+        revision — quote that back with --rev on the write that follows (it is the \
+        node's, not the document's). The JSON is \
         the node as the file stores it, without its children: `woodcase tree` is the \
         structural read.
 

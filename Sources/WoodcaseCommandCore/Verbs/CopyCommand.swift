@@ -167,6 +167,7 @@ struct CopyCommand: AsyncParsableCommand {
                         log: ActivityLogLocation.log(for: url),
                         file: url
                     )
+                    RevisionHintNote.say(copy.revisionHints, file: url)
                     let warnings = RootOverlapWarnings.lines(
                         since: overlapping, in: document, file: url.path
                     )
