@@ -37,10 +37,11 @@ struct SchemaCommandTests {
     private func acceptedPaths(_ fixture: CommandFixture, _ id: String) throws -> Set<String> {
         let run = try fixture.run("set", fixture.file.path, id, "kind.bogus=1", "--as", "t")
         #expect(run.status == 2, "set \(id) kind.bogus was not refused as a usage error")
-        // codegen.* since tRzkPS: the code-generation keys every node takes; note.* since
-        // DPY8DH, on the three note types.
-        let matches = run.stderr.matches(of: /`((?:common|kind|codegen|note)\.[A-Za-z]+)`/)
-        return Set(matches.map { String($0.1) })
+        // The refusal lists a dozen paths and points at `woodcase schema` for the rest (pwVyP0),
+        // so the whole set comes from the codec it is refused by.
+        let document = try EditableDocument(from: PenParser.parse(contentsOf: fixture.file))
+        let node = try #require(document.node(id: id))
+        return Set(NodePropertyCodec.paths(for: node))
     }
 
     // MARK: - The list of types
