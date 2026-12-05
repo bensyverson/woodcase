@@ -62,11 +62,7 @@ struct PenDashedBoxStroke: Shape {
         var stroke = style
         stroke.dash = fitted ? [] : dash
         guard alignment != .center else { return source.strokedPath(stroke) }
-        // A band of dashes that all have no length and butt caps covers nothing, and SwiftUI's
-        // boolean operations hand back the other path for a receiver that covers nothing.
-        let pattern = dash.count.isMultiple(of: 2) ? dash : dash + dash
-        let lengthless = pattern.enumerated().allSatisfy { !$0.offset.isMultiple(of: 2) || $0.element <= 0 }
-        guard style.lineWidth > 0, !lengthless || style.lineCap != .butt else { return Path() }
+        guard !style.coversNothing(dash: dash) else { return Path() }
         stroke.lineWidth *= 2
         let band = source.strokedPath(stroke)
         return alignment == .inside ? band.intersection(outline) : band.subtracting(outline)

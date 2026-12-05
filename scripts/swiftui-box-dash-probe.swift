@@ -48,6 +48,8 @@ struct Case: CustomStringConvertible {
     var align: String
     var cap = "butt"
     var join = "miter"
+    /// `rectangle` or `ellipse`; an ellipse is stroked by `PenStrokeRegion`, as the emitter does.
+    var shape = "rectangle"
 
     var description: String {
         "w \(w) h \(h) r \(r) dash \(dash) width \(sides.map { "\($0)" } ?? "\(width)") \(align) cap \(cap) join \(join)"
@@ -63,7 +65,7 @@ func json(_ c: Case) -> String {
     let width = c.sides.map { #"{"top": \#(n($0[0])), "right": \#(n($0[1])), "bottom": \#(n($0[2])), "left": \#(n($0[3]))}"# }
         ?? n(c.width)
     return """
-    {"version": "2.26", "children": [{"type": "rectangle", "id": "n", "x": \(margin), "y": \(margin), "width": \(n(c.w)),
+    {"version": "2.26", "children": [{"type": "\(c.shape)", "id": "n", "x": \(margin), "y": \(margin), "width": \(n(c.w)),
      "height": \(n(c.h)), "cornerRadius": [\(c.r.map(n).joined(separator: ", "))], "stroke": "#FF0000",
      "strokeWidth": \(width), "strokeAlignment": "\(c.align)", "strokeLinecap": "\(c.cap)", "strokeLinejoin": "\(c.join)",
      "strokeDash": [\(c.dash.map(n).joined(separator: ", "))]}]}
@@ -81,7 +83,10 @@ func supportPath(_ c: Case) -> Path {
     }
     let cap: CGLineCap = c.cap == "round" ? .round : c.cap == "square" ? .square : .butt
     let join: CGLineJoin = c.join == "round" ? .round : c.join == "bevel" ? .bevel : .miter
-    let style = StrokeStyle(lineWidth: c.width, lineCap: cap, lineJoin: join)
+    let style = StrokeStyle(lineWidth: c.width, lineCap: cap, lineJoin: join, dash: dash)
+    if c.shape == "ellipse" {
+        return Ellipse().penStroke(alignment, style: style).path(in: rect)
+    }
     return PenDashedBoxStroke(alignment, style: style, dash: dash, cornerRadii: cornerRadii(c.r)).path(in: rect)
 }
 
@@ -161,6 +166,11 @@ case "check":
         ("zero-length butt dashes, inner", Case(w: 100, h: 60, r: [0, 0, 0, 0], dash: [0, 10], width: 3, align: "inner")),
         ("zero-length butt dashes, outer", Case(w: 100, h: 60, r: [0, 0, 0, 0], dash: [0, 10], width: 3, align: "outer")),
         ("zero-length dashes, per side", Case(w: 200, h: 52, r: [0, 0, 0, 0], dash: [0, 10], width: 0, sides: [3, 9, 3, 9], align: "center")),
+        ("dashed per side on a 0 x 0 box is solid", Case(w: 0, h: 0, r: [0, 0, 0, 0], dash: [4, 4], width: 0, sides: [6, 6, 6, 6], align: "center")),
+        ("zero-length butt dashes on an ellipse, inner", Case(w: 100, h: 60, r: [0, 0, 0, 0], dash: [0, 10], width: 3, align: "inner", shape: "ellipse")),
+        ("zero-length butt dashes on an ellipse, outer", Case(w: 100, h: 60, r: [0, 0, 0, 0], dash: [0, 10], width: 3, align: "outer", shape: "ellipse")),
+        ("zero width on an ellipse, inner", Case(w: 100, h: 60, r: [0, 0, 0, 0], dash: [4, 4], width: 0, align: "inner", shape: "ellipse")),
+        ("zero width on an ellipse, outer", Case(w: 100, h: 60, r: [0, 0, 0, 0], dash: [4, 4], width: 0, align: "outer", shape: "ellipse")),
         ("zero-length round dashes, per side", Case(w: 200, h: 52, r: [8, 8, 8, 8], dash: [0, 10], width: 0, sides: [3, 9, 3, 9], align: "inner", cap: "round")),
     ]
     var failed = 0
