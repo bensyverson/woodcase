@@ -25,8 +25,9 @@ enum PenStrokeRenderer {
     ///     width without a box draws nothing.
     ///   - dash: The node's dash (``PenNode/strokeDash``), or `nil` for a solid stroke. A
     ///     box's dash, uniform or per side, is fitted to each of its sides (``PenBoxDashes``);
-    ///     any other shape's follows `path` from its start. A zero-area box's band, which
-    ///     has no sides, is drawn solid.
+    ///     any other shape's follows `path` from its start, as a uniform stroke's box does
+    ///     past ``PenStrokeDash/maximumFittedDashes`` (a per-side band there is solid). A
+    ///     zero-area box's band, which has no sides, is drawn solid.
     ///   - miterLimit: The node's miter limit (``PenNode/strokeMiterLimit``).
     ///   - context: The context to draw into.
     ///   - imageProvider: Resolves an image paint's URL to an image.
@@ -64,7 +65,7 @@ enum PenStrokeRenderer {
             penCap: node.strokeLinecap,
             dash: dash,
             miterLimit: CGFloat(miterLimit),
-            fittingBox: roundedBox
+            fittingBox: fittingBox(roundedBox, dash: dash)
         )
         if let band = zeroAreaBand(width: width, alignment: style.alignment, box: roundedBox) {
             paint(band, .evenOdd)

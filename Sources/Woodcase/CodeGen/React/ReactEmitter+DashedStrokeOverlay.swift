@@ -11,7 +11,9 @@ extension ReactEmitter {
     /// CSS's `dashed` border cannot say a dash's lengths or where it starts, so the stroke
     /// is an absolutely placed SVG over the node's box. A frame's or rectangle's dashes are
     /// fitted to each side (``PenBoxDashes``) and stroked as they are; a per-side band is
-    /// filled, cut into them, in its one color. A CSS ellipse strokes the renderer's own
+    /// filled, cut into them, in its one color. Past ``PenStrokeDash/maximumFittedDashes``
+    /// a box strokes its outline with a dasharray, and a per-side band is solid, as the
+    /// renderer draws them. A CSS ellipse strokes the renderer's own
     /// outline (``PenShapeGeometry``), which starts where the renderer's dashes start, with
     /// `stroke-dasharray` and `stroke-dashoffset`.
     /// An inner or outer stroke is drawn at twice its width and cut to the shape or its
@@ -63,8 +65,9 @@ extension ReactEmitter {
                 element: "path", geometry: pathData(outline), fill: "fill=\"none\"",
                 fillRule: nil, domain: .init(x: 0, y: 0, width: width, height: height), nodeID: node.id, dash: dash
             )
-            if let corners {
-                // A box's dash is fitted to each side, which a dasharray cannot say.
+            if let corners, PenBoxDashes.fits(dash: dash, rect: box, corners: corners) {
+                // A box's dash is fitted to each side, which a dasharray cannot say; past
+                // the most it fits, the dasharray runs continuously, as the renderer's does.
                 shape.strokedGeometry = pathData(PenBoxDashes.outline(dash: dash, rect: box, corners: corners))
                 shape.dash = nil
             }

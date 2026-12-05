@@ -27,7 +27,8 @@ extension SVGWriter {
     ///     `stroke-dashoffset` on a stroke paint, the dashed outline for a filled one. The
     ///     outline starts where the CG renderer's does, so the dashes land alike. A box's
     ///     dashes, fitted to each side (``PenBoxDashes``), are stroked or filled as they are,
-    ///     a per-side band cut into them.
+    ///     a per-side band cut into them; past ``PenStrokeDash/maximumFittedDashes`` a box
+    ///     takes the dasharray too, as the CG renderer dashes it continuously.
     ///   - miterLimit: The node's miter limit (``PenNode/strokeMiterLimit``), written as
     ///     `stroke-miterlimit` on a mitered stroke paint.
     /// - Returns: The stroke's elements, one per paint.
@@ -52,7 +53,8 @@ extension SVGWriter {
         guard let width = strokable.uniformStrokeWidth.map({ CGFloat($0) }), width > 0 else { return [] }
         let style = PenStrokeRenderer.Style(
             width: width, alignment: alignment, penJoin: strokable.strokeLinejoin, penCap: strokable.strokeLinecap,
-            dash: dash, miterLimit: CGFloat(miterLimit), fittingBox: roundedBox
+            dash: dash, miterLimit: CGFloat(miterLimit),
+            fittingBox: PenStrokeRenderer.fittingBox(roundedBox, dash: dash)
         )
         if let band = PenStrokeRenderer.zeroAreaBand(width: width, alignment: alignment, box: roundedBox) {
             return paint(fills, through: SVGShape(path: band, rule: .evenOdd), domain: domain)
@@ -60,8 +62,8 @@ extension SVGWriter {
 
         let cut = alignmentCut(style, path: path)
         // A box's dashes are fitted to each side, which a dasharray cannot say: the stroke
-        // draws them as they are.
-        let fitted = style.dash != nil && roundedBox != nil
+        // draws them as they are, unless there are too many to fit.
+        let fitted = style.dash != nil && style.fittingBox != nil
         let d = fitted ? style.dashed(path).svgPathData : path.svgPathData
         return fills.all.flatMap { fill -> [SVGElement] in
             var layers: [SVGElement]

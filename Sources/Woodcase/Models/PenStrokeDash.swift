@@ -17,8 +17,9 @@ import Foundation
 ///
 /// The lengths alternate dash, gap, dash, … in points, as SVG's `stroke-dasharray` and
 /// CoreGraphics' `setLineDash` read them, so an odd count repeats: `[8, 4, 2, 4]` is a
-/// dash-dot, and `[0, 6]` with round caps a row of dots. The dashes flow continuously round
-/// the whole outline from where SVG starts each shape, clockwise on screen (see
+/// dash-dot, and `[0, 6]` with round caps a row of dots. A rectangle's or frame's dash is
+/// fitted to each side, as Pen draws it (``fittedDashes(along:)``); every other shape's
+/// flows continuously round its outline from where SVG starts it, clockwise on screen (see
 /// <doc:PenRendering>).
 ///
 /// ```swift
@@ -47,7 +48,8 @@ public struct PenStrokeDash: Friendly {
     public var lengths: [Double]
 
     /// How far into the pattern the stroke starts, in points: an offset of a dash's
-    /// length makes the stroke open with the gap after it.
+    /// length makes the stroke open with the gap after it. A rectangle's or frame's dash
+    /// fitted to each side ignores it, as Pen has no offset.
     public var phase: Double
 
     /// Why a written dash cannot be drawn.

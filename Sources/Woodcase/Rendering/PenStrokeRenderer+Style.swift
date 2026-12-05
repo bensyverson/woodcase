@@ -22,7 +22,9 @@ extension PenStrokeRenderer {
         /// (``PenNode/strokeMiterLimit``), Pen's 4 by default.
         var miterLimit = CGFloat(PenNode.defaultMiterLimit)
         /// The box a rectangle's or frame's dash is fitted to, side by side
-        /// (``PenBoxDashes``); `nil` for any other shape, whose dash runs continuously.
+        /// (``PenBoxDashes``); `nil` for any other shape, and for a box past
+        /// ``PenStrokeDash/maximumFittedDashes`` (``PenStrokeRenderer/fittingBox(_:dash:)``), whose dash
+        /// runs continuously.
         var fittingBox: RoundedBox?
 
         /// The CoreGraphics line join.

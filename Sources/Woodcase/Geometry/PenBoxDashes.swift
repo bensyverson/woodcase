@@ -18,6 +18,20 @@ import Foundation
 ///
 /// Every other shape is dashed continuously from where it starts (``PenStrokeRenderer/Style/dashed(_:)``).
 enum PenBoxDashes {
+    /// Whether `dash` is fitted to the box's sides: whether its four sides together hold at
+    /// most ``PenStrokeDash/maximumFittedDashes``. A box past it is dashed continuously,
+    /// as every other shape is, on every target.
+    ///
+    /// - Parameters:
+    ///   - dash: The node's dash.
+    ///   - rect: The node's box.
+    ///   - corners: Its corner radii, before clamping to the box.
+    /// - Returns: Whether the box's dashes are fitted.
+    static func fits(dash: PenStrokeDash, rect: PenRect, corners: PenCornerRadius.Corners) -> Bool {
+        let count = sides(of: rect, corners: corners).reduce(0.0) { $0 + dash.fittedDashCount(along: length(of: $1)) }
+        return count <= Double(PenStrokeDash.maximumFittedDashes)
+    }
+
     /// The open subpaths a uniform stroke on a box strokes for `dash`: one per dash, each
     /// corner's dash one subpath turning its corner.
     ///
@@ -152,6 +166,11 @@ enum PenBoxDashes {
             defer { offset += length }
             guard range.lowerBound <= offset + length + 1e-9 else { continue }
             let a = min(max(range.lowerBound - offset, 0), length), b = max(a, min(range.upperBound - offset, length))
+            // A dash that starts where this segment ends starts on the next one; only a
+            // zero-length dash is a point.
+            if !started, a == b, range.upperBound > range.lowerBound {
+                continue
+            }
             if !started {
                 elements.append(.command(.move(to: segment.point(at: a))))
                 started = true

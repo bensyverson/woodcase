@@ -172,6 +172,8 @@ extension PenStrokeRenderer {
 extension PenStrokeRenderer {
     /// The region a per-side stroke covers (``perSideRing(widths:alignment:box:)``), cut to
     /// its dashes when it has one (``PenBoxDashes/dashedRegion(_:dash:box:)``); to fill even-odd.
+    /// A band is not one outline a dash can flow round, so past
+    /// ``PenStrokeDash/maximumFittedDashes`` it is drawn solid.
     ///
     /// - Parameters:
     ///   - widths: The stroke's width per side.
@@ -180,7 +182,21 @@ extension PenStrokeRenderer {
     ///   - dash: The node's dash, or `nil` for a solid stroke.
     static func perSideRegion(widths: SideWidths, alignment: PenStrokeAlign, box: RoundedBox, dash: PenStrokeDash?) -> CGPath {
         let ring = perSideRing(widths: widths, alignment: alignment, box: box)
-        guard let dash else { return ring }
+        guard let dash, fittingBox(box, dash: dash) != nil else { return ring }
         return PenBoxDashes.dashedRegion(ring, dash: dash, box: box)
+    }
+
+    /// `box`, when a dash on it is fitted to its sides (``PenBoxDashes/fits(dash:rect:corners:)``):
+    /// with no dash, or one of at most ``PenStrokeDash/maximumFittedDashes``. `nil` for no
+    /// box, or one whose dash runs continuously instead.
+    ///
+    /// - Parameters:
+    ///   - box: The node's box and corner radii, when it is box-shaped.
+    ///   - dash: The node's dash.
+    /// - Returns: The box to fit the dash to.
+    static func fittingBox(_ box: RoundedBox?, dash: PenStrokeDash?) -> RoundedBox? {
+        guard let box else { return nil }
+        guard let dash else { return box }
+        return PenBoxDashes.fits(dash: dash, rect: box.rect, corners: box.corners) ? box : nil
     }
 }

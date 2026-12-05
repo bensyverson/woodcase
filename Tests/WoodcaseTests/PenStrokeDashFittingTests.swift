@@ -56,4 +56,36 @@ struct PenStrokeDashFittingTests {
     func shortSide() {
         expectClose(dashes([10, 10], along: 4), [0 ... 1, 3 ... 4])
     }
+
+    @Test("Round-capped dots land exactly on both corners of a long side")
+    func dotsLandOnCornersOfLongSides() throws {
+        var misses: [String] = []
+        for length in [999.7, 12345.6, 32000.3] {
+            let drawn = dashes([0, 8], along: length)
+            let last = try #require(drawn.last)
+            if drawn.first != 0 ... 0 || length - last.upperBound >= 1e-6 {
+                misses.append("\(length): last \(last)")
+            }
+        }
+        #expect(misses.isEmpty, "\(misses)")
+    }
+
+    @Test("A dash a file may hold, of tiny lengths, is counted without trapping and not fitted")
+    func tinyLengthsDoNotTrap() {
+        let written = AnyCodable.array([.double(1e-300), .double(1e-300)])
+        #expect(PenStrokeDash.problem(in: written) == nil, "a file may hold it")
+        let dash = PenStrokeDash(lengths: [1e-300, 1e-300], phase: 0)
+        #expect(dash.fittedDashCount(along: 100) > Double(PenStrokeDash.maximumFittedDashes))
+        #expect(dash.fittedDashes(along: 100).isEmpty)
+    }
+
+    @Test("A side is fitted up to the most dashes, and not past it")
+    func fittedUpToTheCap() {
+        let dash = PenStrokeDash(lengths: [1, 1], phase: 0)
+        // Each period of [1, 1] opens one dash, and the closing half dash adds one.
+        let atCap = Double(PenStrokeDash.maximumFittedDashes - 1) * 2
+        #expect(dash.fittedDashCount(along: atCap) == Double(PenStrokeDash.maximumFittedDashes))
+        #expect(dash.fittedDashes(along: atCap).count == PenStrokeDash.maximumFittedDashes)
+        #expect(dash.fittedDashes(along: atCap + 2).isEmpty)
+    }
 }
