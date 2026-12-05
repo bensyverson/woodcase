@@ -86,11 +86,8 @@ position, and `tree` and `find` rows name its two ends (``TreeRow/Connection``).
 Beyond Pen's keys, a connection takes a **routing** and two **arrowheads**, Woodcase's own
 format extension (Penumbra ruling R11) stored in `metadata.woodcase` and written at
 `kind.routing`, `kind.startArrowhead` and `kind.endArrowhead` (``PenNode/connectionStyle``;
-<doc:PenMetadataNamespace>). Pen drops a connection entirely when it opens a file, which
-lint reports as `pen-deletes-connection` (<doc:WoodcaseLint>), so no choice of storage
-inside the node survives Pen; the metadata keys were chosen so the connection keeps exactly
-the keys Pen's validator accepts, and so the keys get the namespace's authoring check,
-schema rows and lint for free. ``PenNode/ConnectionData/Routing`` is `straight` or `elbow`;
+<doc:PenMetadataNamespace>), so the keys get the namespace's authoring check, schema rows
+and lint for free. ``PenNode/ConnectionData/Routing`` is `straight` or `elbow`;
 ``PenNode/ConnectionData/Arrowhead`` is `none`, `triangle`, `chevron` or `circle`. A file
 with none of the keys draws straight and bare, as it always did; an editor creating a
 connector writes ``PenNode/ConnectionData/Style/newConnector`` (elbow, a triangle at the
@@ -98,6 +95,49 @@ target). An editor redraws the connectors a change moved through
 ``PenConnectionIndex``, and hit-tests one on its route
 (``PenLayoutEngine/connectionBandContains(_:of:canvasRects:tolerance:)``), not its
 meaningless layout rect.
+
+#### A file stores a connection as a path
+
+Pen draws no `connection` and deletes every one when it saves a file (Pen 2.0 and the
+`pen` CLI alike, checked 2026-12-04), so a file never holds one. Every file write
+(``PenParser/encodeForFile(_:connectorRoutes:)``) stores each connection as a `path`
+(``PenDocument/storingConnectorsAsPaths(routes:)``), which Pen keeps and draws, and every
+parse reads that path back as the connection. ``PenNode/ConnectionData`` stays the model:
+nothing that edits, lays out or draws a connection sees the path.
+
+```json
+{"type": "path", "id": "cAB", "x": 100, "y": 18, "width": 97.76, "height": 14,
+ "geometry": "M0 7 L97.76 7 M83.76 14 L97.76 7 L83.76 0",
+ "stroke": "#18181B", "strokeWidth": 2,
+ "metadata": {"type": "woodcase", "woodcase": {"endArrowhead": "triangle",
+   "connector": {"source": {"path": "rA", "anchor": "right"},
+                 "target": {"path": "rB", "anchor": "left"}}}}}
+```
+
+- **The ends** are in `metadata.woodcase.connector` (``PenNode/ConnectionData/Ends``),
+  which Pen keeps through a save; the routing and arrowhead keys stay beside them.
+- **The geometry** is the connection as Woodcase routes it, in the path's own frame: `x`
+  and `y` are the outline's top-left on the canvas, `width` and `height` its size. A
+  writer that has laid the document out hands its routes over (``PenConnectorRoutes``);
+  one that has not is laid out by the write itself, only when the document has a
+  connection. A connection with no route — an end naming no node — is written with no
+  geometry: Pen draws nothing for it, as Woodcase does not, and it is still read back.
+- **The arrowheads** are stroked, never filled, since a fill would also fill an elbow's
+  polygon: a triangle is shown in Pen as the open chevron of the same size
+  (``PenNode/ConnectionData/Style/penOutlineStyle``), a circle as a ring the line stops
+  at. Woodcase draws its own arrowheads from the model.
+- **Reading** keeps the path's stroke keys, so a restyle in Pen survives, and drops its
+  position, size, geometry, fill and effects: the line looks stale in Pen after an edit
+  there until Woodcase writes the file again, and a reshape in Pen is routed over. A
+  connector key that is not two ends, each with a path and a known anchor, leaves an
+  ordinary path from a file; authored, it is refused.
+- **A legacy `connection` node**, at any version, still reads, and the next write stores it
+  as a path. Nothing reports it: the model cannot tell the two apart, and the next write
+  fixes the file. `woodcase migrate --force` rewrites a file that has no other edit due.
+
+A single node printed on its own (`woodcase get`) and every internal encoding (an edit
+operation, the activity log, a CRDT operation, a clip's subtree) keep the `connection`
+form; only a whole document written as a file is stored this way.
 
 ### The version gate
 
@@ -154,10 +194,10 @@ both versions, and leaves what is on disk as it was:
 | ``PenFileTransaction/save(_:changes:to:log:timeout:)`` | when the file on disk, or the snapshot being saved, declares such a version |
 | ``PenFileTransaction`` `create` and `migrate`, ``PenFileMigrator`` | before anything is written, `--force` or not |
 | ``PenBundle`` `convert`, `export` and `embed` | before any folder is made or file downloaded |
-| ``PenParser/encodeForFile(_:)`` | for such a ``PenDocument``, so an app that writes the bytes itself is refused too |
+| ``PenParser/encodeForFile(_:connectorRoutes:)`` | for such a ``PenDocument``, so an app that writes the bytes itself is refused too |
 
 ``PenBundle/copy(_:to:history:)`` is allowed: it copies `document.pen` byte for byte.
-``PenParser/encode(_:)`` and ``PenParser/encodeCanonical(_:)`` encode any document, for
+``PenParser/encode(_:)`` and ``PenParser/encodeCanonical(_:connectorRoutes:)`` encode any document, for
 printing and comparing; never write their output over a .pen file. An app that wants to
 open such a document view-only asks ``PenDocument/formatRelation`` and its
 ``PenFormatVersion/Relation/isReadOnly``, or ``PenDocument/requireWritableFormat(at:)``.
@@ -342,7 +382,7 @@ Two boards of different pages usually sit at the same `x` and `y`, so a node's r
 - **A question about a canvas takes a page**, the first when none is named: ``PenLayoutEngine/canvasRects(in:layoutRects:pageID:)``, ``PenLayoutEngine/connectionEndpointRects(in:layoutRects:pageID:)``, a whole-canvas render, ``EditableDocument/board(at:onPage:)``, ``RootOverlap/roots(in:pageID:textMeasurer:)``.
 - **Nothing joins two pages.** A selection spanning pages has no painted extent and draws no PNG or SVG; a connection naming a node of another page has no route and is not drawn; ``RootOverlap`` and the `artboard-overlap` check pair the boards of one page.
 
-The editing store holds and edits every page (<doc:EditingDocuments>, *Pages*), ``DocumentMerge`` merges them (<doc:MergingDocuments>, *Pages*), and an app's save, ``PenFileTransaction/create(at:document:identity:log:effect:)``, a migration and ``PenParser/encodeForFile(_:)`` write them. So does ``PenFileTransaction``'s `run`, and so every editing verb and script. The bundle writers (convert, embed, export) walk every page: an image or font only page two draws is copied, downloaded or exported with the rest, and every page keeps its id and name (<doc:PenBundles>). `render` and `shot` draw every page's boards. `generate` and the viewer cover every page too (the viewer lists them as tabs, <doc:WoodcaseViewer>, *Pages*), so no verb says anything about pages. Lint names what Pen changes in a page on save: keys it strips (`page-key-stripped`) and a blank name it replaces (`page-name-blank`).
+The editing store holds and edits every page (<doc:EditingDocuments>, *Pages*), ``DocumentMerge`` merges them (<doc:MergingDocuments>, *Pages*), and an app's save, ``PenFileTransaction/create(at:document:identity:log:effect:)``, a migration and ``PenParser/encodeForFile(_:connectorRoutes:)`` write them. So does ``PenFileTransaction``'s `run`, and so every editing verb and script. The bundle writers (convert, embed, export) walk every page: an image or font only page two draws is copied, downloaded or exported with the rest, and every page keeps its id and name (<doc:PenBundles>). `render` and `shot` draw every page's boards. `generate` and the viewer cover every page too (the viewer lists them as tabs, <doc:WoodcaseViewer>, *Pages*), so no verb says anything about pages. Lint names what Pen changes in a page on save: keys it strips (`page-key-stripped`) and a blank name it replaces (`page-name-blank`).
 
 A `variants` node, an axis-map `reusable` and `ref.variant` round-trip as written, and a `ref` to a set draws one of its variants (*Variants*, under Stage 3). Code generation leaves sets out. A dash is written in format 2.26's own `strokeDash`, wherever a file kept it (<doc:PenMetadataNamespace>, *A dash is written natively*).
 

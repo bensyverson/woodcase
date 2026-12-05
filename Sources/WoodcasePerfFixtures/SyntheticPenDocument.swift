@@ -52,7 +52,7 @@ public enum SyntheticPenDocument {
     ///
     /// - Parameter nodeCount: How many nodes the document should contain, counting
     ///   artboards, rows and text leaves alike. Zero produces an empty document.
-    /// - Returns: The document, ready to hand to ``PenParser/encodeForFile(_:)``.
+    /// - Returns: The document, ready to hand to ``PenParser/encodeForFile(_:connectorRoutes:)``.
     public static func make(nodeCount: Int) -> PenDocument {
         var identifier = 0
         var remaining = max(0, nodeCount)

@@ -195,7 +195,7 @@ public enum PenParser {
     /// Encodes a ``PenDocument`` to JSON data.
     ///
     /// This is for comparing and passing documents around, and checks no version: never
-    /// write its output over a .pen file. ``encodeForFile(_:)`` makes a file's bytes.
+    /// write its output over a .pen file. ``encodeForFile(_:connectorRoutes:)`` makes a file's bytes.
     ///
     /// Every text's underline and strikethrough are written protected from Pen
     /// (``PenDocument/protectingTextDecoration()``), as every parse reads them, and every
@@ -218,21 +218,33 @@ public enum PenParser {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// Encodes the bytes of a .pen file: ``encodeCanonical(_:)``, refused for a document
-    /// this build may only read.
+    /// Encodes the bytes of a .pen file: ``encodeCanonical(_:connectorRoutes:)``, refused for
+    /// a document this build may only read.
     ///
     /// Every writer of a file goes through here — ``PenFileTransaction``,
     /// ``PenFileMigrator``, and an app that writes the bytes itself, such as an
     /// `NSDocument` making a copy.
     ///
-    /// - Parameter value: The document to write. A value that is not a ``PenDocument``
-    ///   declares no version, and is encoded as it is.
+    /// Every connection is written as the `path` Pen keeps
+    /// (``PenDocument/storingConnectorsAsPaths(routes:)``), drawn along `connectorRoutes`.
+    /// A writer that has laid the document out passes the routes from its layout; with
+    /// none, the document is laid out here to find them
+    /// (``PenConnectorRoutes/settling(_:textMeasurer:)-(PenDocument,_)``), and only when it
+    /// has a connection.
+    ///
+    /// - Parameters:
+    ///   - value: The document to write. A value that is not a ``PenDocument`` declares no
+    ///     version, and is encoded as it is.
+    ///   - connectorRoutes: Each connection's route on its page's canvas, or `nil` to
+    ///     route them here.
     /// - Returns: UTF-8 encoded JSON data, ending in a newline.
     /// - Throws: ``PenFormatWriteRefusal``, naming no file, for a ``PenDocument`` of a
-    ///   newer minor or another major version; what ``encodeCanonical(_:)`` throws.
-    public static func encodeForFile(_ value: some Encodable) throws -> Data {
+    ///   newer minor or another major version; what ``encodeCanonical(_:connectorRoutes:)`` throws.
+    public static func encodeForFile(
+        _ value: some Encodable, connectorRoutes: PenConnectorRoutes? = nil
+    ) throws -> Data {
         try (value as? PenDocument)?.requireWritableFormat(at: nil)
-        return try encodeCanonical(value)
+        return try encodeCanonical(value, connectorRoutes: connectorRoutes)
     }
 
     /// Encodes a value the way a .pen file is laid out on disk: sorted keys, two-space
@@ -245,20 +257,35 @@ public enum PenParser {
     /// comes out in the same layout, but as Woodcase holds it: a dash stays in
     /// `metadata.woodcase.strokeDash`, which every parse reads, since only a whole
     /// ``PenDocument`` is spelled as a file writes it. A document of any version is encoded,
-    /// which is why this is for printing: to write a file, use ``encodeForFile(_:)``,
+    /// which is why this is for printing: to write a file, use ``encodeForFile(_:connectorRoutes:)``,
     /// which checks the version.
     ///
-    /// - Parameter value: The document, or the fragment of one, to encode.
+    /// A whole document's connections are written as the paths Pen keeps
+    /// (``PenDocument/storingConnectorsAsPaths(routes:)``), as
+    /// ``encodeForFile(_:connectorRoutes:)`` says; a fragment's stay `connection` nodes, as
+    /// Woodcase holds them.
+    ///
+    /// - Parameters:
+    ///   - value: The document, or the fragment of one, to encode.
+    ///   - connectorRoutes: A document's connection routes, or `nil` to lay it out and
+    ///     route them here when it has a connection.
     /// - Returns: UTF-8 encoded JSON data, ending in a newline.
     /// - Throws: ``PenNestingRefusal`` for a tree nested too deeply to write; otherwise
     ///   whatever `JSONEncoder` throws.
-    public static func encodeCanonical(_ value: some Encodable) throws -> Data {
+    public static func encodeCanonical(
+        _ value: some Encodable, connectorRoutes: PenConnectorRoutes? = nil
+    ) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
         // A whole document's text decoration is protected from Pen on the way out, as
         // `encode(_:)` protects it (``PenDocument/protectingTextDecoration()``).
-        // Its dashes are spelled in the format's own key (``PenDocument/spellingStrokeDashes()``).
-        let protected: any Encodable = (value as? PenDocument)?.protectingTextDecoration().spellingStrokeDashes() ?? value
+        // Its connections are stored as paths, and then every dash, a connector path's a
+        // Pen user gave it included, is spelled in the format's own key
+        // (``PenDocument/spellingStrokeDashes()``).
+        let protected: any Encodable = try (value as? PenDocument).map { document in
+            let routes = document.hasConnection ? connectorRoutes ?? PenConnectorRoutes.settling(document) : PenConnectorRoutes()
+            return try document.storingConnectorsAsPaths(routes: routes).protectingTextDecoration().spellingStrokeDashes()
+        } ?? value
         do {
             let pretty = try String(decoding: encoder.encode(protected), as: UTF8.self)
             return Data((tightenKeySeparators(in: pretty) + "\n").utf8)

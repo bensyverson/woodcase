@@ -85,6 +85,18 @@ public extension PenNode.ConnectionData {
         guard let width = uniformStrokeWidth,
               let route = route(in: rects, routing: style.routing, margin: style.elbowMargin(strokeWidth: width))
         else { return nil }
+        return drawing(along: route, style: style)
+    }
+
+    /// What the connection paints along a route already found, tipped as `style` says.
+    ///
+    /// - Parameters:
+    ///   - route: The route, anchor to anchor, on the canvas.
+    ///   - style: The arrowheads (``PenNode/connectionStyle``); its routing plays no part.
+    /// - Returns: The drawing, or `nil` when the stroke's width is per side, which no
+    ///   connector draws. A stroke of no width gets no arrowheads.
+    func drawing(along route: Route, style: Style) -> Drawing? {
+        guard let width = uniformStrokeWidth else { return nil }
         var line = route.points
         let reversed = Array(line.reversed())
         // A stroke too thin to paint paints no arrowheads either.
@@ -123,7 +135,7 @@ public extension PenNode.ConnectionData {
 
     /// The polyline with `distance` taken off its end, along its runs; at least its first
     /// point, twice, when it is shorter than that.
-    private static func cutting(_ points: [PenPoint], by distance: Double) -> [PenPoint] {
+    static func cutting(_ points: [PenPoint], by distance: Double) -> [PenPoint] {
         var points = points
         var remaining = distance
         while remaining > 0, points.count >= 2 {

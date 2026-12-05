@@ -26,7 +26,7 @@ import Foundation
 public enum PenFileMigrator {
     /// The result of migrating one file's bytes.
     public struct Outcome: Friendly {
-        /// The migrated document, encoded by ``PenParser/encodeForFile(_:)``.
+        /// The migrated document, encoded by ``PenParser/encodeForFile(_:connectorRoutes:)``.
         public let data: Data
 
         /// The `version` the source declared, or `nil` if it declared none or

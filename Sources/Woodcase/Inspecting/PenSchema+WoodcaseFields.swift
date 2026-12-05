@@ -128,7 +128,7 @@ public extension PenSchema {
         shape: PenPropertyShape(
             forms: PenNode.ConnectionData.Routing.allCases.map { .spelling($0.rawValue) },
             detail: "straight runs anchor to anchor; elbow runs along the axes, leaving and entering "
-                + "perpendicular to the anchors' sides. Pen drops connections, so this is Woodcase's own",
+                + "perpendicular to the anchors' sides. Woodcase's own key; a file stores the connection as a path Pen keeps",
             example: #""elbow""#
         ),
         default: .string(PenNode.ConnectionData.Style.plain.routing.rawValue)

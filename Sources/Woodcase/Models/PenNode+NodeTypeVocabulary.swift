@@ -44,7 +44,7 @@ public extension PenNode.NodeType {
         case .line:
             "a straight line; it is drawn by its stroke, and takes no fill"
         case .connection:
-            "a connector between anchors on two nodes, drawn by its stroke"
+            "a connector between anchors on two nodes; a file stores it as a path"
         }
     }
 }

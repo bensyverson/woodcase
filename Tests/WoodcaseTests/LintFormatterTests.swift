@@ -97,7 +97,6 @@ struct LintFormatterTests {
             "page-key-stripped",
             "page-name-blank",
             "paint-blend-lowest",
-            "pen-deletes-connection",
             "pen-drops-override",
             "per-side-stroke-on-shape",
             "pipeline",

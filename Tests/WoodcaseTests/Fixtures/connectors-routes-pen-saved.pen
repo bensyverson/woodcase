@@ -1,0 +1,210 @@
+{
+  "version": "2.26",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "frame",
+          "id": "Board",
+          "x": 0,
+          "y": 0,
+          "name": "Board",
+          "width": 640,
+          "height": 420,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "type": "rectangle",
+              "cornerRadius": 8,
+              "id": "Start",
+              "x": 40,
+              "y": 40,
+              "name": "Start",
+              "fill": "#DBEAFE",
+              "width": 120,
+              "height": 60
+            },
+            {
+              "type": "rectangle",
+              "cornerRadius": 8,
+              "id": "Ahead",
+              "x": 260,
+              "y": 40,
+              "name": "Ahead",
+              "fill": "#DCFCE7",
+              "width": 120,
+              "height": 60
+            },
+            {
+              "type": "rectangle",
+              "cornerRadius": 8,
+              "id": "Below",
+              "x": 260,
+              "y": 180,
+              "name": "Below",
+              "fill": "#FEF9C3",
+              "width": 120,
+              "height": 60
+            },
+            {
+              "type": "rectangle",
+              "cornerRadius": 8,
+              "id": "Behind",
+              "x": 40,
+              "y": 300,
+              "name": "Behind",
+              "fill": "#FCE7F3",
+              "width": 120,
+              "height": 60
+            },
+            {
+              "type": "frame",
+              "id": "Card",
+              "x": 460,
+              "y": 160,
+              "name": "Card",
+              "width": 140,
+              "height": 100,
+              "fill": "#F4F4F5",
+              "layout": "none",
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "Dot",
+                  "x": 50,
+                  "y": 30,
+                  "name": "Dot",
+                  "fill": "#A1A1AA",
+                  "width": 40,
+                  "height": 40
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "path",
+          "id": "Plain",
+          "x": 160,
+          "y": 70,
+          "name": "plain straight",
+          "metadata": {
+            "type": "woodcase",
+            "woodcase": {
+              "connector": {
+                "source": {
+                  "anchor": "right",
+                  "path": "Start"
+                },
+                "target": {
+                  "anchor": "left",
+                  "path": "Ahead"
+                }
+              }
+            }
+          },
+          "geometry": "M0 0l100 0",
+          "width": 100,
+          "height": 0,
+          "stroke": "#18181B",
+          "strokeWidth": 2
+        },
+        {
+          "type": "path",
+          "id": "Step",
+          "x": 100,
+          "y": 100,
+          "name": "elbow, arrow at the target",
+          "metadata": {
+            "type": "woodcase",
+            "woodcase": {
+              "connector": {
+                "source": {
+                  "anchor": "bottom",
+                  "path": "Start"
+                },
+                "target": {
+                  "anchor": "left",
+                  "path": "Below"
+                }
+              },
+              "endArrowhead": "triangle",
+              "routing": "elbow"
+            }
+          },
+          "geometry": "M0 0l0 110 157.76 0m-14 7l14-7-14-7",
+          "width": 157.76,
+          "height": 117,
+          "stroke": "#2563EB",
+          "strokeWidth": 2
+        },
+        {
+          "type": "path",
+          "id": "Around",
+          "x": 15,
+          "y": 62.5,
+          "name": "elbow behind, circle to chevron",
+          "metadata": {
+            "type": "woodcase",
+            "woodcase": {
+              "connector": {
+                "source": {
+                  "anchor": "right",
+                  "path": "Ahead"
+                },
+                "target": {
+                  "anchor": "left",
+                  "path": "Behind"
+                }
+              },
+              "endArrowhead": "chevron",
+              "routing": "elbow",
+              "startArrowhead": "circle"
+            }
+          },
+          "geometry": "M380 7.5l10 0 0 130-390 0 0 130 23.5 0m356.5-260c0 4.14-3.36 7.5-7.5 7.5-4.14 0-7.5-3.36-7.5-7.5 0-4.14 3.36-7.5 7.5-7.5 4.14 0 7.5 3.36 7.5 7.5z m-373.5 268.5l17-8.5-17-8.5",
+          "width": 390,
+          "height": 276,
+          "stroke": "#DB2777",
+          "strokeWidth": 3,
+          "strokeLinejoin": "round"
+        },
+        {
+          "type": "path",
+          "id": "Nested",
+          "x": 382.22,
+          "y": 185.21,
+          "name": "straight into a nested node, arrows both ends",
+          "metadata": {
+            "type": "woodcase",
+            "woodcase": {
+              "connector": {
+                "source": {
+                  "anchor": "right",
+                  "path": "Below"
+                },
+                "target": {
+                  "anchor": "top",
+                  "path": "Dot"
+                }
+              },
+              "endArrowhead": "triangle",
+              "routing": "straight",
+              "startArrowhead": "triangle"
+            }
+          },
+          "geometry": "M0 24.49l145.56-19.4m-132.61 10.62l-12.95 8.78 14.8 5.09m117.81-15.71l12.95-8.78-14.8-5.09",
+          "width": 145.56,
+          "height": 29.58,
+          "stroke": "#16A34A",
+          "strokeWidth": 2
+        }
+      ]
+    }
+  ],
+  "fileToken": "83b1c111-bee8-4a1c-9806-0cca58a57251"
+}

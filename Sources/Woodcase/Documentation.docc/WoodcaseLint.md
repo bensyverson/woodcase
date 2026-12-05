@@ -91,7 +91,6 @@ no document, so accepting any of those would be accepting an argument it ignores
 | `note-state` | notice | A plain note — not a comment — carries a `state`, in either spelling. Only comments are open or resolved, so it draws nothing; remove it, or make the note a comment |
 | `spans-stale` | warning | A text whose `metadata.woodcase.spans` were made for other words than its content, so its runs over part of the text are ignored |
 | `stroke-dash-ignored` | warning | A `metadata.woodcase.strokeDash` every target draws solid: on a per-side `strokeWidth`, or one that is not an array of at most 16 non-negative lengths, not all zero |
-| `pen-deletes-connection` | warning | A `connection` node, which Pen deletes when it saves the file: it is not in the published .pen schema |
 | `connection-across-pages` | error | A connection with an end on a page other than its own, so it draws nothing |
 | `page-key-stripped` | warning | A page holding keys beyond `id`, `name` and `children` (`metadata` among them), which Pen strips when it saves the file |
 | `page-name-blank` | warning | A page with no name, or a blank one, which Pen renames `Page N` when it saves the file; `woodcase pages rename` names it |
@@ -555,14 +554,9 @@ another tool can still hold one.
 warning stroke-dash-ignored  Board/Card (Rct01)  has a dash on a per-side strokeWidth, so its stroke draws solid: dashes flow round the whole outline, which per-side bands are not. Write one strokeWidth, or remove kind.strokeDash.
 ```
 
-`pen-deletes-connection` is a warning, one finding per `connection` node. Woodcase draws
-and edits connectors, but `connection` is not in the published .pen schema, and Pen's CLI
-deletes the node when it saves the file, so a round trip through Pen loses the line. A file
-that Pen will never save can leave the check out with `--exclude pen-deletes-connection`.
-
-```text
-warning pen-deletes-connection  Board/Step (Cnn01)  is a connection, which Pen deletes when it saves the file. It draws in Woodcase; keep Pen from saving this file, or draw the line as a path if it must survive.
-```
+There is no `pen-deletes-connection` check any more (retired 2026-12-05): Woodcase writes
+every connection as a `path` Pen keeps (<doc:PenEngine>, *A file stores a connection as a
+path*), so no connection in the model is one a Pen save deletes.
 
 `connection-style-ignored` is a warning, one finding per key: a connection whose
 `metadata.woodcase.routing`, `startArrowhead` or `endArrowhead` holds a value that is not

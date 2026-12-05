@@ -13,7 +13,8 @@ import Foundation
 ///
 /// - **Node ids**: a `ref`'s target; each `/`-separated segment of a `descendants` key;
 ///   inside an override, a repointed `ref`, nested `descendants`, and the nodes of a
-///   `children` list or a whole-node replacement; a connection's endpoint paths. A
+///   `children` list or a whole-node replacement; a connection's endpoint paths, and the
+///   ones in a connector path's `metadata.woodcase.connector`. A
 ///   segment the map does not hold is left as written — it names a node outside the
 ///   paste.
 /// - **Variables**: every string leaf that is `$name` — the rule
@@ -66,6 +67,8 @@ struct PasteRewriter: Friendly {
                 entries[key] = rewritten(overrides: entry)
             case Key.source where type == Key.connectionType, Key.target where type == Key.connectionType:
                 entries[key] = rewritten(endpoint: entry)
+            case Key.metadata:
+                entries[key] = rewritten(metadata: entry)
             default:
                 entries[key] = renamed(entry)
             }
@@ -86,6 +89,23 @@ struct PasteRewriter: Friendly {
     private func rewritten(endpoint value: AnyCodable) -> AnyCodable {
         guard case var .dictionary(entries) = value, case let .string(path)? = entries[Key.path] else { return value }
         entries[Key.path] = .string(mapped(path: path))
+        return .dictionary(entries)
+    }
+
+    /// A node's metadata, with the ends of the connection a connector path stores
+    /// (`woodcase.connector`) mapped and its variables renamed.
+    private func rewritten(metadata value: AnyCodable) -> AnyCodable {
+        guard case var .dictionary(entries) = renamed(value),
+              case var .dictionary(namespace)? = entries[PenMetadata.woodcaseNamespace],
+              case var .dictionary(ends)? = namespace[PenMetadata.WoodcaseKey.connector.rawValue]
+        else { return renamed(value) }
+        for end in [Key.source, Key.target] {
+            if let endpoint = ends[end] {
+                ends[end] = rewritten(endpoint: endpoint)
+            }
+        }
+        namespace[PenMetadata.WoodcaseKey.connector.rawValue] = .dictionary(ends)
+        entries[PenMetadata.woodcaseNamespace] = .dictionary(namespace)
         return .dictionary(entries)
     }
 
@@ -177,6 +197,7 @@ struct PasteRewriter: Friendly {
         static let source = "source"
         static let target = "target"
         static let path = "path"
+        static let metadata = "metadata"
         static let refType = "ref"
         static let connectionType = "connection"
     }

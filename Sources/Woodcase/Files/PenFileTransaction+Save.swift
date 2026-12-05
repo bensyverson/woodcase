@@ -42,7 +42,7 @@ public extension PenFileTransaction {
     ///
     /// The same contract as a CLI verb's write, from a process that keeps its document
     /// open: the file is locked exclusively, the document is written in the CLI's pretty,
-    /// canonical bytes (``PenParser/encodeForFile(_:)``) by a temporary file and a
+    /// canonical bytes (``PenParser/encodeForFile(_:connectorRoutes:)``) by a temporary file and a
     /// rename, and the ``CommittedChange/activity`` rows of `changes` are appended under
     /// the session's author — so an agent reading the log sees `ben`, not an
     /// ``ActivityEvent/Kind/external`` row, and `woodcase undo` can step through the
@@ -119,17 +119,19 @@ public extension PenFileTransaction {
         let found = EditableDocument(from: parsed).documentRevision
         let activity = log ?? ActivityLogLocation.log(for: url)
         let lineage = try LogLineage.read(url, at: found, from: activity)
-        let updated = try encode(snapshot.document, for: url)
+        // Routed once, for this save's encodings of both documents, as a transaction does.
+        let routes = PenConnectorRoutes.settling(snapshot.document)
+        let updated = try encode(snapshot.document, for: url, connectorRoutes: routes)
         guard found == expected else {
             // A save of this same snapshot got there first — two saves overlapped — so the
             // file holds exactly what this one would write: no other writer to merge.
-            if found == snapshot.documentRevision, try updated == encode(parsed, for: url) {
+            if found == snapshot.documentRevision, try updated == encode(parsed, for: url, connectorRoutes: routes) {
                 return .unchanged
             }
             return .fileChanged(found: parsed, lineage: lineage)
         }
 
-        guard try updated != encode(parsed, for: url) else { return .unchanged }
+        guard try updated != encode(parsed, for: url, connectorRoutes: routes) else { return .unchanged }
         try write(updated, replacing: lock)
 
         try await activity.append(

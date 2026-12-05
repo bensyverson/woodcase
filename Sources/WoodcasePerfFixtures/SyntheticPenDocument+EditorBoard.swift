@@ -42,7 +42,7 @@ public extension SyntheticPenDocument {
     ///
     /// - Parameter nodeCount: Total nodes, counting every authored node. Raised to
     ///   ``editorBoardMinimumNodeCount`` when smaller.
-    /// - Returns: The document, ready for ``PenParser/encodeForFile(_:)``.
+    /// - Returns: The document, ready for ``PenParser/encodeForFile(_:connectorRoutes:)``.
     static func makeEditorBoard(nodeCount: Int) -> PenDocument {
         var builder = EditorBoardBuilder()
         let total = max(nodeCount, editorBoardMinimumNodeCount)

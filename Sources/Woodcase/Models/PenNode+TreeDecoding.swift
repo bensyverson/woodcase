@@ -69,6 +69,11 @@ extension PenNode {
             let moved = movingRootNaturalKeys(common, data, readingObject: true)
             (common, kind) = (moved.common, .ref(moved.data))
         }
+        if case let .path(data) = kind, let stored = try connection(
+            storedIn: data, common: common, mode: PenDecodingMode.of(decoder), codingPath: decoder.codingPath
+        ) {
+            (common, kind) = stored
+        }
         common = canonicalizingNullDash(common, of: nodeType)
         let extras = try Self.extras(of: nodeType, from: decoder)
         return (PenNode(id: id, common: common, kind: kind, extras: extras), payloadDecoder.children)

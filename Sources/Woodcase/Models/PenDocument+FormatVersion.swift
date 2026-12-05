@@ -38,7 +38,7 @@ public extension PenDocument {
     ///
     /// Every writer calls this before it writes: ``PenFileTransaction`` before running
     /// a write body and again on what it is about to write, ``PenFileMigrator`` before
-    /// rewriting bytes, ``PenParser/encodeForFile(_:)`` for anyone who writes the bytes
+    /// rewriting bytes, ``PenParser/encodeForFile(_:connectorRoutes:)`` for anyone who writes the bytes
     /// themselves.
     ///
     /// - Parameter url: The file the write would replace, for the error; `nil` for

@@ -64,7 +64,7 @@ public enum PerformanceFixture {
 
     /// The synthetic document, generated and written as a real `.pen` file.
     ///
-    /// Written through ``PenParser/encodeForFile(_:)``, so what the budget parses is
+    /// Written through ``PenParser/encodeForFile(_:connectorRoutes:)``, so what the budget parses is
     /// byte-for-byte what `woodcase` would have written.
     ///
     /// - Parameter nodeCount: How many nodes to generate.

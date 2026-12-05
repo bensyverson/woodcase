@@ -168,6 +168,8 @@ A `connection` (``PenNode/ConnectionData``) is drawn along its route from its so
 
 **Arrowheads.** `kind.startArrowhead` and `kind.endArrowhead` (``PenNode/ConnectionData/Arrowhead``) are `none` (the default), `triangle` (filled, its tip on the anchor), `chevron` (two stroked arms, set back so the stroked tip lands on the anchor) or `circle` (a filled disc touching the anchor), all in the stroke's paint and sized from its width `w`: a triangle or chevron is `3w + 8` long and half that wide either side of the line, a circle's radius is `1.5w + 3`. The line is cut back where an arrowhead covers its end, so a thick line never shows past a tip. A stroke of no width draws no arrowheads.
 
+**In Pen.** Pen draws no connection, only the `path` a file stores it as: the same route and arrowheads, stroked and never filled, so a triangle shows there as the chevron of the same size and a circle as a ring (``PenNode/ConnectionData/Drawing/strokedOutline``, ``PenNode/ConnectionData/Style/penOutlineStyle``; <doc:PenEngine>, *A file stores a connection as a path*).
+
 **One geometry for every renderer.** ``PenNode/ConnectionData/Drawing`` (from ``PenNode/connectionDrawing(in:)``) is everything a connection paints — the route, the cut line, each arrowhead's ``PenNode/ConnectionData/Arrowhead/Shape``, the stroke's width, cap and join, and the box its paint is laid over (``PenNode/ConnectionData/Drawing/paintDomain``, the route's bounds). The CG renderer draws from it, and RapidPro is to draw the same points rather than re-derive them. It also gives an editor the connection's hit test on its stroke band (``PenNode/ConnectionData/Drawing/contains(_:tolerance:)``, and ``PenLayoutEngine/connectionBandContains(_:of:canvasRects:tolerance:)`` with the stroke gate) and its painted extent (``PenLayoutEngine/connectionPaintedExtent(of:canvasRects:)``), which ``PenLayoutEngine/paintedExtent(of:rect:layoutRects:)`` cannot measure from a connection's layout rect.
 
 **In a render of one subtree.** A connection is a top-level node of its own, so a render of one frame would never reach it. ``PenRenderer/render(_:layoutRects:size:scale:colorSpace:rootNodeID:pageID:overrides:imageProvider:postIt:)`` and ``PenRenderer/render(_:layoutRects:into:rootNodeID:pageID:overrides:imageProvider:postIt:)`` with a root draw, over the subtree, every top-level connection whose two anchors fall inside the picture — `render`'s pages, `woodcase shot`'s node and a PDF page all show the connectors between their cards. One that leaves the picture is not drawn.
@@ -375,6 +377,12 @@ let preview = try await PenBoardRenderer.prepare(source, boards: .all, options: 
 - ``PenNode/ConnectionData/Drawing``
 - ``PenNode/connectionStyle``
 - ``PenNode/connectionRoute(in:)``
+- ``PenConnectorRoutes``
+- ``PenNode/ConnectionData/Drawing/strokedOutline``
+- ``PenNode/ConnectionData/Style/penOutlineStyle``
+- ``PenNode/ConnectionData/Ends``
+- ``PenNode/storedAsConnectorPath(along:)``
+- ``PenDocument/storingConnectorsAsPaths(routes:)``
 - ``PenNode/connectionDrawing(in:)``
 - ``PenLayoutEngine/connectionEndpointRects(in:layoutRects:pageID:)``
 - ``PenLayoutEngine/connectionBandContains(_:of:canvasRects:tolerance:)``

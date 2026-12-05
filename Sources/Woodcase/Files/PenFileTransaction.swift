@@ -40,7 +40,7 @@ import Foundation
 /// ## Not writing
 ///
 /// After the body returns, the materialized document is encoded with
-/// ``PenParser/encodeForFile(_:)`` and compared against the same encoding of what
+/// ``PenParser/encodeForFile(_:connectorRoutes:)`` and compared against the same encoding of what
 /// was parsed. Equal bytes mean no write at all: the file's contents *and* its
 /// modification date are left exactly as they were, so a read-shaped command that
 /// happens to go through ``run(at:timeout:effect:fonts:isolation:_:)`` never looks like an edit to a file
@@ -337,8 +337,12 @@ public enum PenFileTransaction {
         let materialized = editable.materialize()
         let events = recorder.events
 
-        let updated = try encode(materialized, for: url)
-        guard try updated != encode(parsed, for: url) else {
+        // Routed once, through the open document and so its libraries, for both encodings:
+        // where the two documents are equal the routes are too, and where they differ the
+        // bytes do anyway.
+        let routes = PenConnectorRoutes.settling(editable)
+        let updated = try encode(materialized, for: url, connectorRoutes: routes)
+        guard try updated != encode(parsed, for: url, connectorRoutes: routes) else {
             return Outcome(value: value, commit: .unchanged, url: url, lineage: lineage)
         }
         // The rehearsal ends here, with the bytes it would have written in hand and
@@ -428,13 +432,17 @@ public enum PenFileTransaction {
 
     /// Encodes a document in the canonical on-disk form.
     ///
+    /// - Parameters:
+    ///   - document: The document.
+    ///   - url: The file it is for, named by a refusal.
+    ///   - connectorRoutes: Its connections' routes, or `nil` to route them while encoding.
     /// - Throws: ``PenFormatWriteRefusal`` naming `url` for a document this build may
     ///   only read; ``PenFileError/writeFailed(url:reason:)`` when encoding fails.
-    static func encode(_ document: PenDocument, for url: URL) throws -> Data {
+    static func encode(_ document: PenDocument, for url: URL, connectorRoutes: PenConnectorRoutes? = nil) throws -> Data {
         // Checked here so the refusal names the file, and is not wrapped below.
         try document.requireWritableFormat(at: url)
         do {
-            return try PenParser.encodeForFile(document)
+            return try PenParser.encodeForFile(document, connectorRoutes: connectorRoutes)
         } catch {
             throw PenFileError.writeFailed(url: url, reason: String(describing: error))
         }

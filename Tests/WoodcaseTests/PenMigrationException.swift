@@ -32,7 +32,7 @@ struct PenMigrationException: Friendly, CustomTestStringConvertible {
     static let all: [PenMigrationException] = [
         PenMigrationException(
             pattern: #"only here: .*[^ ]+ connection"#,
-            reason: "Pen deletes a connection; Woodcase keeps it (lint pen-deletes-connection)"
+            reason: "Pen deletes a connection; Woodcase keeps it, and a file it writes stores it as a path Pen keeps"
         ),
         PenMigrationException(
             fixtures: tintFixtures,

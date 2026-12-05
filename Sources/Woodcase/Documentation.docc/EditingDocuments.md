@@ -1030,7 +1030,7 @@ Five properties matter to callers:
   holder that never lets go while something keeps rewriting the file cannot hold a
   waiter forever.
 - **An unchanged document is not written.** The materialized result is compared with
-  the parsed input in the canonical encoding ``PenParser/encodeForFile(_:)`` produces.
+  the parsed input in the canonical encoding ``PenParser/encodeForFile(_:connectorRoutes:)`` produces.
   Equal bytes mean no write at all — the file's modification date does not move, so a
   no-op never looks like an edit to a file watcher. A body that throws also writes nothing.
 - **Writes are atomic.** New contents go to a uniquely named temporary file in the

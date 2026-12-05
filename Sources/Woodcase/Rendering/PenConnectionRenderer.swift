@@ -8,9 +8,9 @@ import CoreGraphics
 /// Draws a `connection` node: its route from its source's anchor to its target's —
 /// straight, or an elbow — and its arrowheads, painted by the connection's own stroke.
 ///
-/// There is no Pen rendering to match. Pen 1.2.14's validator accepts a connection, but
-/// neither its app nor its headless engine loads one — both drop it when they open the
-/// file — so this is Woodcase's own drawing, kept deliberately plain: the route is
+/// There is no Pen rendering to match: Pen draws no connection, only the `path` a file
+/// stores one as (<doc:PenEngine>, *A file stores a connection as a path*). This is
+/// Woodcase's own drawing, kept deliberately plain: the route is
 /// stroked as a `line` is, so no stroke means nothing drawn, and the connection's
 /// opacity applies. The routing and arrowheads are Woodcase's own format extension
 /// (``PenNode/connectionStyle``; Penumbra ruling R11). Its `x`, `y`, rotation and flips

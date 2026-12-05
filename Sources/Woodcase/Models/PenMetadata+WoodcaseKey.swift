@@ -135,8 +135,8 @@ public extension PenMetadata {
         // MARK: A connection's routing and arrowheads
 
         /// How a connection runs between its anchors: `straight` or `elbow`
-        /// (``PenNode/ConnectionData/Routing``), written and read at `kind.routing`. Pen drops a
-        /// connection entirely when it opens a file, so the key is Woodcase's alone.
+        /// (``PenNode/ConnectionData/Routing``), written and read at `kind.routing`. The key is
+        /// Woodcase's alone; Pen keeps it on the path a file stores the connection as.
         case routing
         /// The arrowhead at a connection's source end (``PenNode/ConnectionData/Arrowhead``),
         /// written and read at `kind.startArrowhead`.
@@ -144,6 +144,10 @@ public extension PenMetadata {
         /// The arrowhead at a connection's target end (``PenNode/ConnectionData/Arrowhead``),
         /// written and read at `kind.endArrowhead`.
         case endArrowhead
+        /// A connection's two ends — `{source, target}`, each `{path, anchor}` — on the
+        /// `path` a file stores the connection as (``PenNode/ConnectionData``). Reading the
+        /// path turns it back into the connection, so no node Woodcase holds carries it.
+        case connector
 
         // MARK: Editor state
 
@@ -221,7 +225,7 @@ public extension PenMetadata {
             case .shadowSpread: .effect
             case .blendMode: .compositing
             case .locked, .defaultTextStyle: .editor
-            case .routing, .startArrowhead, .endArrowhead: .connector
+            case .routing, .startArrowhead, .endArrowhead, .connector: .connector
             }
         }
 
@@ -239,14 +243,14 @@ public extension PenMetadata {
                  .lineHeight, .textAlign, .textAlignVertical, .scale, .spans, .textDecoration, .strokeDash, .shadowedStrokeDash,
                  .strokeDashOffset,
                  .strokeMiterLimit, .shadowSpread, .blendMode, .locked, .defaultTextStyle, .routing, .startArrowhead,
-                 .endArrowhead: nil
+                 .endArrowhead, .connector: nil
             }
         }
 
         /// What an authored value must be; a file is never held to it.
         public var shape: Shape {
             switch self {
-            case .props, .role, .states, .action, .scroll, .anchor, .shadowedStrokeDash: .any
+            case .props, .role, .states, .action, .scroll, .anchor, .shadowedStrokeDash, .connector: .any
             case .type: .oneOf(PenPostIt.NoteType.allCases.map(\.rawValue))
             case .state: .oneOf(PenPostIt.State.allCases.map(\.rawValue))
             case .textAlign: .oneOf(PenTextAlign.allCases.map(\.rawValue))
@@ -320,6 +324,7 @@ public extension PenMetadata {
             case .routing: "How a connection runs between its anchors: straight, or elbow; absent is straight."
             case .startArrowhead: "The arrowhead at a connection's source end; absent is none."
             case .endArrowhead: "The arrowhead at a connection's target end; absent is none."
+            case .connector: "On the path a file stores a connection as, its two ends; read back as the connection."
             }
         }
 

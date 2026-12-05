@@ -14,7 +14,7 @@ import Woodcase
 /// Woodcase holds it, which differs from the file in one place: a dash stays in
 /// `metadata.woodcase.strokeDash`, where a file write puts it in `strokeDash`. Reading
 /// either spelling gives the same node. The bytes come from
-/// ``Woodcase/PenParser/encodeCanonical(_:)``, the layout
+/// ``Woodcase/PenParser/encodeCanonical(_:connectorRoutes:)``, the layout
 /// ``Woodcase/PenFileTransaction`` writes in, so there is one canonical form and not
 /// two. It checks no version: a read verb prints a file this build may only read.
 ///

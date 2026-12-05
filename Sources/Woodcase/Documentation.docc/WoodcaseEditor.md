@@ -349,8 +349,9 @@ A bare leaf (`content=`) is matched by its last segment, so it gets the same
 
 **Some properties are Woodcase's, and the file keeps them in metadata.** Pen's format has
 no dash offset, miter limit, lock, rich text, node blend mode or connector routing and arrowheads,
-so Woodcase stores those in `metadata.woodcase`, which Pen keeps (a connection itself Pen
-drops). You still write them where you would guess:
+so Woodcase stores those in `metadata.woodcase`, which Pen keeps. A connection itself is
+written to the file as a `path` carrying its ends in `metadata.woodcase.connector`, and read
+back as the connection, so you still add and set `connection` nodes. You still write them where you would guess:
 `kind.strokeDash`, `kind.strokeDashOffset`, `kind.strokeMiterLimit`, `kind.blendMode`,
 `kind.spans`, `kind.defaultTextStyle`, a connection's `kind.routing`, `kind.startArrowhead`
 and `kind.endArrowhead`, and `common.locked` — and the keys code generation

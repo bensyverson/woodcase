@@ -24,12 +24,15 @@ public extension PenNode {
     /// frame or group. A connection has no box of its own: it is drawn from where its two
     /// endpoints are, so its `x`, `y` and rotation play no part in the drawing.
     ///
-    /// Pen 1.2.14's validator knows the node, but neither its app nor its headless engine
-    /// loads one, so there is no Pen rendering to match. Woodcase draws its route between
-    /// the two anchor points — straight, or an elbow — with any arrowheads, painted by the
-    /// stroke like a `line`: no stroke, nothing drawn. The routing and arrowheads are
-    /// Woodcase's own keys, in `metadata.woodcase` (``PenNode/connectionStyle``; see
-    /// <doc:PenRendering>).
+    /// Pen draws no `connection` and deletes every one when it saves, so this is the model
+    /// only: a file stores each connection as a `path` Pen keeps, its ends in
+    /// `metadata.woodcase.connector` (``Ends``), and reading that path gives the connection
+    /// back (<doc:PenEngine>, *A file stores a connection as a path*). The keys above are
+    /// the node's internal form, which an agent authors and every edit operation carries.
+    /// Woodcase draws its route between the two anchor points — straight, or an elbow — with
+    /// any arrowheads, painted by the stroke like a `line`: no stroke, nothing drawn. The
+    /// routing and arrowheads are Woodcase's own keys, in `metadata.woodcase`
+    /// (``PenNode/connectionStyle``; see <doc:PenRendering>).
     struct ConnectionData: Friendly, PenStrokable {
         /// Creates a connection payload.
         ///
