@@ -67,13 +67,14 @@ struct EditingErrorRemedyTests {
     ///
     /// A remedy may also name a verb without running it — "let `woodcase add` generate
     /// one", "run `woodcase apply --help` for the grammar". Those take no file, so the
-    /// rule is scoped to a command that carries an operand.
+    /// rule is scoped to a command that carries an operand. `schema` and `help` read no
+    /// document — their operand is a node type or a topic — so they are left out too.
     private static func runnableCommands(in message: String) -> [String] {
         message.matches(of: /`(woodcase [^`]+)`/)
             .map { String($0.1) }
             .filter { command in
                 let words = command.split(separator: " ")
-                guard words.count > 2 else { return false }
+                guard words.count > 2, !["schema", "help"].contains(words[1]) else { return false }
                 return !words[2].hasPrefix("-")
             }
     }

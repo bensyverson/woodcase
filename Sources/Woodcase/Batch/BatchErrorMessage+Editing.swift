@@ -239,10 +239,11 @@ extension BatchErrorMessage {
                     in: dialect
                 )
             }
+            let accepted = "\(name(nodeID, in: document)) accepts \(properties(of: nodeID, in: document, near: key))"
             return sentence(
-                "\(key) is not a property of a \(nodeType)",
-                batch: "\(name(nodeID, in: document)) accepts \(properties(of: nodeID, in: document))",
-                command: "\(name(nodeID, in: document)) accepts \(properties(of: nodeID, in: document))",
+                "\(key) is not a property of a \(nodeType)\(didYouMean(key, on: nodeID, in: document))",
+                batch: accepted,
+                command: accepted,
                 in: dialect
             )
 
@@ -314,9 +315,7 @@ extension BatchErrorMessage {
                 )
             }
             return sentence(
-                nearMisses.isEmpty
-                    ? "\(address) matches no node in this document"
-                    : "\(address) matches no node in this document; nodes with that name: \(list(nearMisses))",
+                notFound(address, nearMisses: nearMisses),
                 batch: "check the path, or point it at the `@tag` of an earlier line that creates it",
                 command: "run `woodcase tree \(file)` to list the addresses it has",
                 in: dialect
@@ -488,12 +487,6 @@ extension BatchErrorMessage {
         document.node(id: nodeID)?.kind.typeName ?? "node"
     }
 
-    /// The property paths a node accepts, each backticked so the reader can paste one.
-    private static func properties(of nodeID: String, in document: EditableDocument) -> String {
-        guard let node = document.node(id: nodeID) else { return "nothing: it is not in this document" }
-        return NodePropertyCodec.paths(for: node).map { "`\($0)`" }.joined(separator: ", ")
-    }
-
     /// The raw .pen key a property path would be as a root override, or `nil`.
     ///
     /// Answers only for a `ref` — every other node's unknown property is simply
@@ -512,6 +505,20 @@ extension BatchErrorMessage {
               NodePropertyCodec.rawKeys(acceptedBy: root).contains(raw)
         else { return nil }
         return raw
+    }
+
+    /// What a missed address says about its candidates.
+    ///
+    /// A candidate that ends in the address's own last segment is a node with that name
+    /// elsewhere in the document; one that does not is a spelling the caller was near.
+    private static func notFound(_ address: String, nearMisses: [NodeAddressCandidate]) -> String {
+        let statement = "\(address) matches no node in this document"
+        guard !nearMisses.isEmpty else { return statement }
+        let written = address.split(separator: NodeAddress.separator).last.map(String.init)
+        let sameName = nearMisses.contains { $0.path.split(separator: NodeAddress.separator).last.map(String.init) == written }
+        return sameName
+            ? "\(statement); nodes with that name: \(list(nearMisses))"
+            : "\(statement); did you mean \(list(nearMisses))?"
     }
 
     /// The remedy for an address that matched more than one node.

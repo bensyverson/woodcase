@@ -143,8 +143,9 @@ public enum EditingError: Error, Equatable, Sendable {
     /// full name path so the caller can pick one by id.
     case ambiguousAddress(address: String, candidates: [NodeAddressCandidate])
 
-    /// An address matched no node. `nearMisses` lists nodes whose leaf name
-    /// matches the address's last segment, each with its full name path.
+    /// An address matched no node. `nearMisses` lists, each with its full name path,
+    /// the nodes a mistyped segment was near (see ``NearMiss``), or failing that the
+    /// nodes whose name matches the address's last segment.
     case addressNotFound(address: String, nearMisses: [NodeAddressCandidate])
 
     /// An address named a page where a node is wanted.

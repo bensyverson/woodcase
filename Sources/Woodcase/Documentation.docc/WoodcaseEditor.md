@@ -237,6 +237,14 @@ banking-home/header/greeting matches no node in this document — run `woodcase 
 [exit 2]
 ```
 
+A segment one typo away from a real one names the node the corrected path reaches:
+
+```text
+$ woodcase get banking.pen banking-home/headr
+banking-home/headr matches no node in this document; did you mean banking-home/header (hdrG)? — run `woodcase tree banking.pen` to list the addresses it has
+[exit 2]
+```
+
 **Unnamed nodes, and names that cannot be read back.** A node with no name is
 addressable only by id, and `tree` prints its address as `#j4hLC` rather than
 inventing one. The same marker appears whenever a name would not survive the round
@@ -326,22 +334,18 @@ keys its registers with. Every path begins `common.` or `kind.`.
 - `kind.*` is what this node *type* has: `kind.content` on a text, `kind.width` on a
   frame, `kind.fills` on anything paintable.
 
-A bare `content` is not a path and neither is a misspelling, so `set` refuses and
-prints the whole accepted list rather than guessing:
+A bare `content` is not a path and neither is a misspelling, so `set` refuses rather
+than guessing. It leads with the path it thinks you meant, then lists a dozen of the
+node's own paths first and names `woodcase schema <type>` for the rest:
 
 ```text
 $ woodcase set banking.pen hdrL kind.contnet=Hi
-kind.contnet is not a property of a text — banking-home/header/hdrG/hdrL (DhDsc) accepts
-`common.context`, `common.enabled`, `common.flipX`, `common.flipY`, `common.layoutPosition`,
-`common.metadata`, `common.name`, `common.opacity`, `common.reusable`, `common.rotation`,
-`common.theme`, `common.x`, `common.y`, `kind.blendMode`, `kind.content`, `kind.effects`,
-`kind.fills`, `kind.fontFamily`, `kind.fontSize`, `kind.fontStyle`, `kind.fontWeight`,
-`kind.height`, `kind.href`, `kind.letterSpacing`, `kind.lineHeight`, `kind.strikethrough`,
-`kind.stroke`, `kind.strokeAlignment`, `kind.strokeLinecap`, `kind.strokeLinejoin`,
-`kind.strokeWidth`, `kind.textAlign`, `kind.textAlignVertical`, `kind.textGrowth`,
-`kind.underline`, `kind.width`
+kind.contnet is not a property of a text; did you mean `kind.content`? — banking-home/header/hdrG/hdrL (DhDsc) accepts `kind.content`, `kind.blendMode`, `kind.defaultTextStyle`, `kind.effects`, `kind.fills`, `kind.fontFamily`, `kind.fontSize`, `kind.fontStyle`, `kind.fontWeight`, `kind.height`, `kind.href`, `kind.letterSpacing`, and 32 more; `woodcase schema text` lists them all
 [exit 2]
 ```
+
+A bare leaf (`content=`) is matched by its last segment, so it gets the same
+"did you mean `kind.content`?".
 
 **Some properties are Woodcase's, and the file keeps them in metadata.** Pen's format has
 no dash offset, miter limit, lock, rich text, node blend mode or connector routing and arrowheads,

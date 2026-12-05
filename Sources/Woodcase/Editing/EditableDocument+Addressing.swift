@@ -188,7 +188,7 @@ extension EditableDocument {
     }
 
     /// Every target a walk from `seeds` reaches.
-    private func targets(from seeds: [AddressCursor], through path: [String]) -> [ResolvedNodeAddress] {
+    func targets(from seeds: [AddressCursor], through path: [String]) -> [ResolvedNodeAddress] {
         var cursors = seeds
         for segment in path {
             cursors = preferringIDMatches(
@@ -200,7 +200,7 @@ extension EditableDocument {
     }
 
     /// Targets as sorted candidates, each by id and name path.
-    private func candidates(_ targets: [ResolvedNodeAddress]) -> [NodeAddressCandidate] {
+    func candidates(_ targets: [ResolvedNodeAddress]) -> [NodeAddressCandidate] {
         targets
             .map { NodeAddressCandidate(id: $0.address, path: namePath(of: $0)) }
             .sorted { ($0.path, $0.id) < ($1.path, $1.id) }
@@ -283,15 +283,15 @@ extension EditableDocument {
         missing: String
     ) throws -> ResolvedNodeAddress {
         var cursors = seeds
-        var stalled: (before: [AddressCursor], segment: String)?
-        for segment in path {
+        var stalled: (before: [AddressCursor], segment: String, remaining: [String])?
+        for (index, segment) in path.enumerated() {
             let before = cursors
             cursors = preferringIDMatches(
                 cursors.flatMap(steps(from:)).filter { matches(cursor: $0, segment: segment) },
                 segment: segment
             )
             if cursors.isEmpty {
-                stalled = (before, segment)
+                stalled = (before, segment, Array(path.dropFirst(index + 1)))
                 break
             }
         }
@@ -313,6 +313,9 @@ extension EditableDocument {
         throw EditingError.addressNotFound(
             address: written,
             nearMisses: stalled.flatMap { instanceNearMisses(from: $0.before, segment: $0.segment) }
+                ?? (seeds.isEmpty
+                    ? typoNearMisses(from: nil, segment: missing, then: path)
+                    : stalled.flatMap { typoNearMisses(from: $0.before, segment: $0.segment, then: $0.remaining) })
                 ?? nearMisses(forLastSegment: segment)
         )
     }

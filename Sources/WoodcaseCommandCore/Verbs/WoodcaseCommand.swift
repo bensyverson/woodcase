@@ -120,7 +120,13 @@ package struct WoodcaseCommand: AsyncParsableCommand {
             Foundation.exit(code.rawValue)
         }
         if exitCode(for: error) == .validationFailure {
-            StandardError.write(SeparatorRemedy.message(for: arguments) ?? fullMessage(for: error))
+            let parser = fullMessage(for: error)
+            StandardError.write(
+                SeparatorRemedy.message(for: arguments)
+                    ?? UsageNearMiss.subcommandMessage(for: arguments)
+                    ?? UsageNearMiss.valueMessage(in: parser).map { "\($0)\n\(parser)" }
+                    ?? parser
+            )
             Foundation.exit(ExitCode.usage.rawValue)
         }
         let failure = CommandFailure.describing(error)

@@ -169,6 +169,18 @@ Cannot write /w/future.pen: it declares .pen format 3.0, a different major versi
 When it does not read as a 2.x document, every verb says which key path failed and
 exits 4.
 
+### A typo is answered with what it was near
+
+A verb, a subcommand, an enumerated option value, a node path and a property path that
+are a keystroke or two from a real one all lead with the real one, chosen by the
+library's ``NearMiss`` (case-insensitive edit distance where a swap of neighbors counts
+as one, so `contnet` is one away from `content`). `woodcase tre x.pen` says
+"did you mean `tree`". A group with a default subcommand does not swallow the typo into
+the wrong usage: `vars remove f.pen ink` and `imports remove` name `rm` (the verb, which
+`remove` and `delete` are taken to mean), and `lint --severity eror` names `error` above
+the parser's own list. Theme pins are not checked against the document's axes; that is a
+refusal of its own.
+
 ### `--as <name>` and `$WOODCASE_AS`
 
 Every write is attributed to a name. There is no registration step: naming an identity
