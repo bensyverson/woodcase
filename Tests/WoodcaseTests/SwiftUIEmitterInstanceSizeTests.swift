@@ -117,7 +117,7 @@ struct SwiftUIEmitterInstanceSizeTests {
 
     // MARK: - woodcase-app
 
-    @Test("woodcase-app's screens call their rows, status and tab bars; only a resized, rounded thumbnail copies")
+    @Test("woodcase-app's screens call their rows, status and tab bars; the wish list's large thumbnails call the large variant")
     func woodcaseAppCalls() throws {
         let result = try SwiftUIFixtures.emit("woodcase-app")
         let files = Dictionary(result.files.map { ($0.path, $0.content) }) { first, _ in first }
@@ -136,12 +136,12 @@ struct SwiftUIEmitterInstanceSizeTests {
         // The status bars' page fill and the Delete button's red are root fills a prop carries.
         #expect(settings.contains("ActionButton(background: theme.statusNegative, label: \"Delete Account\")\n"))
         // The ratings' thumbnails are an image prop, and their star and score are an icon and
-        // colors; the wish list's thumbnails are also resized and rounded, which no prop carries.
+        // colors; the wish list's larger thumbnails are PencilListItem's large variant.
         #expect(try component("ScreenRatings").contains("PencilListItem(image: Image(penResource:"))
-        for name in ["HomeCollection", "UsageLog", "ScreenSettings", "ScreenRatings"] {
+        for name in ["HomeCollection", "UsageLog", "ScreenSettings", "ScreenRatings", "ScreenWishlist"] {
             #expect(try !(component(name).contains("// woodcase: inlined from")), "\(name)")
         }
-        #expect(try component("ScreenWishlist").components(separatedBy: "// woodcase: inlined from").count == 5)
+        #expect(try component("ScreenWishlist").components(separatedBy: "size: .large)").count == 5)
     }
 
     // MARK: - Helpers

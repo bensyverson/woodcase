@@ -115,7 +115,8 @@ public enum ShotBudget {
     /// get no layout rect and cannot be rendered. `woodcase-app.pen` is entirely made
     /// of them — every one of its nine top-level frames is a definition, and its eight
     /// artboards are the `ref` nodes that place them — so "the first top-level frame"
-    /// would have picked the one thing in the file that is not renderable.
+    /// would have picked the one thing in the file that is not renderable. A variants set
+    /// (whose `reusable` is its axes, not `true`) is a definition too.
     ///
     /// - Parameter url: The `.pen` file to read.
     /// - Returns: The node's name, or its `#id` marker when it has none.
@@ -124,11 +125,12 @@ public enum ShotBudget {
     public static func firstArtboardName(of url: URL) async throws -> String {
         try await PenFileTransaction.read(at: url) { document in
             let placed = document.rootIDs(onPage: document.firstPageID).first { candidate in
-                document.nodes[candidate]?.common.reusable != true
+                guard let node = document.nodes[candidate] else { return false }
+                return node.common.reusable != true && !node.isVariantSet
             }
             guard let id = placed else {
                 throw PerformanceFixture.SetupError(
-                    "\(url.lastPathComponent) has no placed artboard — every root node is reusable."
+                    "\(url.lastPathComponent) has no placed artboard — every root node is reusable or a variants set."
                 )
             }
             return document.nodes[id]?.common.name ?? NodeAddress.marker(forID: id)

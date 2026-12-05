@@ -66,8 +66,12 @@ public struct PenCatalogSheet: View {
                     }
                 }
                 PenCatalogEntry(PencilListItem.self) {
-                    PenCatalogSpecimen {
+                    PenCatalogSpecimen(PencilListItem.Size.regular) {
                         PencilListItem()
+                            .frame(width: 354)
+                    }
+                    PenCatalogSpecimen(PencilListItem.Size.large) {
+                        PencilListItem(size: .large)
                             .frame(width: 354)
                     }
                 }
