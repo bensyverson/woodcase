@@ -1008,7 +1008,7 @@ woodcase clip design.pen Hero --json | woodcase paste other.pen - --at 0,0 --as 
 | `--after <node>` | — | Right after the node in its parent: in a stack, in the flow; elsewhere to its right, top-aligned |
 | `--at x,y` | — | On the canvas, as roots, centered on the point |
 | `--in-place` | on | On the canvas, as roots, where the nodes were copied |
-| `--json` | `false` | `{"insertedRootIDs":[…],"reusedComponents":{…},"renamedComponents":[…],"reusedVariables":[…],"renamedVariables":[…],"insertedConnectorIDs":[…],"droppedConnectorIDs":[…],"documentRevision":…}`; the two connector lists are left out when empty |
+| `--json` | `false` | `{"insertedRootIDs":[…],"reusedComponents":{…},"renamedComponents":[…],"reusedVariables":[…],"renamedVariables":[…],"insertedConnectorIDs":[…],"droppedConnectorIDs":[…],"nodes":[{"id":…,"path":…,"nodeRevision":…}],"documentRevision":…}`, a `nodeRevision` per pasted root; the two connector lists are left out when empty |
 
 Pass at most one placement. `--dry-run` and `--as` work as for every write verb.
 `--into` and `--after` also take a slot of an instance (`Filled/List`) or a node of its
@@ -1050,7 +1050,7 @@ woodcase group design.pen Hero Footer --frame --as ana
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--frame` | `false` | Wrap in a frame with `layout: none`, no fill and no clip, sized to the nodes |
-| `--json` | `false` | `{"id":…,"path":…,"documentRevision":…}` |
+| `--json` | `false` | `{"id":…,"path":…,"nodeRevision":…,"documentRevision":…}`: the wrapper's `rev`, which text prints as `rev  <rev>` |
 
 ### `ungroup`
 
@@ -1066,8 +1066,8 @@ refused.
 woodcase ungroup design.pen Card/Header --as ana
 ```
 
-`--json` prints `{"ids":[…],"deletedConnectors":[…],"connectorNote":…,"documentRevision":…}`, the
-connector fields only when one was removed.
+`--json` prints `{"ids":[…],"deletedConnectors":[…],"connectorNote":…,"nodes":[{"id":…,"path":…,"nodeRevision":…}],"documentRevision":…}`, the
+connector fields only when one was removed; `nodes` is each child's `rev`, which text prints as `rev  <id>  <rev>`.
 
 ### `scale`
 
@@ -1087,7 +1087,7 @@ woodcase scale design.pen Hero/Logo Hero/Title --by 0.5 --anchor center --as ana
 |--------|---------|-------------|
 | `--by` | — | The factor: a positive number (`2`, `0.5`) or a percentage (`200%`, `50%`) |
 | `--anchor` | `top-left` | The point of the nodes' union that stays still: `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom`, `bottom-right` |
-| `--json` | `false` | `{"operations":…,"unscaled":[…],"documentRevision":…}` |
+| `--json` | `false` | `{"operations":…,"unscaled":[…],"nodes":[{"id":…,"path":…,"nodeRevision":…}],"documentRevision":…}`: each named node's `rev`, which text prints as `rev  <id>  <rev>` |
 
 ### `rm`
 

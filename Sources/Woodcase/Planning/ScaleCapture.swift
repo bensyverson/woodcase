@@ -18,7 +18,7 @@ import Foundation
 /// - **text**: `fontSize` (the size it is drawn at, so an unset one is written as 16 × the
 ///   factor), `letterSpacing`, and each rich-text run's own size. A `lineHeight` is a
 ///   multiple of the size in this format, so it is never scaled.
-/// - **strokes**: `strokeWidth`, uniform or per side, and the dash pattern and its offset.
+/// - **strokes**: `strokeWidth`, uniform or per side, and the dash pattern.
 /// - **shape and layout**: `cornerRadius`, `gap` and `padding`.
 /// - **effects**: a shadow's offset, blur and spread; a layer blur's and a background
 ///   blur's radius.

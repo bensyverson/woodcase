@@ -317,10 +317,10 @@ page needs no others — everything else it shows it fetches after a `change`.
 id: 12
 event: change
 data: {"artboards":["Cnv01","Brd01"],"changedArtboards":["Cnv01"],
-data: "changedPages":["page"],"pages":["page"],
+data: "changedPages":["page"],"documentRevision":"3f2a91c0d4e5b678",
 data: "file":"a1b2c3d4e5f6","identity":"ana","name":"batch","nodes":["Cnv01"],
-data: "op":"set","path":"/Users/ana/batch.pen","paths":["Canvas"],
-data: "documentRevision":"3f2a91c0d4e5b678","time":"2026-08-29T16:31:04.123Z"}
+data: "op":"set","pages":["page"],"path":"/Users/ana/batch.pen","paths":["Canvas"],
+data: "time":"2026-08-29T16:31:04.123Z"}
 ```
 
 `pages` is the ids of the document's pages after the write, and `changedPages` the pages

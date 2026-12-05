@@ -97,9 +97,9 @@ extension ReactEmitter {
     /// The descendants whose overrides set a property no prop of the variant carries: the
     /// text's copy a `label` prop carries is not its color.
     ///
-    /// A plain component's instance is judged by node alone (React drops the other
-    /// properties of a node a prop reads, as it always has); a set's is judged by property,
-    /// as ``InstanceOverrides`` does, so a variant's call never draws less than the instance.
+    /// Judged by property, as ``InstanceOverrides`` does, so a variant's call never draws less
+    /// than the instance; a plain component's instance is held to the same rule by
+    /// ``instanceUse(of:data:component:reserving:entering:)``.
     private static func uncarriedOverrides(
         of node: PenNode, data: PenNode.RefData, call: VariantCall, slots use: InstanceUse
     ) -> [String] {

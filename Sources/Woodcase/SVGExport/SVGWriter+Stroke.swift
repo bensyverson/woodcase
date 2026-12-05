@@ -23,8 +23,8 @@ extension SVGWriter {
     ///   - path: The node's outline.
     ///   - box: The paint's domain: the node's box, or a line's band.
     ///   - roundedBox: The node's box and radii when it is box-shaped.
-    ///   - dash: The node's dash, or `nil` for a solid stroke: `stroke-dasharray` and
-    ///     `stroke-dashoffset` on a stroke paint, the dashed outline for a filled one. The
+    ///   - dash: The node's dash, or `nil` for a solid stroke: `stroke-dasharray` (never a
+    ///     `stroke-dashoffset`: Pen has no dash offset) on a stroke paint, the dashed outline for a filled one. The
     ///     outline starts where the CG renderer's does, so the dashes land alike. A box's
     ///     dashes, fitted to each side (``PenBoxDashes``), are stroked or filled as they are,
     ///     a per-side band cut into them; past ``PenStrokeDash/maximumFittedDashes`` a box

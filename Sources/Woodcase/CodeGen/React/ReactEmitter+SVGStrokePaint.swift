@@ -179,7 +179,7 @@ extension ReactEmitter {
     /// A stroke's cap and join as SVG attributes, each written only when it is not SVG's
     /// default (butt, miter), which is Pen's default too — e.g. ` strokeLinecap="round"` —
     /// then a mitered stroke's limit when it is not SVG's 4, which is Pen's too, then its
-    /// dash and offset, when it has one.
+    /// dash, when it has one (Pen has no dash offset, so none is written).
     static func svgStrokeStyle(
         _ stroke: any PenStrokable, dash: PenStrokeDash?, miterLimit: Double = PenNode.defaultMiterLimit
     ) -> String {
