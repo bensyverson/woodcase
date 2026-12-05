@@ -14,8 +14,9 @@ extension EditPlanner {
         /// A node with storage of its own: every property is stored on it.
         case ownNode
 
-        /// An instance root, a `ref` node: its `common.` properties are its own, and the
-        /// component root's, as this instance shows them, are root overrides.
+        /// An instance root, a `ref` node: its `common.` properties and the component and
+        /// variant it asks for (``instanceOwnPaths``) are its own, and the component root's,
+        /// as this instance shows them, are root overrides.
         case instanceRoot
 
         /// A node inside an instance — a node its component defines, or content the
@@ -56,15 +57,26 @@ extension EditPlanner {
         ///
         /// - Parameter path: A property path (`common.x`, `kind.fills`).
         /// - Returns: ``EditPlan/Storage/node`` for the node's own storage — the `ref` node's,
-        ///   for an instance root's `common.` properties — and
+        ///   for an instance root's `common.` properties, `kind.ref` and `kind.variant` — and
         ///   ``EditPlan/Storage/instanceOverride`` otherwise.
         func storage(of path: String) -> EditPlan.Storage {
             switch self {
-            case .ownNode: .node
-            case .instanceRoot: path.hasPrefix(NodePropertyCodec.commonPrefix) ? .node : .instanceOverride
-            case .insideInstance: .instanceOverride
+            case .ownNode:
+                .node
+            case .instanceRoot:
+                path.hasPrefix(NodePropertyCodec.commonPrefix) || Self.instanceOwnPaths.contains(path)
+                    ? .node : .instanceOverride
+            case .insideInstance:
+                .instanceOverride
             }
         }
+
+        /// The `kind.` paths an instance root stores on its `ref` node: the component it
+        /// names and the variant it asks of it. The format reserves both keys on a `ref`,
+        /// so neither can be a root override.
+        static let instanceOwnPaths: Set<String> = [
+            NodePropertyCodec.kindPrefix + "ref", NodePropertyCodec.kindPrefix + "variant",
+        ]
 
         /// Splits writes by where each is stored.
         ///

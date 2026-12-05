@@ -6,13 +6,14 @@ address an expanded node answers to, what it overrides, and the variables a fiel
 ## Overview
 
 An editor builds its inspector from Woodcase rather than from its own copy of the format,
-and writes every change through ``EditPlanner``. Five queries feed it, each one call:
+and writes every change through ``EditPlanner``. Six queries feed it, each one call:
 
 | Question | Call | Answer |
 |---|---|---|
 | Which fields does this type take, and what shape is each? | ``PenSchema/fields(for:)``, ``PenSchema/field(_:for:)`` | ``PenSchemaTable/Property`` rows |
 | Which address edits this node of the expanded tree? | ``EditableDocument/resolve(expandedID:)`` | ``ResolvedNodeAddress`` |
 | Where do its values come from, and which does this instance override? | ``EditableDocument/inspect(expandedID:)`` | ``NodeInspection`` |
+| Which variants set does this instance pick from, and what does it ask? | ``EditableDocument/variantChoice(ofInstance:)`` | ``VariantChoice`` |
 | Which variables may bind to this field? | ``EditableDocument/bindableVariables(for:at:)``, ``EditableDocument/bindableVariables(ofType:at:)`` | ``BindableVariable`` list |
 | Which fonts can a text be set in? | ``PenFontRegistry/availableFamilies(cache:)``, ``PenFontRegistry/faces(of:cache:)`` | family names, ``PenFontFace`` list |
 
@@ -107,10 +108,17 @@ to that component. ``NodeInspection/sourceNode`` is the node as stored before th
 instance's overrides, and its id is the definition to navigate to.
 
 ``NodeInspection/storage(of:)`` says where a write of one property is stored: the node's
-own storage (the `ref` node's, for an instance root's `common.` properties) or the
-instance's overrides. An inspector reads a field where it would write it — the override
+own storage (the `ref` node's, for an instance root's `common.` properties and the
+component and variant it asks for, `kind.ref` and `kind.variant`) or the instance's
+overrides. An inspector reads a field where it would write it — the override
 when the instance stores one, else ``NodeInspection/sourceNode``'s value — and marks it
 overridden only when that storage is an override.
+
+A variant picker reads its menus from ``EditableDocument/variantChoice(ofInstance:)``,
+which follows an alias, an imported set and a `ref` naming one variant as Pen does, and
+writes a pick with ``VariantChoice/writes(choosing:forAxis:)`` through
+``EditPlanner/plan(_:routedAt:in:)``, which stores `kind.variant` (and `kind.ref`) on the
+`ref` node (<doc:PenEngine>, *Variants*).
 
 A set aimed inside an instance is refused (``EditRefusal/Code/setInsideInstance``), so an
 inspector plans its changes with ``EditPlanner/plan(_:routedAt:in:)``, which writes each
@@ -143,6 +151,8 @@ A comment's or a note's reply box finds `@mentions` in its raw text with
 - ``EditableDocument/resolve(expandedID:)``
 - ``EditableDocument/inspect(expandedID:)``
 - ``EditableDocument/inspect(_:)``
+- ``EditableDocument/variantChoice(ofInstance:)``
+- ``EditableDocument/variantChoice(of:)``
 - ``EditableDocument/bindableVariables(for:at:)``
 - ``EditableDocument/bindableVariables(ofType:at:)``
 - ``PenSchema/fields(for:)``
@@ -155,6 +165,7 @@ A comment's or a note's reply box finds `@mentions` in its raw text with
 ### Results
 
 - ``NodeInspection``
+- ``VariantChoice``
 - ``BindableVariable``
 - ``PenPropertyDefault``
 - ``PenMention``

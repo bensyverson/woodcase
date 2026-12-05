@@ -516,7 +516,9 @@ An inspector changes a value, binds a variable or unbinds one, where the node it
 stored however it is. ``EditPlanner/plan(_:routedAt:in:)`` plans an ``EditIntent`` by the
 same rule ``EditPlanner/routeWrites(_:at:in:)`` follows (one internal decision, so the two
 and ``NodeInspection/storage(of:)`` cannot drift): a set is split between the node's own
-storage and the instance's overrides, a bind of an overridden property becomes an override
+storage and the instance's overrides — an instance root's own are its `common.`
+properties, `kind.ref` and `kind.variant`, so a variant picker writes `kind.variant` here
+like any other field — a bind of an overridden property becomes an override
 of `$name` — still refused for a missing variable or one of the wrong type — and an unbind
 becomes an override of the value the variable the instance shows resolves to, under the
 node's theme. Content an instance wrote into its slot is written into the slot's fill, where

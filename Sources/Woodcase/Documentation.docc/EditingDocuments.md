@@ -1162,7 +1162,7 @@ write addressed to it is rewritten into the slot fill.
 **A root override the ref cannot carry.** ``EditOperation/OverrideRoot`` writes the
 component root's properties as one instance shows them, and the format writes those as
 the ref node's own non-reserved top-level keys. A reserved key — `opacity`, `ref`,
-`descendants`, `id` — would come back meaning the instance rather than the root, so it
+`variant`, `descendants`, `id` — would come back meaning the instance rather than the root, so it
 throws ``EditingError/rootOverrideKeyReserved(refID:key:reason:)`` carrying a
 ``RootOverrideRefusal`` that says which command writes it instead. Values are judged
 against the component root exactly as a descendant's are, throwing

@@ -13,7 +13,8 @@ public extension NodeInspection {
     /// ``EditPlan/Storage/instanceOverride``, the instance's override when it stores one
     /// (``overrides``) and ``sourceNode``'s value otherwise; for ``EditPlan/Storage/node``,
     /// the node's own storage — the `ref` node's, for an instance root's `common.`
-    /// properties, where a root override of the same name would mean nothing. Content an
+    /// properties and its `kind.ref` and `kind.variant`, where a root override of the same
+    /// name would mean nothing. Content an
     /// instance wrote into a slot is ``EditPlan/Storage/instanceOverride``: the planner
     /// writes it into the slot's fill, and it carries no overrides of its own, so a read
     /// falls through to ``sourceNode``.
@@ -21,6 +22,7 @@ public extension NodeInspection {
     /// ```swift
     /// let inspection = document.inspect(expandedID: "Chip/Button")!
     /// inspection.storage(of: "common.x")    // .node: the ref node's own
+    /// inspection.storage(of: "kind.variant") // .node: the variant it asks for
     /// inspection.storage(of: "kind.fills")  // .instanceOverride: a root override
     /// ```
     ///

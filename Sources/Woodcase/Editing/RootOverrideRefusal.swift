@@ -17,8 +17,9 @@ public enum RootOverrideRefusal: String, Friendly, CaseIterable {
     /// `id` and `type`: what the node *is*, which no property write may change.
     case identity
 
-    /// `ref` and `descendants`: the instance's own kind properties, written with
-    /// `set kind.ref` and with an override addressed at a descendant.
+    /// `ref`, `variant` and `descendants`: the instance's own kind properties, written
+    /// with `set kind.ref`, with `set kind.variant` and with an override addressed at a
+    /// descendant.
     case refStructure
 
     /// A shared `common.*` property. On an instance these belong to the ref node
@@ -91,7 +92,7 @@ public enum RootOverrideRefusal: String, Friendly, CaseIterable {
         guard PenNode.RefData.reservedKeys.contains(key) else { return nil }
         switch key {
         case "id", "type": return .identity
-        case "ref", "descendants": return .refStructure
+        case "ref", "variant", "descendants": return .refStructure
         default: return .instanceCommon
         }
     }

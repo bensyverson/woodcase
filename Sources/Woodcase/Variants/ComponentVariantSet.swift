@@ -72,12 +72,21 @@ struct ComponentVariantSet: Friendly {
     /// - Parameter requested: The `ref`'s `variant`.
     /// - Returns: The variant.
     func match(asking requested: [String: String]?) -> Member? {
+        first(meeting: asked(by: requested))
+    }
+
+    /// Each axis's value a request asks for: the one it gives when the set declares it,
+    /// else the axis's first.
+    ///
+    /// - Parameter requested: The `ref`'s `variant`.
+    /// - Returns: The values, by axis name.
+    func asked(by requested: [String: String]?) -> [String: String] {
         var asked: [String: String] = [:]
         for (axis, values) in axes {
             let wanted = requested?[axis].flatMap { values.contains($0) ? $0 : nil }
             asked[axis] = wanted ?? values.first
         }
-        return first(meeting: asked)
+        return asked
     }
 
     /// The most selections ``shadower(of:)`` reads before it gives up on a set.
