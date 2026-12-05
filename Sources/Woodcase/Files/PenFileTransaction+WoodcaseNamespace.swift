@@ -12,7 +12,7 @@ public extension PenFileTransaction {
     /// This is the second half of `woodcase migrate`. Unlike the format migration
     /// (``migrate(at:identity:log:timeout:effect:rewritingCurrent:diagnostics:)``), it
     /// changes the document — the keys move — so it is an ordinary edit through
-    /// ``run(at:identity:log:timeout:effect:fonts:isolation:_:)``: its rows carry an
+    /// ``run(at:identity:log:timeout:effect:fonts:diagnostics:isolation:_:)``: its rows carry an
     /// inverse and `undo` reverses it. The edit is
     /// ``EditableDocument/oldStyleWoodcaseKeyMigration()``; a file with nothing to move
     /// is left untouched.
@@ -31,7 +31,7 @@ public extension PenFileTransaction {
     ///   - effect: ``WriteEffect/dryRun`` does everything but the write and the append.
     ///   - isolation: The actor the caller runs on, filled in by `#isolation`.
     /// - Returns: How many nodes' metadata moved, and how the transaction ended.
-    /// - Throws: Whatever ``run(at:identity:log:timeout:effect:fonts:isolation:_:)`` throws.
+    /// - Throws: Whatever ``run(at:identity:log:timeout:effect:fonts:diagnostics:isolation:_:)`` throws.
     @discardableResult
     static func moveOldStyleWoodcaseKeys(
         at url: URL,

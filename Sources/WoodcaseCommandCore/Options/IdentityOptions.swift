@@ -26,7 +26,7 @@ import Foundation
 ///
 /// ``identity`` is `nil` when neither is set. Under ``Identity/Attribution`` that is
 /// allowed, and it is *not* a reason to skip the log: `nil` reaches
-/// ``PenFileTransaction/run(at:identity:log:timeout:effect:fonts:isolation:_:)`` as the unattributed writer and
+/// ``PenFileTransaction/run(at:identity:log:timeout:effect:fonts:diagnostics:isolation:_:)`` as the unattributed writer and
 /// the edit is recorded under ``ActivityEvent/unattributed``, so no write a verb makes is
 /// ever missing from the history. Under ``Identity/Required`` the verb refuses instead —
 /// the role says so, and the verb enforces it.

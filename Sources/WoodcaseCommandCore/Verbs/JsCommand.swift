@@ -22,7 +22,7 @@ import WoodcaseScripting
 /// ```
 ///
 /// It sits exactly where ``Apply`` sits: one
-/// ``Woodcase/PenFileTransaction/run(at:identity:log:timeout:effect:fonts:isolation:_:)``,
+/// ``Woodcase/PenFileTransaction/run(at:identity:log:timeout:effect:fonts:diagnostics:isolation:_:)``,
 /// argv guards asserted at the door before a line of script runs, then the work, then
 /// the transaction's own encode-and-compare. **Nothing is written until the script ends
 /// without an uncaught error** — a throw, a refusal or the watchdog leaves the file byte

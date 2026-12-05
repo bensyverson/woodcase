@@ -1054,6 +1054,13 @@ and `render` the same identity records what you read, in `views.jsonl` beside th
 so the person in the editor can see where you looked — and a read with no identity
 records nothing.
 
+A write to a file older than the format Woodcase models writes the whole file in the
+current format, so whatever reading it migrated away is gone from disk afterward — a
+pre-2.22 prompt's `model`, for one. The write names each such loss on standard error, in
+the line `woodcase migrate` prints (see <doc:PenEngine>), and `undo` cannot bring it
+back: the log never held it. Run `woodcase migrate --dry-run` first to see what a file
+would lose.
+
 `woodcase activity --file <path>` reads that file's project log; with no `--file` it
 reads the log of the project you are standing in.
 

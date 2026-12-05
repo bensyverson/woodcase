@@ -1001,7 +1001,7 @@ after, and report only what the edit introduced — and together they are what t
 ``PenFileTransaction/read(at:timeout:diagnostics:fonts:isolation:_:)`` is the same shape under a shared lock and
 never writes, so any number of reads run together while a writer still excludes them.
 
-``PenFileTransaction/run(at:identity:log:timeout:effect:fonts:isolation:_:)`` adds attribution: the body is
+``PenFileTransaction/run(at:identity:log:timeout:effect:fonts:diagnostics:isolation:_:)`` adds attribution: the body is
 handed an ``ActivityRecorder`` beside the document, and operations applied through it
 become one line each in the activity log once the file is committed. The recorder
 submits each one to a transient ``DocumentSession`` over the body's document — the CLI's

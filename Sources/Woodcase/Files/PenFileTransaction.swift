@@ -77,7 +77,7 @@ import Foundation
 ///
 /// ## The activity log
 ///
-/// ``run(at:identity:log:timeout:effect:fonts:isolation:_:)`` hands the body an ``ActivityRecorder`` as well as
+/// ``run(at:identity:log:timeout:effect:fonts:diagnostics:isolation:_:)`` hands the body an ``ActivityRecorder`` as well as
 /// the document. Operations applied through the recorder become one ``ActivityEvent``
 /// each — with their inverse and the revision they produced — appended to the
 /// ``ActivityLog`` once the file is committed. A transaction that does not write appends
@@ -118,7 +118,8 @@ import Foundation
 /// sees the current model. A transaction does *not* rewrite a legacy file just for
 /// having read it — the comparison is model against model, and an unedited legacy
 /// file compares equal. The first real edit writes the whole file in the current
-/// format. Deliberate migration is `woodcase migrate`'s job, not a side effect of
+/// format — dropping from disk whatever the read's migration dropped, which a caller
+/// passing `diagnostics:` hears about, and the command line prints. Deliberate migration is `woodcase migrate`'s job, not a side effect of
 /// reading — and it too runs under the lock, through
 /// ``migrate(at:identity:log:timeout:effect:rewritingCurrent:diagnostics:)``, which
 /// compares bytes rather than models and records a ``ActivityEvent/Kind/migrate`` row.
@@ -223,7 +224,7 @@ public enum PenFileTransaction {
     /// Nothing is logged, because the body is handed no ``ActivityRecorder`` to log
     /// through — not because the edit is unattributed. This is the shape for a body that
     /// mutates a scratch copy, or one whose changes are not history. Use
-    /// ``run(at:identity:log:timeout:effect:fonts:isolation:_:)`` for an edit that belongs in the log, with or
+    /// ``run(at:identity:log:timeout:effect:fonts:diagnostics:isolation:_:)`` for an edit that belongs in the log, with or
     /// without a writer's name.
     ///
     /// - Parameters:
@@ -289,6 +290,11 @@ public enum PenFileTransaction {
     ///     log and the `.gitignore` line the log would have added are untouched.
     ///   - fonts: The font resolver the document settles through — see *Read context*.
     ///     `nil` measures in the faces the process already has.
+    ///   - diagnostics: A collector for the warnings the parse itself produces, as
+    ///     ``read(at:timeout:diagnostics:fonts:isolation:_:)`` takes one. A write is where
+    ///     they matter most: the first edit of an older file writes it in the current
+    ///     format, so whatever the read's migration dropped — a prompt's `model`, say —
+    ///     is gone from disk too, and this is how a caller says so. `nil` discards them.
     ///   - isolation: The actor the caller runs on, filled in by `#isolation`. The body
     ///     runs there; see *Isolation* above.
     ///   - body: The edit. It runs on the caller's isolation with a freshly parsed
@@ -308,6 +314,7 @@ public enum PenFileTransaction {
         timeout: Duration = defaultTimeout,
         effect: WriteEffect = .commit,
         fonts: GoogleFontResolver? = nil,
+        diagnostics: PenDiagnosticCollector? = nil,
         isolation _: isolated (any Actor)? = #isolation,
         _ body: (EditableDocument, ActivityRecorder) throws -> Value
     ) async throws -> Outcome<Value> {
@@ -316,7 +323,7 @@ public enum PenFileTransaction {
         let lock = try await FileLock.acquire(url, mode: .exclusive, timeout: timeout)
         defer { lock.release() }
 
-        let (parsed, bytes) = try read(lock)
+        let (parsed, bytes) = try read(lock, diagnostics: diagnostics)
         // Before the body, not before the write: a verb refused here has done nothing,
         // and a dry run is refused too, because the write it rehearses would be.
         try parsed.requireWritableFormat(at: url)

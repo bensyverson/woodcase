@@ -197,7 +197,12 @@ version stands against the one Woodcase models (``PenDocument/formatRelation``).
 
 **An older file is upgraded.** A document older than the model reports
 ``PenDocument/currentFormatVersion`` once parsed, and the first write stamps it — its
-tree *is* a current tree by then.
+tree *is* a current tree by then. So whatever the migration dropped on the way in is
+dropped from disk by that write, and every write verb says so: `CommandTransaction` hands
+``PenFileTransaction/run(at:identity:log:timeout:effect:fonts:diagnostics:isolation:_:)`` a
+collector and, when the edit wrote or would have written, prints its diagnostics on
+standard error — the lines `woodcase migrate` prints, without the path prefix. An edit
+that leaves the bytes alone, or fails, drops nothing and prints nothing.
 
 **A newer minor is read-only.** A newer Pen of the same major wrote it, and the model is
 only a subset of what it may hold: a write would drop or misplace whatever this build does
@@ -271,7 +276,16 @@ Format 2.22 removed the `prompt` and `context` node types, and
 ``PenPromptContextMigrationRule`` turns each into a note on read, the way Pen 0.3.22 does:
 the note's `color` is `#AEDEFF` for a prompt and `#DBDEE1` for a context, and a
 prompt's `model` and the Run queue's `woodcase.state` and `woodcase.requestedBy` are
-dropped, each named in a diagnostic. Everything else on the node is kept, its text style and
+dropped, each named in a diagnostic — one `woodcase migrate` prints, and so does any
+write verb whose edit writes the file in the current format, `--dry-run` included:
+
+```text
+$ woodcase set old.pen Pr01 common.opacity=0.5 --as ana
+warning: [migration] A prompt node became a note (format 2.22 removed the type); dropped model "claude-opus", state "queued", requestedBy "ben". (node: Pr01)
+```
+
+Neither path can bring the fields back: the migration happens as the file is read, so the
+log's revisions never held them and `undo` has nothing to restore. Everything else on the node is kept, its text style and
 any key Woodcase does not know included; a `ref`'s overrides of such a node lose the same
 keys. A file
 declaring 2.22 or later should hold neither type: one that does keeps the node as an unknown
