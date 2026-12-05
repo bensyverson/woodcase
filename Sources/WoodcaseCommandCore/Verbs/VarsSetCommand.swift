@@ -11,7 +11,7 @@ import Woodcase
 ///
 /// ```bash
 /// woodcase vars set design.pen brand=#FF6600
-/// woodcase vars set design.pen brand=#221100 --theme mode=dark
+/// woodcase vars set design.pen brand=#221100 --theme mode=dark --add-option
 /// woodcase vars set design.pen bg=#111 fg=#eee --theme mode=dark
 /// woodcase vars set design.pen label=16 --type string
 /// woodcase vars set design.pen -- --accent=#e0561a
@@ -23,10 +23,12 @@ import Woodcase
 /// changes because a later value looked like something else — which is what keeps the
 /// nodes bound to it resolving.
 ///
-/// `--theme` pins the value to one or more axis options, and registers what it names:
-/// an axis the document does not have is created with that one option, and an option
-/// an axis does not have is appended. That is how Pen itself grows a theme, and it
-/// means a themed value never has to be preceded by a separate `vars axis add`.
+/// `--theme` pins the value to one or more axis options. A pin naming an axis or option
+/// the document lacks is refused with the near name (``ThemePinRefusal``) — a typo
+/// there used to grow the theme silently — unless `--add-option` says the new name is
+/// meant; then an axis the document does not have is created with that one option, and
+/// an option an axis does not have is appended. That is how Pen itself grows a theme,
+/// and it means a themed value never has to be preceded by a separate `vars axis add`.
 ///
 /// Several `name=value` pairs go through **one** transaction, with `--theme` and
 /// `--type` applying to every one of them, so a token layer is one call rather than one
@@ -48,11 +50,13 @@ struct VarsSet: AsyncParsableCommand {
         a number a number, anything else a string. A value beginning with $ is a \
         reference to another variable.
 
-        --theme registers what it names: an axis the document lacks is created with \
-        that one option, and an option an axis lacks is appended, so a themed value \
-        never needs a `vars axis add` first.
+        --theme pins to options the document has. A pin naming an axis or option it \
+        lacks is refused with the near name, because a typo there would grow the \
+        theme; --add-option creates it deliberately — an axis the document lacks with \
+        that one option, or the option appended to its axis — so a themed value never \
+        needs a `vars axis add` first.
 
-          woodcase vars set design.pen brand=#0055ff --theme mode=dark --as ana
+          woodcase vars set design.pen brand=#0055ff --theme mode=dark --add-option --as ana
 
         Several name=value pairs go through one transaction, and --theme and --type \
         apply to every pair.
@@ -145,6 +149,12 @@ struct VarsSet: AsyncParsableCommand {
     )
     var theme: String?
 
+    @Flag(
+        name: .customLong("add-option"),
+        help: "Create the --theme axis or option this write names when the document lacks it."
+    )
+    var addOption: Bool = false
+
     @Option(
         name: .long,
         help: ArgumentHelp(
@@ -163,6 +173,7 @@ struct VarsSet: AsyncParsableCommand {
         let url = try file.existingFile()
         let assignments = assignments
         let declared = type
+        let creating = addOption
         let effect = preview.effect
         try await runReportingFailures(editing: url) {
             let pin = try ThemePinParser.parse(theme)
@@ -174,7 +185,7 @@ struct VarsSet: AsyncParsableCommand {
                 do {
                     return try Self.apply(
                         assignments, declaredType: declared, pinnedTo: pin,
-                        to: document, through: recorder, effect: effect
+                        creatingOptions: creating, to: document, through: recorder, effect: effect
                     )
                 } catch {
                     throw CommandFailure.describing(error, in: document, editing: url)

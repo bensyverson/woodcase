@@ -46,7 +46,7 @@ struct ImportsParityTests {
         let applied = try batched.run("apply", batched.file.path, "-F", opsPath, "--as", "ana")
         #expect(applied.status == 0, "apply failed: \(applied.stdout)\(applied.stderr)")
         let set = try commanded.run(
-            "imports", "set", commanded.file.path, "lib", "./library.pen", "--as", "ana"
+            "imports", "set", commanded.file.path, "lib", "./library.pen", "--allow-missing", "--as", "ana"
         )
         #expect(set.status == 0, "\(set.stderr)")
 

@@ -83,7 +83,7 @@ struct ImportsCommandTests {
     func setAddsImport() throws {
         let fixture = try CommandFixture(fixture: "batch.pen")
         let run = try fixture.run(
-            "imports", "set", fixture.file.path, "lib", "./library.pen", "--as", "ana"
+            "imports", "set", fixture.file.path, "lib", "./library.pen", "--allow-missing", "--as", "ana"
         )
         #expect(run.status == 0)
         #expect(run.stdout.contains("lib  0 refs  ./library.pen"))
@@ -96,7 +96,7 @@ struct ImportsCommandTests {
     func setUpdatesImport() throws {
         let fixture = try CommandFixture(fixture: "imports.pen")
         let run = try fixture.run(
-            "imports", "set", fixture.file.path, "V", "./moved.pen", "--as", "ana"
+            "imports", "set", fixture.file.path, "V", "./moved.pen", "--allow-missing", "--as", "ana"
         )
         #expect(run.status == 0)
         #expect(run.stdout.contains("V  2 refs  ./moved.pen"))
@@ -108,7 +108,7 @@ struct ImportsCommandTests {
     @Test("A set is logged as an `import` event attributed to the writer")
     func setLogsAnImportEvent() throws {
         let fixture = try CommandFixture(fixture: "batch.pen")
-        _ = try fixture.run("imports", "set", fixture.file.path, "lib", "./library.pen", "--as", "ana")
+        _ = try fixture.run("imports", "set", fixture.file.path, "lib", "./library.pen", "--allow-missing", "--as", "ana")
         let log = try String(contentsOf: fixture.activityLog, encoding: .utf8)
         #expect(log.contains("\"op\":\"import\""))
         #expect(log.contains("ana"))
@@ -119,7 +119,7 @@ struct ImportsCommandTests {
         let fixture = try CommandFixture(fixture: "batch.pen")
         let before = try String(contentsOf: fixture.file, encoding: .utf8)
         let run = try fixture.run(
-            "imports", "set", fixture.file.path, "lib", "./library.pen", "--dry-run", "--as", "ana"
+            "imports", "set", fixture.file.path, "lib", "./library.pen", "--dry-run", "--allow-missing", "--as", "ana"
         )
         #expect(run.status == 0)
         #expect(run.stdout.contains(DryRunOption.marker))
@@ -206,7 +206,7 @@ struct ImportsCommandTests {
     @Test("`undo` takes back a changed path, restoring the one it replaced")
     func undoReversesAChangedPath() throws {
         let fixture = try CommandFixture(fixture: "imports.pen")
-        _ = try fixture.run("imports", "set", fixture.file.path, "V", "./moved.pen", "--as", "ana")
+        _ = try fixture.run("imports", "set", fixture.file.path, "V", "./moved.pen", "--allow-missing", "--as", "ana")
         let undone = try fixture.run("undo", fixture.file.path, "--as", "ana")
         #expect(undone.status == 0, "\(undone.stderr)")
         #expect(imports(in: fixture.file)["V"] == "./library.pen")

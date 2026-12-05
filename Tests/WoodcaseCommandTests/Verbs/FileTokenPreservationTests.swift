@@ -197,7 +197,7 @@ struct FileTokenPreservationTests {
             return fixture.file
         },
         Case(verb: "imports set", fixture: "batch.pen") { fixture in
-            _ = try succeed(fixture, "imports", "set", fixture.file.path, "lib", "./library.pen", "--as", "ana")
+            _ = try succeed(fixture, "imports", "set", fixture.file.path, "lib", "./library.pen", "--allow-missing", "--as", "ana")
             return fixture.file
         },
         Case(verb: "imports rm", fixture: "imports.pen") { fixture in

@@ -50,12 +50,11 @@ public struct WriteDivergence: Friendly {
         case coercion
 
         /// An override named a property the component's definition does not set, so it
-        /// adds a value rather than replacing one — or one the node's type has no room
-        /// for at all, which nothing will ever read.
+        /// adds a value rather than replacing one — a ``Severity/note``, because that is
+        /// how an instance varies from its component.
         ///
-        /// The two read differently, and ``WriteDivergence/severity`` is what tells
-        /// them apart: adding a property is a ``Severity/note``, and a key nothing will
-        /// read is a ``Severity/divergence``.
+        /// A key the node's type has no room for at all is not a divergence: it is
+        /// refused, as `set` refuses one, because nothing would ever read it.
         case unsetOverrideProperty
 
         /// An override wrote null over a value the component's definition sets, taking

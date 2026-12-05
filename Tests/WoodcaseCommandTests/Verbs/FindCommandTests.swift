@@ -314,13 +314,15 @@ struct FindCommandTests {
 
     @Test("a --props path no row carries is called out on stderr, as tree calls it out")
     func anEmptyColumnIsCalledOut() throws {
+        // A real path no node here carries. This used `kind.fontsize`, a misspelling,
+        // which audit F2 (xm6QFi) now refuses at exit 2 — see ReadRefusalTests.
         let fixture = try CommandFixture(fixture: "batch.pen")
         let run = try fixture.run(
-            "find", fixture.file.path, "r => r.props['kind.fontsize'] !== undefined",
-            "--props", "kind.fontsize"
+            "find", fixture.file.path, "r => r.props['kind.scriptUri'] !== undefined",
+            "--props", "kind.scriptUri"
         )
 
         #expect(run.status == 1)
-        #expect(run.stderr.contains("kind.fontsize"))
+        #expect(run.stderr.contains("kind.scriptUri"))
     }
 }

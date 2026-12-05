@@ -64,7 +64,7 @@ struct VarsSetPairsTests {
         let fixture = try CommandFixture(fixture: "parser-variables.pen")
         let run = try fixture.run(
             "vars", "set", fixture.file.path, "one=10", "two=20",
-            "--type", "string", "--theme", "mode=dark", "--as", "ana"
+            "--type", "string", "--theme", "mode=dark", "--add-option", "--as", "ana"
         )
         #expect(run.status == 0, "\(run.stderr)")
         let data = try Data(contentsOf: fixture.file)

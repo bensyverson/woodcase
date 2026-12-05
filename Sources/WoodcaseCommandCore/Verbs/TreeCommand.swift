@@ -79,7 +79,7 @@ struct Tree: AsyncParsableCommand {
     @Option(
         name: .long,
         help: ArgumentHelp(
-            "Property paths to show as columns, comma separated, e.g. \"kind.fill,common.name\". "
+            "Property paths to show as columns, comma separated, e.g. \"kind.fills,common.name\". "
                 + "Bare --props shows \(Tree.defaultPropertyPaths.joined(separator: ", "))."
         )
     )
@@ -127,6 +127,7 @@ struct Tree: AsyncParsableCommand {
                         theme: pins,
                         properties: properties
                     )
+                    try PropertyColumnRefusal.refuseUndefinedPaths(properties, in: rows)
                     let text = try render(
                         rows, revision: document.documentRevision, properties: properties,
                         pages: TreeView.pageHeadings(of: document, root: node, page: page)
@@ -177,7 +178,7 @@ struct Tree: AsyncParsableCommand {
     /// Counted over the mobile-viewer kit with
     /// `python3 -c` over its 307 nodes (`project/2026-08-31-mobile-viewer/mobile-viewer.pen`):
     /// fill 163, layout 98, content 74, fontSize 74.
-    static let defaultPropertyPaths = ["kind.layout", "kind.fill", "kind.content", "kind.fontSize"]
+    static let defaultPropertyPaths = ["kind.layout", "kind.fills", "kind.content", "kind.fontSize"]
 
     /// Splits a `--props` value into property paths.
     ///

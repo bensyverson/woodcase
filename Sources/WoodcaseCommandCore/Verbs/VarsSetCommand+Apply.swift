@@ -25,6 +25,8 @@ extension VarsSet {
     ///   - declaredType: `--type`, when it was given. It applies to every pair.
     ///   - pin: The `--theme` axes and options, empty for unpinned values. It applies to
     ///     every pair, and is registered once for the call rather than once per pair.
+    ///   - creatingOptions: `--add-option`: whether the pin may name an axis or option
+    ///     the document lacks. Without it such a pin is refused (``ThemePinRefusal``).
     ///   - document: The document being edited.
     ///   - recorder: The recorder every write goes through, so the activity log gets a
     ///     `theme` event for each axis touched and a `var` event for each variable, all
@@ -32,17 +34,22 @@ extension VarsSet {
     ///   - effect: Whether this is a rehearsal, which is what decides whether the
     ///     findings are collected and the revision dropped.
     /// - Returns: What the write made.
-    /// - Throws: ``CommandFailure`` when a value is not of its variable's type, and
+    /// - Throws: ``CommandFailure`` when a value is not of its variable's type or the
+    ///   pin names something new without `--add-option`, and
     ///   whatever the operations themselves throw. A pair that throws takes the whole
     ///   call with it: the transaction is the unit of the write.
     static func apply(
         _ assignments: [VariableAssignment],
         declaredType: PenVariableType?,
         pinnedTo pin: [String: String],
+        creatingOptions: Bool,
         to document: EditableDocument,
         through recorder: ActivityRecorder,
         effect: WriteEffect
     ) throws -> Report {
+        if !creatingOptions {
+            try ThemePinRefusal.refuseNewNames(in: pin, of: document)
+        }
         let findings = try effect.preview(of: document)
         let names = distinctNames(of: assignments)
         let previous = VariableFormatter.rows(for: names, in: document)

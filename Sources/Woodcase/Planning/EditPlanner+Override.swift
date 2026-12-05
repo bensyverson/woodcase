@@ -94,6 +94,7 @@ extension EditPlanner {
                 }
             let overrides = patched
                 .map { NodePropertyCodec.coercingOverrides(requested, on: $0.kind) } ?? requested
+            try refuseKeysNothingReads(overrides, on: patched)
             try NodePropertyCodec.checkAuthoredOverride(
                 overrides, on: patched, refID: refID, descendantKey: group.descendantKey
             )
@@ -193,6 +194,35 @@ extension EditPlanner {
         return .setProperties(EditOperation.SetProperties(
             nodeID: refID, properties: [NodePropertyCodec.metadataPath: written]
         )).normalized(in: document)
+    }
+
+    /// Refuses an override of a key the patched node's type has no room for, as `set`
+    /// refuses the same key on a node of its own.
+    ///
+    /// Such an override would be stored and never read — a typo (`contnet`) that
+    /// reports success is a plausible wrong answer — so it is refused with the error
+    /// `set` throws, whose sentence leads with the near path. A key the node already
+    /// carries is let through, as is a `type` replacement, which is judged whole, and a
+    /// node whose vocabulary Woodcase does not know: an unknown type has no schema to
+    /// judge a key against, and every non-reserved key of a nested `ref` is a root
+    /// override that does apply.
+    ///
+    /// - Parameters:
+    ///   - overrides: The override's values, keyed by raw .pen key.
+    ///   - patched: The node inside the component the override patches.
+    /// - Throws: ``EditingError/unknownProperty(nodeID:key:nodeType:)`` for the first
+    ///   such key, in key order.
+    private static func refuseKeysNothingReads(_ overrides: [String: AnyCodable], on patched: PenNode?) throws {
+        guard let patched, overrides[PenDescendantOverride.typeKey] == nil else { return }
+        switch patched.kind {
+        case .unknown, .ref: return
+        default: break
+        }
+        let accepted = NodePropertyCodec.rawKeys(acceptedBy: patched)
+            .union(NodePropertyCodec.storedKeys(of: patched) ?? [])
+        for key in overrides.keys.sorted() where !accepted.contains(key) {
+            throw EditingError.unknownProperty(nodeID: patched.id, key: key, nodeType: patched.kind.typeName)
+        }
     }
 
     /// Holds an override's values to the same constraints, bindings and position rule a

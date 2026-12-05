@@ -86,10 +86,11 @@ extension HelpTopic {
       woodcase tree design.pen List --expand --props kind.content
 
     THEMED VARIABLES
-      A --theme pin registers the axis and option it names, so a themed value
-      never needs a `vars axis add` first.
-      woodcase vars set design.pen --theme mode=light --as ana -- '--surface=#ffffff'
-      woodcase vars set design.pen --theme mode=dark --as ana -- '--surface=#111111'
+      --add-option lets a --theme pin create the axis and option it names, so a
+      themed value never needs a `vars axis add` first; without it, a pin to
+      anything the document lacks is refused with the near name.
+      woodcase vars set design.pen --theme mode=light --add-option --as ana -- '--surface=#ffffff'
+      woodcase vars set design.pen --theme mode=dark --add-option --as ana -- '--surface=#111111'
       woodcase set design.pen Header 'kind.fills=$--surface' --as ana
       woodcase tree design.pen Header --theme mode=dark --props kind.fills
       # kind.fills  #111111 — the dark option, resolved.

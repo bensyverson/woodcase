@@ -507,20 +507,6 @@ extension BatchErrorMessage {
         return raw
     }
 
-    /// What a missed address says about its candidates.
-    ///
-    /// A candidate that ends in the address's own last segment is a node with that name
-    /// elsewhere in the document; one that does not is a spelling the caller was near.
-    private static func notFound(_ address: String, nearMisses: [NodeAddressCandidate]) -> String {
-        let statement = "\(address) matches no node in this document"
-        guard !nearMisses.isEmpty else { return statement }
-        let written = address.split(separator: NodeAddress.separator).last.map(String.init)
-        let sameName = nearMisses.contains { $0.path.split(separator: NodeAddress.separator).last.map(String.init) == written }
-        return sameName
-            ? "\(statement); nodes with that name: \(list(nearMisses))"
-            : "\(statement); did you mean \(list(nearMisses))?"
-    }
-
     /// The remedy for an address that matched more than one node.
     private static func byID(_ candidates: [NodeAddressCandidate]) -> String {
         guard let first = candidates.first else { return "address it by id to say which" }

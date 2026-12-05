@@ -41,7 +41,17 @@
         ///
         /// Derived from an encoded ``Woodcase/TreeRow`` rather than written out, so the
         /// sentence a mistake earns can never list a member that no longer exists.
-        static let memberNames: [String] = {
+        static let memberNames: [String] = encodedSampleRow().keys.sorted()
+
+        /// The members of a row's `rect` and `absRect`, read off the encoded row the same
+        /// way, so `r.rect.w` is refused with the names a rect does have.
+        static let rectMemberNames: [String] = {
+            guard let rect = encodedSampleRow()["rect"] as? [String: Any] else { return [] }
+            return rect.keys.sorted()
+        }()
+
+        /// An encoded ``Woodcase/TreeRow`` with every optional member present.
+        private static func encodedSampleRow() -> [String: Any] {
             let sample = TreeRow(
                 id: "", address: "", rev: "", depth: 0, type: "", name: "",
                 rect: .zero, absRect: .zero, clip: .none, overflowAxes: [.horizontal],
@@ -54,13 +64,18 @@
             )
             guard let data = try? JSONEncoder().encode(sample),
                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-            else { return [] }
-            return object.keys.sorted()
-        }()
+            else { return [:] }
+            return object
+        }
 
         /// The member list as a JavaScript array literal.
         private static var members: String {
-            "[" + memberNames.map { "'\($0)'" }.joined(separator: ", ") + "]"
+            literal(memberNames)
+        }
+
+        /// Names as a JavaScript array literal.
+        private static func literal(_ names: [String]) -> String {
+            "[" + names.map { "'\($0)'" }.joined(separator: ", ") + "]"
         }
 
         /// The source: a function expression taking this call's property paths, the
@@ -72,6 +87,8 @@
               'use strict';
 
               const MEMBERS = \#(members);
+              const RECT_MEMBERS = \#(literal(rectMemberNames));
+              const RECTS = ['rect', 'absRect'];
 
               // Members of Object.prototype the engine and ordinary code reach for on
               // their own — JSON.stringify asks every object for `toJSON` — so they pass
@@ -135,6 +152,34 @@
                 });
               }
 
+              // A rect is a closed set of four numbers, so a member it lacks is refused like
+              // a row's; a single letter that begins one member (`w`) names it, since that
+              // shorthand is the usual slip.
+              function rectView(rect, name) {
+                if (rect === null || typeof rect !== 'object') {
+                  return rect;
+                }
+                return new Proxy(rect, {
+                  get: function (target, key) {
+                    if (typeof key === 'symbol' || PASSTHROUGH.indexOf(key) >= 0
+                      || RECT_MEMBERS.indexOf(key) >= 0) {
+                      return target[key];
+                    }
+                    const begun = RECT_MEMBERS.filter(function (member) {
+                      return member.indexOf(key) === 0;
+                    });
+                    const hint = begun.length === 1
+                      ? '; did you mean r.' + name + '.' + begun[0] + '?'
+                      : '.';
+                    refuse(
+                      'r.' + name + ' has no ' + key + hint + ' Its members are '
+                        + RECT_MEMBERS.join(', ') + '.',
+                      'unknownMember'
+                    );
+                  }
+                });
+              }
+
               return function (row) {
                 return new Proxy(row, {
                   get: function (target, key) {
@@ -146,6 +191,9 @@
                     // path nobody asked for is refused whichever way it is spelled.
                     if (key === 'props' || key === 'properties') {
                       return propsView(target, key);
+                    }
+                    if (RECTS.indexOf(key) >= 0) {
+                      return rectView(target[key], key);
                     }
                     if (MEMBERS.indexOf(key) >= 0) {
                       return target[key];

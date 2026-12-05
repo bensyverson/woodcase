@@ -244,7 +244,7 @@ struct ScriptWriteParityTests {
     @Test("doc.imports.set writes what imports set writes")
     func importMatches() async throws {
         try await parity(
-            verb: ["imports", "set", Self.filePlaceholder, "lib", "./library.pen"],
+            verb: ["imports", "set", Self.filePlaceholder, "lib", "./library.pen", "--allow-missing"],
             script: "doc.imports.set('lib', './library.pen')"
         )
     }

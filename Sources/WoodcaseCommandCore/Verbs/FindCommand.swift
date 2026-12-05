@@ -112,6 +112,7 @@ struct Find: AsyncParsableCommand {
                         expandInstances: expand,
                         properties: properties
                     )
+                    try PropertyColumnRefusal.refuseUndefinedPaths(properties, in: rows)
                 } catch {
                     throw CommandFailure.describing(error, in: document, editing: url)
                 }

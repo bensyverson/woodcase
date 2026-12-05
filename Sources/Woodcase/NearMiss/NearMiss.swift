@@ -86,13 +86,21 @@ public enum NearMiss {
 
     /// The candidates a typo is probably one of.
     ///
+    /// Only the nearest tier is returned: a name one edit away is the answer, and the
+    /// names two edits away beside it are noise that reads as a second opinion
+    /// (`S1Title` is `S1 Title`, not every node named `Title`). When nothing is within
+    /// the threshold, a word of at least ``prefixLength`` characters that begins exactly
+    /// one candidate is answered with it, because a short word cut off (`warn` for
+    /// `warning`) is as real a slip as a swapped letter and no edit distance reaches it.
+    ///
     /// - Parameters:
     ///   - word: What was typed.
     ///   - candidates: What would have been accepted.
     ///   - limit: The most to return.
-    /// - Returns: Candidates within ``threshold(forLength:)`` of `word`, nearest first,
-    ///   ties alphabetical, without duplicates. A candidate spelled exactly as `word`
-    ///   is not a miss and is left out.
+    /// - Returns: The candidates tied for nearest within ``threshold(forLength:)`` of
+    ///   `word`, alphabetical, without duplicates; else the one candidate `word` is a
+    ///   prefix of; else nothing. A candidate spelled exactly as `word` is not a miss and
+    ///   is left out.
     public static func nearest(to word: String, among candidates: [String], limit: Int = defaultLimit) -> [String] {
         let typed = Array(word.lowercased())
         let allowed = min(threshold(forLength: typed.count), typed.count - 1)
@@ -101,10 +109,24 @@ public enum NearMiss {
             let gap = distance(typed, Array(candidate.lowercased()), limit: allowed)
             return gap <= allowed ? (candidate, gap) : nil
         }
-        return scored
-            .sorted { ($0.1, $0.0) < ($1.1, $1.0) }
-            .prefix(limit)
-            .map(\.0)
+        guard let best = scored.map(\.1).min() else {
+            return uniquePrefixMatch(of: word, among: candidates).map { [$0] } ?? []
+        }
+        let tier = scored.filter { $0.1 == best }.map(\.0).sorted()
+        return Array(tier.prefix(limit))
+    }
+
+    /// The fewest characters a word needs before being a prefix of one candidate counts
+    /// as a near miss; shorter, and `re` would be offered `rename`.
+    public static let prefixLength = 3
+
+    /// The one candidate a word begins, ignoring case, or `nil` when it begins none, or
+    /// several, or is shorter than ``prefixLength``.
+    private static func uniquePrefixMatch(of word: String, among candidates: [String]) -> String? {
+        guard word.count >= prefixLength else { return nil }
+        let typed = word.lowercased()
+        let matches = Set(candidates.filter { $0 != word && $0.lowercased().hasPrefix(typed) })
+        return matches.count == 1 ? matches.first : nil
     }
 
     /// The property paths a mistyped path was probably one of.
@@ -121,7 +143,20 @@ public enum NearMiss {
     ///   accepted is not offered back. Only the best tier is returned, because matching
     ///   by last segment is generous and a second-best reading would be noise.
     public static func nearestPaths(to path: String, among paths: [String], limit: Int = defaultLimit) -> [String] {
-        guard !paths.contains(path) else { return [] }
+        let tier = nearestPathTier(to: path, among: paths)
+        return Array(tier.paths.prefix(limit))
+    }
+
+    /// The nearest tier of property paths and how far it is, for a caller that has to
+    /// weigh one list of paths against another.
+    ///
+    /// - Parameters:
+    ///   - path: What was typed.
+    ///   - paths: The paths to read it against.
+    /// - Returns: The paths tied for nearest, alphabetical, and their distance; no paths
+    ///   and a distance of `Int.max` when none is near, or `path` is itself one of them.
+    static func nearestPathTier(to path: String, among paths: [String]) -> (paths: [String], distance: Int) {
+        guard !paths.contains(path) else { return ([], .max) }
         let typed = Array(path.lowercased())
         let leaf = Array(lastSegment(of: path).lowercased())
         let whole = min(threshold(forLength: typed.count), typed.count - 1)
@@ -132,12 +167,8 @@ public enum NearMiss {
             let best = min(full <= whole ? full : .max, partial <= tail ? partial : .max)
             return best == .max ? nil : (candidate, best)
         }
-        let best = scored.map(\.1).min()
-        return scored
-            .filter { $0.1 == best }
-            .sorted { $0.0 < $1.0 }
-            .prefix(limit)
-            .map(\.0)
+        guard let best = scored.map(\.1).min() else { return ([], .max) }
+        return (scored.filter { $0.1 == best }.map(\.0).sorted(), best)
     }
 
     /// The text after the last dot, or the whole path when it has none.

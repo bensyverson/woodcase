@@ -207,17 +207,14 @@ extension EditPlanner {
 
     /// What an override of a key the definition does not already carry has to say.
     ///
-    /// Three answers, in the order the key is judged. A key the node's type has no room
-    /// for is a **divergence**: it is stored, and nothing will ever read it. A
-    /// *structural* key — `children`, which fills a component's slot frame — says
-    /// nothing at all, because "the definition does not set children" is true of every
-    /// slot and is the point of one. Anything else is a **note**: the override adds a
-    /// property rather than replacing a value, which is how an instance varies from its
-    /// component, so it must not read as a warning.
+    /// Two answers. A *structural* key — `children`, which fills a component's slot
+    /// frame — says nothing at all, because "the definition does not set children" is
+    /// true of every slot and is the point of one. Anything else is a **note**: the
+    /// override adds a property rather than replacing a value, which is how an instance
+    /// varies from its component, so it must not read as a warning.
     ///
-    /// The type's room is ``NodePropertyCodec/rawKeys(acceptedBy:)``, which reads
-    /// ``PenNodePatcher/structuralKeys(of:)`` for the second half of the answer — the
-    /// check and the patcher cannot disagree about a key without one of them changing.
+    /// A key the node's type has no room for never reaches here: the planner refuses it
+    /// before the edit exists, as `set` refuses one (``planOverride(_:unset:at:written:in:)``).
     ///
     /// - Parameters:
     ///   - key: The raw .pen key being overridden.
@@ -240,20 +237,7 @@ extension EditPlanner {
         case .unknown, .ref: return nil
         default: break
         }
-        guard let stored = NodePropertyCodec.storedKeys(of: definition), !stored.contains(key)
-        else { return nil }
-
-        guard NodePropertyCodec.rawKeys(acceptedBy: definition).contains(key) else {
-            return WriteDivergence(
-                kind: .unsetOverrideProperty,
-                target: key,
-                requested: "an override of \(key)",
-                applied: "a key nothing reads",
-                note: "\(path) is a \(definition.kind.typeName) node and has no \(key) — "
-                    + "the override is stored but nothing will read it"
-            )
-        }
-        guard !PenNodePatcher.structuralKeys(of: definition).contains(key) else { return nil }
+        guard let stored = NodePropertyCodec.storedKeys(of: definition), !stored.contains(key), !PenNodePatcher.structuralKeys(of: definition).contains(key) else { return nil }
 
         let component = document.componentName(holding: definition.id) ?? "the component"
         return WriteDivergence(

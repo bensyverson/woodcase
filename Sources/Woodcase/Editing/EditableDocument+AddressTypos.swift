@@ -20,7 +20,9 @@ extension EditableDocument {
     ///     the first segment missed and any node may have been meant.
     ///   - segment: The segment that matched nothing.
     ///   - remaining: The segments written after it.
-    /// - Returns: The candidates, sorted, or `nil` when no name is near the segment.
+    /// - Returns: Every candidate, sorted, or `nil` when no name is near the segment. The
+    ///   list is not cut here: the error carries them all, and its sentence lists the
+    ///   first few and counts the rest (``BatchErrorMessage``).
     func typoNearMisses(
         from cursors: [AddressCursor]?,
         segment: String,
@@ -42,12 +44,6 @@ extension EditableDocument {
 
         let seeds = named.filter { near.contains($0.name) }.map(\.cursor)
         let reached = targets(from: seeds, through: remaining)
-        let found = candidates(reached.isEmpty ? seeds.map(\.resolved) : reached)
-        return Array(found.prefix(Self.nearMissLimit))
-    }
-
-    /// The most near misses an address error lists.
-    static var nearMissLimit: Int {
-        5
+        return candidates(reached.isEmpty ? seeds.map(\.resolved) : reached)
     }
 }

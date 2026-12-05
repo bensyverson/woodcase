@@ -81,14 +81,18 @@ struct ComponentParameterCommandTests {
         #expect(run.stdout.contains("Body/Title"))
     }
 
-    @Test("An undeclared key that is no property still stores as an override")
-    func anUndeclaredKeyIsUnchanged() throws {
+    /// Stored at exit 0 until audit F2 (xm6QFi): a key nothing reads is now refused, as
+    /// `set` refuses it, rather than kept where no expansion would ever read it.
+    @Test("An undeclared key that is no property is refused, and nothing is stored")
+    func anUndeclaredKeyIsRefused() throws {
         let fixture = try CommandFixture(fixture: "component-props.pen")
+        let before = try Data(contentsOf: fixture.file)
 
         let run = try fixture.run("override", fixture.file.path, "Page/Card", "nonsense=Hi")
 
-        #expect(run.status == 0)
-        #expect(try rootOverrides(of: PenFileProbe(fixture.file).node("Page/Card"))["nonsense"] == .string("Hi"))
+        #expect(run.status == 2, "\(run.stderr)")
+        #expect(run.stderr.contains("nonsense is not a property of a frame"), "\(run.stderr)")
+        #expect(try Data(contentsOf: fixture.file) == before)
     }
 
     @Test("A batch override takes a parameter name too")

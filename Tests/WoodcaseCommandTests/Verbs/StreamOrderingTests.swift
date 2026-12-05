@@ -52,9 +52,9 @@ struct StreamOrderingTests {
     func propsAdvisoryFollowsTheTable() throws {
         let fixture = try CommandFixture(fixture: "batch.pen")
 
-        // "content" is the unprefixed spelling of "kind.content" — a typo that reads as
-        // an answer, which is why the advisory exists.
-        let merged = try runMerged(fixture, ["tree", fixture.file.path, "--props", "content"])
+        // A script's path, which no node in this file carries: a real property whose
+        // empty column earns the advisory. (A path no type defines is refused instead.)
+        let merged = try runMerged(fixture, ["tree", fixture.file.path, "--props", "kind.scriptUri"])
 
         var lines = merged.components(separatedBy: "\n")
         if lines.last?.isEmpty == true {
@@ -71,7 +71,7 @@ struct StreamOrderingTests {
     @Test("Separated, the two streams still carry what they always did")
     func separatedStreamsAreUnchanged() throws {
         let fixture = try CommandFixture(fixture: "batch.pen")
-        let run = try fixture.run("tree", fixture.file.path, "--props", "content")
+        let run = try fixture.run("tree", fixture.file.path, "--props", "kind.scriptUri")
 
         #expect(run.status == 0)
         #expect(run.stderr.hasPrefix("--props:"))

@@ -80,7 +80,7 @@ header        frame  3053,23 402×72  6m90O
 `--json` needs no flag: every row carries `rect` and `absRect` both.
 
 Narrow to a subtree and ask for the properties you care about as columns — or write
-`--props` bare for the four most files carry (`kind.layout`, `kind.fill`,
+`--props` bare for the four most files carry (`kind.layout`, `kind.fills`,
 `kind.content`, `kind.fontSize`):
 
 ```text
@@ -160,10 +160,9 @@ the expensive mistakes here are the ones that are *accepted*. Read the sentence 
 decide: if it is what you meant, carry on; if it is not, the remedy is in the sentence.
 A divergence is on **stdout**, part of the answer, not a warning on stderr.
 
-Seven things a write says this about: a `$name` stored as a reference to a variable the
+Six things a write says this about: a `$name` stored as a reference to a variable the
 document defines; a number stored as the text it spells; an override of a property the
-component's definition does not set; an override of one its node type has no room for,
-which nothing will ever read; an override carrying a `type` key, which replaces the
+component's definition does not set; an override carrying a `type` key, which replaces the
 whole node instead of patching it; a root-level `add` or `cp` given coordinates so it
 does not land on an artboard already there; and a `rm --detach` that detached live
 instances first. In a batch, a divergence rides indented under its own `line N` row, and
@@ -1268,10 +1267,10 @@ That is the ordinary way to write a variant: `enabled=false` on a descendant the
 component never disables, `opacity=0.5` on one it never fades. Nothing is wrong, and
 nothing needs fixing.
 
-If instead the property is one the node's *type* has no room for, the sentence is a
-divergence and says so outright — the override is stored, and nothing will ever read
-it. That is the failure mode this echo exists for: `get` will confirm the key back to
-you, faithfully, forever.
+If instead the property is one the node's *type* has no room for, the override is
+refused at exit 2, as `set` refuses the same key, leading with the near path —
+`contnet=Top` names `kind.content`. Stored, nothing would ever read it, and `get` would
+confirm the key back to you, faithfully, forever.
 
 ### Declaring a component's parameters
 

@@ -151,15 +151,14 @@ struct TreeCommandTests {
         #expect(run.stderr.isEmpty)
     }
 
-    @Test("A --props path no node carries is called out on stderr, not left as dashes")
+    @Test("A real --props path no node in the listing carries is called out on stderr")
     func emptyPropertyColumnIsCalledOut() throws {
         let fixture = try CommandFixture(fixture: "batch.pen")
-        let run = try fixture.run("tree", fixture.file.path, "--props", "content")
+        let run = try fixture.run("tree", fixture.file.path, "--props", "kind.scriptUri")
 
         #expect(run.status == 0)
-        #expect(run.stdoutLines[1].contains("content"))
-        #expect(run.stderr.contains("no node in this listing has \"content\""))
-        #expect(run.stderr.contains("kind.content"))
+        #expect(run.stdoutLines[1].contains("kind.scriptUri"))
+        #expect(run.stderr.contains("no node in this listing has \"kind.scriptUri\""))
     }
 
     @Test("--props on an unexpanded instance still says the property grammar, and also says --expand")

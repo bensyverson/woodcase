@@ -98,23 +98,22 @@ struct SlotFillDivergenceTests {
         #expect(settled.rects["Inst1/Wrt01"] != nil)
     }
 
-    @Test("A children override on a node whose type has no children still says nothing reads it")
-    func childrenOnALeafIsStillADivergence() throws {
+    /// Was a divergence ("stored but nothing will read it"); since audit F2 (xm6QFi) a key
+    /// nothing would read is refused, as `set` refuses it.
+    @Test("A children override on a node whose type has no children is refused")
+    func childrenOnALeafIsRefused() throws {
         let document = try document("slot-fill.pen")
         let title = try #require(NodeAddress("Inst1/CTtl0"))
 
-        let result = try BatchApplier.applyOne(
-            .override(BatchOperation.OverrideOp(target: title, props: ["children": injectedChildren])),
-            to: document
-        )
-
-        let divergence = try #require(result.divergences.first)
-        #expect(divergence.kind == .unsetOverrideProperty)
-        #expect(divergence.severity == .divergence)
-        #expect(divergence.note == """
-        Page/Empty/Title is a text node and has no children — the override is stored \
-        but nothing will read it
-        """)
+        #expect {
+            try BatchApplier.applyOne(
+                .override(BatchOperation.OverrideOp(target: title, props: ["children": injectedChildren])),
+                to: document
+            )
+        } throws: { error in
+            guard case let EditingError.unknownProperty(_, key, _) = error else { return false }
+            return key == "children"
+        }
     }
 
     // MARK: - Adding a property the component leaves unset

@@ -182,22 +182,22 @@ struct WriteDivergenceTests {
         """)
     }
 
-    @Test("An override of a property the node type has no room for says it will not be read")
+    /// Was a divergence ("stored but nothing will read it"); since audit F2 (xm6QFi) a key
+    /// nothing would read is refused, as `set` refuses it.
+    @Test("An override of a property the node type has no room for is refused, as set refuses it")
     func overrideOfAnAbsentProperty() throws {
         let document = try makeDocument()
         let label = try #require(NodeAddress("Board/Chip/Label"))
 
-        let result = try BatchApplier.applyOne(
-            .override(BatchOperation.OverrideOp(target: label, props: ["layout": .string("horizontal")])),
-            to: document
-        )
-
-        let divergence = try #require(result.divergences.first)
-        #expect(divergence.kind == .unsetOverrideProperty)
-        #expect(divergence.note == """
-        Board/Chip/Label is a text node and has no layout — the override is stored \
-        but nothing will read it
-        """)
+        #expect {
+            try BatchApplier.applyOne(
+                .override(BatchOperation.OverrideOp(target: label, props: ["layout": .string("horizontal")])),
+                to: document
+            )
+        } throws: { error in
+            guard case let EditingError.unknownProperty(_, key, nodeType) = error else { return false }
+            return key == "layout" && nodeType == "text"
+        }
     }
 
     @Test("An override carrying a type key replaces the whole node, and says so")

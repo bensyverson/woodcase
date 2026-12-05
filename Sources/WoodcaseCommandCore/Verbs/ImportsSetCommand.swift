@@ -22,6 +22,11 @@ import Woodcase
 /// and it is not refused: every `V:`-prefixed identifier now resolves against a
 /// different file, so a component the old library defined and the new one does not
 /// stops resolving. `--dry-run` rehearses it and prints the findings that would follow.
+///
+/// A path to a local file that is not there is refused, with the near file in the same
+/// folder: every identifier under the alias would stop resolving at exit 0, which is a
+/// typo reading as success. Pointing at a library that does not exist *yet* is
+/// legitimate, and `--allow-missing` says so.
 struct ImportsSet: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "set",
@@ -31,6 +36,10 @@ struct ImportsSet: AsyncParsableCommand {
         `Bt0aA` in the library imported as V is addressed `V:Bt0aA` — so changing an \
         alias's path repoints every one of them at once. Rehearse it with --dry-run, \
         which prints the findings the change would introduce and writes nothing.
+
+        A path is relative to the document's folder. A local file that is not there is \
+        refused, naming the near file beside it; --allow-missing stores the path anyway, \
+        for a library you are about to create. A URL is stored without a check.
 
           woodcase imports set design.pen V ./library.pen --as ana
         """
@@ -105,6 +114,9 @@ struct ImportsSet: AsyncParsableCommand {
     @Argument(help: "The file path or URL the alias resolves to.")
     var path: String
 
+    @Flag(name: .long, help: "Store the path even though no file is there yet.")
+    var allowMissing: Bool = false
+
     @OptionGroup var preview: DryRunOption
     @OptionGroup var identity: IdentityOptions<Identity.Attribution>
     @OptionGroup var output: OutputOptions
@@ -114,6 +126,7 @@ struct ImportsSet: AsyncParsableCommand {
         let url = try file.existingFile()
         let alias = alias
         let path = path
+        let allowMissing = allowMissing
         let effect = preview.effect
         try await runReportingFailures(editing: url) {
             let outcome = try await CommandTransaction.run(
@@ -121,6 +134,11 @@ struct ImportsSet: AsyncParsableCommand {
                 fonts: .shared
             ) {
                 document, recorder in
+                // Inside the transaction, so a file this build may not write is refused
+                // for that first, as every write verb refuses it.
+                if !allowMissing {
+                    try Self.refuseMissing(path, importedBy: url)
+                }
                 do {
                     return try Self.apply(
                         alias: alias, path: path, to: document, through: recorder, effect: effect
@@ -140,6 +158,27 @@ struct ImportsSet: AsyncParsableCommand {
     }
 
     // MARK: - Private
+
+    /// Refuses an import path that names a local file that is not there.
+    ///
+    /// - Parameters:
+    ///   - path: The import path as typed.
+    ///   - document: The importing document's file.
+    /// - Throws: ``CommandFailure`` with ``ExitCode/usage``, leading with the near file
+    ///   in the same folder when there is one.
+    private static func refuseMissing(_ path: String, importedBy document: URL) throws {
+        guard let missing = PenLibraries.missingFile(at: path, relativeTo: document) else { return }
+        let near = PenLibraries.nearPaths(to: path, missing: missing)
+        let statement = "\(path) is not there: no file at \(missing.path)"
+        let lead = near.isEmpty
+            ? "\(statement)."
+            : "\(statement); did you mean \(near.map { "`\($0)`" }.joined(separator: " or "))?"
+        throw CommandFailure(
+            message: "\(lead) Nothing was written. A path is relative to the document's folder; "
+                + "pass --allow-missing to store it for a library you have not created yet.",
+            exitCode: .usage
+        )
+    }
 
     /// Adds the import, or changes the path of the alias the document already has.
     ///

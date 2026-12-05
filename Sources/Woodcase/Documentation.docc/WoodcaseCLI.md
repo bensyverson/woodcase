@@ -322,6 +322,12 @@ land in the namespace — on an old-style `type: postit` object, or one that nam
 namespaced spelling. An absent key is `null`: `-` in the listing, `null` in `--json`.
 `find` reads the same columns as `r.props["common.metadata.woodcase.author"]`.
 
+**A path no node type defines is refused** at exit 2, before a row is printed, leading
+with the near path: `--props kind.contnet` and an unprefixed `--props content` both name
+`kind.content`. A column of dashes there would read as an answer. A real property that no
+row in the listing carries keeps its `-` column, with a hint on standard error; so does
+`find`, which takes the same `--props`.
+
 ### `find`
 
 Print the rows of that same settled tree that a JavaScript predicate answers truthy
@@ -343,7 +349,8 @@ columns `--props` asked for, read as `r.props["kind.fontSize"]`. **A member a ro
 not have is refused, not read as `undefined`**: `r.fontSize` written for
 `r.props["kind.fontSize"]` would compare `undefined < 12`, which is `false`, and print
 nothing — a wrong answer to a question nobody asked. The refusal names the row it
-happened on and lists the members a row carries.
+happened on and lists the members a row carries. `rect` and `absRect` are held to the
+same rule — `r.rect.w` is refused, naming `r.rect.width` and the four members a rect has.
 
 The output is `tree`'s, filtered: the same header carrying the same revision, the same
 columns, the same `--json` report, so `find` pipes wherever `tree` does. Column widths
@@ -1105,7 +1112,8 @@ Property names are **stored** as raw .pen names — `content`, not `kind.content
 because that is the vocabulary that map's keys use; a property path is translated on
 the way in, so either vocabulary is accepted. A value the node cannot take is refused
 rather than stored, since an override that will not merge is dropped when the instance
-expands. The answer names the *instance*, since that is where the override is stored
+expands; so is a key its node type has no room for (`contnet=Top` on a text), at exit 2
+and with the near path, as `set` refuses one, since nothing would ever read it. The answer names the *instance*, since that is where the override is stored
 and what `--rev` guards.
 
 ```bash
@@ -1266,8 +1274,11 @@ A variable name that itself starts with a dash needs the end-of-options marker `
 before it, or the parser reads it as a flag. Forget it and the refusal names the rule
 and prints the line to run, rather than reporting a missing argument.
 
-**Options** (`set`): `--theme <axis=option,…>` pins the value to theme options,
-registering any the document lacks; `--type <boolean|color|number|string>` declares the
+**Options** (`set`): `--theme <axis=option,…>` pins the value to theme options the
+document has — an axis or option it lacks is refused at exit 2 with the near name
+(`scheme=nihgt` names `night`), because a typo there would grow the theme;
+`--add-option` creates it deliberately, the axis with that one option or the option
+appended to its axis; `--type <boolean|color|number|string>` declares the
 type instead of inferring it. Both apply to **every** pair when several are given, and
 several pairs go through one transaction — one `var` event each, so one `undo` takes
 the call back whole. A name the document already defines is announced before the
@@ -1300,7 +1311,10 @@ An import aliased `V` puts every identifier the library defines under a `V:` pre
 `V:Bt0aA`, `$V:--primary`, the axis `V:Mode` — see <doc:PenImportNamespaces>. So
 `imports set` on an alias the document already has repoints all of them at once, and
 `imports rm` is refused while any node still reaches into the namespace, listing what
-would be affected. **Options** (`rm`): `--force` drops it anyway. All three take `--as`
+would be affected. A path is relative to the document's folder, and `imports set` to a
+local file that is not there is refused at exit 2, naming the near file beside it.
+**Options** (`set`): `--allow-missing` stores the path anyway, for a library not yet
+created; a URL is stored without a check. **Options** (`rm`): `--force` drops it anyway. All three take `--as`
 and `--json`; the two that write also take `--dry-run`.
 
 Removal is the one import operation the batch grammar deliberately omits, for the reason

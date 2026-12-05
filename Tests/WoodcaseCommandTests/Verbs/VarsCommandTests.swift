@@ -161,7 +161,7 @@ struct VarsCommandTests {
         let fixture = try CommandFixture(fixture: "parser-variables.pen")
         let run = try fixture.run(
             "vars", "set", fixture.file.path, "primaryColor=#00FF00",
-            "--theme", "mode=dark", "--as", "ana"
+            "--theme", "mode=dark", "--add-option", "--as", "ana"
         )
         #expect(run.status == 0)
         #expect(run.stdout.contains("axis mode: dark"))
@@ -186,7 +186,7 @@ struct VarsCommandTests {
         let fixture = try CommandFixture(fixture: "parser-themed-variables.pen")
         let run = try fixture.run(
             "vars", "set", fixture.file.path, "bgColor=#222222",
-            "--theme", "mode=dim", "--as", "ana"
+            "--theme", "mode=dim", "--add-option", "--as", "ana"
         )
         #expect(run.status == 0)
         let themes = try #require(document(fixture.file)["themes"] as? [String: [String]])
@@ -233,7 +233,7 @@ struct VarsCommandTests {
         let fixture = try CommandFixture(fixture: "parser-variables.pen")
         _ = try fixture.run(
             "vars", "set", fixture.file.path, "primaryColor=#00FF00",
-            "--theme", "mode=dark", "--as", "ana"
+            "--theme", "mode=dark", "--add-option", "--as", "ana"
         )
         let log = try String(contentsOf: fixture.activityLog, encoding: .utf8)
         #expect(log.contains("\"op\":\"theme\""))

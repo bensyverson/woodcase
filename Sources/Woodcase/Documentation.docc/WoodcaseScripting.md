@@ -441,7 +441,8 @@ as r.props['kind.fontSize'] with --props kind.fontSize on the command line.
 ```
 
 The same guard sits on `r.props`, which refuses a property path `--props` did not ask for,
-and on `doc`, which is defined only to explain that it lives in `js` instead. The rows
+on `r.rect` and `r.absRect`, which refuse a member a rect lacks (`r.rect.w` names
+`r.rect.width`), and on `doc`, which is defined only to explain that it lives in `js` instead. The rows
 `doc.tree` hands a script are the same guarded rows, refusing the same mistakes in the
 script's own dialect: `props: ['kind.fontSize']` where `find` says `--props kind.fontSize`. The refusals
 are branded internally so a sentence the prelude wrote is never reported at the line the

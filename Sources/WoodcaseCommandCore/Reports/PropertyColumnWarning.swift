@@ -8,15 +8,11 @@ import Woodcase
 
 /// Says on standard error that a `--props` column came back empty on every row.
 ///
-/// A column of dashes is what an unprefixed path (`content` rather than `kind.content`)
-/// produces, and a typo that reads as an answer is worse than one that reads as an
-/// error. The rows themselves are unaffected — stdout stays parseable and the exit code
-/// is whatever the verb decided — because an empty column is a legitimate result when
-/// no node in the subtree happens to carry that property.
-///
-/// `find` needs the warning more than `tree` does: a predicate reading a mistyped path
-/// answers `undefined` for every row, so the run prints nothing and exits 1, and this
-/// sentence is the only thing that says why.
+/// A path no node type defines — a typo, or an unprefixed `content` — never gets here:
+/// ``PropertyColumnRefusal`` refuses it first. What is left is a real property that no
+/// row in this listing carries, which is a legitimate empty column, so the rows are
+/// unaffected — stdout stays parseable and the exit code is whatever the verb decided —
+/// and this sentence only says why the column is empty.
 enum PropertyColumnWarning {
     /// Writes one line per requested path that no row carries.
     ///
@@ -41,7 +37,7 @@ enum PropertyColumnWarning {
         let onlyUnexpandedInstances = !expand && !rows.isEmpty && rows.allSatisfy(\.isInstance)
         for path in properties where !rows.contains(where: { $0.properties?[path] != nil }) {
             var message = "--props: no node in this listing has \"\(path)\". Property paths are prefixed — "
-                + "\"common.name\", \"kind.content\", \"kind.fill\"."
+                + "\"common.name\", \"kind.content\", \"kind.fills\"."
             if onlyUnexpandedInstances {
                 message += " Every row here is a component instance with its children left out of the "
                     + "listing — pass --expand to walk into them and read their properties."

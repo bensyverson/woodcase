@@ -89,7 +89,8 @@ enum UsageNearMiss {
 
     // MARK: - Private
 
-    /// The group's verb a word was probably meant to be, by synonym and then by spelling.
+    /// The group's verb a word was probably meant to be, by synonym and then by spelling
+    /// — of a verb, or of a synonym for one.
     private static func replacement(for word: String, among names: [String]) -> String? {
         if let synonym = synonyms[word.lowercased()] {
             return names.contains(synonym) ? synonym : nil
@@ -99,7 +100,10 @@ enum UsageNearMiss {
         if listingWords.contains(word.lowercased()) {
             return nil
         }
-        return NearMiss.nearest(to: word, among: names, limit: 1).first
+        // A synonym is a spelling too, so `remov` reaches `rm` through `remove`.
+        let spellings = names + synonyms.filter { names.contains($0.value) }.keys
+        guard let near = NearMiss.nearest(to: word, among: spellings, limit: 1).first else { return nil }
+        return names.contains(near) ? near : synonyms[near]
     }
 
     /// Whether a word could be a verb: not a path, an assignment, or a file that exists.

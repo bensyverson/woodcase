@@ -406,7 +406,7 @@
               if (value === true) {
                 fail(
                   where + 'takes an array of property paths, like '
-                    + "['kind.fill', 'kind.content'] — the CLI's bare --props has no "
+                    + "['kind.fills', 'kind.content'] — the CLI's bare --props has no "
                     + 'form here, because an option key cannot be written bare.',
                   'badArgument'
                 );
@@ -414,7 +414,7 @@
               if (!Array.isArray(value) || value.some(function (v) { return typeof v !== 'string'; })) {
                 fail(
                   where + 'is an array of property paths, like '
-                    + "['kind.fill', 'kind.content'] — got " + describe(value) + '.',
+                    + "['kind.fills', 'kind.content'] — got " + describe(value) + '.',
                   'badArgument'
                 );
               }

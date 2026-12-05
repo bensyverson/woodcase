@@ -80,8 +80,8 @@ thirty-four process launches:
 {"op":"var","name":"--surface","value":{"type":"color","value":[{"value":"#ffffff","theme":{"mode":"light"}},{"value":"#141414","theme":{"mode":"dark"}}]}}
 ```
 
-A themed line **registers what it pins**, by the rule `vars set --theme` states and
-through the same ``ThemeAxisRegistrar``: an axis the document lacks is created, an option
+A themed line **registers what it pins**, through the same ``ThemeAxisRegistrar``
+`vars set --theme --add-option` uses: an axis the document lacks is created, an option
 an axis lacks is appended — appended, never reordered, because an axis's first option is
 the one that is active when nothing pins it. So a `var` line never needs a `theme-axis`
 line before it, and a batch can no longer leave a document whose variables are
