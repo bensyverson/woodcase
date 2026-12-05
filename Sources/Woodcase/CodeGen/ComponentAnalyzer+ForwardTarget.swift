@@ -24,8 +24,11 @@ extension ComponentAnalyzer {
         /// The inner component's prop that reads the same node and field.
         var propName: String
 
-        /// The node the path finally reads.
+        /// The node the path finally reads, as the inner component holds it.
         var leaf: PenNode
+
+        /// ``leaf`` as the instances the path walks through draw it, their own overrides applied.
+        var drawn: PenNode
 
         /// The id path of the override, which the inner prop is keyed by without its first id.
         var key: [String]
@@ -66,7 +69,9 @@ extension ComponentAnalyzer {
                       case .forwards = forwarding(of: declared.path, from: crossing.entry.root, entering: nested, depth: depth + 1)
                 else { continue }
             }
-            return .forwards(ForwardTarget(crossing: crossing, propName: declared.name, leaf: leaf, key: resolved.key))
+            return .forwards(ForwardTarget(
+                crossing: crossing, propName: declared.name, leaf: leaf, drawn: resolved.drawnNode ?? leaf, key: resolved.key
+            ))
         }
         return .noInnerProp(NoInnerProp(crossing: crossing, leaf: leaf, field: resolved.field))
     }

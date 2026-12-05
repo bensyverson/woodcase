@@ -17,7 +17,8 @@ extension ReactEmitter {
     /// A variants set is judged variant by variant, against each variant's own tree.
     ///
     /// A prop that forwards into a nested instance (``PropForward``) is declined with the nested
-    /// component's prop it forwards to: where that is left out, so is the forward.
+    /// component's prop it forwards to: where that is left out, so is the forward. So is a
+    /// forward into an instance the body draws as an inlined copy, which nothing passes it to.
     static func readableComponents(_ components: [ComponentDefinition]) -> [ComponentDefinition] {
         var readable: [ComponentDefinition] = components.map { component in
             if component.isVariantSet {
@@ -27,21 +28,9 @@ extension ReactEmitter {
             readable.props = readableProps(component.props, in: component.sourceNode)
             return readable
         }
-        // Dropping a forward can strand the forwards that read it, so repeat until none changes.
-        var changed = true
-        while changed {
-            changed = false
-            for index in readable.indices {
-                let kept = readable[index].props.filter { prop in
-                    guard let forward = prop.forward else { return true }
-                    return readable.first { $0.id == forward.componentID }?.props.contains { $0.name == forward.propName } == true
-                }
-                if kept.count != readable[index].props.count {
-                    readable[index].props = kept
-                    changed = true
-                }
-            }
-        }
+        // Dropping a forward can strand the forwards that read it, or change whether a body
+        // calls an instance, so repeat until none changes.
+        while dropStrandedForwards(from: &readable) || dropRefusedForwards(from: &readable) {}
         return readable
     }
 

@@ -28,7 +28,9 @@ public struct PropForward: Friendly {
     /// The name of the nested component's prop the value goes to.
     public var propName: String
 
-    /// The node the chain of refs finally reads, in the innermost component: what an emitter
-    /// needs to know the prop's kind.
+    /// The node the chain of refs finally reads, in the innermost component, as the instances
+    /// along the way draw it (each one's own override of it applied): what an emitter needs
+    /// to know the prop's kind and whether it paints, and what an override of it is judged
+    /// against.
     public var leaf: PenNode
 }

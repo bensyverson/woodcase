@@ -244,19 +244,22 @@ extension DocumentLinter {
     /// with no name among them is skipped, because no path spells it.
     private static func descendants(of definition: PenNode, entering nested: NestedComponents = .none) -> [(path: String, id: String)] {
         var found: [(path: String, id: String)] = []
-        func walk(_ node: PenNode, prefix: String) {
+        // `entered` is the chain of components walked into, so a component that nests itself stops.
+        func walk(_ node: PenNode, prefix: String, entered: Set<String>) {
             for child in ComponentAnalyzer.childNodes(of: node) {
                 guard let name = child.common.name else { continue }
                 let path = prefix.isEmpty ? name : "\(prefix)/\(name)"
                 found.append((path, child.id))
-                walk(child, prefix: path)
+                walk(child, prefix: path, entered: entered)
                 // A path continues through an instance into the component it names.
-                if case let .ref(data) = child.kind, let entry = nested.entry(for: data) {
-                    walk(entry.root, prefix: path)
+                if case let .ref(data) = child.kind, let entry = nested.entry(for: data),
+                   !entered.contains(entry.componentID), !entered.contains(entry.root.id)
+                {
+                    walk(entry.root, prefix: path, entered: entered.union([entry.componentID, entry.root.id]))
                 }
             }
         }
-        walk(definition, prefix: "")
+        walk(definition, prefix: "", entered: [definition.id])
         return found
     }
 

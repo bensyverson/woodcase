@@ -110,6 +110,18 @@ extension ReactEmitter {
         return overrides.unmapped.filter { descendants[$0] != nil }
     }
 
+    /// How the instance `node` of a set uses the call `call`, and why it cannot be the call
+    /// when it cannot (beside ``InstanceUse/drawsAnew``): a state no call draws, or an
+    /// override no prop of the variant carries.
+    static func variantCallUse(
+        of node: PenNode, data: PenNode.RefData, call: VariantCall
+    ) -> (use: InstanceUse, reason: String?) {
+        let use = instanceUse(of: node, data: data, component: call.drawn, reserving: call.plan.reservedNames)
+        guard call.inlineReason == nil, !use.drawsAnew else { return (use, call.inlineReason) }
+        let uncarried = uncarriedOverrides(of: node, data: data, call: call, slots: use)
+        return (use, uncarried.isEmpty ? nil : "unmapped descendant overrides: \(uncarried.joined(separator: ", "))")
+    }
+
     /// An instance of a variants set: a call to the set's component, or the variant it draws
     /// inlined, with a warning, when an override no prop carries or a state no call draws
     /// forces the copy.
@@ -131,14 +143,7 @@ extension ReactEmitter {
         ctx: EmitContext
     ) -> [ReactEmitStep] {
         let name = call.plan.set.name
-        let use = instanceUse(of: node, data: data, component: call.drawn, reserving: call.plan.reservedNames)
-        var reason = call.inlineReason
-        if reason == nil, !use.drawsAnew {
-            let uncarried = uncarriedOverrides(of: node, data: data, call: call, slots: use)
-            if !uncarried.isEmpty {
-                reason = "unmapped descendant overrides: \(uncarried.joined(separator: ", "))"
-            }
-        }
+        let (use, reason) = variantCallUse(of: node, data: data, call: call)
         if use.drawsAnew || reason != nil {
             warnDroppedForwards(of: node, in: enclosing, ctx: ctx)
             return emitInlinedRef(

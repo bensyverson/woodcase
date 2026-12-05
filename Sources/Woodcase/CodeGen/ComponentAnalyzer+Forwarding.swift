@@ -44,7 +44,7 @@ extension ComponentAnalyzer {
                     refID: entry.target.crossing.ref.id,
                     componentID: entry.target.crossing.entry.componentID,
                     propName: entry.target.propName,
-                    leaf: entry.target.leaf
+                    leaf: entry.target.drawn
                 )
                 components[entry.component].props[entry.prop] = prop
                 return true

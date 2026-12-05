@@ -38,6 +38,9 @@ struct SwiftUINodeEmitter {
     /// The reads of `theme` the struct's body makes outside any `PenThemeReader`.
     let themeReads = SwiftUIThemeReads()
 
+    /// The instances the body inlined that a prop of the component forwards into.
+    let inlinedForwards = SwiftUIInlinedForwards()
+
     /// The components an instance can call or inline, the props the body reads, and the
     /// theme it reads variables through.
     var scope = SwiftUIComponentScope()

@@ -4,6 +4,14 @@
 //
 
 extension InstanceOverrides {
+    /// Whether a prop of `type` that forwards to `leaf` (the node as drawn) carries an
+    /// override's `key`: the key is one the prop's value is written in, and not the `fill`
+    /// of a node with several paints, which the override replaces whole and the prop only
+    /// one of.
+    static func forwardCarries(_ key: String, type: PropType, leaf: PenNode) -> Bool {
+        keys(for: type).contains(key) && (key != PropertyKey.fill || (fillCount(of: leaf) ?? 0) <= 1)
+    }
+
     /// The properties an override of a node inside a nested instance changes, judged against
     /// the node it names in the nested component.
     ///
@@ -34,15 +42,21 @@ extension InstanceOverrides {
             refs.append(data)
             tree = entry.root
         }
-        guard let (node, inFlow) = placedNodes(in: tree)[path[path.count - 1]] else { return nil }
-        // Each instance along the way applies its own override of the node first; the outer wins.
-        var drawn = node
+        // Each instance along the way applies its own overrides to the innermost tree first; the
+        // outer wins. The whole tree is patched, so a parent's layout or the node's own
+        // `layoutPosition` an instance changes decides whether an `x` or `y` is laid out.
         for index in refs.indices.reversed() {
-            let key = path[(index + 1)...].joined(separator: "/")
-            if let own = refs[index].descendants?[key], !own.isObjectReplacement {
-                drawn = PenNodePatcher.patchNode(drawn, with: own.properties)
+            let prefix = path[(index + 1) ..< (path.count - 1)].map { $0 + "/" }.joined()
+            var own: [String: PenDescendantOverride] = [:]
+            for (key, value) in refs[index].descendants ?? [:] where key.hasPrefix(prefix) && !value.isObjectReplacement {
+                let id = String(key.dropFirst(prefix.count))
+                if !id.contains(NodeAddress.separator) {
+                    own[id] = value
+                }
             }
+            tree = PenNodePatcher.applyOverrides(to: tree, overrides: own)
         }
+        guard let (drawn, inFlow) = placedNodes(in: tree)[path[path.count - 1]] else { return nil }
         return override.properties.keys.sorted().filter { key in
             override.properties[key].map { !isNoOp(key, $0, on: drawn, inFlow: inFlow) } ?? false
         }

@@ -58,7 +58,10 @@ extension SwiftUINodeEmitter {
             stage: .codeGen, nodeID: node.id
         )
         if let forwarded = scope.forwards[node.id], !forwarded.isEmpty {
-            // The copy draws the nested component's own values, which nothing here replaces.
+            // The copy draws the nested component's own values, which nothing here replaces;
+            // the scope leaves such props out (``SwiftUIComponentScope/dropRefusedForwards()``),
+            // so this is reached only where its trial drawing of the body could not foresee it.
+            inlinedForwards.note(node.id)
             diagnostics?.warn(
                 "SwiftUI inlined the instance \"\(label)\", so the props \(forwarded.map(\.name).joined(separator: ", ")) "
                     + "reach nothing: the call that would pass them on was refused",

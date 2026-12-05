@@ -151,7 +151,7 @@ struct InstanceOverrides: Friendly {
     }
 
     /// The keys an override is judged by.
-    private enum PropertyKey {
+    enum PropertyKey {
         /// A text node's copy, which a text prop reads.
         static let content = "content"
         /// A node's paints, which a color or image prop reads.
@@ -173,7 +173,7 @@ struct InstanceOverrides: Friendly {
     }
 
     /// The properties an override can write a prop of `type`'s value in.
-    private static func keys(for type: PropType) -> [String] {
+    static func keys(for type: PropType) -> [String] {
         switch type {
         case .string: [PropertyKey.content]
         case .color, .imageURL: [PropertyKey.fill]
@@ -224,7 +224,7 @@ struct InstanceOverrides: Friendly {
     }
 
     /// How many fills `node` carries, or `nil` for a kind without fills.
-    private static func fillCount(of node: PenNode) -> Int? {
+    static func fillCount(of node: PenNode) -> Int? {
         switch node.kind {
         case let .frame(data): data.fills?.all.count
         case let .rectangle(data): data.fills?.all.count

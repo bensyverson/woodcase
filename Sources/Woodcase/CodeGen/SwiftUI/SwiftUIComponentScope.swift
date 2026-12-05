@@ -81,28 +81,7 @@ struct SwiftUIComponentScope: Friendly {
             }
         }
         dropUnforwardableProps()
-    }
-
-    /// Leaves out the props that forward to a prop the nested component's struct does not
-    /// declare (the nested body cannot read it), so an instance that overrides one is
-    /// inlined rather than called with an argument nothing takes; repeated, since the
-    /// nested prop may itself have been a forward.
-    private mutating func dropUnforwardableProps() {
-        var changed = true
-        while changed {
-            changed = false
-            for (id, component) in components {
-                let kept = component.props.filter { prop in
-                    guard let forward = prop.definition.forward else { return true }
-                    return components[forward.componentID]?.props.contains { $0.definition.name == forward.propName } == true
-                }
-                guard kept.count != component.props.count else { continue }
-                let keptNames = Set(kept.map(\.definition.name))
-                components[id]?.unbound += component.props.map(\.definition).filter { !keptNames.contains($0.name) }
-                components[id]?.props = kept
-                changed = true
-            }
-        }
+        dropRefusedForwards()
     }
 
     /// A reusable variant drawn as one state of a component's view.

@@ -74,6 +74,17 @@ Choices made while building:
   inner component's declared paths, so it needs no analyzed inner component and the lint can run it.
 - A nested call the SwiftUI/React emitter refuses (so the instance is inlined) cannot pass the forwarded prop on;
   both emitters warn that the outer prop reaches nothing there.
+
+> **Correction (2026-12-04, review `fwd-review`):** warning was not enough. The outer instance stayed a call and its
+> override was lost (`Card(buttonLabel: "Buy")` drew the nested copy's own "Add"). Each emitter now leaves out a
+> forward into an instance its body inlines: SwiftUI draws each forwarding body on trial
+> (`SwiftUIComponentScope.dropRefusedForwards`), React judges the instance as its body would
+> (`ReactEmitter.drawsInline`). An instance overriding the prop is then inlined. The same review found that the
+> forward's node was read as the inner component holds it. A nested instance's own paint over a node that paints
+> nothing defaulted to clear. `PropForward.leaf` is now the node as the instances along the path draw it. The lint
+> now judges a forwarded ID-path key field by field, as SwiftUI does. Tests: `ForwardingPropsEdgeCaseTests`,
+> `ForwardingPropsLintEdgeCaseTests`.
+
 - No-op judgment applies only where `InstanceOverrides` is given the document's components (SwiftUI does; React's
   key-level `hasUnmapped` is unchanged and still inlines any key no prop names, as for direct descendants).
 - The lint reports an ID-path key that changes a nested node no prop forwards to (new: before, such keys were

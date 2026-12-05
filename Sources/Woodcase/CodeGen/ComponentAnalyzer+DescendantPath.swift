@@ -76,6 +76,21 @@ extension ComponentAnalyzer {
             guard let node else { return [] }
             return crossings.map(\.ref.id) + [node.id]
         }
+
+        /// The node as the instances the path walks through draw it: each `ref`'s own override
+        /// of it applied, the innermost first and the outermost winning. `nil` when nothing
+        /// resolved.
+        var drawnNode: PenNode? {
+            guard var drawn = node else { return nil }
+            let key = key
+            for (index, crossing) in crossings.enumerated().reversed() {
+                let own = key[(index + 1)...].joined(separator: String(NodeAddress.separator))
+                if let override = crossing.data.descendants?[own] {
+                    drawn = PenNodePatcher.applyOverride(to: drawn, override: override)
+                }
+            }
+            return drawn
+        }
     }
 
     /// A `ref` a path walked through.

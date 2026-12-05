@@ -68,7 +68,11 @@ extension SwiftUIEmitter {
     static func warn(_ component: SwiftUIComponent, diagnostics: PenDiagnosticCollector?) {
         let id = component.definition.id
         for prop in component.unbound {
-            let target = prop.targetNodeID == nil ? "names no node" : "reads nothing SwiftUI can bind"
+            let target = if prop.forward != nil {
+                "forwards into an instance no call in the body passes it to"
+            } else {
+                prop.targetNodeID == nil ? "names no node" : "reads nothing SwiftUI can bind"
+            }
             diagnostics?.warn(
                 "The prop \"\(prop.name)\" of \(component.typeName) \(target) (\(prop.path)); it is left out",
                 stage: .codeGen, nodeID: id

@@ -719,12 +719,22 @@ unnamed wrapper frames inside
 `Component/Toggle Row`, and no amount of `codegen.props` would have silenced them
 (`woodcase lint Tests/WoodcaseTests/Fixtures/woodcase-app.pen --summary`).
 
-**A key that is an ID path into a nested instance** (`<refID>/<innerID>`) is judged as codegen
-judges it (``InstanceOverrides``): one a forwarding prop carries is declared, one that
-changes nothing in the nested component (an `x` or `y` on a node the nested component lays
-out, a value the nested instance already writes) is no finding, and one that changes a
-nested node no prop forwards to is a finding whose message says to declare the prop on the
-nested component and forward it through a path that walks through the instance.
+A key naming a direct descendant is judged **by key**: a key some prop reads is no finding,
+even when it also sets a property that prop does not carry (a font size beside a text's
+copy). That matches `generate react`, which drops such a property; `generate swiftui`
+inlines the instance for it, and this check does not say so.
+
+**A key that is an ID path into a nested instance** (`<refID>/<innerID>`) is judged **by
+field**, as SwiftUI judges it (``InstanceOverrides``), against the node it names in the
+nested component with the nested instances' own overrides applied. A field a forwarding prop
+carries (the copy, paint or glyph its nested prop reads) is no finding, nor is one that
+changes nothing (an `x` or `y` on a node the nested component lays out, a value the nested
+instance already writes). Any other field that changes the node is a finding, listed beside
+its key where a prop forwards to that key; so is a whole-node replacement of a nested node.
+The message says to declare the prop on the nested component and forward it through a path
+that walks through the instance. A carried field is judged by its name, not by whether the
+prop can take the value written (a gradient where the prop takes one color), which only
+codegen reads.
 
 It is a `warning` where the other two are errors, on the grading in ``LintCheck/severity``:
 the emitter does produce a correct rendering for it. Only the shape of the code degrades.
