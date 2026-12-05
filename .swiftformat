@@ -1,2 +1,2 @@
 --swiftversion 6.0
---exclude .build,Packages,DerivedData,examples/*/build
+--exclude .build,Packages,DerivedData,examples/*/build,local
