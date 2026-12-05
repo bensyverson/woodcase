@@ -128,10 +128,12 @@ nothing that edits, lays out or draws a connection sees the path.
   says so), one below the top level, one an instance override holds — keeps the line its
   file last drew: a writer replacing a file hands its bytes to
   ``PenConnectorRoutes/keepingLines(drawnIn:for:)``, and the path is written with that
-  `x`, `y`, size, geometry and view box (``PenConnectorRoutes/Line``), so a line Pen
-  shows is never erased. Only a routable connection's line is replaced. With no line
-  kept (a new connection, or bytes not handed over) it is written with no geometry, and
-  Pen draws nothing for it, as Woodcase does not.
+  `x`, `y`, size, geometry and view box (``PenConnectorRoutes/Line``). Only a routable
+  connection's line is replaced. A transaction, a save and a migration hand their bytes
+  over; a writer that creates a new file (``PenFileTransaction/create(at:document:identity:log:effect:)``,
+  and so a bundle convert or export and Save As) does not yet, so there such a connection
+  loses its line (issue `sSZWEc`). With no line kept it is written with no
+  geometry, and Pen draws nothing for it, as Woodcase does not.
 - **A connection an instance override holds** (`descendants`, raw JSON in the model) is
   written as a path like any other, and read back as the `connection` object it was.
 - **The arrowheads** are stroked, never filled, since a fill would also fill an elbow's
