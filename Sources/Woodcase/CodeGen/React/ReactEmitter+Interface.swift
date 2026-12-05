@@ -8,13 +8,20 @@ extension ReactEmitter {
 
     /// Writes the component's props interface: its props, its `slots` as optional
     /// `React.ReactNode`s, the props its role and structural states imply, and `className`
-    /// and `style`.
-    static func emitInterface(_ component: ComponentDefinition, slots: [ReactSlot] = [], into lines: inout [String]) {
+    /// and `style`. A variants set's `variantParameters` follow its props: a union-typed
+    /// line per parameter axis.
+    static func emitInterface(
+        _ component: ComponentDefinition,
+        slots: [ReactSlot] = [],
+        variantParameters: [String] = [],
+        into lines: inout [String]
+    ) {
         lines.append("interface \(component.name)Props {")
         for prop in component.props {
             let tsType = typescriptType(for: prop.type)
             lines.append("  \(prop.name)?: \(tsType);")
         }
+        lines.append(contentsOf: variantParameters)
         for slot in slots {
             lines.append("  \(slot.name)?: React.ReactNode;")
         }
@@ -48,19 +55,36 @@ extension ReactEmitter {
 
     // MARK: - Function
 
+    /// Emits the function a component is drawn by: a plain one, or the render functions of its
+    /// structural states behind the wrapper that picks one.
+    ///
+    /// - Parameters:
+    ///   - component: The component.
+    ///   - theme: The theme.
+    ///   - ctx: The file's context.
+    ///   - propsType: The props interface the functions take: the component's own by default,
+    ///     a variants set's for each of its variants.
+    ///   - exported: Whether the component is exported: not a variant of a set, which the set's
+    ///     own component dispatches to.
     static func emitFunction(
         _ component: ComponentDefinition,
         theme: ThemeManifest,
-        ctx: EmitContext
+        ctx: EmitContext,
+        propsType: String? = nil,
+        exported: Bool = true
     ) {
         let structuralStates = component.states.filter(\.isStructural)
 
         if structuralStates.isEmpty {
-            emitSimpleFunction(component, theme: theme, ctx: ctx)
+            emitSimpleFunction(component, theme: theme, ctx: ctx, propsType: propsType, exported: exported)
         } else if component.role == .tabBar {
-            emitTabBarFunction(component, structuralStates: structuralStates, theme: theme, ctx: ctx)
+            emitTabBarFunction(
+                component, structuralStates: structuralStates, theme: theme, ctx: ctx, propsType: propsType, exported: exported
+            )
         } else {
-            emitStructuralFunction(component, structuralStates: structuralStates, theme: theme, ctx: ctx)
+            emitStructuralFunction(
+                component, structuralStates: structuralStates, theme: theme, ctx: ctx, propsType: propsType, exported: exported
+            )
         }
     }
 
@@ -70,11 +94,15 @@ extension ReactEmitter {
     static func emitSimpleFunction(
         _ component: ComponentDefinition,
         theme _: ThemeManifest,
-        ctx: EmitContext
+        ctx: EmitContext,
+        propsType: String? = nil,
+        exported: Bool = true
     ) {
-        ctx.lines.append("export function \(component.name)({")
+        let propsType = propsType ?? "\(component.name)Props"
+        let exportKeyword = exported ? "export " : ""
+        ctx.lines.append("\(exportKeyword)function \(component.name)({")
         emitDestructuredProps(component, ctx: ctx)
-        ctx.lines.append("}: \(component.name)Props) {")
+        ctx.lines.append("}: \(propsType)) {")
 
         ctx.lines.append("  return (")
         emitNode(component.sourceNode, component: component, indent: 4, ctx: ctx)
@@ -89,12 +117,16 @@ extension ReactEmitter {
         _ component: ComponentDefinition,
         structuralStates: [StateDefinition],
         theme _: ThemeManifest,
-        ctx: EmitContext
+        ctx: EmitContext,
+        propsType: String? = nil,
+        exported: Bool = true
     ) {
+        let propsType = propsType ?? "\(component.name)Props"
+        let exportKeyword = exported ? "export " : ""
         // 1. Emit default internal render function
         ctx.lines.append("function \(component.name)Default({")
         emitDestructuredProps(component, ctx: ctx)
-        ctx.lines.append("}: \(component.name)Props) {")
+        ctx.lines.append("}: \(propsType)) {")
         ctx.lines.append("  return (")
         emitNode(component.sourceNode, component: component, indent: 4, ctx: ctx)
         ctx.lines.append("  );")
@@ -107,7 +139,7 @@ extension ReactEmitter {
             let stateName = state.name.prefix(1).uppercased() + state.name.dropFirst()
             ctx.lines.append("function \(component.name)\(stateName)({")
             emitDestructuredProps(component, ctx: ctx)
-            ctx.lines.append("}: \(component.name)Props) {")
+            ctx.lines.append("}: \(propsType)) {")
             ctx.lines.append("  return (")
 
             // Clear state var substitution for variants — the variant's inline
@@ -134,12 +166,12 @@ extension ReactEmitter {
         }
 
         // 3. Emit exported wrapper with conditional dispatch
-        ctx.lines.append("export function \(component.name)({")
+        ctx.lines.append("\(exportKeyword)function \(component.name)({")
         for state in structuralStates {
             ctx.lines.append("  \(state.name),")
         }
         ctx.lines.append("  ...props")
-        ctx.lines.append("}: \(component.name)Props) {")
+        ctx.lines.append("}: \(propsType)) {")
 
         // Build ternary chain
         var expr = "<\(component.name)Default {...props} />"
@@ -160,12 +192,16 @@ extension ReactEmitter {
         _ component: ComponentDefinition,
         structuralStates: [StateDefinition],
         theme _: ThemeManifest,
-        ctx: EmitContext
+        ctx: EmitContext,
+        propsType: String? = nil,
+        exported: Bool = true
     ) {
+        let propsType = propsType ?? "\(component.name)Props"
+        let exportKeyword = exported ? "export " : ""
         // 1. Emit default internal render function
         ctx.lines.append("function \(component.name)Default({")
         emitDestructuredProps(component, ctx: ctx)
-        ctx.lines.append("}: \(component.name)Props) {")
+        ctx.lines.append("}: \(propsType)) {")
         ctx.lines.append("  return (")
         emitNode(component.sourceNode, component: component, indent: 4, ctx: ctx)
         ctx.lines.append("  );")
@@ -178,7 +214,7 @@ extension ReactEmitter {
             let stateName = state.name.prefix(1).uppercased() + state.name.dropFirst()
             ctx.lines.append("function \(component.name)\(stateName)({")
             emitDestructuredProps(component, ctx: ctx)
-            ctx.lines.append("}: \(component.name)Props) {")
+            ctx.lines.append("}: \(propsType)) {")
             ctx.lines.append("  return (")
 
             let savedAffected = ctx.stateAffectedProps
@@ -203,10 +239,10 @@ extension ReactEmitter {
         }
 
         // 3. Emit exported wrapper with N-way selected dispatch
-        ctx.lines.append("export function \(component.name)({")
+        ctx.lines.append("\(exportKeyword)function \(component.name)({")
         ctx.lines.append("  selected,")
         ctx.lines.append("  ...props")
-        ctx.lines.append("}: \(component.name)Props) {")
+        ctx.lines.append("}: \(propsType)) {")
 
         // Build chained ternary: selected === "home" ? <NavHome /> : selected === "log" ? <NavLog /> : <NavDefault />
         var expr = "<\(component.name)Default {...props} />"

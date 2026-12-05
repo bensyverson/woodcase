@@ -1,0 +1,34 @@
+.wc-button-regular {
+  --wc-button-regular-bg: #2563EB;
+}
+.wc-button-regular:hover {
+  --wc-button-regular-bg: #3B82F6;
+}
+.wc-button-regular:active {
+  --wc-button-regular-bg: #1E3A8A;
+}
+.wc-button-regular:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.wc-button-regular:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.wc-button-large {
+  --wc-button-large-bg: #2563EB;
+}
+.wc-button-large:hover {
+  --wc-button-large-bg: #3B82F6;
+}
+.wc-button-large:active {
+  transform: scale(0.98);
+}
+.wc-button-large:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.wc-button-large:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

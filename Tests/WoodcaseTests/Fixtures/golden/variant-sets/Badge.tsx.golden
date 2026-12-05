@@ -1,0 +1,118 @@
+import { cn } from "../lib/cn";
+
+interface BadgeProps {
+  size?: "s" | "m";
+  tone?: "info" | "warn";
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+function BadgeInfo({
+  className,
+  style,
+}: BadgeProps) {
+  return (
+    <div
+      className={cn("flex items-center justify-center", className)}
+      style={{
+        width: 60,
+        height: 24,
+        backgroundColor: "#0EA5E9",
+        borderRadius: 12,
+        ...style,
+      }}
+    >
+      <p
+        style={{
+          color: "#FFFFFF",
+          fontFamily: "'Inter'",
+          fontSize: 12,
+          lineHeight: "15px",
+          fontOpticalSizing: "none",
+          whiteSpace: "pre",
+          marginTop: 0.13477,
+          marginBottom: -0.13477,
+        }}
+      >
+        Info
+      </p>
+    </div>
+  );
+}
+
+function BadgeSWarn({
+  className,
+  style,
+}: BadgeProps) {
+  return (
+    <div
+      className={cn("flex items-center justify-center", className)}
+      style={{
+        width: 56,
+        height: 24,
+        backgroundColor: "#F59E0B",
+        borderRadius: 12,
+        ...style,
+      }}
+    >
+      <p
+        style={{
+          color: "#FFFFFF",
+          fontFamily: "'Inter'",
+          fontSize: 12,
+          lineHeight: "15px",
+          fontOpticalSizing: "none",
+          whiteSpace: "pre",
+          marginTop: 0.13477,
+          marginBottom: -0.13477,
+        }}
+      >
+        Warn
+      </p>
+    </div>
+  );
+}
+
+function BadgeMWarn({
+  className,
+  style,
+}: BadgeProps) {
+  return (
+    <div
+      className={cn("flex items-center justify-center", className)}
+      style={{
+        width: 80,
+        height: 24,
+        backgroundColor: "#D97706",
+        borderRadius: 12,
+        ...style,
+      }}
+    >
+      <p
+        style={{
+          color: "#FFFFFF",
+          fontFamily: "'Inter'",
+          fontSize: 12,
+          lineHeight: "15px",
+          fontOpticalSizing: "none",
+          whiteSpace: "pre",
+          marginTop: 0.13477,
+          marginBottom: -0.13477,
+        }}
+      >
+        Warning
+      </p>
+    </div>
+  );
+}
+
+export function Badge({
+  size = "s",
+  tone = "info",
+  ...props
+}: BadgeProps) {
+  if (tone === "info") return <BadgeInfo {...props} />;
+  if (size === "s" && tone === "warn") return <BadgeSWarn {...props} />;
+  if (size === "m" && tone === "warn") return <BadgeMWarn {...props} />;
+  return <BadgeInfo {...props} />;
+}

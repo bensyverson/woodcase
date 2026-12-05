@@ -9,6 +9,8 @@ type Manifest = {
     props: { name: string; type: string }[];
     role?: string;
     states?: string[];
+    parameters?: { name: string; values: string[] }[];
+    variants?: { props: Record<string, string>; states: string[] }[];
   }[];
   pages: { name: string; path: string }[];
   theme: {
@@ -516,6 +518,80 @@ function SingleComponentView({
             </span>
           )}
         </div>
+      {meta?.variants && meta.variants.length > 0 && Component && (
+        <div className="mt-4 rounded-lg border border-neutral-200 bg-white">
+          <div className="border-b border-neutral-100 px-4 py-2 text-xs font-medium text-neutral-500">
+            Variants
+          </div>
+          <div className="space-y-6 p-8" {...themeDataAttrs}>
+            {meta.variants.map((variant, index) => (
+              <VariantSpecimen
+                key={index}
+                Component={Component}
+                variant={variant}
+                baseProps={componentProps}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+      </div>
+    </div>
+  );
+}
+
+/** One resting variant of a variants set, with the states its design draws lit as the pointer reaches them. */
+function VariantSpecimen({
+  Component,
+  variant,
+  baseProps,
+}: {
+  Component: React.ComponentType<Record<string, unknown>>;
+  variant: { props: Record<string, string>; states: string[] };
+  baseProps: Record<string, unknown>;
+}) {
+  const [active, setActive] = useState<Set<string>>(new Set());
+  const add = (s: string) => setActive((a) => new Set(a).add(s));
+  const remove = (...names: string[]) =>
+    setActive((a) => {
+      const n = new Set(a);
+      names.forEach((s) => n.delete(s));
+      return n;
+    });
+  const label = Object.entries(variant.props)
+    .map(([k, v]) => `${k}=${v}`)
+    .join(", ");
+  const interactive = variant.states.filter((s) =>
+    ["hover", "pressed", "active", "focused"].includes(s)
+  );
+
+  return (
+    <div>
+      <div className="mb-2 flex items-center gap-2">
+        <span className="font-mono text-xs text-neutral-700">{label || "default"}</span>
+        {interactive.map((s) => (
+          <span
+            key={s}
+            className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
+              active.has(s)
+                ? "bg-emerald-100 text-emerald-700"
+                : "bg-neutral-100 text-neutral-400"
+            }`}
+          >
+            {s}
+          </span>
+        ))}
+      </div>
+      <div
+        className="inline-block"
+        onPointerEnter={() => add("hover")}
+        onPointerLeave={() => remove("hover", "pressed")}
+        onPointerDown={() => add("pressed")}
+        onPointerUp={() => remove("pressed")}
+        onFocusCapture={() => add("focused")}
+        onBlurCapture={() => remove("focused")}
+      >
+        <Component {...baseProps} {...variant.props} />
       </div>
     </div>
   );

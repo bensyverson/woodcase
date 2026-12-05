@@ -35,6 +35,9 @@ public enum ManifestEmitter {
             if !component.states.isEmpty {
                 entry["states"] = component.states.map(\.name)
             }
+            if let plan = ReactVariantPlan(component) {
+                describe(plan, in: &entry)
+            }
             return entry
         }
         root["components"] = componentEntries
@@ -86,6 +89,28 @@ public enum ManifestEmitter {
     }
 
     // MARK: - Private
+
+    /// Adds what the viewer needs to show a variants set: its parameters, the props that set
+    /// them, and a specimen per resting variant with its states.
+    ///
+    /// The set's `states` are those of its variants, in order and without repeats.
+    private static func describe(_ plan: ReactVariantPlan, in entry: inout [String: Any]) {
+        entry["parameters"] = plan.definition.parameters.map { parameter -> [String: Any] in
+            ["name": plan.axisNames[parameter.name] ?? parameter.name, "values": parameter.values]
+        }
+        entry["variants"] = plan.renderables.map { renderable -> [String: Any] in
+            var props: [String: String] = [:]
+            for (axis, value) in renderable.asks {
+                props[plan.axisNames[axis] ?? axis] = value
+            }
+            return ["props": props, "states": renderable.component.states.map(\.name)]
+        }
+        var seen: Set<String> = []
+        let states = plan.renderables.flatMap { $0.component.states.map(\.name) }.filter { seen.insert($0).inserted }
+        if !states.isEmpty {
+            entry["states"] = states
+        }
+    }
 
     /// Build a condition key string from a conditions dictionary.
     /// Empty conditions → `"default"`, single condition → `"axis:value"`.

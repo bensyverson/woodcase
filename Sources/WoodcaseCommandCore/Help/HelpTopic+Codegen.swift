@@ -102,7 +102,7 @@ extension HelpTopic {
       into one component with selected?: "home" | "log" instead of booleans.
       A Pen 2.0 variants set is one component: with a codegen.role, the axis whose values are
       the role's states (hover, pressed, …) is its drawn states; every other axis is a typed
-      parameter defaulting to its first value, ButtonView(size: .large). React still inlines.
+      parameter defaulting to its first value: <Button size="large" />, ButtonView(size: .large).
 
     WORKED EXAMPLE: A BUTTON, FROM NOTHING TO A TYPED PROP
       woodcase new design.pen

@@ -68,6 +68,9 @@ extension ReactEmitter {
         }
 
         let component = ctx.componentRegistry[data.ref]
+        if let set = component, set.isVariantSet {
+            return emitVariantSetRef(node, data: data, set: set, enclosing: enclosing, indent: indent, ctx: ctx)
+        }
         let componentName: String = if let component {
             component.name
         } else {
@@ -105,13 +108,12 @@ extension ReactEmitter {
     }
 
     /// An instance of a variants set, or of a variant, drawn as the variant it asks for
-    /// (``ReactRefTargets``), which is how it is drawn because code generation leaves sets
-    /// out: there is no component file to call. Under a comment naming the set, with a
-    /// warning.
+    /// (``ReactRefTargets``), as it is when the module declares no component for the set to call.
+    /// Under a comment naming the set, with a warning.
     ///
     /// - Returns: The steps that draw the variant, or `nil` when the instance names no node
     ///   or places itself, which stays a call to a name no file holds.
-    private static func emitDrawnVariant(
+    static func emitDrawnVariant(
         _ node: PenNode,
         data: PenNode.RefData,
         enclosing: ComponentDefinition,
@@ -128,7 +130,7 @@ extension ReactEmitter {
         ctx.diagnostics?.add(PenDiagnostic(
             severity: severity,
             stage: .codeGen,
-            message: "Inlined the variant of '\(name)' the instance draws: code generation leaves variants sets out, so there is no component to call",
+            message: "Inlined the variant of '\(name)' the instance draws: the module declares no component for the variants set, so there is nothing to call",
             nodeID: node.id
         ))
         let entered = prepared.chainVisited.subtracting(ctx.inlineChain)
@@ -141,7 +143,7 @@ extension ReactEmitter {
 
     /// How an instance uses its component: the slots a call would pass it, and whether a
     /// call can draw it at all.
-    private struct InstanceUse {
+    struct InstanceUse {
         /// The component's slots, in order.
         var slots: [ReactSlot]
         /// The instance's content for the slots it fills, by slot frame id.
@@ -155,11 +157,11 @@ extension ReactEmitter {
     /// Apart from ``emitRef(_:data:component:indent:ctx:isRoot:)`` so that what it holds
     /// is off the stack while an inlined instance is drawn: a debug frame keeps a slot
     /// for every temporary, and an emit runs on a task's stack.
-    private static func instanceUse(
-        of node: PenNode, data: PenNode.RefData, component: ComponentDefinition?
+    static func instanceUse(
+        of node: PenNode, data: PenNode.RefData, component: ComponentDefinition?, reserving reserved: Set<String> = []
     ) -> InstanceUse {
         // The slots the instance fills, by slot frame id, which the call passes as props.
-        let slots = component.map(ReactSlot.slots(of:)) ?? []
+        let slots = component.map { ReactSlot.slots(of: $0, reserving: reserved) } ?? []
         let fills: [String: [PenNode]] = if let component, !slots.isEmpty {
             InstanceOverrides(
                 of: data, metadata: node.common.metadata, against: component, slots: Set(slots.map(\.frame.id))
@@ -182,7 +184,7 @@ extension ReactEmitter {
     }
 
     /// The call an instance makes: the component, and the content it passes its slots.
-    private struct ComponentCall {
+    struct ComponentCall {
         /// The component's name in the emitted code.
         var name: String
         /// The component, when the module declares it.
@@ -191,6 +193,9 @@ extension ReactEmitter {
         var slots: [ReactSlot]
         /// The instance's content for the slots it fills, by slot frame id.
         var fills: [String: [PenNode]]
+        /// The props the call writes before the ones its overrides map to: a variants set's axes
+        /// and the state it pins.
+        var attributes: [String] = []
     }
 
     /// Checks whether any descendant override keys lack a prop mapping.
@@ -230,7 +235,7 @@ extension ReactEmitter {
     ///
     /// - Returns: The steps that draw the fills' content and close the tag; empty when the
     ///   instance fills no slot and the tag is written whole.
-    private static func emitComponentRef(
+    static func emitComponentRef(
         data: PenNode.RefData,
         call: ComponentCall,
         enclosing: ComponentDefinition,
@@ -242,7 +247,7 @@ extension ReactEmitter {
         let component = call.component
 
         // Map descendant overrides to props
-        var propAttrs: [String] = []
+        var propAttrs: [String] = call.attributes
         if let descendants = data.descendants, let component {
             let mapped = PropMapper.map(overrides: descendants, to: component)
             for prop in mapped {
@@ -304,11 +309,12 @@ extension ReactEmitter {
 
     /// Inline a component by cloning its source node and applying overrides; returns the
     /// steps that emit the tree and then report the inlining.
-    private static func emitInlinedRef(
+    static func emitInlinedRef(
         _ node: PenNode,
         data: PenNode.RefData,
         component: ComponentDefinition,
         componentName: String,
+        reason: String? = nil,
         indent: Int,
         ctx: EmitContext
     ) -> [ReactEmitStep] {
@@ -345,7 +351,8 @@ extension ReactEmitter {
 
         // Emit the patched node tree, then the diagnostic
         let severity: PenDiagnostic.Severity = ctx.options.strict ? .error : .warning
-        let message = inliningMessage(of: node, data: data, component: component, name: componentName)
+        let message = reason.map { "Inlined the variant of '\(componentName)' the instance draws: \($0)" }
+            ?? inliningMessage(of: node, data: data, component: component, name: componentName)
         return [
             .node(patched, component: dummyComp, indent: indent, isRoot: false, parentLayout: nil),
             .then {

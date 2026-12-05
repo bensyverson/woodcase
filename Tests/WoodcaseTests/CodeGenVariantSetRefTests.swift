@@ -7,8 +7,8 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// React leaves variants sets out, so an instance of one is drawn as the variant
-/// it asks for, inlined, rather than called as a component the output does not hold.
+/// An instance of a variants set is a call to the set's component in both emitters
+/// (``ReactVariantSetInstanceTests``, ``SwiftUIEmitterVariantSetTests``).
 struct CodeGenVariantSetRefTests {
     private static let file = Data(#"""
     {"version":"2.26","children":[{"type":"page","id":"page","name":"Page 1","children":[
@@ -27,7 +27,7 @@ struct CodeGenVariantSetRefTests {
         try PenParser.parse(Self.file)
     }
 
-    @Test("React draws an instance of a variants set as the variant it asks for, with no call to a missing component")
+    @Test("React calls the set's component, with a prop for the variant the instance asks for")
     func react() throws {
         let document = try parsed()
         let diagnostics = PenDiagnosticCollector()
@@ -40,16 +40,18 @@ struct CodeGenVariantSetRefTests {
         ).files
         let screen = try #require(files.first { $0.path == "pages/Screen.tsx" }).content
         let card = try #require(files.first { $0.path == "components/Card.tsx" }).content
-        #expect(screen.contains("Large label"))
-        #expect(!screen.contains("Small label"))
-        #expect(card.contains("Small label"), "the default variant is the first")
+        let flat = { (text: String) in text.replacing(/\s+/, with: " ") }
+        #expect(flat(screen).contains("<CTA size=\"large\" style={{ flexShrink: 0, }} />"))
+        #expect(flat(card).contains("<CTA style={{ flexShrink: 0, }} />"), "the default variant is the first")
+        #expect(files.contains { $0.path == "components/CTA.tsx" })
         let paths = Set(files.map(\.path))
         for file in files where file.path.hasPrefix("components/") || file.path.hasPrefix("pages/") {
-            for tag in file.content.matches(of: /<([A-Z]\w*)/).map({ String($0.output.1) }) {
+            let declared = Set(file.content.matches(of: /function ([A-Z]\w*)\(/).map { String($0.output.1) })
+            for tag in file.content.matches(of: /<([A-Z]\w*)/).map({ String($0.output.1) }) where !declared.contains(tag) {
                 #expect(paths.contains("components/\(tag).tsx"), "\(file.path) renders <\(tag)> with no file")
             }
         }
-        #expect(diagnostics.diagnostics.contains { $0.stage == .codeGen && $0.message.contains("CTA") })
+        #expect(!diagnostics.diagnostics.contains { $0.stage == .codeGen && $0.message.contains("CTA") })
     }
 
     @Test("A variant that places its own set ends the inlining")

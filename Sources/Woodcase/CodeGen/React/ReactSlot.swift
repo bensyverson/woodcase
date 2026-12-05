@@ -50,10 +50,12 @@ struct ReactSlot: Friendly {
     /// component's props and the props every component takes, JavaScript's reserved words
     /// and each other: a clash takes `Content` after it (`titleContent`), then a number.
     ///
-    /// - Parameter component: The component.
+    /// - Parameters:
+    ///   - component: The component.
+    ///   - reserved: More names no slot takes: the props a variants set's axes became.
     /// - Returns: Its slots.
-    static func slots(of component: ComponentDefinition) -> [ReactSlot] {
-        var taken = reservedNames.union(component.props.map(\.name))
+    static func slots(of component: ComponentDefinition, reserving reserved: Set<String> = []) -> [ReactSlot] {
+        var taken = reservedNames.union(reserved).union(component.props.map(\.name))
         taken.formUnion(component.states.filter(\.isStructural).map(\.name))
         var slots: [ReactSlot] = []
         var pending: [PenNode] = ComponentAnalyzer.childNodes(of: component.sourceNode).reversed()
@@ -76,12 +78,12 @@ struct ReactSlot: Friendly {
     }
 
     /// The props every component may take, and React's own: no slot is named for one.
-    private static let reservedNames: Set<String> = [
+    static let reservedNames: Set<String> = [
         "className", "style", "checked", "disabled", "href", "selected", "children", "key", "ref",
     ]
 
     /// JavaScript's reserved words, which a destructured prop cannot be named.
-    private static let keywords: Set<String> = [
+    static let keywords: Set<String> = [
         "await", "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete",
         "do", "else", "enum", "export", "extends", "false", "finally", "for", "function", "if", "implements",
         "import", "in", "instanceof", "interface", "let", "new", "null", "package", "private", "protected",
@@ -91,7 +93,7 @@ struct ReactSlot: Friendly {
 
     /// `name` as a prop: lower camel case, `content` when it holds no letter or digit, and
     /// `_` before a leading digit.
-    private static func propName(_ name: String) -> String {
+    static func propName(_ name: String) -> String {
         let words = name.split { !$0.isLetter && !$0.isNumber }
         guard let first = words.first else { return "content" }
         let rest = words.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst().lowercased() }

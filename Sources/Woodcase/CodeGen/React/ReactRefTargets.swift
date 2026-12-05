@@ -6,8 +6,8 @@
 /// The nodes an instance can name, which an instance of something the module declares no
 /// component for — a variants set, or a variant — is drawn from.
 ///
-/// Code generation leaves sets out, so such an instance is the variant it draws, inlined
-/// as ``PenRefExpander`` prepares it, rather than a call to a component with no file.
+/// An instance of a set the module declares no component for is the variant it draws,
+/// inlined as ``PenRefExpander`` prepares it, rather than a call to a component with no file.
 struct ReactRefTargets {
     /// Every node a `ref` can name, by id.
     let registry: [String: PenNode]

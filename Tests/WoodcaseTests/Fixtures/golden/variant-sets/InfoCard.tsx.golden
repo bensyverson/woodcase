@@ -1,0 +1,105 @@
+import { cn } from "../lib/cn";
+
+interface InfoCardProps {
+  subtitle?: string;
+  title?: string;
+  density?: "compact" | "detailed";
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+function InfoCardCompact({
+  title = "Revenue",
+  className,
+  style,
+}: InfoCardProps) {
+  return (
+    <div
+      className={cn("flex flex-col gap-1", className)}
+      style={{
+        width: 200,
+        height: 48,
+        backgroundColor: "#F1F5F9",
+        borderRadius: 12,
+        padding: 12,
+        ...style,
+      }}
+    >
+      <p
+        style={{
+          color: "#0F172A",
+          fontFamily: "'Inter'",
+          fontSize: 18,
+          fontWeight: 600,
+          lineHeight: "22px",
+          fontOpticalSizing: "none",
+          whiteSpace: "pre",
+          marginTop: -0.54785,
+          marginBottom: 0.54785,
+        }}
+      >
+        {title}
+      </p>
+    </div>
+  );
+}
+
+function InfoCardDetailed({
+  subtitle = "Up 12% this month",
+  title = "Revenue",
+  className,
+  style,
+}: InfoCardProps) {
+  return (
+    <div
+      className={cn("flex flex-col gap-1", className)}
+      style={{
+        width: 200,
+        height: 72,
+        backgroundColor: "#F1F5F9",
+        borderRadius: 12,
+        padding: 12,
+        ...style,
+      }}
+    >
+      <p
+        style={{
+          color: "#0F172A",
+          fontFamily: "'Inter'",
+          fontSize: 18,
+          fontWeight: 600,
+          lineHeight: "22px",
+          fontOpticalSizing: "none",
+          whiteSpace: "pre",
+          marginTop: -0.54785,
+          marginBottom: 0.54785,
+        }}
+      >
+        {title}
+      </p>
+      <p
+        style={{
+          color: "#475569",
+          fontFamily: "'Inter'",
+          fontSize: 13,
+          lineHeight: "16px",
+          fontOpticalSizing: "none",
+          whiteSpace: "pre",
+          marginTop: 0.271,
+          marginBottom: -0.271,
+        }}
+      >
+        {subtitle}
+      </p>
+    </div>
+  );
+}
+
+export function InfoCard({
+  density = "compact",
+  ...props
+}: InfoCardProps) {
+  if (density === "compact") return <InfoCardCompact {...props} />;
+  if (density === "detailed") return <InfoCardDetailed {...props} />;
+  return <InfoCardCompact {...props} />;
+}

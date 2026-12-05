@@ -38,7 +38,7 @@ struct CodeGenReviewProbes {
         #expect(page.contains(#"width: "100%""#))
     }
 
-    @Test("A ref or variants set named with a comment terminator cannot end the generated comment")
+    @Test("A ref named with a comment terminator writes no comment of its name: the set is a call")
     func hostileNameInComment() throws {
         let json = ##"""
         {"version":"2.26","children":[{"type":"page","id":"page","name":"Page 1","children":[
@@ -51,7 +51,8 @@ struct CodeGenReviewProbes {
         let output = try react(json)
         let page = try #require(output.files.first { $0.path == "pages/Screen.tsx" }).content
         #expect(!page.contains("*/}<script>"))
-        #expect(page.contains("Inlined from variants set: x * /}"))
+        #expect(!page.contains("<script>"))
+        #expect(page.contains("<CTA"))
     }
 
     @Test("SwiftUI: a name with a newline cannot break out of the inlined-from comment")

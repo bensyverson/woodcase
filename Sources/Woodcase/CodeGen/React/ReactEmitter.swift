@@ -129,9 +129,7 @@ public enum ReactEmitter {
         diagnostics: PenDiagnosticCollector? = nil
     ) -> EmitResult {
         let components = readableComponents(emittable(components))
-        let registry = Dictionary(
-            uniqueKeysWithValues: components.map { ($0.id, $0) }
-        )
+        let registry = componentRegistry(components)
         let variantToState = variantStates(components)
         let refTargets = ReactRefTargets(document)
 
@@ -173,7 +171,7 @@ public enum ReactEmitter {
         ))
 
         // States CSS (only if any components have states)
-        let statesCSS = StateEmitter.emitCSS(for: components, diagnostics: diagnostics)
+        let statesCSS = StateEmitter.emitCSS(for: stateScopes(of: components), diagnostics: diagnostics)
         if !statesCSS.isEmpty {
             files.append(GeneratedFile(path: "states.css", content: statesCSS))
         }
@@ -305,6 +303,11 @@ public enum ReactEmitter {
         ctx.diagnostics = diagnostics
         ctx.ownName = component.name
 
+        if let plan = ReactVariantPlan(component) {
+            let interfaceLines = emitVariantSet(plan, ctx: ctx)
+            return componentSource(named: component.name, interfaceLines: interfaceLines, ctx: ctx)
+        }
+
         // Populate state context before emission
         let affected = StateEmitter.stateAffectedProperties(for: component)
         if !affected.isEmpty {
@@ -322,8 +325,12 @@ public enum ReactEmitter {
 
         // Function body (may accumulate icon imports)
         emitFunction(component, theme: theme, ctx: ctx)
+        return componentSource(named: component.name, interfaceLines: interfaceLines, ctx: ctx)
+    }
 
-        // Assemble final output with imports at top
+    /// A component file's text: the imports the emission collected, the interface, then the
+    /// functions.
+    private static func componentSource(named name: String, interfaceLines: [String], ctx: EmitContext) -> String {
         var lines: [String] = []
         for (importPath, names) in ctx.iconImports.sorted(by: { $0.key < $1.key }) {
             let sorted = names.sorted()
@@ -334,8 +341,8 @@ public enum ReactEmitter {
             lines.append("import { PenImageCrop } from \"../lib/PenImageCrop\";")
         }
         // Import sibling components referenced via refs
-        for name in ctx.componentRefs.sorted() where name != component.name {
-            lines.append("import { \(name) } from \"./\(name)\";")
+        for ref in ctx.componentRefs.sorted() where ref != name {
+            lines.append("import { \(ref) } from \"./\(ref)\";")
         }
         lines.append("")
         lines.append(contentsOf: interfaceLines)

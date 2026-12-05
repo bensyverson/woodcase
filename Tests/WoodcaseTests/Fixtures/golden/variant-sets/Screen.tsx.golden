@@ -1,0 +1,168 @@
+import { cn } from "../lib/cn";
+import { Badge } from "../components/Badge";
+import { Button } from "../components/Button";
+import { InfoCard } from "../components/InfoCard";
+
+interface ScreenProps {
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export function Screen({ className, style }: ScreenProps = {}) {
+  return (
+    <div
+      className={cn("flex flex-col gap-3", className)}
+      style={{
+        width: 480,
+        height: 560,
+        backgroundColor: "#FFFFFF",
+        padding: 20,
+        ...style,
+      }}
+    >
+      <Button
+        style={{
+          flexShrink: 0,
+        }}
+      />
+      <Button size="large"
+        style={{
+          flexShrink: 0,
+        }}
+      />
+      {/* Customized from: Button */}
+      <div
+        className="flex items-center justify-center"
+        style={{
+          width: 120,
+          height: 40,
+          backgroundColor: "#3B82F6",
+          borderRadius: 10,
+          flexShrink: 0,
+        }}
+      >
+        <p
+          style={{
+            color: "#FFFFFF",
+            fontFamily: "'Inter'",
+            fontSize: 16,
+            fontWeight: 600,
+            lineHeight: "19px",
+            fontOpticalSizing: "none",
+            whiteSpace: "pre",
+            marginTop: 0.67969,
+            marginBottom: -0.67969,
+          }}
+        >
+          Continue
+        </p>
+      </div>
+      {/* Customized from: Button */}
+      <div
+        className="flex items-center justify-center"
+        style={{
+          width: 160,
+          height: 56,
+          backgroundColor: "#3B82F6",
+          borderRadius: 14,
+          flexShrink: 0,
+        }}
+      >
+        <p
+          style={{
+            color: "#FFFFFF",
+            fontFamily: "'Inter'",
+            fontSize: 20,
+            fontWeight: 600,
+            lineHeight: "24px",
+            fontOpticalSizing: "none",
+            whiteSpace: "pre",
+            marginTop: -0.27539,
+            marginBottom: 0.27539,
+          }}
+        >
+          Continue
+        </p>
+      </div>
+      <Button label="Go"
+        style={{
+          flexShrink: 0,
+        }}
+      />
+      {/* Customized from: Button */}
+      <div
+        className="flex items-center justify-center"
+        style={{
+          width: 120,
+          height: 40,
+          backgroundColor: "#2563EB",
+          borderRadius: 10,
+          flexShrink: 0,
+        }}
+      >
+        <p
+          style={{
+            color: "#FF0000",
+            fontFamily: "'Inter'",
+            fontSize: 16,
+            fontWeight: 600,
+            lineHeight: "19px",
+            fontOpticalSizing: "none",
+            whiteSpace: "pre",
+            marginTop: 0.67969,
+            marginBottom: -0.67969,
+          }}
+        >
+          Continue
+        </p>
+      </div>
+      {/* Customized from: Button */}
+      <div
+        className="flex items-center justify-center"
+        style={{
+          width: 120,
+          height: 40,
+          backgroundColor: "#2563EB",
+          borderRadius: 10,
+          flexShrink: 0,
+        }}
+      >
+        <p
+          style={{
+            color: "#FFFFFF",
+            fontFamily: "'Inter'",
+            fontSize: 16,
+            fontWeight: 600,
+            lineHeight: "19px",
+            fontOpticalSizing: "none",
+            whiteSpace: "pre",
+            marginTop: 0.67969,
+            marginBottom: -0.67969,
+          }}
+        >
+          Continue
+        </p>
+      </div>
+      <InfoCard
+        style={{
+          flexShrink: 0,
+        }}
+      />
+      <InfoCard density="detailed" subtitle="Down 3%" title="Churn"
+        style={{
+          flexShrink: 0,
+        }}
+      />
+      <Badge size="m" tone="warn"
+        style={{
+          flexShrink: 0,
+        }}
+      />
+      <Badge size="m"
+        style={{
+          flexShrink: 0,
+        }}
+      />
+    </div>
+  );
+}

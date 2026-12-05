@@ -1,0 +1,90 @@
+import { cn } from "../lib/cn";
+
+interface ButtonProps {
+  label?: string;
+  size?: "regular" | "large";
+  disabled?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+function ButtonRegular({
+  label = "Continue",
+  disabled,
+  className,
+  style,
+}: ButtonProps) {
+  return (
+    <button type="button" disabled={disabled}
+      className={cn("wc-button-regular flex items-center justify-center", className)}
+      style={{
+        width: 120,
+        height: 40,
+        backgroundColor: "var(--wc-button-regular-bg)",
+        borderRadius: 10,
+        ...style,
+      }}
+    >
+      <p
+        style={{
+          color: "#FFFFFF",
+          fontFamily: "'Inter'",
+          fontSize: 16,
+          fontWeight: 600,
+          lineHeight: "19px",
+          fontOpticalSizing: "none",
+          whiteSpace: "pre",
+          marginTop: 0.67969,
+          marginBottom: -0.67969,
+        }}
+      >
+        {label}
+      </p>
+    </button>
+  );
+}
+
+function ButtonLarge({
+  label = "Continue",
+  disabled,
+  className,
+  style,
+}: ButtonProps) {
+  return (
+    <button type="button" disabled={disabled}
+      className={cn("wc-button-large flex items-center justify-center", className)}
+      style={{
+        width: 160,
+        height: 56,
+        backgroundColor: "var(--wc-button-large-bg)",
+        borderRadius: 14,
+        ...style,
+      }}
+    >
+      <p
+        style={{
+          color: "#FFFFFF",
+          fontFamily: "'Inter'",
+          fontSize: 20,
+          fontWeight: 600,
+          lineHeight: "24px",
+          fontOpticalSizing: "none",
+          whiteSpace: "pre",
+          marginTop: -0.27539,
+          marginBottom: 0.27539,
+        }}
+      >
+        {label}
+      </p>
+    </button>
+  );
+}
+
+export function Button({
+  size = "regular",
+  ...props
+}: ButtonProps) {
+  if (size === "regular") return <ButtonRegular {...props} />;
+  if (size === "large") return <ButtonLarge {...props} />;
+  return <ButtonRegular {...props} />;
+}
