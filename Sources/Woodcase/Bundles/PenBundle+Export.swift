@@ -81,9 +81,12 @@ extension PenBundle {
             throw PenBundleError.destinationExists(taken)
         }
 
-        let source = try await PenFileTransaction.read(at: location.document) { $0.materialize() }.value
+        // The bytes are read under the parse's lock, so the connector lines kept are those
+        // of the document exported, never a later write's.
+        let (source, sourceBytes) = try await PenFileTransaction.read(at: location.document) { document in
+            try (document.materialize(), Data(contentsOf: location.document))
+        }.value
         try source.requireWritableFormat(at: location.document)
-        let sourceBytes = try? Data(contentsOf: location.document)
         let document = droppingAppleMadeFonts(prepare(source), relativeTo: location.document)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
