@@ -32,11 +32,19 @@ public enum PDFExporter {
         /// - Parameters:
         ///   - width: The page's width in points.
         ///   - height: The page's height in points.
+        ///   - boxes: The page's trim, bleed and art boxes, from its top left. Defaults
+        ///     to none.
         ///   - render: What to draw into the page's context, whose origin this type has
         ///     already flipped to the top left.
-        public init(width: CGFloat, height: CGFloat, render: @escaping (CGContext) -> Void) {
+        public init(
+            width: CGFloat,
+            height: CGFloat,
+            boxes: PageBoxes = PageBoxes(),
+            render: @escaping (CGContext) -> Void
+        ) {
             self.width = width
             self.height = height
+            self.boxes = boxes
             self.render = render
         }
 
@@ -44,31 +52,41 @@ public enum PDFExporter {
         public let width: CGFloat
         /// The page's height in points.
         public let height: CGFloat
+        /// The page's trim, bleed and art boxes, beside its media box.
+        public var boxes: PageBoxes
         /// What to draw into the page's context.
         public let render: (CGContext) -> Void
     }
 
     /// Something that went wrong producing a PDF.
-    public enum ExportError: Error, CustomStringConvertible {
+    public enum ExportError: Error, Equatable, CustomStringConvertible {
         /// CoreGraphics would not give us a PDF context.
         case failedToCreateContext(URL?)
+        /// An ``OutputIntent``'s profile bytes are not an ICC profile CoreGraphics can read.
+        case invalidICCProfile
 
         public var description: String {
             switch self {
             case let .failedToCreateContext(url):
                 url.map { "Failed to create PDF context at \($0.path)" }
                     ?? "Failed to create an in-memory PDF context"
+            case .invalidICCProfile:
+                "The output intent's ICC profile could not be read"
             }
         }
     }
 
     /// Renders pages into PDF bytes.
     ///
-    /// - Parameter pages: The pages to draw, in order.
+    /// - Parameters:
+    ///   - pages: The pages to draw, in order.
+    ///   - options: The document's title, output intent and PDF/X marker. Defaults to
+    ///     none of them.
     /// - Returns: The document's bytes.
     /// - Throws: ``ExportError/failedToCreateContext(_:)`` when CoreGraphics refuses a
-    ///   context.
-    public static func data(pages: [Page]) throws -> Data {
+    ///   context, or ``ExportError/invalidICCProfile`` when the output intent's profile
+    ///   cannot be read.
+    public static func data(pages: [Page], options: DocumentOptions = DocumentOptions()) throws -> Data {
         let buffer = NSMutableData()
         guard let consumer = CGDataConsumer(data: buffer as CFMutableData) else {
             throw ExportError.failedToCreateContext(nil)
@@ -77,15 +95,13 @@ public enum PDFExporter {
         // Each page sets its own box; this one becomes the page tree's inherited default,
         // so it must be a real page rather than zero.
         var mediaBox = pages.first.map { CGRect(x: 0, y: 0, width: $0.width, height: $0.height) } ?? .zero
-        guard let context = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
+        let auxiliaryInfo = try auxiliaryInfo(options)
+        guard let context = CGContext(consumer: consumer, mediaBox: &mediaBox, auxiliaryInfo as CFDictionary) else {
             throw ExportError.failedToCreateContext(nil)
         }
 
         for page in pages {
-            // The typed call: a `CGRect` bridged into a `beginPDFPage` dictionary is
-            // silently ignored, leaving every page at the zero initial box.
-            var pageBox = CGRect(x: 0, y: 0, width: page.width, height: page.height)
-            context.beginPage(mediaBox: &pageBox)
+            context.beginPDFPage(pageInfo(page) as CFDictionary)
 
             // Flip so the origin is top-left, matching the bitmap context the renderer
             // is written against.
@@ -106,12 +122,13 @@ public enum PDFExporter {
     /// - Parameters:
     ///   - pages: The pages to draw, in order.
     ///   - url: Where to write them.
-    /// - Throws: ``ExportError/failedToCreateContext(_:)``, or whatever `FileManager`
-    ///   and `Data.write(to:)` throw.
-    public static func writePDF(pages: [Page], to url: URL) throws {
+    ///   - options: The document's title, output intent and PDF/X marker. Defaults to
+    ///     none of them.
+    /// - Throws: ``ExportError``, or whatever `FileManager` and `Data.write(to:)` throw.
+    public static func writePDF(pages: [Page], to url: URL, options: DocumentOptions = DocumentOptions()) throws {
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true
         )
-        try data(pages: pages).write(to: url)
+        try data(pages: pages, options: options).write(to: url)
     }
 }

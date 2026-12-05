@@ -120,7 +120,7 @@ or a dirty-rect pass wants the painted extent in canvas coordinates,
 
 The context entry point draws in canvas coordinates, so a PDF page must be moved to the
 frame's origin before it draws, or a frame anywhere but (0, 0) lands off its page and the
-page comes out blank. ``PDFExporter/Page/init(frame:of:layoutRects:imageProvider:postIt:)`` is
+page comes out blank. ``PDFExporter/Page/init(frame:of:layoutRects:imageProvider:postIt:boxes:)`` is
 that page, sized to the frame and positioned on it; `woodcase render --format pdf` and the
 viewer's PDF export both build their pages with it.
 
@@ -331,6 +331,40 @@ let preview = try await PenBoardRenderer.prepare(source, boards: .all, options: 
 - **Which theme** — ``PenBoardRenderOptions/theme``: a combination (``ThemeCombination``) draws under it and keeps only the boards it allows, as `render` does per combination; `nil` draws the document as the canvas shows it, every board under its own pins. The source is expanded before the renderer resolves, so a caller that draws under a theme builds the source under it too (`theme:` on the source's initializer and `read`; ``PenBoardSource/perCombination(of:documentURL:pins:)`` makes one per combination, all at once; ``PenBoardSource/Combinations`` expands each on request, so `render` keeps one alive at a time), or an instance of a variants set that writes no position is placed under the default theme. The same goes for fonts: an expansion places such an instance from the faces registered when it ran, so a caller that downloads fonts after expanding asks ``PenBoardSource/Combinations/source(under:preparing:isolation:)`` to prepare them between two expansions (`woodcase render` does; `shot` and the viewer expand again when a download moved the font registry).
 - **The network** — ``PenNetworkAccess``: `.online` downloads missing Google Fonts faces, remote declared fonts and remote images first; `.offline` never reaches the network, for a sandboxed caller, and draws a missing family in the fallback font and a missing image as the loading gray. Every caller names its font and image resolvers — ``GoogleFontResolver/shared`` and ``RemoteImageResolver/shared`` for `$WOODCASE_HOME`, or a sandboxed extension's own over caches in its container.
 - **The framing** — a board is drawn on its layout rect, as `render` and Pen's export frame one. ``PenBoardScene`` holds exactly what an editor's pipeline run already has — the expanded, resolved document, its layout, the image provider and the post-it options — so an app can build one from its own run, and its export of a board draws through the same renderer as its copy of a selection.
+
+## PDF for print
+
+A print shop wants more than a page size. ``PDFExporter/PageBoxes`` gives a page its trim, bleed and art boxes, and ``PDFExporter/DocumentOptions`` gives the document a title, an output intent (``PDFExporter/OutputIntent``: the printing condition's ICC profile and name) and a PDF/X marker. All of it is optional and off by default. A board's PDF takes them from ``PenBoardScene/pdf(options:boxes:)``, which asks for each board's boxes:
+
+```swift
+let profile = try Data(contentsOf: printerProfileURL)
+let options = PDFExporter.DocumentOptions(
+    title: "Train Book",
+    outputIntent: PDFExporter.OutputIntent(
+        iccProfile: profile, outputConditionIdentifier: "Blurb", info: "Blurb CMYK"
+    ),
+    pdfxVersion: .x3_2002, trapped: .false
+)
+// A 495-pt page with 9 pt of bleed on the top, bottom and outside edge.
+let pdf = try scene.pdf(options: options) { board in
+    let isLeft = board.name?.hasPrefix("L") == true
+    return PDFExporter.PageBoxes(
+        trimBox: CGRect(x: isLeft ? 9 : 0, y: 9, width: 486, height: 477),
+        bleedBox: CGRect(x: 0, y: 0, width: 495, height: 495)
+    )
+}
+```
+
+A box is given from the page's top left, the space the page draws in and the layout answers in, and the exporter flips it into PDF's bottom-left space. The exporter writes the boxes it is given and checks nothing about them: PDF expects each inside the media box and the trim inside the bleed. ``PDFExporter/Page/init(width:height:boxes:render:)`` and ``PenBoardScene/pdfPages(boxes:)`` take the same boxes for a caller that assembles its own pages.
+
+**What Quartz writes, and what it doesn't.** Read back from a file written on macOS 27.0.1 (`PDFExporterOutputIntentTests`; `pdfinfo -box` from Poppler, 2026-12-05, leaf wiR2hz):
+
+- The header is always `%PDF-1.3`, the base PDF/X-3:2002 requires. Quartz does not raise it when a page uses transparency: a fill at 50% alpha still comes out as an `ExtGState` with `/ca 0.5` in a PDF 1.3 file.
+- The output intent lands in the catalog's `/OutputIntents` as `/S /GTS_PDFX` with `/OutputConditionIdentifier`, `/Info` and the profile embedded unchanged as `/DestOutputProfile`. `/OutputCondition` and `/RegistryName` are written when given.
+- Quartz knows the marker: given an output intent *and* `GTS_PDFXVersion` `PDF/X-3:2002`, it gives each page with no trim box of its own one equal to its media box, since PDF/X requires a trim or art box (neither alone does, nor another version string). That is all it does for PDF/X; it still writes transparency into a marked file.
+- `GTS_PDFXVersion` and `Trapped` have no `kCGPDFContext` constant, but given as keys of the context's auxiliary dictionary Quartz copies both into the document info — undocumented behavior, which `pdfxMarkerIsWritten` pins — and writes `Trapped` as the name `/False` that PDF/X requires. The info also carries `/Title`, `/CreationDate`, `/ModDate`, and the trailer an `/ID` — the rest of what PDF/X-3 asks of a file's metadata. `pdfinfo` then reports `PDF subtype: PDF/X-3:2002`, but only because it reads the marker.
+
+So the structure of a PDF/X-3:2002 file is there; **compliance is not checked**. Nothing stops a page from using transparency, which PDF/X-3:2002 forbids and Woodcase's renderer draws whenever a node has a translucent fill or an opacity below 1, and Woodcase has no validator. Set ``PDFExporter/DocumentOptions/pdfxVersion`` only for pages known to avoid them, and preflight the file (Acrobat, or the printer's own checker) before claiming it to a printer. Without the marker, the boxes and output intent alone are an ordinary PDF a printer's preflight reads and converts.
 
 ## Topics
 

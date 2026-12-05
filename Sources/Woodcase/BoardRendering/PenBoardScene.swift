@@ -133,22 +133,35 @@ public struct PenBoardScene {
 
     /// Every board as a page, at its own size, for ``PDFExporter``.
     ///
+    /// - Parameter boxes: Each board's trim, bleed and art boxes, from the board's top
+    ///   left. Defaults to none.
     /// - Returns: The pages, in order.
-    public func pdfPages() -> [PDFExporter.Page] {
+    public func pdfPages(
+        boxes: (Board) -> PDFExporter.PageBoxes = { _ in PDFExporter.PageBoxes() }
+    ) -> [PDFExporter.Page] {
         boards.compactMap { board in
             PDFExporter.Page(
                 frame: board.id, of: processedDocument, layoutRects: layoutRects,
-                imageProvider: imageProvider, postIt: postIt
+                imageProvider: imageProvider, postIt: postIt, boxes: boxes(board)
             )
         }
     }
 
     /// Every board as one page of one PDF.
     ///
+    /// - Parameters:
+    ///   - options: The document's title, output intent and PDF/X marker. Defaults to
+    ///     none of them.
+    ///   - boxes: Each board's trim, bleed and art boxes, from the board's top left.
+    ///     Defaults to none.
     /// - Returns: The PDF's bytes.
-    /// - Throws: ``PDFExporter/ExportError`` when CoreGraphics refuses a context.
-    public func pdf() throws -> Data {
-        try PDFExporter.data(pages: pdfPages())
+    /// - Throws: ``PDFExporter/ExportError`` when CoreGraphics refuses a context or the
+    ///   output intent's profile cannot be read.
+    public func pdf(
+        options: PDFExporter.DocumentOptions = PDFExporter.DocumentOptions(),
+        boxes: (Board) -> PDFExporter.PageBoxes = { _ in PDFExporter.PageBoxes() }
+    ) throws -> Data {
+        try PDFExporter.data(pages: pdfPages(boxes: boxes), options: options)
     }
 
     /// Every board as an SVG document, framed on its layout rect.

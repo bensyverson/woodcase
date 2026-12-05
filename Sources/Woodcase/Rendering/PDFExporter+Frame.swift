@@ -23,16 +23,19 @@ public extension PDFExporter.Page {
     ///   - imageProvider: Loads the images that image fills name.
     ///   - postIt: The words and identity colors notes are drawn with.
     ///     Defaults to English and each identity's ``ActorColor``.
+    ///   - boxes: The page's trim, bleed and art boxes, from the node's top left.
+    ///     Defaults to none.
     /// - Returns: `nil` when the layout has no rect for `nodeID`.
     init?(
         frame nodeID: String,
         of document: PenDocument,
         layoutRects: [String: PenRect],
         imageProvider: @escaping PenRenderer.ImageProvider = { _ in nil },
-        postIt: PenPostIt.DrawingOptions = PenPostIt.DrawingOptions()
+        postIt: PenPostIt.DrawingOptions = PenPostIt.DrawingOptions(),
+        boxes: PDFExporter.PageBoxes = PDFExporter.PageBoxes()
     ) {
         guard let rect = layoutRects[nodeID] else { return nil }
-        self.init(width: CGFloat(rect.width), height: CGFloat(rect.height)) { context in
+        self.init(width: CGFloat(rect.width), height: CGFloat(rect.height), boxes: boxes) { context in
             context.translateBy(x: CGFloat(-rect.x), y: CGFloat(-rect.y))
             PenRenderer.render(
                 document, layoutRects: layoutRects, into: context,
