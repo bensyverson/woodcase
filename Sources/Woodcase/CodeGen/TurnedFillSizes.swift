@@ -156,7 +156,7 @@ struct TurnedFillSizes: Friendly {
         var taken = gap * Double(max(0, flow.count - 1))
         var fills = 0
         for child in flow {
-            if axes.main(child).isFill {
+            if axes.counted(child).isFill {
                 fills += 1
                 continue
             }
@@ -214,6 +214,13 @@ struct TurnedFillSizes: Friendly {
         /// The node's sizing along the main axis.
         func main(_ node: PenNode) -> PenSizing {
             horizontal ? PenLayoutEngine.widthSizing(of: node) : PenLayoutEngine.heightSizing(of: node)
+        }
+
+        /// The node's sizing along the main axis as the container counts it: a text's
+        /// `fill_container` its growth ignores still takes a share, though its own box
+        /// keeps its content's size (``PenLayoutEngine/flowWidthSizing(of:)``).
+        func counted(_ node: PenNode) -> PenSizing {
+            horizontal ? PenLayoutEngine.flowWidthSizing(of: node) : PenLayoutEngine.flowHeightSizing(of: node)
         }
 
         /// The node's sizing along the cross axis.

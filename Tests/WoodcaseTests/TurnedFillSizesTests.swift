@@ -73,6 +73,17 @@ struct TurnedFillSizesTests {
         #expect(sizes.boxes.isEmpty)
     }
 
+    @Test("An auto text's ignored fill_container counts as a fill in the share, and keeps its own box")
+    func ignoredTextFillCountsInTheShare() throws {
+        // Pen counts the text as a fill (`layout-text-ignored-fill`): (280 inner - 10 gap) / 2.
+        let sizes = try Self.sizes(children: [
+            ##"{"type": "text", "id": "t", "content": "Hi", "width": "fill_container"}"##,
+            ##"{"type": "rectangle", "id": "b", "width": "fill_container", "height": 40, "rotation": 30}"##,
+        ])
+        #expect(sizes.unresolved.isEmpty)
+        #expect(sizes.boxes == ["b": TurnedFillSizes.Box(width: 135)])
+    }
+
     @Test("A turned fill child with a variable turn, or a size it fits, is left to the layout", arguments: [
         ##"{"type": "rectangle", "id": "b", "width": "fill_container", "height": 40, "rotation": "$turn"}"##,
         ##"{"type": "frame", "id": "b", "width": "fill_container", "rotation": 30, "layout": "vertical", "children": [{"type": "rectangle", "id": "r", "width": 10, "height": 10}]}"##,

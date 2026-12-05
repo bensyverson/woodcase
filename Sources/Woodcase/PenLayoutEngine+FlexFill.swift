@@ -32,7 +32,9 @@ extension PenLayoutEngine.FlexLayout {
             .filter { !$0.isFlexibleMain && !$0.isFlexibleCross }
             .map(\.crossSize)
             .max() ?? 0
-        for index in measurements.indices where measurements[index].isFlexibleCross && !measurements[index].isFlexibleMain {
+        for index in measurements.indices
+            where measurements[index].isFlexibleCross && measurements[index].takesCrossFill && !measurements[index].isFlexibleMain
+        {
             fillCross(of: index, with: provisionalCross)
         }
         let totalFixedMain = resolveOwnMain()
@@ -136,7 +138,7 @@ extension PenLayoutEngine.FlexLayout {
     // MARK: - Cross axis
 
     /// Fills every cross-axis `fill_container` child with the container's inner cross
-    /// size, and fits the container's main size again if that moved any child's main
+    /// size — but a text whose growth ignores its fill, which keeps its own size — and fits the container's main size again if that moved any child's main
     /// extent.
     ///
     /// Only a turned child's main extent can move, and only when a main-axis fill sibling,
@@ -145,7 +147,10 @@ extension PenLayoutEngine.FlexLayout {
     mutating func fillCrossAxis() {
         let mainExtents = measurements.map(\.mainSize)
         for index in measurements.indices where measurements[index].isFlexibleCross {
-            fillCross(of: index, with: max(Self.minimumFill, crossContentSize))
+            // A text whose growth ignores the fill keeps its own size, measured.
+            if measurements[index].takesCrossFill {
+                fillCross(of: index, with: max(Self.minimumFill, crossContentSize))
+            }
             measurements[index].crossSize = isHorizontal
                 ? turnedSize(of: measurements[index]).height
                 : turnedSize(of: measurements[index]).width

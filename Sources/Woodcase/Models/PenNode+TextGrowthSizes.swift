@@ -14,6 +14,11 @@ import Foundation
 /// ruling, 2026-12-05). Pen 0.3.22 lays an auto text with `width: 60` out 163 pt wide on
 /// one line, one with `fill_container` past its column's edge, and a `fixed-width` text
 /// 100 wide with `height: 10` out 51 tall (`layout-text-auto-ignores-size`).
+///
+/// An ignored size is ignored for the text's own box only. Pen still counts an ignored
+/// `fill_container` as a fill in its parent's flex arithmetic: it takes a fill's share of
+/// the main axis from its siblings and is left out of a `fit_content` parent's size
+/// (``ignoredFills``, `layout-text-ignored-fill`).
 public extension PenNode.TextData {
     /// One axis of a text's written size.
     enum SizeAxis: String, Friendly, CaseIterable {
@@ -50,6 +55,21 @@ public extension PenNode.TextData {
     /// or `nil` — its lines' — under `auto` and `fixed-width`, which grow it to fit.
     var laidOutHeight: PenSizing? {
         textGrowth == .fixedWidthHeight ? height : nil
+    }
+
+    /// The axes on which the text writes a `fill_container` its growth ignores, width first.
+    ///
+    /// The text's own box keeps its content's size on them, but a flex parent still counts
+    /// the fill: in a 400 row of a fill, such a text and a 50, Pen 0.3.22 gives the fill 175
+    /// and draws the text 45 wide at x 175 (`PenLayoutEngine.flowWidthSizing(of:)`). So code
+    /// generation writes the fill's share on the parent's main axis, as it does a sibling's.
+    var ignoredFills: [SizeAxis] {
+        ignoredSizes.filter { axis in
+            if case .fillContainer? = axis == .width ? width : height {
+                return true
+            }
+            return false
+        }
     }
 
     /// The written sizes that do not take effect, width first: an `auto` text's width and

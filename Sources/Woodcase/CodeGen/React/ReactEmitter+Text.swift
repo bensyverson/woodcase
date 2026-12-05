@@ -70,6 +70,11 @@ extension ReactEmitter {
             styles.append(("height", cssHeight))
         }
 
+        // A fill its growth ignores still takes its share of the row or column
+        styles.append(contentsOf: ignoredFillShare(
+            data, isRoot: isRoot, placement: ctx.placement(for: node.common), parentLayout: parentLayout
+        ))
+
         // Flex-shrink for fixed-size children
         styles.append(contentsOf: emitFlexShrink(
             node, isRoot: isRoot,
@@ -143,6 +148,31 @@ extension ReactEmitter {
             ctx.lines.append("\(pad)  \(content)")
             ctx.lines.append("\(pad)</\(tag)>")
         }
+    }
+
+    // MARK: - Ignored Fill
+
+    /// The share of its row or column a text takes for a `fill_container` its growth
+    /// ignores (``PenNode/TextData/ignoredFills``): `100%` on the parent's main axis, as a
+    /// filling sibling writes it, so the siblings get the share Pen gives them.
+    ///
+    /// Pen draws the text at its own size at the start of its share; a left-aligned,
+    /// top-aligned text's glyphs land there in the share's box too. Pen then leaves the
+    /// rest of the share empty after its last child, where CSS places the next sibling
+    /// after the whole share. Across the parent the fill only leaves the text out of a
+    /// `fit_content` parent's size, which CSS's intrinsic sizing cannot say, so nothing is
+    /// written there.
+    private static func ignoredFillShare(
+        _ data: PenNode.TextData, isRoot: Bool, placement: ChildPlacement, parentLayout: PenLayoutDirection?
+    ) -> [(String, String)] {
+        guard !isRoot, placement == .flow else { return [] }
+        let main: PenNode.TextData.SizeAxis? = switch parentLayout {
+        case .horizontal?: .width
+        case .vertical?: .height
+        case .some(.none), nil: nil
+        }
+        guard let main, data.ignoredFills.contains(main) else { return [] }
+        return [(main.rawValue, "\"100%\"")]
     }
 
     // MARK: - Text Content

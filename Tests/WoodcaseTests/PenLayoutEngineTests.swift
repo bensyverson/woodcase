@@ -122,6 +122,7 @@ struct PenLayoutEngineTests {
         "layout-text-chips",
         "layout-text-fill-beside-fit",
         "layout-text-fixed-width-wrap",
+        "layout-text-ignored-fill",
         "layout-text-list-row",
         "layout-text-two-fill",
         "layout-text-vertical-fill",

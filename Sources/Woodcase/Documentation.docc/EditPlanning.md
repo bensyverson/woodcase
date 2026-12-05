@@ -55,9 +55,12 @@ following the words as the number it was drawn at — auto to `fixed-width` writ
 width; to `fixed-width-height`, the width and the height — and drops the number of each
 that starts following them again (a set removes it, an override writes `fit_content`, to
 outweigh the component's). A dimension written in the same edit, or one that fills its
-container, is left alone, and so is a number an `auto` text wrote and was not laid out by
-(an auto text is set at its own size whatever it writes, <doc:PenEngine>): the fixed growth
-now wraps at it, which is what `text-size-ignored`'s remedy promises. The planner reads the
+container, is left alone, and so is a size a text wrote and was not laid out by
+(an auto text is set at its own size whatever it writes, a fixed-width one at its lines, <doc:PenEngine>) — a number, or a
+`fit_content(N)`, whose `N` Pen holds a fixed growth at (Pen 0.3.22 lays `fixed-width` with
+`fit_content(150)` out 150 wide, and `fixed-width-height` with `height: fit_content(50)` 50
+tall): the fixed growth now wraps at it, which is what `text-size-ignored`'s remedy
+promises. Only a bare `fit_content` is replaced by the drawn size. The planner reads the
 written sizes for this, not the laid-out ones. Without this a text set from auto to fixed width turned 0 wide
 (the integrator's ruling of 2026-10-15, Penumbra spec §4.4, leaf `Q2hXKO`). The planner
 lays the document out for it, and only for a write that changes `textGrowth`.

@@ -1,0 +1,343 @@
+{
+  "version": "2.26",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "frame",
+          "id": "TF000",
+          "x": 0,
+          "y": 0,
+          "name": "layout-text-ignored-fill",
+          "width": 640,
+          "height": 420,
+          "fill": "#F3F4F6",
+          "layout": "none",
+          "children": [
+            {
+              "type": "frame",
+              "id": "F1",
+              "x": 0,
+              "y": 0,
+              "name": "row-share",
+              "width": 400,
+              "height": 60,
+              "fill": "#FFFFFF",
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "F1a",
+                  "fill": "#FF6B6B",
+                  "width": "fill_container",
+                  "height": 40
+                },
+                {
+                  "type": "text",
+                  "id": "F1t",
+                  "fill": "#000000",
+                  "content": "Auto fill",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "F1b",
+                  "fill": "#FF6B6B",
+                  "width": 50,
+                  "height": 40
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "F2",
+              "x": 420,
+              "y": 0,
+              "name": "column-share",
+              "width": 200,
+              "height": 200,
+              "fill": "#FFFFFF",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "F2t",
+                  "fill": "#000000",
+                  "content": "Auto fill height",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "F2a",
+                  "fill": "#FF6B6B",
+                  "width": 40,
+                  "height": "fill_container"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "F2b",
+                  "fill": "#FF6B6B",
+                  "width": 40,
+                  "height": 20
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "F3",
+              "x": 0,
+              "y": 80,
+              "name": "fit-row",
+              "fill": "#FFFFFF",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "F3t",
+                  "fill": "#000000",
+                  "content": "Auto fill in fit row",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "F3a",
+                  "fill": "#FF6B6B",
+                  "width": 50,
+                  "height": 20
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "F4",
+              "x": 0,
+              "y": 120,
+              "name": "space-between",
+              "width": 400,
+              "height": 40,
+              "fill": "#FFFFFF",
+              "justifyContent": "space_between",
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "F4a",
+                  "fill": "#FF6B6B",
+                  "width": 30,
+                  "height": 20
+                },
+                {
+                  "type": "text",
+                  "id": "F4t",
+                  "fill": "#000000",
+                  "content": "Between",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "F4b",
+                  "fill": "#FF6B6B",
+                  "width": 30,
+                  "height": 20
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "F5",
+              "x": 0,
+              "y": 180,
+              "name": "fit-row-cross",
+              "fill": "#FFFFFF",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "F5t",
+                  "fill": "#000000",
+                  "content": "Auto fill height across a fit row",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "F5a",
+                  "fill": "#FF6B6B",
+                  "width": 20,
+                  "height": 30
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "F6",
+              "x": 0,
+              "y": 230,
+              "name": "fit-column",
+              "fill": "#FFFFFF",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "F6t",
+                  "fill": "#000000",
+                  "textGrowth": "fixed-width",
+                  "width": 90,
+                  "content": "Fixed width with fill height in a fit column",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "F6a",
+                  "fill": "#FF6B6B",
+                  "width": 20,
+                  "height": 30
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "F7",
+              "x": 120,
+              "y": 230,
+              "name": "fit-column-both",
+              "height": "fit_content(0)",
+              "fill": "#FFFFFF",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "F7a",
+                  "fill": "#000000",
+                  "textGrowth": "fixed-width",
+                  "width": 90,
+                  "content": "Fixed width text in a fit column with fill height",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "F7t",
+                  "fill": "#000000",
+                  "content": "Auto with fill on both axes",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "F8",
+              "x": 420,
+              "y": 220,
+              "name": "centered-cross",
+              "width": 200,
+              "height": 80,
+              "fill": "#FFFFFF",
+              "layout": "vertical",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "F8t",
+                  "fill": "#000000",
+                  "content": "Centered fill width",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "F8a",
+                  "fill": "#FF6B6B",
+                  "width": 40,
+                  "height": 20
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "F9",
+              "x": 420,
+              "y": 320,
+              "name": "end-cross",
+              "width": 200,
+              "height": 80,
+              "fill": "#FFFFFF",
+              "alignItems": "end",
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "F9a",
+                  "fill": "#FF6B6B",
+                  "width": 40,
+                  "height": 40
+                },
+                {
+                  "type": "text",
+                  "id": "F9t",
+                  "fill": "#000000",
+                  "content": "End fill height",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "F10",
+              "x": 0,
+              "y": 330,
+              "name": "fit-row-two-fills",
+              "width": 300,
+              "height": 60,
+              "fill": "#FFFFFF",
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "F10r",
+                  "name": "fit-row",
+                  "width": "fit_content(0)",
+                  "fill": "#FFFFFF",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "F10t",
+                      "fill": "#000000",
+                      "content": "Auto fill",
+                      "fontFamily": "IBM Plex Sans",
+                      "fontSize": 13,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "F10w",
+                      "fill": "#FF6B6B",
+                      "width": "fill_container",
+                      "height": 20
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "fileToken": "06bdcd17-d397-4c96-b527-6f390cbdeb6c"
+}

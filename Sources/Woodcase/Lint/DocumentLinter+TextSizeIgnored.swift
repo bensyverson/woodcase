@@ -34,11 +34,14 @@ extension DocumentLinter {
         guard !row.id.contains(NodeAddress.separator) else { return [] }
         var found = textSizeIgnoredMessage(node, id: row.id, remedy: .set).map { [finding(.textSizeIgnored, row, $0)] } ?? []
         guard let instance = context.authored(row), case let .ref(data) = instance.kind else { return found }
-        for key in (data.descendants ?? [:]).keys.sorted() where overridesSize(data.descendants?[key]) {
+        for key in (data.descendants ?? [:]).keys.sorted() {
+            let stored = sizesWritten(by: data.descendants?[key])
+            guard !stored.isEmpty else { continue }
             // A key Pen drops names no node, and is `override-target-not-found`'s to report.
             guard let path = context.document.descendantPath(forPenKey: key, ofInstance: row.id) else { continue }
             let id = "\(row.id)\(NodeAddress.separator)\(path)"
-            guard let shown = context.settled.nodes[id], let message = textSizeIgnoredMessage(shown, id: id, remedy: .override)
+            guard let shown = context.settled.nodes[id],
+                  let message = textSizeIgnoredMessage(shown, id: id, remedy: .override, among: stored)
             else { continue }
             let name = shown.common.name ?? path
             found.append(LintFinding(
@@ -81,18 +84,22 @@ extension DocumentLinter {
     ) -> LintFinding? {
         let key = document.penKey(forDescendantPath: descendantKey, ofInstance: refID)
         let path = document.descendantPath(forPenKey: key, ofInstance: refID) ?? descendantKey
-        guard let shown = EditPlanner.PlacedNode(descendant: path, ofInstance: refID, in: document)?.node else { return nil }
+        guard case let .ref(data)? = document.node(id: refID)?.kind,
+              let shown = EditPlanner.PlacedNode(descendant: path, ofInstance: refID, in: document)?.node
+        else { return nil }
         let id = "\(refID)\(NodeAddress.separator)\(path)"
-        guard let message = textSizeIgnoredMessage(shown, id: id, remedy: .override) else { return nil }
+        let stored = sizesWritten(by: data.descendants?[key])
+        guard let message = textSizeIgnoredMessage(shown, id: id, remedy: .override, among: stored) else { return nil }
         return LintFinding(
             check: .textSizeIgnored, nodeID: id, path: document.namePath(ofDescendant: path, in: refID), message: message
         )
     }
 
-    /// Whether a `descendants` entry writes a width or a height.
-    private static func overridesSize(_ override: PenDescendantOverride?) -> Bool {
-        guard let properties = override?.properties else { return false }
-        return !PenNode.TextData.SizeAxis.written(by: properties.keys).isEmpty
+    /// The axes a `descendants` entry writes a size on. An instance's finding names only
+    /// these: a size the component itself writes is the component's row's to report, and an
+    /// override's `--unset` could not drop it.
+    private static func sizesWritten(by override: PenDescendantOverride?) -> Set<PenNode.TextData.SizeAxis> {
+        override.map { Set(PenNode.TextData.SizeAxis.written(by: $0.properties.keys)) } ?? []
     }
 
     /// Which write the finding's remedy names: a node's own `set`, or an instance's `override`.
@@ -101,9 +108,14 @@ extension DocumentLinter {
     }
 
     /// What the finding says about a node, or `nil` when no size it writes is ignored.
-    private static func textSizeIgnoredMessage(_ node: PenNode, id: String, remedy: SizeRemedy) -> String? {
+    ///
+    /// - Parameter among: The axes to name, when only some are the write's (an override's
+    ///   own sizes); `nil` names every ignored size.
+    private static func textSizeIgnoredMessage(
+        _ node: PenNode, id: String, remedy: SizeRemedy, among: Set<PenNode.TextData.SizeAxis>? = nil
+    ) -> String? {
         guard case let .text(data) = node.kind else { return nil }
-        let axes = data.ignoredSizes
+        let axes = data.ignoredSizes.filter { among?.contains($0) ?? true }
         guard !axes.isEmpty else { return nil }
 
         let written = axes.map { axis in
@@ -136,8 +148,14 @@ extension DocumentLinter {
         case .set: write(axes.map { "kind.\($0.rawValue)=null" }.joined(separator: " "))
         case .override: "`woodcase override <file> \(id) \(axes.map { "--unset \($0.rawValue)" }.joined(separator: " "))`"
         }
+        // An ignored fill is ignored for the text's own box only (`layout-text-ignored-fill`).
+        let fills = axes.filter { data.ignoredFills.contains($0) }.map { axis in
+            "kind.\(axis.rawValue)=\(sizingText(axis == .width ? data.width : data.height))"
+        }
+        let counted = fills.isEmpty ? "" : "Its parent still counts \(fills.joined(separator: " and ")) as a fill, "
+            + "taking a fill's share from the text's siblings and leaving the text out of a fit_content size. "
         return "\(written.joined(separator: " and ")) \(does) not take effect: \(growth), so \(sets). "
-            + "Run \(take), or \(drop) to drop \(it)."
+            + counted + "Run \(take), or \(drop) to drop \(it)."
     }
 
     /// A size as the file writes it: `60`, `fill_container`, `fit_content(40)`, `$var`.

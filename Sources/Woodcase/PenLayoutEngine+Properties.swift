@@ -31,6 +31,31 @@ extension PenLayoutEngine {
     static func heightSizing(of node: PenNode) -> PenSizing {
         extractLayoutProperties(node).heightSizing
     }
+
+    /// The sizing a flex parent counts a node's width by, defaults included: whether the
+    /// node is a fill that takes a share of the parent's main axis, and is left out of a
+    /// `fit_content` parent's size.
+    ///
+    /// ``widthSizing(of:)``, but for a text whose growth ignores a written width. Pen 0.3.22
+    /// still counts such a text's `fill_container` as a fill — in a 400 row of a fill, an
+    /// `auto` text with `fill_container` and a 50, the fill is 175 wide, and a `fit_content`
+    /// row leaves the text out — while the text itself is drawn at its own size, 45 wide
+    /// (`layout-text-ignored-fill`). Pen's save drops the ignored width, and the share with it.
+    ///
+    /// - Parameter node: The node to ask about.
+    /// - Returns: The width sizing its parent's flex arithmetic counts.
+    static func flowWidthSizing(of node: PenNode) -> PenSizing {
+        extractLayoutProperties(node).flowWidthSizing
+    }
+
+    /// The sizing a flex parent counts a node's height by, defaults included.
+    ///
+    /// - Parameter node: The node to ask about.
+    /// - Returns: The height sizing its parent's flex arithmetic counts.
+    /// - SeeAlso: ``flowWidthSizing(of:)``
+    static func flowHeightSizing(of node: PenNode) -> PenSizing {
+        extractLayoutProperties(node).flowHeightSizing
+    }
 }
 
 // MARK: - Property Extraction
@@ -42,6 +67,8 @@ extension PenLayoutEngine {
             NodeLayoutProperties(
                 widthSizing: data.width ?? .fitContent(fallback: nil),
                 heightSizing: data.height ?? .fitContent(fallback: nil),
+                flowWidthSizing: data.width ?? .fitContent(fallback: nil),
+                flowHeightSizing: data.height ?? .fitContent(fallback: nil),
                 layout: data.layout ?? .horizontal,
                 gap: data.gap?.literalValue ?? 0,
                 padding: data.padding?.resolve() ?? .zero,
@@ -57,6 +84,8 @@ extension PenLayoutEngine {
             NodeLayoutProperties(
                 widthSizing: .fitContent(fallback: nil),
                 heightSizing: .fitContent(fallback: nil),
+                flowWidthSizing: .fitContent(fallback: nil),
+                flowHeightSizing: .fitContent(fallback: nil),
                 layout: .none,
                 gap: 0,
                 padding: .zero,
@@ -70,6 +99,8 @@ extension PenLayoutEngine {
             NodeLayoutProperties(
                 widthSizing: extractLeafWidth(node.kind),
                 heightSizing: extractLeafHeight(node.kind),
+                flowWidthSizing: extractLeafFlowWidth(node.kind),
+                flowHeightSizing: extractLeafFlowHeight(node.kind),
                 layout: .horizontal,
                 gap: 0,
                 padding: .zero,
@@ -134,5 +165,18 @@ extension PenLayoutEngine {
         case let .unknown(_, properties): PenSizing(declared: properties["height"]) ?? .fitContent(fallback: nil)
         default: .fitContent(fallback: nil)
         }
+    }
+
+    /// A leaf's width as its parent counts it (``flowWidthSizing(of:)``): a text's written
+    /// width, which its growth may ignore for its own box; any other leaf's own.
+    static func extractLeafFlowWidth(_ kind: PenNode.Kind) -> PenSizing {
+        guard case let .text(d) = kind else { return extractLeafWidth(kind) }
+        return d.width ?? .fitContent(fallback: nil)
+    }
+
+    /// A leaf's height as its parent counts it (``flowHeightSizing(of:)``).
+    static func extractLeafFlowHeight(_ kind: PenNode.Kind) -> PenSizing {
+        guard case let .text(d) = kind else { return extractLeafHeight(kind) }
+        return d.height ?? .fitContent(fallback: nil)
     }
 }

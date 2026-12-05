@@ -190,15 +190,25 @@ extension PenLayoutEngine {
         // MARK: - Measuring
 
         /// A child's sizings along this container's axes.
+        ///
+        /// Whether the child fills an axis is its sizing as this container counts it
+        /// (``PenLayoutEngine/NodeLayoutProperties/flowWidthSizing``): a text whose growth
+        /// ignores its `fill_container` still takes a fill's share of the main axis and is
+        /// left out of a `fit_content` size, as Pen lays it out, but its own box is not
+        /// sized by the fill — `takesCrossFill` is false, and its leaf sizing ignores the
+        /// share it is offered on the main axis.
         private func axes(of child: PenNode) -> (
-            mainFlex: Bool, mainFallback: Double?, crossSize: Double, crossFlex: Bool, crossFallback: Double?
+            mainFlex: Bool, mainFallback: Double?, crossSize: Double, crossFlex: Bool, crossFallback: Double?,
+            takesCrossFill: Bool
         ) {
             let childProps = PenLayoutEngine.extractLayoutProperties(child)
-            let mainSizing = isHorizontal ? childProps.widthSizing : childProps.heightSizing
-            let crossSizing = isHorizontal ? childProps.heightSizing : childProps.widthSizing
+            let mainSizing = isHorizontal ? childProps.flowWidthSizing : childProps.flowHeightSizing
+            let crossSizing = isHorizontal ? childProps.flowHeightSizing : childProps.flowWidthSizing
+            let ownCrossSizing = isHorizontal ? childProps.heightSizing : childProps.widthSizing
             let (_, mainFlex, mainFallback) = PenLayoutEngine.resolveIntrinsicSize(mainSizing, available: nil)
             let (crossSize, crossFlex, crossFallback) = PenLayoutEngine.resolveIntrinsicSize(crossSizing, available: nil)
-            return (mainFlex, mainFallback, crossSize, crossFlex, crossFallback)
+            let takesCrossFill = PenLayoutEngine.resolveIntrinsicSize(ownCrossSizing, available: nil).isFlexible
+            return (mainFlex, mainFallback, crossSize, crossFlex, crossFallback, takesCrossFill)
         }
 
         /// A measuring or filling call for a flow child.
@@ -254,6 +264,7 @@ extension PenLayoutEngine {
                     crossSize: axes.crossSize,
                     isFlexibleMain: true,
                     isFlexibleCross: axes.crossFlex,
+                    takesCrossFill: axes.takesCrossFill,
                     mainFallback: axes.mainFallback,
                     crossFallback: axes.crossFallback,
                     measuredWidth: 0,
@@ -276,6 +287,7 @@ extension PenLayoutEngine {
                 crossSize: axes.crossFlex ? 0 : crossSize,
                 isFlexibleMain: false,
                 isFlexibleCross: axes.crossFlex,
+                takesCrossFill: axes.takesCrossFill,
                 mainFallback: axes.mainFallback,
                 crossFallback: axes.crossFallback,
                 measuredWidth: raw.width,

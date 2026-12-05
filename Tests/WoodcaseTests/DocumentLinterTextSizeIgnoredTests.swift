@@ -69,6 +69,14 @@ struct DocumentLinterTextSizeIgnoredTests {
         #expect(finding.message.contains("kind.textGrowth=fixed-width-height"), "\(finding.message)")
     }
 
+    @Test("An ignored fill_container is said to still take a fill's share from the text's siblings; a number is not")
+    func ignoredFillStillShares() throws {
+        let fill = try #require(try findings(board([text("Tfc", width: .fillContainer(fallback: nil))])).first)
+        #expect(fill.message.contains("still counts kind.width=fill_container as a fill"), "\(fill.message)")
+        let number = try #require(try findings(board([text("Tfx", width: .fixed(60))])).first)
+        #expect(!number.message.contains("still counts"), "\(number.message)")
+    }
+
     @Test("A height alone points at a fixed box, which needs a width too")
     func ignoredHeightAlone() throws {
         let finding = try #require(try findings(board([text("Th", height: .fixed(50))])).first)

@@ -14,7 +14,8 @@ extension SwiftUINodeEmitter {
     /// `auto` text sizes to its content and never wraps, so it is `.fixedSize()`: left
     /// flexible, a `Text` offered less than its ideal width wraps, where Pen lets it
     /// overflow. `fixed-width` wraps inside its width and grows down; `fixed-width-height`
-    /// is framed on both axes, placed by `textAlignVertical`.
+    /// is framed on both axes, placed by `textAlignVertical`. A `fill_container` the growth
+    /// ignores still takes its share of the stack (``ignoredFillShare(_:in:)``).
     func text(_ node: PenNode, data: PenNode.TextData, in container: Container) -> SwiftUIViewCode {
         var unemitted = unemittedStrokes(data.stroke)
         // In a component's body, a text prop is the copy: `Text(label)`, verbatim.
@@ -92,6 +93,8 @@ extension SwiftUINodeEmitter {
             // would draw it in `.primary`, black or white by the color scheme.
             view.modifiers.insert(SwiftUIViewCode.Modifier(".foregroundStyle(.clear)"), at: styleIndex)
         }
+        // Outermost, so the paint stays over the text's own box.
+        view.modifiers += ignoredFillShare(data, in: container)
         warnUnemitted(node, unemitted)
         return view
     }
@@ -146,5 +149,26 @@ extension SwiftUINodeEmitter {
         let literal = SwiftUILiteral.string(content)
         let linkable = content.contains("://") || content.contains("www.")
         return linkable || content.contains(where: markdown.contains) ? "Text(verbatim: \(literal))" : "Text(\(literal))"
+    }
+
+    /// The frame that takes a text's share of its stack for a `fill_container` its growth
+    /// ignores (``PenNode/TextData/ignoredFills``): a fill on the stack's main axis, as a
+    /// filling sibling is framed, with the text at its own size at the start of it, where
+    /// Pen draws it.
+    ///
+    /// Pen leaves the rest of the share empty after its last child, where the stack places
+    /// the next view after the whole share. Across the stack the fill only leaves the text
+    /// out of a `fit_content` parent's size, which a stack cannot say, so nothing is framed
+    /// there.
+    func ignoredFillShare(_ data: PenNode.TextData, in container: Container) -> [SwiftUIViewCode.Modifier] {
+        let main: PenNode.TextData.SizeAxis? = switch container {
+        case .horizontal: .width
+        case .vertical: .height
+        case .root, .absolute, .component: nil
+        }
+        guard let main, data.ignoredFills.contains(main) else { return [] }
+        return main == .width
+            ? frameModifiers(width: .fill, height: .fit, alignment: SwiftUIAlignment(horizontal: .leading, vertical: .center))
+            : frameModifiers(width: .fit, height: .fill, alignment: SwiftUIAlignment(horizontal: .center, vertical: .top))
     }
 }

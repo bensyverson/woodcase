@@ -23,7 +23,12 @@ extension SwiftUINodeEmitter {
         // Every filled slot's content, one after another; `nil` for a slot left at its default.
         let filled = component.slots.map { fills[$0.frame.id] }
         let requests = zip(component.slots, filled).flatMap { slot, fill in
-            (fill ?? []).map { request(for: $0, in: slot.container) }
+            let layout: PenLayoutDirection = switch slot.container {
+            case .horizontal: .horizontal
+            case .vertical: .vertical
+            case .root, .absolute, .component: .none
+            }
+            return IgnoredTextFillShares.children(fill ?? [], layout: layout).map { request(for: $0, in: slot.container) }
         }
         return views(requests).map { views in
             slotCall(component, arguments: arguments, filled: filled, views: views)

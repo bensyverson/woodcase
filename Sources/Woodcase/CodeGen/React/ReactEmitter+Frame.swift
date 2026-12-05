@@ -255,7 +255,8 @@ extension ReactEmitter {
             slotSteps(slot, component: component, indent: indent, ctx: ctx, turnedFillSizes: turnedFillSizes)
         } else {
             childSteps(
-                data.children ?? [], component: component, indent: indent, ctx: ctx,
+                IgnoredTextFillShares.children(data.children ?? [], layout: data.layout),
+                component: component, indent: indent, ctx: ctx,
                 wrapped: isNoneLayout, parentLayout: data.layout
             ) { ctx.turnedFillSizes = turnedFillSizes }
         }

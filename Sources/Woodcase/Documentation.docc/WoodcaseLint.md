@@ -349,7 +349,12 @@ width/height take effect": Pen, and Woodcase with it, sets such a text at its ow
 one line per paragraph, so a `width: 60` does not wrap it and a `fill_container` does not
 stretch it or hold it to its column; a `fixed-width` text wraps at its width and grows to
 its lines (<doc:PenEngine>, *Leaf nodes*). The drawing is right;
-the value only reads as if it did something, and Pen drops it when it saves the file.
+the value only reads as if it did something, and Pen drops it when it saves the file. An
+ignored `fill_container` is the exception to "does nothing": until the save drops it, the
+parent still counts it as a fill, so it takes a fill's share from the text's siblings and
+leaves the text out of a `fit_content` parent's size, and the finding says so.
+`fill-container-in-fit-parent` reads the text's own sizing, which such a fill does not
+set, so it does not report the same fill again.
 
 ```text
 warning  text-size-ignored  "kind.width=60 does not take effect: it has no kind.textGrowth, which is auto, so Pen sets the text at its own size, one line per paragraph. Run `woodcase set <file> Tfx kind.textGrowth=fixed-width` to wrap it at that width, or `woodcase set <file> Tfx kind.width=null` to drop it."  Board/Tfx  Tfx
@@ -360,14 +365,18 @@ with a height alone, it names that growth with a width, since a fixed box with n
 collapses (`collapsed-text`, above). On a `fixed-width` text the remedy is
 `kind.textGrowth=fixed-width-height` to hold it to that height, or `kind.height=null`. A bare `fit_content` is not named: it says what
 `auto` does anyway. Setting the growth keeps a written width — the planner's growth rule
-writes the drawn size only for a dimension the text never wrote (<doc:EditPlanning>) — so
-the first remedy wraps the text at exactly the width the file names.
+writes the drawn size only for a dimension the text never wrote or wrote as a bare
+`fit_content`, and keeps the `N` of a `fit_content(N)`, which Pen holds a fixed growth at
+(<doc:EditPlanning>) — so the first remedy wraps the text at exactly the width the file
+names.
 
-An instance's override that writes a size onto an auto text inside it is reported on the
+An instance's override that writes a size its text's growth ignores is reported on the
 instance's row against that text, with an `override` remedy in raw keys
-(`textGrowth=fixed-width`, `--unset width`). A `set` or an `override` that writes a width
-or a height onto an auto text prints this finding on standard error as it applies the
-write; the write never changes the growth on its own.
+(`textGrowth=fixed-width`, `--unset width`). It names only the sizes the override writes: a
+size the component writes is the component's row's finding, and no `--unset` on the
+instance would drop it. A `set` or an `override` that writes such a width or height prints
+this finding on standard error as it applies the write; the write never changes the growth
+on its own.
 
 ## Absolute frames with no size
 

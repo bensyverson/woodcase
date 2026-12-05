@@ -24,8 +24,8 @@ import Foundation
 ///
 /// The ``LintCheck`` cases, and nothing else. Eight come from the settled tree — text
 /// with no fill, text in a box too short for it (see ``textOverflow(_:node:)``), text
-/// whose settled width or height is zero (see ``collapsedText(_:node:)``), an `auto`
-/// text whose written size does not take effect (see ``textSizeIgnored(_:node:in:)``), a
+/// whose settled width or height is zero (see ``collapsedText(_:node:)``), a text
+/// whose written size its growth ignores (see ``textSizeIgnored(_:node:in:)``), a
 /// `fill_container` node whose parent sizes to content on the same axis, a
 /// `fit_content` container with no children, a `layout: none` frame with children that
 /// settles at 0 on an axis (see ``collapsedAbsoluteFrame(_:node:)``), a node outside its

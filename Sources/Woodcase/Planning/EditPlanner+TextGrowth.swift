@@ -9,13 +9,15 @@ import Foundation
 /// integrator's ruling of 2026-10-15, leaf Q2hXKO).
 ///
 /// `textGrowth` says which of a text's `fit_content` dimensions follow its words: `auto`
-/// both, `fixed-width` the height, `fixed-width-height` neither. A `fit_content` dimension
-/// that stops following them reads its fallback — 0 by default — so a text set from auto to
-/// fixed width turned 0 wide and very tall. So a set or override of `textGrowth` also writes
-/// each dimension that stops following the words as the number it was drawn at, and drops
-/// the number of each that starts following them again, so it does. A dimension the caller
-/// writes in the same edit, or one that fills its container, is left as it is, and so is a
-/// number an `auto` text wrote and did not lay out by: the fixed growth now wraps at it.
+/// both, `fixed-width` the height, `fixed-width-height` neither. A bare `fit_content`
+/// dimension that stops following them reads as 0, so a text set from auto to fixed width
+/// turned 0 wide and very tall. So a set or override of `textGrowth` also writes each bare
+/// `fit_content` dimension that stops following the words as the number it was drawn at,
+/// and drops the number of each that starts following them again, so it does. A dimension
+/// the caller writes in the same edit, or one that fills its container, is left as it is,
+/// and so is a size the text wrote and did not lay out by — a number, or the `N` of a
+/// `fit_content(N)`, which Pen 0.3.22 holds a fixed growth at (`fixed-width` with
+/// `fit_content(150)` lays out 150 wide): the fixed growth now wraps at it.
 extension EditPlanner {
     /// The intent, with the sizes a change of `textGrowth` keeps or drops added to it.
     ///
@@ -86,7 +88,7 @@ extension EditPlanner {
             (heightPath, data.height ?? .fitContent(fallback: nil), { (growth: PenTextGrowth) in growth != .fixedWidthHeight }),
         ] where !written.contains(NodePropertyCodec.rawKey(for: path)) {
             switch (follows(current), follows(asked), sizing) {
-            case (true, false, .fitContent):
+            case (true, false, .fitContent(fallback: nil)):
                 fixing.append(path)
             case (false, true, .fixed):
                 writes[path] = dropping

@@ -43,7 +43,7 @@ struct SwiftUIEmitterGoldenTests {
 
     @Test("The fixture list covers every layout fixture and render-text")
     func fixtureListIsComplete() {
-        #expect(SwiftUIFixtures.names.count == 37)
+        #expect(SwiftUIFixtures.names.count == 38)
         #expect(SwiftUIFixtures.names.contains("render-text"))
         #expect(SwiftUIFixtures.rendered.count == 35)
     }
