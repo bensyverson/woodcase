@@ -53,7 +53,33 @@ extension PenRefExpander {
         if !rootOverrides.isEmpty {
             expanded = PenNodePatcher.patchNode(expanded, with: rootOverrides)
         }
+        expanded = applyingDescendants(of: refData, to: expanded, component: component, registry: registry, cache: cache)
 
+        expanded = prefixIDs(in: expanded, prefix: refNode.id)
+        expanded.common = transferCommonProperties(from: refNode.common, to: expanded.common)
+        return PreparedInstance(node: expanded, chainVisited: chainVisited)
+    }
+
+    /// An instance's `descendants` applied to its component's clone: ID paths into nested
+    /// instances, slot content and variant keys, as Pen applies them. Shared by every target
+    /// that draws an instance as a copy, so none keeps a second resolver.
+    ///
+    /// - Parameters:
+    ///   - refData: The instance's payload.
+    ///   - expanded: The component's clone, its root overrides already applied.
+    ///   - component: The component the instance resolved to, which the keys are read against.
+    ///   - registry: Component id → component.
+    ///   - cache: The override-key resolvers built so far.
+    /// - Returns: The patched clone, ids unprefixed.
+    static func applyingDescendants(
+        of refData: PenNode.RefData,
+        to expanded: PenNode,
+        component: PenNode,
+        registry: [String: PenNode],
+        cache: ResolverCache
+    ) -> PenNode {
+        var expanded = expanded
+        let rootOverrides = refData.rootOverrides ?? [:]
         let descendants = PenVariantKeyCarrier(variant: component, loops: cache.loops)
             .carrying(refData.descendants ?? [:]) { registry[$0] }
         // Children the instance writes on its own `ref` node are its own slot
@@ -66,15 +92,11 @@ extension PenRefExpander {
             cache.resolver(for: refData, component: component, registry: registry)
         }
 
-        expanded = droppingStaleKeysOfRepointed(
+        return droppingStaleKeysOfRepointed(
             expanded, overrides: descendants,
             resolver: { cache.resolver(for: refData, component: component, registry: registry) },
             registry: registry, cache: cache
         )
-
-        expanded = prefixIDs(in: expanded, prefix: refNode.id)
-        expanded.common = transferCommonProperties(from: refNode.common, to: expanded.common)
-        return PreparedInstance(node: expanded, chainVisited: chainVisited)
     }
 
     /// An instance's `descendants` applied to a clone of its component, each when the

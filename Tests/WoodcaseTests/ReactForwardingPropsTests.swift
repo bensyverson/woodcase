@@ -47,7 +47,7 @@ struct ReactForwardingPropsTests {
     @Test("An instance's override of a nested prop is a tag")
     func instanceIsATag() throws {
         let screen = try Self.content("pages/Screen.tsx")
-        #expect(screen.contains("<Card buttonLabel=\"Buy\""))
+        #expect(!screen.contains("<Card buttonLabel=\"Buy\""), "Over1 also recolors the label, which no prop carries")
         #expect(screen.contains("<Panel panelLabel=\"Pay\""))
         #expect(screen.contains("<Shelf tagLabel=\"New\""))
     }
@@ -56,13 +56,15 @@ struct ReactForwardingPropsTests {
     func nestedNoOpsAreTags() throws {
         let screen = try Self.content("pages/Screen.tsx")
         // Quiet moves a laid-out node and Settled writes what the nested instance already says:
-        // of the five instances those two and Plain, Custom and Default are calls; only Hinted is a copy.
-        #expect(screen.matches(of: /<Card[ \n]/).count == 5)
+        // of the four calls those two and Plain, Custom and Default are; Hinted, and Over1 (a fill the
+        // label's text prop does not carry), are copies.
+        #expect(screen.matches(of: /<Card[ \n]/).count == 4)
     }
 
     @Test("An override that changes the nested node is still inlined")
     func nestedChangeStillInlines() throws {
         let screen = try Self.content("pages/Screen.tsx")
-        #expect(screen.components(separatedBy: "Customized from: Card").count - 1 == 1)
+        #expect(screen.components(separatedBy: "Customized from: Card").count - 1 == 2)
+        #expect(screen.contains("#FF0000"), "the fill on a forwarded key is kept, not dropped")
     }
 }

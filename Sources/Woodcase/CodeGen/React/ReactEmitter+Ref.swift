@@ -166,6 +166,16 @@ extension ReactEmitter {
         var drawsAnew: Bool
     }
 
+    /// The instance's content for the slots it fills, by slot frame id.
+    private static func slotFills(
+        of node: PenNode, data: PenNode.RefData, component: ComponentDefinition?, slots: [ReactSlot]
+    ) -> [String: [PenNode]] {
+        guard let component, !slots.isEmpty else { return [:] }
+        return InstanceOverrides(
+            of: data, metadata: node.common.metadata, against: component, slots: Set(slots.map(\.frame.id))
+        ).slotFills
+    }
+
     /// Weighs an instance against its component.
     ///
     /// Apart from ``emitRef(_:data:component:indent:ctx:isRoot:)`` so that what it holds
@@ -177,17 +187,11 @@ extension ReactEmitter {
     ) -> InstanceUse {
         // The slots the instance fills, by slot frame id, which the call passes as props.
         let slots = component.map { ReactSlot.slots(of: $0, reserving: reserved) } ?? []
-        let fills: [String: [PenNode]] = if let component, !slots.isEmpty {
-            InstanceOverrides(
-                of: data, metadata: node.common.metadata, against: component, slots: Set(slots.map(\.frame.id))
-            ).slotFills
-        } else {
-            [:]
-        }
+        let fills = slotFills(of: node, data: data, component: component, slots: slots)
 
         // Determine if any descendant overrides are unmapped (no corresponding prop)
         let hasUnmappedOverrides: Bool = if let descendants = data.descendants, let component {
-            hasUnmapped(overrides: descendants, in: component, fills: fills, entering: nested)
+            !unmappedKeys(overrides: descendants, in: component, fills: fills, entering: nested).isEmpty
         } else {
             false
         }
@@ -216,7 +220,7 @@ extension ReactEmitter {
         var refID: String?
     }
 
-    /// Checks whether any descendant override keys lack a prop mapping.
+    /// The descendant override keys a call cannot carry, sorted.
     ///
     /// A key is mapped when *any* prop reads that node, so a descendant several props
     /// share is mapped like any other — the ambiguity between them is a `lint` finding,
@@ -225,26 +229,59 @@ extension ReactEmitter {
     /// A key that is an ID path into a nested instance and changes nothing there
     /// (``InstanceOverrides/changedProperties(of:at:in:entering:)``, the judgment SwiftUI
     /// makes) is mapped too: there is nothing for a call to carry.
-    private static func hasUnmapped(
+    private static func unmappedKeys(
         overrides: [String: PenDescendantOverride],
         in component: ComponentDefinition,
         fills: [String: [PenNode]],
         entering nested: NestedComponents
-    ) -> Bool {
+    ) -> [String] {
+        var unmapped: [String] = []
         let lookup = component.propsByNodeID
-        for (nodeID, override) in overrides where lookup[nodeID] == nil {
+        let placed = InstanceOverrides.placedNodes(in: component.sourceNode)
+        for (nodeID, override) in overrides {
             let path = nodeID.split(separator: NodeAddress.separator).map(String.init)
-            if path.count >= 2,
-               InstanceOverrides.changedProperties(of: override, at: path, in: component.sourceNode, entering: nested)?.isEmpty == true
-            {
+            let props = lookup[nodeID] ?? []
+            if props.isEmpty {
+                if path.count >= 2,
+                   InstanceOverrides.changedProperties(of: override, at: path, in: component.sourceNode, entering: nested)?.isEmpty == true
+                {
+                    continue
+                }
+                let fillsOnly = fills[nodeID] != nil && Set(override.properties.keys) == [PenNodePatcher.childrenKey]
+                if !fillsOnly {
+                    unmapped.append(nodeID)
+                }
                 continue
             }
-            let fillsOnly = fills[nodeID] != nil && Set(override.properties.keys) == [PenNodePatcher.childrenKey]
-            if !fillsOnly {
-                return true
+            // A prop names the key, and carries only the properties it reads: the rest must
+            // change nothing, or the copy draws them (SwiftUI's judgment, ``InstanceOverrides``).
+            guard !override.isObjectReplacement else {
+                unmapped.append(nodeID)
+                continue
+            }
+            let carried = Set(props.flatMap { InstanceOverrides.keys(for: $0.type) })
+            let leaf: PenNode? = path.count >= 2 ? props.lazy.compactMap { $0.forward?.leaf }.first : placed[nodeID]?.node
+            let leftover: [String]? = if path.count >= 2 {
+                InstanceOverrides.changedProperties(of: override, at: path, in: component.sourceNode, entering: nested)
+                    ?? (props.contains { $0.forward != nil } ? Array(override.properties.keys) : nil)
+            } else if let (node, inFlow) = placed[nodeID] {
+                override.properties.filter { !InstanceOverrides.isNoOp($0.key, $0.value, on: node, inFlow: inFlow) }.map(\.key)
+            } else {
+                nil
+            }
+            guard let leftover else {
+                unmapped.append(nodeID)
+                continue
+            }
+            for key in leftover where !(key == PenNodePatcher.childrenKey && fills[nodeID] != nil) {
+                let isFill = key == InstanceOverrides.PropertyKey.fill
+                if !carried.contains(key) || (isFill && (leaf.flatMap(InstanceOverrides.fillCount(of:)) ?? 0) > 1) {
+                    unmapped.append(nodeID)
+                    break
+                }
             }
         }
-        return false
+        return unmapped.sorted()
     }
 
     /// Emit a component reference tag with mapped props, and a prop per slot the instance
@@ -368,8 +405,11 @@ extension ReactEmitter {
         patched.common.metadata = PenMetadata.instanceRoot(of: patched.common.metadata, under: node.common.metadata)
 
         // Apply all descendant overrides
-        if let descendants = data.descendants {
-            patched = PenNodePatcher.applyOverrides(to: patched, overrides: descendants)
+        if data.descendants != nil {
+            patched = PenRefExpander.applyingDescendants(
+                of: data, to: patched, component: component.sourceNode,
+                registry: ctx.refTargets.registry, cache: .init(loops: ctx.refTargets.loops)
+            )
         }
 
         // Emit comment indicating inlining
@@ -388,7 +428,7 @@ extension ReactEmitter {
         // Emit the patched node tree, then the diagnostic
         let severity: PenDiagnostic.Severity = ctx.options.strict ? .error : .warning
         let message = reason.map { "Inlined the variant of '\(componentName)' the instance draws: \($0)" }
-            ?? inliningMessage(of: node, data: data, component: component, name: componentName)
+            ?? inliningMessage(of: node, data: data, component: component, name: componentName, entering: ctx.nested)
         return [
             .node(patched, component: dummyComp, indent: indent, isRoot: false, parentLayout: nil),
             .then {
@@ -405,25 +445,17 @@ extension ReactEmitter {
     /// The warning for an instance drawn as the component inlined, naming the root keys and
     /// descendants no call carries.
     private static func inliningMessage(
-        of node: PenNode, data: PenNode.RefData, component: ComponentDefinition, name: String
+        of node: PenNode, data: PenNode.RefData, component: ComponentDefinition, name: String,
+        entering nested: NestedComponents
     ) -> String {
         let rootKeys = InstanceOverrides.drawnRootKeys(of: node.common.metadata, on: component.sourceNode)
             .map(\.rawValue)
-        let descendants = unmappedOverrideIDs(data.descendants, in: component).sorted()
+        let fills = slotFills(of: node, data: data, component: component, slots: ReactSlot.slots(of: component, reserving: []))
+        let descendants = data.descendants.map { unmappedKeys(overrides: $0, in: component, fills: fills, entering: nested) } ?? []
         let reasons = [("root", rootKeys), ("descendant", descendants)]
             .filter { !$0.1.isEmpty }
             .map { "unmapped \($0.0) overrides: \($0.1.joined(separator: ", "))" }
         return "Inlined component '\(name)' due to \(reasons.joined(separator: "; "))"
-    }
-
-    /// Returns the set of override node IDs that have no corresponding prop in the component.
-    private static func unmappedOverrideIDs(
-        _ overrides: [String: PenDescendantOverride]?,
-        in component: ComponentDefinition
-    ) -> [String] {
-        guard let overrides else { return [] }
-        let lookup = component.propsByNodeID
-        return overrides.keys.filter { lookup[$0] == nil }
     }
 
     static func emitRootOverrideStyles(

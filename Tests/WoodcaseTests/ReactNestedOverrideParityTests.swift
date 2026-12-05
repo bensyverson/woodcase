@@ -1,5 +1,5 @@
 //
-//  ReactNestedOverrideParityProbeTests.swift
+//  ReactNestedOverrideParityTests.swift
 //  WoodcaseTests
 //
 
@@ -7,9 +7,9 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// Review probe for H9SR4h: React and SwiftUI agree on whether an override into a nested
+/// Guards H9SR4h: React and SwiftUI agree on whether an override into a nested
 /// instance makes the instance a copy, and a copy keeps the override.
-struct ReactNestedOverrideParityProbeTests {
+struct ReactNestedOverrideParityTests {
     struct Case: Friendly, CustomTestStringConvertible {
         var name: String
         var ref: String
@@ -67,7 +67,6 @@ struct ReactNestedOverrideParityProbeTests {
 
     @Test(
         "A width on a nested instance is a real override in both targets",
-        .disabled("Gdc3DU — isNoOp reads a ref's width/height as the default, dropping a nested instance's resize"),
         arguments: widthOnInstance
     )
     func widthOnANestedInstance(_ testCase: Case) throws {
@@ -76,7 +75,6 @@ struct ReactNestedOverrideParityProbeTests {
 
     @Test(
         "React keeps a property no forwarding prop carries on a key one names",
-        .disabled("x681wR — React drops the uncarried properties of a forwarded ID-path key"),
         arguments: forwardedKeyExtras
     )
     func forwardedKeyExtra(_ testCase: Case) throws {
@@ -85,7 +83,6 @@ struct ReactNestedOverrideParityProbeTests {
 
     @Test(
         "React's inlined copy keeps an ID-path override into a nested instance",
-        .disabled("PdMaTP — emitInlinedRef applies only plain-id keys, losing ID-path overrides"),
         arguments: inlinedCopyPaths
     )
     func inlinedCopyKeepsPaths(_ testCase: Case) throws {

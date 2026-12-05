@@ -27,12 +27,11 @@ import Foundation
 /// **unmapped**.
 ///
 /// Target-neutral: it reads the document model and ``PropMapper`` and formats nothing.
-/// ``SwiftUIEmitter`` inlines an instance with anything unmapped, or a resized root no
-/// frame at the call can size. React is looser: it
-/// inlines only for a key no prop names, or a drawing key in the `ref`'s own metadata
-/// (``drawnRootKeys(of:on:)``), and drops the other properties of a key one does. An ID path
-/// that no prop names is judged as here, by ``changedProperties(of:at:in:entering:)``, so a
-/// path that changes nothing is a call in both.
+/// Both targets inline an instance with anything unmapped, and judge an ID path that no prop
+/// names by ``changedProperties(of:at:in:entering:)``. On a key a prop names they hold the
+/// properties it does not read to the same rule: React and ``SwiftUIEmitter`` inline for
+/// one that changes the node, so neither drops it. A resized root no frame at the call can size
+/// inlines in SwiftUI; React places it with a style.
 struct InstanceOverrides: Friendly {
     /// The prop values the overrides set, in prop-name order, without those equal to the
     /// prop's default.
@@ -197,6 +196,11 @@ struct InstanceOverrides: Friendly {
             return true
         }
         let patched = PenNodePatcher.patchNode(node, with: [key: value])
+        if case .ref = node.kind {
+            // A ref keeps the width it writes in its root overrides, which the layout engine
+            // does not read as a sizing, so compare what the patch wrote.
+            return patched == node
+        }
         switch key {
         case PropertyKey.width:
             return PenLayoutEngine.widthSizing(of: patched) == PenLayoutEngine.widthSizing(of: node)
