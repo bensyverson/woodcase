@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Rebuilds the intro deck from scratch: ./build.sh [png-dir]
+# Rebuilds the intro deck from scratch: ./build.sh
 #
 # Every quote on a slide is read from the tool here, never typed: the banking fixture is
 # shot, treed and scripted against a scratch copy, and the deck's own activity log is read
@@ -12,7 +12,6 @@ DIR=$PWD
 W=${WOODCASE:-$DIR/../../.build/debug/woodcase}
 [[ -x $W ]] || W=woodcase
 FIX=$DIR/../../Tests/WoodcaseTests/Fixtures
-PNG=${1:-$DIR/../../local/intro-deck/final}
 AS=claude
 
 export WOODCASE_HOME=$DIR/.woodcase
@@ -148,9 +147,8 @@ page -F build/log.js -F slides/09.js
 # Crops are deliberate: a plane running off the page reads as clipped, and that is the point.
 $W lint deck.pen || true
 
-# 7. The PDF, one vector page per top-level frame, and the page renders.
+# 7. The PDF, one vector page per top-level frame.
 rm -f intro-deck.pdf
 $W render deck.pen --format pdf > /dev/null
 mv deck.pdf intro-deck.pdf
-shots $PNG
-echo "built deck.pen, intro-deck.pdf → $PNG"
+echo "built deck.pen, intro-deck.pdf"
