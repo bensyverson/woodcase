@@ -57,8 +57,11 @@ public extension PenDescendantOverride {
     init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         // A Woodcase-owned key a file from before rule 6 wrote raw (`blendMode`) is read
-        // into the override's own `metadata.woodcase`, where it is now stored.
-        properties = try NodePropertyCodec.foldingNaturalOverrideKeys(container.decode([String: AnyCodable].self)).properties
+        // into the override's own `metadata.woodcase`, where it is now stored. A connector
+        // path it holds is read as the connection it stores, as one on the canvas is.
+        properties = try PenConnectorOverrideNodes.reading(
+            NodePropertyCodec.foldingNaturalOverrideKeys(container.decode([String: AnyCodable].self)).properties
+        )
     }
 
     func encode(to encoder: Encoder) throws {

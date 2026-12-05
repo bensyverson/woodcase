@@ -182,6 +182,10 @@ public enum LintCheck: String, Friendly, CaseIterable {
     /// draws nothing.
     case connectionAcrossPages = "connection-across-pages"
 
+    /// A `connection` whose source or target names no node, so it joins nothing: Woodcase
+    /// draws nothing for it and cannot route the path a file stores it as.
+    case connectionEndMissing = "connection-end-missing"
+
     /// A node whose `metadata.woodcase.shadowSpread` holds an entry made for a shadow the
     /// node no longer has at that place, so the shadow casts without its spread
     /// (``PenNode/hasStaleShadowSpread``).
@@ -260,7 +264,7 @@ public enum LintCheck: String, Friendly, CaseIterable {
              .artboardOverlap, .duplicateName, .textOverflow, .codegenUnmappedOverride, .collapsedText,
              .collapsedAbsoluteFrame, .meshGradientDistorted, .textStyleStripped, .importNotFollowed,
              .shaderNotDrawn, .perSideStrokeOnShape, .spansStale, .strokeDashIgnored, .connectionStyleIgnored,
-             .shadowSpreadStale, .paintBlendLowest, .pageKeyStripped,
+             .connectionEndMissing, .shadowSpreadStale, .paintBlendLowest, .pageKeyStripped,
              .pageNameBlank, .variantUndeclared, .variantShadowed, .variantNoMatch:
             .warning
         case .brokenRef, .importNotFound, .importUnreadable, .unresolvedVariable, .unknownIcon, .unknownIconLibrary,
@@ -353,6 +357,8 @@ public enum LintCheck: String, Friendly, CaseIterable {
             "A blended paint lowest in its node's stack, which blends with nothing here but with what lies behind the node in Pen."
         case .connectionAcrossPages:
             "A connection whose ends are not both on its page, so it draws nothing."
+        case .connectionEndMissing:
+            "A connection whose source or target names no node, so it draws nothing."
         case .pageKeyStripped:
             "A page holding keys beyond id, name and children, which Pen strips when it saves the file."
         case .pageNameBlank:

@@ -8,8 +8,9 @@ import Foundation
 extension PenNode {
     /// This node, its children aside, as Woodcase holds it, which is as reading the file a
     /// write of it makes gives it back: a Woodcase-owned key among a `ref`'s root overrides
-    /// is on the ref's metadata, where it replaces the value held, and no `null` dash is
-    /// left on the node, in its overrides or in the nodes it writes.
+    /// is on the ref's metadata, where it replaces the value held, no `null` dash is left
+    /// on the node, in its overrides or in the nodes it writes, and a connection, or one
+    /// an override holds, is in the form decoding gives (``connectionCommon(_:)``).
     ///
     /// Parsing does the same as it decodes; this is for a node an edit builds.
     ///
@@ -19,10 +20,15 @@ extension PenNode {
         if case let .ref(data) = kind {
             var moved = Self.movingRootNaturalKeys(common, data)
             moved.data.descendants = moved.data.descendants?.mapValues {
-                PenDescendantOverride(properties: NodePropertyCodec.foldingNaturalOverrideKeys($0.properties).properties)
+                PenDescendantOverride(properties: PenConnectorOverrideNodes.reading(
+                    NodePropertyCodec.foldingNaturalOverrideKeys($0.properties).properties
+                ))
             }
             node.common = moved.common
             node.kind = .ref(moved.data)
+        }
+        if case .connection = kind {
+            node.common = Self.connectionCommon(node.common)
         }
         if let type = kind.nodeType {
             node.common = Self.canonicalizingNullDash(node.common, of: type)

@@ -92,6 +92,7 @@ no document, so accepting any of those would be accepting an argument it ignores
 | `spans-stale` | warning | A text whose `metadata.woodcase.spans` were made for other words than its content, so its runs over part of the text are ignored |
 | `stroke-dash-ignored` | warning | A `metadata.woodcase.strokeDash` every target draws solid: on a per-side `strokeWidth`, or one that is not an array of at most 16 non-negative lengths, not all zero |
 | `connection-across-pages` | error | A connection with an end on a page other than its own, so it draws nothing |
+| `connection-end-missing` | warning | A connection whose source or target names no node, so it draws nothing, and a write keeps only the line its file last drew |
 | `page-key-stripped` | warning | A page holding keys beyond `id`, `name` and `children` (`metadata` among them), which Pen strips when it saves the file |
 | `page-name-blank` | warning | A page with no name, or a blank one, which Pen renames `Page N` when it saves the file; `woodcase pages rename` names it |
 | `connection-style-ignored` | warning | A connection whose `metadata.woodcase` routing or arrowhead is not a spelling Woodcase draws, so it draws straight or with no arrowhead there |
@@ -557,6 +558,19 @@ warning stroke-dash-ignored  Board/Card (Rct01)  has a dash on a per-side stroke
 There is no `pen-deletes-connection` check any more (retired 2026-12-05): Woodcase writes
 every connection as a `path` Pen keeps (<doc:PenEngine>, *A file stores a connection as a
 path*), so no connection in the model is one a Pen save deletes.
+
+`connection-end-missing` is a warning, one finding per connection naming each end that
+names no node: no node has that id, authored or after expansion (`Chip/Label`), and it is
+no instance path. Such a connection joins nothing, so Woodcase draws nothing for it, and
+it cannot be routed: a write keeps the line its file last drew (<doc:PenEngine>, *A file
+stores a connection as a path*), which goes stale, and a new one draws nothing in Pen
+either. A Pen user deleting an end node leaves one behind; so does pasting a connector
+into another file. An end on another page names a node, and `connection-across-pages`
+reports it instead.
+
+```text
+warning connection-end-missing  Link (C)  is a connection whose target "Gone" names no node, so it draws nothing, and a write keeps only the line its file last drew. Point the end at a node's id or an instance path, or delete the connection.
+```
 
 `connection-style-ignored` is a warning, one finding per key: a connection whose
 `metadata.woodcase.routing`, `startArrowhead` or `endArrowhead` holds a value that is not

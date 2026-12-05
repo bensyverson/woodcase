@@ -79,6 +79,7 @@ struct LintFormatterTests {
             "collapsed-text",
             "component-loop",
             "connection-across-pages",
+            "connection-end-missing",
             "connection-style-ignored",
             "duplicate-name",
             "empty-fit-content",

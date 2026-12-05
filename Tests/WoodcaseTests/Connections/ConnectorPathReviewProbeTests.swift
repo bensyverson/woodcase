@@ -8,7 +8,7 @@ import Testing
 @testable import Woodcase
 
 /// Probes from the review of fd1c549 (connections stored as paths): what a write and a
-/// read back must keep. The disabled ones reproduce findings filed for a fix.
+/// read back must keep, the findings of 96V4ix among them.
 struct ConnectorPathReviewProbeTests {
     private static let boxes = """
     {"id":"A","type":"rectangle","x":0,"y":0,"width":100,"height":50},
@@ -57,7 +57,6 @@ struct ConnectorPathReviewProbeTests {
 
     @Test(
         "A connection's position, untyped metadata and path-named extras survive a write and a read",
-        .disabled("96V4ix: reading a connector path drops x and y, types the metadata, and drops what a path claims"),
         arguments: [
             ("routing, untyped", #","metadata":{"woodcase":{"routing":"elbow"}}"#),
             ("type woodcase only", #","metadata":{"type":"woodcase"}"#),
@@ -70,8 +69,7 @@ struct ConnectorPathReviewProbeTests {
     }
 
     @Test(
-        "An app's second save of a file whose connection has x and y is not a file change",
-        .disabled("96V4ix: the file's revision after a save is not the snapshot's, so the next save merges")
+        "An app's second save of a file whose connection has x and y is not a file change"
     )
     func secondSaveIsNotAFileChange() async throws {
         let fixture = try SaveFixture()
@@ -94,8 +92,7 @@ struct ConnectorPathReviewProbeTests {
     }
 
     @Test(
-        "Unknown keys in metadata.woodcase.connector survive a read and a write",
-        .disabled("96V4ix: Ends keeps no keys beside source and target")
+        "Unknown keys in metadata.woodcase.connector survive a read and a write"
     )
     func unknownConnectorKeys() throws {
         let file = try Self.document(Self.boxes + #"""
@@ -108,8 +105,7 @@ struct ConnectorPathReviewProbeTests {
     }
 
     @Test(
-        "A connection inside an instance's descendants is written as a path",
-        .disabled("96V4ix: storingConnectorsAsPaths walks inline children only")
+        "A connection inside an instance's descendants is written as a path"
     )
     func connectionInOverride() throws {
         let document = try Self.document(Self.boxes + #"""

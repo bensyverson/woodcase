@@ -57,7 +57,8 @@ public extension PenFileTransaction {
         let location = PenLocation(url)
         try document.requireWritableFormat(at: url)
         let revision = EditableDocument(from: document).documentRevision
-        let data = try encode(document, for: url)
+        // Routed through the libraries beside the new file, as a later write of it will be.
+        let data = try encode(document, for: url, connectorRoutes: PenConnectorRoutes.settling(document, at: url))
         guard !FileManager.default.fileExists(atPath: url.path) else {
             throw PenFileError.cannotOpen(url: url, reason: alreadyExists)
         }

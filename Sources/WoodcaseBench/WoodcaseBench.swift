@@ -36,6 +36,7 @@ enum WoodcaseBench {
             VariantSheetCostBench.bench,
             PipelineRunCostBench.bench,
             BoardRenderBench.bench,
+            ConnectorEncodeBench.bench,
             CodeGenCorpusDump.bench,
             BudgetsBench.bench,
         ]

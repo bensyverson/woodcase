@@ -316,7 +316,7 @@ public enum PenFileTransaction {
         let lock = try await FileLock.acquire(url, mode: .exclusive, timeout: timeout)
         defer { lock.release() }
 
-        let parsed = try parse(lock)
+        let (parsed, bytes) = try read(lock)
         // Before the body, not before the write: a verb refused here has done nothing,
         // and a dry run is refused too, because the write it rehearses would be.
         try parsed.requireWritableFormat(at: url)
@@ -339,8 +339,8 @@ public enum PenFileTransaction {
 
         // Routed once, through the open document and so its libraries, for both encodings:
         // where the two documents are equal the routes are too, and where they differ the
-        // bytes do anyway.
-        let routes = PenConnectorRoutes.settling(editable)
+        // bytes do anyway. A connection with no route keeps the line the file draws.
+        let routes = PenConnectorRoutes.settling(editable).keepingLines(drawnIn: bytes, for: materialized)
         let updated = try encode(materialized, for: url, connectorRoutes: routes)
         guard try updated != encode(parsed, for: url, connectorRoutes: routes) else {
             return Outcome(value: value, commit: .unchanged, url: url, lineage: lineage)
@@ -420,9 +420,25 @@ public enum PenFileTransaction {
         _ lock: FileLock,
         diagnostics: PenDiagnosticCollector? = nil
     ) throws -> PenDocument {
+        try read(lock, diagnostics: diagnostics).document
+    }
+
+    /// Reads and parses the locked file, as ``parse(_:diagnostics:)`` does, keeping the
+    /// bytes read: a writer hands them to
+    /// ``PenConnectorRoutes/keepingLines(drawnIn:for:)``.
+    ///
+    /// - Parameters:
+    ///   - lock: The held lock on the file to read.
+    ///   - diagnostics: A collector for the parse's own warnings, or `nil`.
+    /// - Returns: The parsed document and the bytes it was parsed from.
+    /// - Throws: As ``parse(_:diagnostics:)``.
+    static func read(
+        _ lock: FileLock,
+        diagnostics: PenDiagnosticCollector? = nil
+    ) throws -> (document: PenDocument, data: Data) {
         let data = try lock.contents()
         do {
-            return try PenParser.parse(data, from: lock.url, diagnostics: diagnostics)
+            return try (PenParser.parse(data, from: lock.url, diagnostics: diagnostics), data)
         } catch let error as PenParserError {
             throw error
         } catch {

@@ -119,6 +119,11 @@ struct EditOperationNormalizedTests {
                     case let .updateKind(op): expected.kind = op.kind.withEmptyChildren()
                     default: break
                     }
+                    // A connection is stored with no x or y and its metadata typed, so a
+                    // donor's position does not land on it (96V4ix).
+                    if case .connection = expected.kind {
+                        expected.common = PenNode.connectionCommon(expected.common)
+                    }
                     var patched = node
                     for (path, value) in patch.properties {
                         patched = try NodePropertyCodec.setting(value, at: path, on: patched)

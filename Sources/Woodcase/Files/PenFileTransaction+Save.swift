@@ -112,7 +112,7 @@ public extension PenFileTransaction {
         let lock = try await FileLock.acquire(url, mode: .exclusive, timeout: timeout)
         defer { lock.release() }
 
-        let parsed = try parse(lock)
+        let (parsed, bytes) = try read(lock)
         try parsed.requireWritableFormat(at: url)
         // The revision is a content hash of the document alone, so a plain flattening
         // answers it; the read context a CLI transaction attaches does not change it.
@@ -120,8 +120,10 @@ public extension PenFileTransaction {
         let activity = log ?? ActivityLogLocation.log(for: url)
         let lineage = try LogLineage.read(url, at: found, from: activity)
         // Routed once, for this save's encodings of both documents, and through the file's
-        // libraries, as a transaction does, so an app writes the bytes the CLI writes.
+        // libraries, as a transaction does, so an app writes the bytes the CLI writes; a
+        // connection with no route keeps the line the file draws.
         let routes = PenConnectorRoutes.settling(editableDocument(from: snapshot.document, at: url, fonts: nil))
+            .keepingLines(drawnIn: bytes, for: snapshot.document)
         let updated = try encode(snapshot.document, for: url, connectorRoutes: routes)
         guard found == expected else {
             // A save of this same snapshot got there first — two saves overlapped — so the

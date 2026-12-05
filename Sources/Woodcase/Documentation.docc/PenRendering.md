@@ -378,10 +378,13 @@ let preview = try await PenBoardRenderer.prepare(source, boards: .all, options: 
 - ``PenNode/connectionStyle``
 - ``PenNode/connectionRoute(in:)``
 - ``PenConnectorRoutes``
+- ``PenConnectorRoutes/Line``
+- ``PenConnectorRoutes/keepingLines(drawnIn:for:)``
+- ``PenConnectorRoutes/settling(_:at:fonts:textMeasurer:)``
 - ``PenNode/ConnectionData/Drawing/strokedOutline``
 - ``PenNode/ConnectionData/Style/penOutlineStyle``
 - ``PenNode/ConnectionData/Ends``
-- ``PenNode/storedAsConnectorPath(along:)``
+- ``PenNode/storedAsConnectorPath(along:keeping:)``
 - ``PenDocument/storingConnectorsAsPaths(routes:)``
 - ``PenNode/connectionDrawing(in:)``
 - ``PenLayoutEngine/connectionEndpointRects(in:layoutRects:pageID:)``

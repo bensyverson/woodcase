@@ -272,6 +272,7 @@ public enum DocumentLinter {
         found += strokeDashIgnored(row, node: node)
         found += connectionStyleIgnored(row, node: node)
         found += connectionAcrossPages(row, in: context)
+        found += connectionEndMissing(row, node: node, in: context)
         found += shadowSpreadStale(row, node: node)
         found += paintBlendLowest(row, node: node)
         found += noteUnsized(row, node: node)

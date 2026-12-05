@@ -120,17 +120,44 @@ nothing that edits, lays out or draws a connection sees the path.
   and `y` are the outline's top-left on the canvas, `width` and `height` its size. A
   writer that has laid the document out hands its routes over (``PenConnectorRoutes``);
   one that has not is laid out by the write itself, only when the document has a
-  connection. A connection with no route — an end naming no node — is written with no
-  geometry: Pen draws nothing for it, as Woodcase does not, and it is still read back.
+  connection. A writer that knows the file routes through its libraries
+  (``PenConnectorRoutes/settling(_:at:fonts:textMeasurer:)``), so an end inside an
+  imported instance is routed: a transaction, an app's save, a create and a migration
+  all do. The asset scan, which needs no geometry, routes nothing.
+- **A connection Woodcase cannot route** — an end naming no node (`connection-end-missing`
+  says so), one below the top level, one an instance override holds — keeps the line its
+  file last drew: a writer replacing a file hands its bytes to
+  ``PenConnectorRoutes/keepingLines(drawnIn:for:)``, and the path is written with that
+  `x`, `y`, size, geometry and view box (``PenConnectorRoutes/Line``), so a line Pen
+  shows is never erased. Only a routable connection's line is replaced. With no line
+  kept (a new connection, or bytes not handed over) it is written with no geometry, and
+  Pen draws nothing for it, as Woodcase does not.
+- **A connection an instance override holds** (`descendants`, raw JSON in the model) is
+  written as a path like any other, and read back as the `connection` object it was.
 - **The arrowheads** are stroked, never filled, since a fill would also fill an elbow's
   polygon: a triangle is shown in Pen as the open chevron of the same size
   (``PenNode/ConnectionData/Style/penOutlineStyle``), a circle as a ring the line stops
   at. Woodcase draws its own arrowheads from the model.
-- **Reading** keeps the path's stroke keys, so a restyle in Pen survives, and drops its
-  position, size, geometry, fill and effects: the line looks stale in Pen after an edit
-  there until Woodcase writes the file again, and a reshape in Pen is routed over. A
-  connector key that is not two ends, each with a path and a known anchor, leaves an
-  ordinary path from a file; authored, it is refused.
+- **Reading** keeps the path's stroke keys, so a restyle in Pen survives, and its fill,
+  fill rule and effect, as the connection's extras, written back on the path so Pen still
+  draws them. It drops the route — position, size, geometry, view box: the line looks
+  stale in Pen after an edit there until Woodcase writes the file again, and a reshape in
+  Pen is routed over. A connector key that is not two ends, each with a path and a known
+  anchor, leaves an ordinary path from a file; authored, it is refused.
+- **The round trip is exact**: a connection written and read back is the connection
+  written, so an app's next save sees no file change. What means nothing on a connection
+  is normalized when any connection is decoded (a connector path, a legacy node, an
+  agent's) and when an edit stores one: no `x` or `y`, and metadata typed as Woodcase
+  writes it (bare `{"type": "woodcase"}` is no metadata). What carries data is kept in the
+  connector key: any key beside `source` and `target` stays there (and in the
+  connection's metadata), and a connection's extra the route owns (`width`, `height`,
+  `geometry`, `viewBox`) under its `extras`:
+
+  ```json
+  "connector": {"source": {"path": "rA", "anchor": "right"},
+                "target": {"path": "rB", "anchor": "left"},
+                "via": "kept", "extras": {"width": 5}}
+  ```
 - **A legacy `connection` node**, at any version, still reads, and the next write stores it
   as a path. Nothing reports it: the model cannot tell the two apart, and the next write
   fixes the file. `woodcase migrate --force` rewrites a file that has no other edit due.

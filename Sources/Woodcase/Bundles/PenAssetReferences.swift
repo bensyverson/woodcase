@@ -60,9 +60,7 @@ enum PenAssetReferences {
         _ document: PenDocument,
         _ transform: (Kind, String) throws -> String?
     ) throws -> PenDocument {
-        let data = try PenParser.encodeCanonical(document)
-        let tree = try JSONDecoder().decode(AnyCodable.self, from: data)
-        guard case var .dictionary(root) = tree else { return document }
+        guard case var .dictionary(root) = try scanned(document) else { return document }
 
         var changed = false
         if case let .array(fonts)? = root[fontsKey] {
@@ -73,6 +71,19 @@ enum PenAssetReferences {
         }
         guard changed else { return document }
         return try PenParser.parse(JSONEncoder().encode(AnyCodable.dictionary(root)))
+    }
+
+    /// The document's JSON, as a file writes it, that the scan walks.
+    ///
+    /// Its connections are stored as paths with no route: the scan needs no geometry,
+    /// and routing would lay the whole document out. Reading a connector path leaves the
+    /// route out anyway, so a rewritten document's connections are the ones it held.
+    ///
+    /// - Parameter document: The document.
+    /// - Returns: The JSON tree.
+    /// - Throws: Whatever encoding the document throws.
+    static func scanned(_ document: PenDocument) throws -> AnyCodable {
+        try JSONDecoder().decode(AnyCodable.self, from: PenParser.encodeCanonical(document, connectorRoutes: PenConnectorRoutes()))
     }
 
     // MARK: - Private

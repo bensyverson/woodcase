@@ -6,48 +6,69 @@
 import Foundation
 
 extension PenNode {
+    /// What reading a connector path gives: the connection's shared properties and kind,
+    /// and the extras the path carried for it.
+    typealias StoredConnection = (common: PenNodeCommon, kind: Kind, extras: PenExtras)
+
     /// The connection a `path` carrying ``PenMetadata/WoodcaseKey/connector`` stores, or
     /// `nil` for any other path.
     ///
-    /// A file stores each connection as such a path (``storedAsConnectorPath(along:)``), so
-    /// reading one gives the connection back: its ends from the key, its stroke keys from
-    /// the path — a restyle in Pen is kept. Everything else the path holds is the route
-    /// Woodcase last drew, or a reshape in Pen that the next write routes over: the key,
-    /// `x`, `y`, the size, the geometry, any fill and effects are left out, so a connection
-    /// written and read back is the connection written.
+    /// A file stores each connection as such a path (``storedAsConnectorPath(along:keeping:)``),
+    /// so reading one gives the connection back: its ends from the key, its stroke keys
+    /// from the path — a restyle in Pen is kept — and, as the connection's extras, the
+    /// path's fill, fill rule and effect (``ConnectorPathKeys/drawnOnPath``) and whatever
+    /// the key keeps under ``ConnectorPathKeys/extrasKey``. Any other key of the connector
+    /// object stays in the connection's metadata. What the path holds of the route —
+    /// `x`, `y`, the size, the geometry, the view box — is the line Woodcase or Pen last
+    /// drew, which the next write routes over or keeps (``PenConnectorRoutes``), so it is
+    /// left out, and a connection written and read back is the connection written.
     ///
     /// - Parameters:
     ///   - path: The path's payload.
     ///   - common: The path's shared properties.
-    ///   - mode: How strictly the key is read. From a file a key that is not two ends, each
-    ///     with a path and a known anchor, leaves an ordinary path, drawn as it is; authored,
-    ///     it is refused.
-    ///   - codingPath: Where the node is, for a refusal.
-    /// - Returns: The connection's shared properties and kind, or `nil`.
-    /// - Throws: `DecodingError` for an authored key that is not two ends.
+    ///   - decoder: The path object's decoder: the drawn keys are read from it as written.
+    /// - Returns: The connection, or `nil`.
+    /// - Throws: `DecodingError` for an authored key that is not two ends. From a file, a
+    ///   key that is not two ends, each with a path and a known anchor, leaves an ordinary
+    ///   path, drawn as it is.
     static func connection(
         storedIn path: PathData,
         common: PenNodeCommon,
-        mode: PenDecodingMode,
-        codingPath: [any CodingKey]
-    ) throws -> (common: PenNodeCommon, kind: Kind)? {
+        decoder: Decoder
+    ) throws -> StoredConnection? {
         guard var metadata = common.metadata, let value = metadata[woodcase: .connector] else { return nil }
+        let mode = PenDecodingMode.of(decoder)
         let ends: ConnectionData.Ends
         do {
             ends = try ConnectionData.Ends(metadataValue: value, mode: mode)
         } catch {
             guard mode == .authoring else { return nil }
             throw DecodingError.dataCorrupted(DecodingError.Context(
-                codingPath: codingPath,
+                codingPath: decoder.codingPath,
                 debugDescription: "metadata.woodcase.connector must be {source, target}, each {path, anchor}: \(error)",
                 underlyingError: error
             ))
         }
-        metadata[woodcase: .connector] = nil
+        var extras: [String: AnyCodable] = [:]
+        var others: [String: AnyCodable] = [:]
+        if case let .dictionary(object) = value {
+            for (key, item) in object where !ConnectorPathKeys.endKeys.contains(key) {
+                if key == ConnectorPathKeys.extrasKey, case let .dictionary(kept) = item {
+                    extras.merge(kept) { first, _ in first }
+                } else {
+                    others[key] = item
+                }
+            }
+        }
+        metadata[woodcase: .connector] = others.isEmpty ? nil : .dictionary(others)
+        let container = try decoder.container(keyedBy: DynamicCodingKey.self)
+        for key in ConnectorPathKeys.drawnOnPath {
+            if let drawn = try container.decodeIfPresent(AnyCodable.self, forKey: DynamicCodingKey(stringValue: key)) {
+                extras[key] = drawn
+            }
+        }
         var common = common
-        common.metadata = metadata.typedForWriting()
-        common.x = nil
-        common.y = nil
+        common.metadata = metadata
         let data = ConnectionData(
             source: ends.source,
             target: ends.target,
@@ -57,6 +78,6 @@ extension PenNode {
             strokeLinejoin: path.strokeLinejoin,
             strokeAlignment: path.strokeAlignment
         )
-        return (common, .connection(data))
+        return (connectionCommon(common), .connection(data), PenExtras(extras))
     }
 }

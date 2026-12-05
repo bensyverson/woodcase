@@ -69,13 +69,18 @@ extension PenNode {
             let moved = movingRootNaturalKeys(common, data, readingObject: true)
             (common, kind) = (moved.common, .ref(moved.data))
         }
-        if case let .path(data) = kind, let stored = try connection(
-            storedIn: data, common: common, mode: PenDecodingMode.of(decoder), codingPath: decoder.codingPath
-        ) {
-            (common, kind) = stored
+        var carried = PenExtras()
+        if case let .path(data) = kind, let stored = try connection(storedIn: data, common: common, decoder: decoder) {
+            (common, kind, carried) = stored
+        } else if case .connection = kind {
+            common = connectionCommon(common)
         }
         common = canonicalizingNullDash(common, of: nodeType)
-        let extras = try Self.extras(of: nodeType, from: decoder)
+        var extras = try Self.extras(of: nodeType, from: decoder)
+        if !carried.isEmpty {
+            // The path's own unclaimed keys win over a same-named one the connector kept.
+            extras = PenExtras(carried.values.merging(extras.values) { _, own in own })
+        }
         return (PenNode(id: id, common: common, kind: kind, extras: extras), payloadDecoder.children)
     }
 

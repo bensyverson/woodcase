@@ -80,8 +80,12 @@ public enum PenFileMigrator {
         let document = try PenParser.parse(data, from: url, diagnostics: diagnostics)
         try document.requireWritableFormat(at: url)
         let declared = declaredVersion(in: data)
+        // Through the file's libraries where the file is known; a connection with no route
+        // keeps the line the bytes draw.
+        let settled = url.map { PenConnectorRoutes.settling(document, at: $0) } ?? PenConnectorRoutes.settling(document)
+        let routes = settled.keepingLines(drawnIn: data, for: document)
         return try Outcome(
-            data: PenParser.encodeForFile(document),
+            data: PenParser.encodeForFile(document, connectorRoutes: routes),
             declaredVersion: declared,
             writtenVersion: document.version,
             holdsRemovedNodes: PenPromptContextMigrationRule().rewrites(data, declaring: declared)

@@ -16,13 +16,21 @@ import Foundation
 public struct PenConnectorRoutes: Friendly {
     /// Creates routes from a table.
     ///
-    /// - Parameter routes: Each connection's route, by id.
-    public init(_ routes: [String: PenNode.ConnectionData.Route] = [:]) {
+    /// - Parameters:
+    ///   - routes: Each connection's route, by id.
+    ///   - lines: The line a file last drew for a connection, by id, written for one with
+    ///     no route.
+    public init(_ routes: [String: PenNode.ConnectionData.Route] = [:], lines: [String: Line] = [:]) {
         self.routes = routes
+        self.lines = lines
     }
 
     /// Each connection's route, by id, in its page's canvas coordinates.
     public var routes: [String: PenNode.ConnectionData.Route]
+
+    /// The line a file last drew for a connection, by id: what a connection with no route
+    /// is written with (``Line``).
+    public var lines: [String: Line] = [:]
 
     /// The route of one connection, or `nil` when it has none.
     ///
