@@ -30,7 +30,9 @@ import Foundation
 /// ``SwiftUIEmitter`` inlines an instance with anything unmapped, or a resized root no
 /// frame at the call can size. React is looser: it
 /// inlines only for a key no prop names, or a drawing key in the `ref`'s own metadata
-/// (``drawnRootKeys(of:on:)``), and drops the other properties of a key one does.
+/// (``drawnRootKeys(of:on:)``), and drops the other properties of a key one does. An ID path
+/// that no prop names is judged as here, by ``changedProperties(of:at:in:entering:)``, so a
+/// path that changes nothing is a call in both.
 struct InstanceOverrides: Friendly {
     /// The prop values the overrides set, in prop-name order, without those equal to the
     /// prop's default.

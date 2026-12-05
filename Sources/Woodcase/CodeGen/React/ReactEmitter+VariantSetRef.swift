@@ -114,9 +114,9 @@ extension ReactEmitter {
     /// when it cannot (beside ``InstanceUse/drawsAnew``): a state no call draws, or an
     /// override no prop of the variant carries.
     static func variantCallUse(
-        of node: PenNode, data: PenNode.RefData, call: VariantCall
+        of node: PenNode, data: PenNode.RefData, call: VariantCall, entering nested: NestedComponents = .none
     ) -> (use: InstanceUse, reason: String?) {
-        let use = instanceUse(of: node, data: data, component: call.drawn, reserving: call.plan.reservedNames)
+        let use = instanceUse(of: node, data: data, component: call.drawn, reserving: call.plan.reservedNames, entering: nested)
         guard call.inlineReason == nil, !use.drawsAnew else { return (use, call.inlineReason) }
         let uncarried = uncarriedOverrides(of: node, data: data, call: call, slots: use)
         return (use, uncarried.isEmpty ? nil : "unmapped descendant overrides: \(uncarried.joined(separator: ", "))")
@@ -143,7 +143,7 @@ extension ReactEmitter {
         ctx: EmitContext
     ) -> [ReactEmitStep] {
         let name = call.plan.set.name
-        let (use, reason) = variantCallUse(of: node, data: data, call: call)
+        let (use, reason) = variantCallUse(of: node, data: data, call: call, entering: ctx.nested)
         if use.drawsAnew || reason != nil {
             warnDroppedForwards(of: node, in: enclosing, ctx: ctx)
             return emitInlinedRef(

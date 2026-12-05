@@ -17,7 +17,12 @@ final class EmitContext {
     var ownName: String?
     /// Component references emitted as `<ComponentName />` tags that need imports.
     var componentRefs: Set<String> = []
-    var componentRegistry: [String: ComponentDefinition] = [:]
+    var componentRegistry: [String: ComponentDefinition] = [:] {
+        didSet { nested = ReactEmitter.nested(of: componentRegistry) }
+    }
+
+    /// The registry's components, which an ID path into a nested instance is judged against.
+    private(set) var nested = NestedComponents.none
     var options: ReactEmitter.Options = .init()
     var diagnostics: PenDiagnosticCollector?
 

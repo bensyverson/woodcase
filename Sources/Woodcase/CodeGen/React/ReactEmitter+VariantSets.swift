@@ -41,6 +41,16 @@ extension ReactEmitter {
         return registry
     }
 
+    /// The components of `registry` as the nested instances inside them are judged against
+    /// (``InstanceOverrides/changedProperties(of:at:in:entering:)``).
+    static func nested(of registry: [String: ComponentDefinition]) -> NestedComponents {
+        var nodes: [String: PenNode] = [:]
+        for component in registry.values {
+            nodes[component.id] = component.sourceNode
+        }
+        return NestedComponents(registry: nodes)
+    }
+
     /// The components whose states `states.css` writes: each plain component, and for a
     /// variants set each resting variant as a component of its own, so a state's rule is
     /// scoped to the variant drawn (`wc-button-large`) rather than to the set.

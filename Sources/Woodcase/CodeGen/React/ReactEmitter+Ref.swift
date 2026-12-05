@@ -81,7 +81,7 @@ extension ReactEmitter {
             return steps
         }
 
-        let use = instanceUse(of: node, data: data, component: component)
+        let use = instanceUse(of: node, data: data, component: component, entering: ctx.nested)
         if use.drawsAnew, let component {
             warnDroppedForwards(of: node, in: enclosing, ctx: ctx)
             return emitInlinedRef(
@@ -172,7 +172,8 @@ extension ReactEmitter {
     /// is off the stack while an inlined instance is drawn: a debug frame keeps a slot
     /// for every temporary, and an emit runs on a task's stack.
     static func instanceUse(
-        of node: PenNode, data: PenNode.RefData, component: ComponentDefinition?, reserving reserved: Set<String> = []
+        of node: PenNode, data: PenNode.RefData, component: ComponentDefinition?, reserving reserved: Set<String> = [],
+        entering nested: NestedComponents = .none
     ) -> InstanceUse {
         // The slots the instance fills, by slot frame id, which the call passes as props.
         let slots = component.map { ReactSlot.slots(of: $0, reserving: reserved) } ?? []
@@ -186,7 +187,7 @@ extension ReactEmitter {
 
         // Determine if any descendant overrides are unmapped (no corresponding prop)
         let hasUnmappedOverrides: Bool = if let descendants = data.descendants, let component {
-            hasUnmapped(overrides: descendants, in: component, fills: fills)
+            hasUnmapped(overrides: descendants, in: component, fills: fills, entering: nested)
         } else {
             false
         }
@@ -221,13 +222,23 @@ extension ReactEmitter {
     /// share is mapped like any other — the ambiguity between them is a `lint` finding,
     /// not a reason to inline the whole component. A slot frame's key is mapped when it
     /// writes the slot's content (`fills`) and nothing else, which the slot's prop carries.
+    /// A key that is an ID path into a nested instance and changes nothing there
+    /// (``InstanceOverrides/changedProperties(of:at:in:entering:)``, the judgment SwiftUI
+    /// makes) is mapped too: there is nothing for a call to carry.
     private static func hasUnmapped(
         overrides: [String: PenDescendantOverride],
         in component: ComponentDefinition,
-        fills: [String: [PenNode]]
+        fills: [String: [PenNode]],
+        entering nested: NestedComponents
     ) -> Bool {
         let lookup = component.propsByNodeID
         for (nodeID, override) in overrides where lookup[nodeID] == nil {
+            let path = nodeID.split(separator: NodeAddress.separator).map(String.init)
+            if path.count >= 2,
+               InstanceOverrides.changedProperties(of: override, at: path, in: component.sourceNode, entering: nested)?.isEmpty == true
+            {
+                continue
+            }
             let fillsOnly = fills[nodeID] != nil && Set(override.properties.keys) == [PenNodePatcher.childrenKey]
             if !fillsOnly {
                 return true

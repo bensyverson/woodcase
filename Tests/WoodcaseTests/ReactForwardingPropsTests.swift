@@ -51,4 +51,18 @@ struct ReactForwardingPropsTests {
         #expect(screen.contains("<Panel panelLabel=\"Pay\""))
         #expect(screen.contains("<Shelf tagLabel=\"New\""))
     }
+
+    @Test("An override that changes nothing in the nested component is a tag, as in SwiftUI")
+    func nestedNoOpsAreTags() throws {
+        let screen = try Self.content("pages/Screen.tsx")
+        // Quiet moves a laid-out node and Settled writes what the nested instance already says:
+        // of the five instances those two and Plain, Custom and Default are calls; only Hinted is a copy.
+        #expect(screen.matches(of: /<Card[ \n]/).count == 5)
+    }
+
+    @Test("An override that changes the nested node is still inlined")
+    func nestedChangeStillInlines() throws {
+        let screen = try Self.content("pages/Screen.tsx")
+        #expect(screen.components(separatedBy: "Customized from: Card").count - 1 == 1)
+    }
 }

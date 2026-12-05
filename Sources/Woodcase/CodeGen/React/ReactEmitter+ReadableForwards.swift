@@ -50,9 +50,9 @@ extension ReactEmitter {
         guard let component = registry[data.ref] else { return true }
         if component.isVariantSet {
             guard let call = variantCall(of: data, to: component) else { return true }
-            let (use, reason) = variantCallUse(of: node, data: data, call: call)
+            let (use, reason) = variantCallUse(of: node, data: data, call: call, entering: nested(of: registry))
             return use.drawsAnew || reason != nil
         }
-        return instanceUse(of: node, data: data, component: component).drawsAnew
+        return instanceUse(of: node, data: data, component: component, entering: nested(of: registry)).drawsAnew
     }
 }
