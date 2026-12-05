@@ -273,6 +273,13 @@ document, via ``EditableDocument/documentRevision``, when there is no parent
 either. A stale `rev` fails that line, names both revisions, and changes
 nothing; see ``EditableDocument/apply(_:expecting:)``.
 
+A `rev` (or a bare `guard`) that quotes the document's revision where a node's belongs
+holds while that revision is current, as the document as the line finds it: the line
+applies and carries a ``RevisionHint`` in ``BatchLineResult/revisionHints`` (`--json`
+writes it per line as `revisionHints`; `woodcase apply` also says it on stderr). Once an
+earlier line of the same batch has written, the document's revision has moved, so a later
+line's `rev` is held to its node and fails; quote the node's `rev`.
+
 This is how two agents work the same file without a lock: they collide only when
 they touch the same node, and then they get an error rather than a silent
 last-writer-wins.

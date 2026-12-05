@@ -20,7 +20,8 @@ import ArgumentParser
 /// The token is the *node's* `rev`, from `get` or a `--json` tree row. The document
 /// revision the `tree` header prints is accepted too while it is current, with a hint on
 /// standard error, because it is strictly stronger; once anything in the file moves it is
-/// refused, and the refusal says the token was the document's (``StaleDocumentRevisionNote``).
+/// refused, and when the activity log still records it the refusal says the token was the
+/// document's (``StaleDocumentRevisionNote``).
 ///
 /// Omitting it means "apply regardless", which is right for a first write and wrong
 /// for a read-then-write. The check covers the node the verb acts on — for `add` and

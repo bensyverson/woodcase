@@ -811,8 +811,9 @@ right for a first write and wrong for the second half of a loop.
 bare `--guard`) while it is current, it is accepted, because a document match is strictly
 stronger than a node match: the write proceeds, exits 0, and says on stderr that the token
 was the document's and that it will fail on any foreign write, so quote the node's `rev`
-instead. Once anything in the file has moved it is refused, exit 3, and the message says
-the token was the document's revision and names the node's `rev` to quote. The rule behind
+instead. Once anything in the file has moved it is refused, exit 3; when the activity log
+still records the token as one of the file's revisions, the message also says it was the
+document's and names the node's `rev` to quote. The rule behind
 both: refuse when the result would be wrong, hint when it is right but suboptimal.
 
 **Where a token comes from.** `get`'s header line, a write's `rev` line, and the `rev`

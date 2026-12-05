@@ -87,6 +87,69 @@ struct DocumentRevisionTokenTests {
         }
     }
 
+    @Test("Under --dry-run the hint does not claim the write went ahead")
+    func dryRunHintClaimsNoWrite() throws {
+        let fixture = try CommandFixture(fixture: "batch.pen")
+        let token = try revisions(fixture, node: "Ttl01").document
+        let before = try Data(contentsOf: fixture.file)
+
+        let run = try fixture.run(
+            "set", fixture.file.path, "Canvas/Title", "kind.content=Hello", "--rev", token, "--dry-run"
+        )
+
+        #expect(run.status == 0)
+        #expect(try Data(contentsOf: fixture.file) == before)
+        #expect(run.stderr.contains("--rev \(token) is the document's revision"))
+        #expect(!run.stderr.contains("went ahead"))
+    }
+
+    @Test("An atomic batch that fails writes nothing, and the guard's hint does not say it did")
+    func failedBatchHintClaimsNoWrite() throws {
+        let fixture = try CommandFixture(fixture: "batch.pen")
+        let token = try revisions(fixture, node: "Ttl01").document
+        let ops = Data("""
+        {"op":"set","target":"Canvas/Title","props":{"kind.content":"Hi"},"guard":"\(token)"}
+        {"op":"set","target":"Canvas/Nope","props":{"kind.content":"Hi"}}
+        """.utf8)
+        let before = try Data(contentsOf: fixture.file)
+
+        let run = try fixture.run(["apply", fixture.file.path, "-F", "-", "--atomic"], stdin: ops)
+
+        #expect(run.status != 0)
+        #expect(try Data(contentsOf: fixture.file) == before)
+        #expect(run.stderr.contains("--guard \(token) is the document's revision"))
+        #expect(!run.stderr.contains("went ahead"))
+    }
+
+    @Test("apply --json keeps stdout one JSON document; the hint goes to stderr")
+    func applyJSONHintOnStderr() throws {
+        let fixture = try CommandFixture(fixture: "batch.pen")
+        let token = try revisions(fixture, node: "Ttl01").document
+        let ops = Data(#"{"op":"set","target":"Canvas/Title","props":{"kind.content":"Hi"},"rev":"\#(token)"}"#.utf8)
+
+        let run = try fixture.run(["apply", fixture.file.path, "-F", "-", "--json"], stdin: ops)
+
+        #expect(run.status == 0)
+        let report = try JSONDecoder().decode(BatchReport.self, from: Data(run.stdout.utf8))
+        #expect(report.lines[0].revisionHints == [RevisionHint(option: .rev, token: token)])
+        #expect(run.stderr.contains("--rev \(token) is the document's revision"))
+    }
+
+    @Test("An explicit --guard <node>=<document revision> is held to the node")
+    func explicitGuardIsHeldToTheNode() throws {
+        let fixture = try CommandFixture(fixture: "batch.pen")
+        let token = try revisions(fixture, node: "Ttl01").document
+        let before = try Data(contentsOf: fixture.file)
+
+        let run = try fixture.run(
+            "set", fixture.file.path, "Canvas/Title", "kind.content=Hello", "--guard", "Ttl01=\(token)"
+        )
+
+        #expect(run.status == ExitCode.conflict.rawValue)
+        #expect(!run.stderr.contains("hint:"))
+        #expect(try Data(contentsOf: fixture.file) == before)
+    }
+
     @Test("A node revision stays silent: the hint is only for the document's")
     func nodeRevisionIsQuiet() throws {
         let fixture = try CommandFixture(fixture: "batch.pen")
