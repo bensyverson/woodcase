@@ -5,15 +5,12 @@
 
 import Foundation
 
-/// The dash a stroke is drawn with: alternating dash and gap lengths, and how far into
-/// them the stroke starts.
+/// The dash a stroke is drawn with: alternating dash and gap lengths.
 ///
-/// Woodcase holds a dash in two `metadata.woodcase` keys:
-/// ``PenMetadata/WoodcaseKey/strokeDash``, the lengths, and
-/// ``PenMetadata/WoodcaseKey/strokeDashOffset``, the phase. A file writes the lengths in
-/// format 2.26's own `strokeDash`, which Pen draws
-/// (``PenDocument/spellingStrokeDashes()``); the phase, which the format cannot say, stays
-/// in metadata. ``PenNode/strokeDash`` reads both as every Woodcase target draws them.
+/// Woodcase holds a dash in ``PenMetadata/WoodcaseKey/strokeDash``, and a file writes it in
+/// format 2.26's own `strokeDash`, which Pen draws (``PenDocument/spellingStrokeDashes()``).
+/// ``PenNode/strokeDash`` reads it as every Woodcase target draws it. Pen has no dash
+/// offset, so a stroke always starts at the beginning of its pattern.
 ///
 /// The lengths alternate dash, gap, dash, … in points, as SVG's `stroke-dasharray` and
 /// CoreGraphics' `setLineDash` read them, so an odd count repeats: `[8, 4, 2, 4]` is a
@@ -23,7 +20,7 @@ import Foundation
 /// <doc:PenRendering>).
 ///
 /// ```swift
-/// node.strokeDash  // PenStrokeDash(lengths: [8, 4], phase: 2)
+/// node.strokeDash  // PenStrokeDash(lengths: [8, 4])
 /// ```
 public struct PenStrokeDash: Friendly {
     /// The most lengths a dash may have: RapidPro's stroke shader holds sixteen, so a
@@ -36,21 +33,13 @@ public struct PenStrokeDash: Friendly {
 
     /// Creates a dash.
     ///
-    /// - Parameters:
-    ///   - lengths: The alternating dash and gap lengths, in points.
-    ///   - phase: How far into the pattern the stroke starts, in points.
-    public init(lengths: [Double], phase: Double) {
+    /// - Parameter lengths: The alternating dash and gap lengths, in points.
+    public init(lengths: [Double]) {
         self.lengths = lengths
-        self.phase = phase
     }
 
     /// The alternating dash and gap lengths, in points.
     public var lengths: [Double]
-
-    /// How far into the pattern the stroke starts, in points: an offset of a dash's
-    /// length makes the stroke open with the gap after it. A rectangle's or frame's dash
-    /// fitted to each side ignores it, as Pen has no offset.
-    public var phase: Double
 
     /// Why a written dash cannot be drawn.
     public enum Problem: Friendly {

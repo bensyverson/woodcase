@@ -59,7 +59,7 @@ extension PenStrokeRenderer {
             if let fittingBox {
                 return PenBoxDashes.path(dash: dash, box: fittingBox)
             }
-            return path.copy(dashingWithPhase: dash.phase, lengths: dash.lengths.map { CGFloat($0) })
+            return path.copy(dashingWithPhase: 0, lengths: dash.lengths.map { CGFloat($0) })
         }
 
         /// The rectangle an outer solid stroke's complement clip spans: the path's box

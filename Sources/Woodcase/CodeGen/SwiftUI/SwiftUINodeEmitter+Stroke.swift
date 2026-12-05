@@ -168,7 +168,7 @@ extension SwiftUINodeEmitter {
 
     /// The width and style arguments: `lineWidth: 2`, or a `StrokeStyle` naming the cap and
     /// join where they are not SwiftUI's defaults, which are Pen's (butt, miter), and the
-    /// dash and its phase when there is one, and the miter limit on a mitered join when one
+    /// dash when there is one, and the miter limit on a mitered join when one
     /// is given.
     func strokeStyle(
         _ width: String, cap: PenStrokeCap?, join: PenStrokeJoin?, dash: PenStrokeDash? = nil, miterLimit: Double? = nil
@@ -185,9 +185,6 @@ extension SwiftUINodeEmitter {
         }
         if let dash {
             parts.append("dash: [\(dash.lengths.map(SwiftUILiteral.number).joined(separator: ", "))]")
-            if dash.phase != 0 {
-                parts.append("dashPhase: \(SwiftUILiteral.number(dash.phase))")
-            }
         }
         return parts.count == 1 ? parts[0] : "style: StrokeStyle(\(parts.joined(separator: ", ")))"
     }

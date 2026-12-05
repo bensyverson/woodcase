@@ -78,7 +78,6 @@ extension SVGWriter {
                 }
                 if let dash = style.dash, !fitted {
                     element["stroke-dasharray"] = dash.lengths.map(\.svgNumber).joined(separator: " ")
-                    element["stroke-dashoffset"] = dash.phase == 0 ? nil : dash.phase.svgNumber
                 }
                 element["style"] = paint.blend?.svgStyle
                 layers = [element]

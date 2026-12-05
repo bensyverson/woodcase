@@ -7,9 +7,9 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// What a write to `metadata.woodcase.strokeDash` and `strokeDashOffset` is held to: a dash
-/// of at most 16 non-negative lengths that are not all zero and an offset that is a number
-/// (Ben's ruling and the integrator's, 2026-10-14). A per-side stroke may be dashed since
+/// What a write to `metadata.woodcase.strokeDash` is held to: a dash of at most 16
+/// non-negative lengths that are not all zero (Ben's ruling and the integrator's,
+/// 2026-10-14). The offset it once took is retired (leaf QeGWPo; `StrokeDashOffsetRetiredTests`). A per-side stroke may be dashed since
 /// Pen fits a dash to each side (leaf jCIsgI).
 @MainActor
 struct EditPlannerStrokeDashTests {
@@ -35,15 +35,14 @@ struct EditPlannerStrokeDashTests {
     """
 
     private static let dash = PenMetadata.WoodcaseKey.strokeDash.propertyPath
-    private static let offset = PenMetadata.WoodcaseKey.strokeDashOffset.propertyPath
 
     private func refusal(_ properties: [String: AnyCodable], at raw: String) throws -> EditRefusal? {
         try PlannerFixture.refusal(.set(properties), at: raw, in: EditableDocument(from: PenParser.parse(Self.board)))
     }
 
-    @Test("A dash of non-negative lengths, with an offset, plans")
+    @Test("A dash of non-negative lengths plans")
     func wellFormedPlans() throws {
-        #expect(try refusal([Self.dash: [8, 4, 0, 4], Self.offset: 2.5], at: "Board/Card") == nil)
+        #expect(try refusal([Self.dash: [8, 4, 0, 4]], at: "Board/Card") == nil)
     }
 
     @Test("A negative length, an all-zero dash or more than 16 lengths is out of range",
@@ -55,14 +54,11 @@ struct EditPlannerStrokeDashTests {
         #expect(refusal.property == Self.dash)
     }
 
-    @Test("A dash that is not an array of numbers, or an offset that is not a number, is the wrong form")
+    @Test("A dash that is not an array of numbers is the wrong form")
     func wrongForm() throws {
         let dash = try #require(try refusal([Self.dash: "8 4"], at: "Board/Card"))
         #expect(dash.code == .invalidForm)
         #expect(dash.property == Self.dash)
-        let offset = try #require(try refusal([Self.offset: "2"], at: "Board/Card"))
-        #expect(offset.code == .invalidForm)
-        #expect(offset.property == Self.offset)
     }
 
     /// Changed in leaf jCIsgI: Pen 2.25 fits a dash to each side, so a per-side stroke

@@ -56,7 +56,7 @@ never re-derived from SVG's own primitives.
 | Centered stroke | an SVG stroke at its width, join, cap and the node's miter limit (``PenNode/strokeMiterLimit``, Pen's 4 by default) |
 | Inner and outer stroke | an SVG stroke at twice its width, clipped to the shape or masked to its complement |
 | Per-side stroke, zero-area box stroke | the stroke's ring, filled even-odd |
-| Dashed stroke (``PenNode/strokeDash``) | `stroke-dasharray` and `stroke-dashoffset` on the stroke, along the renderer's outline, which starts where SVG starts each shape; a paint filled through the outline fills the dashed one. A rectangle's or frame's dashes, fitted to each side (``PenBoxDashes``), are the stroked path itself, with no dasharray, and a per-side band is filled cut into them |
+| Dashed stroke (``PenNode/strokeDash``) | `stroke-dasharray` (never a `stroke-dashoffset`: Pen has no dash offset) on the stroke, along the renderer's outline, which starts where SVG starts each shape; a paint filled through the outline fills the dashed one. A rectangle's or frame's dashes, fitted to each side (``PenBoxDashes``), are the stroked path itself, with no dasharray, and a per-side band is filled cut into them |
 | Frame `clip` | a `clipPath` on its children |
 | Opacity | the node's `<g opacity>` |
 | Blend mode | `mix-blend-mode` on the node's or paint's element; a node whose paints blend draws them in a `<g style="isolation:isolate">`, so a paint blends only with the paints beneath it on its node (Ben's reading-1 ruling, 2026-10-20) |

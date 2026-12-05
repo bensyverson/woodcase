@@ -7,7 +7,7 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// A dashed stroke in emitted React: SVG's `stroke-dasharray` and `stroke-dashoffset` on
+/// A dashed stroke in emitted React: SVG's `stroke-dasharray` (and no `stroke-dashoffset`) on
 /// the shape's own SVG, and on an SVG stroke overlay for a box — a frame, a rectangle or a
 /// CSS ellipse — whose CSS stroke cannot dash exactly (Penumbra's
 /// `project/2026-10-14-feature-enhancements-plan.md` §1.3).
@@ -29,7 +29,8 @@ struct ReactEmitterStrokeDashTests {
 
     private func expectDashed(_ content: String, sourceLocation: SourceLocation = #_sourceLocation) {
         #expect(content.contains(#"strokeDasharray="8 4""#), "\(content)", sourceLocation: sourceLocation)
-        #expect(content.contains(#"strokeDashoffset="3""#), "\(content)", sourceLocation: sourceLocation)
+        // The fixture holds a retired strokeDashOffset: Pen has no offset, so none is emitted.
+        #expect(!content.contains("strokeDashoffset"), "\(content)", sourceLocation: sourceLocation)
     }
 
     /// A box's dash fitted to each side (``PenBoxDashes``): the overlay strokes the dashes

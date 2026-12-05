@@ -8,7 +8,7 @@ import Testing
 /// through the first dash.
 struct PenStrokeDashFittingTests {
     private func dashes(_ lengths: [Double], along length: Double) -> [ClosedRange<Double>] {
-        PenStrokeDash(lengths: lengths, phase: 0).fittedDashes(along: length)
+        PenStrokeDash(lengths: lengths).fittedDashes(along: length)
     }
 
     private func expectClose(_ actual: [ClosedRange<Double>], _ expected: [ClosedRange<Double>]) {
@@ -74,14 +74,14 @@ struct PenStrokeDashFittingTests {
     func tinyLengthsDoNotTrap() {
         let written = AnyCodable.array([.double(1e-300), .double(1e-300)])
         #expect(PenStrokeDash.problem(in: written) == nil, "a file may hold it")
-        let dash = PenStrokeDash(lengths: [1e-300, 1e-300], phase: 0)
+        let dash = PenStrokeDash(lengths: [1e-300, 1e-300])
         #expect(dash.fittedDashCount(along: 100) > Double(PenStrokeDash.maximumFittedDashes))
         #expect(dash.fittedDashes(along: 100).isEmpty)
     }
 
     @Test("A side is fitted up to the most dashes, and not past it")
     func fittedUpToTheCap() {
-        let dash = PenStrokeDash(lengths: [1, 1], phase: 0)
+        let dash = PenStrokeDash(lengths: [1, 1])
         // Each period of [1, 1] opens one dash, and the closing half dash adds one.
         let atCap = Double(PenStrokeDash.maximumFittedDashes - 1) * 2
         #expect(dash.fittedDashCount(along: atCap) == Double(PenStrokeDash.maximumFittedDashes))

@@ -15,7 +15,7 @@ public extension PenDocument {
     /// every dash in it; every parse reads the native key back into metadata. The result is
     /// for encoding: ``PenNode/strokeDash`` does not read a node it has spelled. A value
     /// the native key cannot hold, anything but a list of numbers, stays in metadata, as
-    /// does `strokeDashOffset`, for which the format has no key.
+    /// does a retired `strokeDashOffset`, which is never touched.
     ///
     /// - Returns: The document, spelled; `self` where it holds no dash.
     func spellingStrokeDashes() -> PenDocument {

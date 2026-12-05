@@ -195,9 +195,6 @@ extension ReactEmitter {
         }
         if let dash {
             attributes += " strokeDasharray=\"\(dash.lengths.map { cssNumber($0) }.joined(separator: " "))\""
-            if dash.phase != 0 {
-                attributes += " strokeDashoffset=\"\(cssNumber(dash.phase))\""
-            }
         }
         return attributes
     }

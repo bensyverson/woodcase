@@ -56,7 +56,6 @@ extension ScaleCapture.Entry {
         reader.read("kind.strokeWidth", .sides, default: stroked ? reader.unsetNumber("kind.strokeWidth") : nil)
         // Natural paths: an instance stores each where it keeps it, and refuses a storage path.
         reader.read(PenMetadata.WoodcaseKey.strokeDash.propertyPath, .lengths)
-        reader.read(PenMetadata.WoodcaseKey.strokeDashOffset.propertyPath, .length)
         reader.read("kind.cornerRadius", .lengths)
         reader.read("kind.gap", .length)
         reader.read("kind.padding", .lengths)

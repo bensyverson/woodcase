@@ -26,7 +26,6 @@ extension InstanceOverrides {
         return PenMetadata.WoodcaseKey.allCases.filter { key in
             switch key {
             case .strokeDash: instance.strokeDash?.lengths != root.strokeDash?.lengths
-            case .strokeDashOffset: instance.strokeDash?.phase != root.strokeDash?.phase
             case .strokeMiterLimit: instance.strokeMiterLimit != root.strokeMiterLimit
             case .blendMode: (instance.blendMode ?? .normal) != (root.blendMode ?? .normal)
             case .shadowSpread: instance.shadowSpreads != root.shadowSpreads

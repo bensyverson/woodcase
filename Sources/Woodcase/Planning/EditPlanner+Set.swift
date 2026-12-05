@@ -42,6 +42,7 @@ extension EditPlanner {
         written: String,
         in document: EditableDocument
     ) throws -> EditPlan {
+        try refuseRetiredDashOffset(in: properties, address: written)
         guard let node = document.node(id: id) else {
             return EditPlan(
                 operations: [.setProperties(EditOperation.SetProperties(nodeID: id, properties: properties))],

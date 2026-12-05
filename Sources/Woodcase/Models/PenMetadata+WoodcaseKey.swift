@@ -111,8 +111,6 @@ public extension PenMetadata {
         /// A metadata dash a file wrote beside a different native `strokeDash`, which is
         /// the one drawn. Kept so that a write loses nothing; nothing reads it.
         case shadowedStrokeDash
-        /// How far into its dash pattern a stroke starts, in points.
-        case strokeDashOffset
         /// The longest a mitered join may reach, as a multiple of the stroke's width, before
         /// it is beveled. The format has had no miter control since 2.17.
         case strokeMiterLimit
@@ -221,7 +219,7 @@ public extension PenMetadata {
             case .fontFamily, .fontSize, .fontWeight, .fontStyle, .letterSpacing, .lineHeight, .textAlign,
                  .textAlignVertical, .scale: .noteTextStyle
             case .spans, .textDecoration: .text
-            case .strokeDash, .shadowedStrokeDash, .strokeDashOffset, .strokeMiterLimit: .stroke
+            case .strokeDash, .shadowedStrokeDash, .strokeMiterLimit: .stroke
             case .shadowSpread: .effect
             case .blendMode: .compositing
             case .locked, .defaultTextStyle: .editor
@@ -241,7 +239,6 @@ public extension PenMetadata {
             case .type, .state, .author, .leaf, .stage, .copiedFrom: rawValue
             case .anchor, .replyTo, .createdAt, .fontFamily, .fontSize, .fontWeight, .fontStyle, .letterSpacing,
                  .lineHeight, .textAlign, .textAlignVertical, .scale, .spans, .textDecoration, .strokeDash, .shadowedStrokeDash,
-                 .strokeDashOffset,
                  .strokeMiterLimit, .shadowSpread, .blendMode, .locked, .defaultTextStyle, .routing, .startArrowhead,
                  .endArrowhead, .connector: nil
             }
@@ -259,7 +256,7 @@ public extension PenMetadata {
             case .author, .leaf, .stage, .copiedFrom, .replyTo, .fontFamily, .fontWeight, .fontStyle,
                  .blendMode:
                 .string
-            case .fontSize, .letterSpacing, .lineHeight, .scale, .strokeDashOffset, .strokeMiterLimit: .number
+            case .fontSize, .letterSpacing, .lineHeight, .scale, .strokeMiterLimit: .number
             case .spans: .textSpans
             case .textDecoration: .textDecoration
             case .strokeDash: .dashLengths
@@ -315,7 +312,6 @@ public extension PenMetadata {
             case .textDecoration: "A text's underline and strikethrough, kept from Pen, and the content they were made for."
             case .strokeDash: "The stroke's alternating dash and gap lengths, in points; absent or empty is solid."
             case .shadowedStrokeDash: "A metadata dash a file's native strokeDash hid, kept; nothing reads it."
-            case .strokeDashOffset: "How far into its dash pattern the stroke starts, in points."
             case .locked: "Whether an editor keeps the node from being selected on the canvas; absent is unlocked."
             case .defaultTextStyle: "Whether a text is the document's default text style; the first marked text wins."
             case .strokeMiterLimit: "The longest a mitered join reaches, in stroke widths, before it is beveled; absent is Pen's 4."

@@ -28,7 +28,7 @@ struct PenNativeStrokeDashTests {
     @Test("Woodcase draws a native dash, and setting it writes it natively")
     func set() throws {
         let document = try EditableDocument(from: PenParser.parse(Self.file))
-        #expect(document.nodes["r"]?.strokeDash == PenStrokeDash(lengths: [8, 4], phase: 0))
+        #expect(document.nodes["r"]?.strokeDash == PenStrokeDash(lengths: [8, 4]))
         try document.apply(.setProperties(EditOperation.SetProperties(
             nodeID: "r", properties: ["common.metadata": .dictionary([
                 "type": .string("woodcase"), "woodcase": .dictionary(["strokeDash": .array([.int(2), .int(2)])]),

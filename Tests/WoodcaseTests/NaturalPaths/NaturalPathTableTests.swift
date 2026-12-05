@@ -14,7 +14,6 @@ struct NaturalPathTableTests {
     private static let table: [PenMetadata.WoodcaseKey: String] = [
         .blendMode: "kind.blendMode",
         .strokeDash: "kind.strokeDash",
-        .strokeDashOffset: "kind.strokeDashOffset",
         .strokeMiterLimit: "kind.strokeMiterLimit",
         .locked: "common.locked",
         .defaultTextStyle: "kind.defaultTextStyle",
@@ -87,7 +86,7 @@ struct NaturalPathTableTests {
 
     @Test("Which types take which natural path")
     func typesTakingEachPath() {
-        #expect(PropertyDiff.allKindKeys(.frame).isSuperset(of: ["kind.strokeDash", "kind.strokeDashOffset", "kind.strokeMiterLimit"]))
+        #expect(PropertyDiff.allKindKeys(.frame).isSuperset(of: ["kind.strokeDash", "kind.strokeMiterLimit"]))
         #expect(PropertyDiff.allKindKeys(.line).contains("kind.strokeDash"))
         #expect(!PropertyDiff.allKindKeys(.line).contains("kind.strokeMiterLimit"))
         #expect(PropertyDiff.allKindKeys(.text).isSuperset(of: ["kind.spans", "kind.defaultTextStyle"]))
@@ -111,7 +110,7 @@ struct NaturalPathTableTests {
     @Test("The schema lists each natural path with the key the file writes it under: metadata, but for a dash")
     func schemaRows() {
         let cases: [(String, PenNode.NodeType)] = [
-            ("kind.strokeDash", .frame), ("kind.strokeDashOffset", .rectangle), ("kind.strokeMiterLimit", .polygon),
+            ("kind.strokeDash", .frame), ("kind.strokeMiterLimit", .polygon),
             ("kind.defaultTextStyle", .text), ("kind.spans", .text), ("kind.blendMode", .group),
         ]
         for (path, type) in cases {

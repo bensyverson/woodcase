@@ -76,7 +76,8 @@ struct NaturalPathCommandTests {
         let report = try JSONDecoder().decode(NodeReport.self, from: Data(run.stdout.utf8))
         #expect(report.properties?["kind.strokeDash"] == [8, 4])
         #expect(report.properties?["common.locked"] == true)
-        #expect(report.properties?["kind.strokeDashOffset"] == 2)
+        // The fixture's card still holds a retired strokeDashOffset: kept, but no natural path.
+        #expect(report.properties?["kind.strokeDashOffset"] == nil)
     }
 
     @Test("get leaves the properties out of a node that sets none")

@@ -21,7 +21,6 @@ struct NaturalPathRefusalTests {
     @Test("A set at a storage path is refused, naming the natural path",
           arguments: [
               ("common.metadata.woodcase.strokeDash", "kind.strokeDash", AnyCodable.array([4, 2])),
-              ("common.metadata.woodcase.strokeDashOffset", "kind.strokeDashOffset", AnyCodable.int(1)),
               ("common.metadata.woodcase.strokeMiterLimit", "kind.strokeMiterLimit", AnyCodable.int(6)),
               ("common.metadata.woodcase.locked", "common.locked", AnyCodable.bool(true)),
               ("common.metadata.woodcase.blendMode", "kind.blendMode", AnyCodable.string("screen")),

@@ -64,7 +64,7 @@ struct NativeDashUpgradeTests {
         #expect(try written(again) == expected, sourceLocation: sourceLocation)
     }
 
-    @Test("A node's metadata dash is written natively, its offset staying in metadata", arguments: [
+    @Test("A node's metadata dash is written natively, a retired offset staying in metadata untouched", arguments: [
         "frame", "rectangle", "ellipse", "polygon", "path", "line",
     ])
     func node(type: String) throws {

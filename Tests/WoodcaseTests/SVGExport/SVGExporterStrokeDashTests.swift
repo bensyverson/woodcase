@@ -4,7 +4,7 @@
     import Testing
     @testable import Woodcase
 
-    /// A dashed stroke in an SVG export: `stroke-dasharray` and `stroke-dashoffset` on the
+    /// A dashed stroke in an SVG export: `stroke-dasharray`, never a `stroke-dashoffset`, on the
     /// stroked outline, which starts where the CG renderer's does, so the dashes land alike;
     /// a box's dashes, fitted to each side, drawn as they are (``PenBoxDashes``).
     struct SVGExporterStrokeDashTests {
@@ -18,7 +18,7 @@
             return try #require(try fixture.svg(["n"]))
         }
 
-        @Test("A dashed stroke writes its dash and offset",
+        @Test("A dashed stroke writes its dash and no offset",
               arguments: [
                   #""type": "ellipse", "width": 80, "height": 40"#,
                   #""type": "path", "width": 80, "height": 40, "geometry": "M0 0 L80 0 L80 40""#,
@@ -29,7 +29,8 @@
             let stroked = try Fixture.elements("path", in: xml).filter { Fixture.attribute("stroke", of: $0) != nil }
             let path = try #require(stroked.first)
             #expect(Fixture.attribute("stroke-dasharray", of: path) == "8 4")
-            #expect(Fixture.attribute("stroke-dashoffset", of: path) == "3")
+            // The fixture holds a retired strokeDashOffset: Pen has no offset, so none is written.
+            #expect(Fixture.attribute("stroke-dashoffset", of: path) == nil)
         }
 
         /// Changed in leaf jCIsgI: a box's dash is fitted to each side, as Pen draws it, so

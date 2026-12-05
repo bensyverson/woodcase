@@ -20,7 +20,6 @@ struct NaturalPathCodecTests {
     func reads() throws {
         let card = try Fixture.node("Crd01")
         #expect(try NodePropertyCodec.value(at: "kind.strokeDash", of: card) == [8, 4])
-        #expect(try NodePropertyCodec.value(at: "kind.strokeDashOffset", of: card) == 2)
         #expect(try NodePropertyCodec.value(at: "kind.strokeMiterLimit", of: card) == 10)
         #expect(try NodePropertyCodec.value(at: "common.locked", of: card) == true)
         let label = try Fixture.node("Lbl01")
@@ -76,7 +75,7 @@ struct NaturalPathCodecTests {
         let document = try Fixture.document()
         let plan = try EditPlanner.plan(
             .set([
-                "kind.strokeDash": [4, 2], "kind.strokeDashOffset": 1, "kind.strokeMiterLimit": 8,
+                "kind.strokeDash": [4, 2], "kind.strokeMiterLimit": 8,
                 "common.locked": true,
             ]),
             routedAt: .node(id: "Pln01"), in: document
@@ -88,7 +87,6 @@ struct NaturalPathCodecTests {
         try Fixture.apply(plan, to: document)
         let plain = try #require(document.node(id: "Pln01"))
         #expect(plain.strokeDash?.lengths == [4, 2])
-        #expect(plain.strokeDash?.phase == 1)
         #expect(plain.strokeMiterLimit == 8)
         #expect(plain.isLocked)
     }

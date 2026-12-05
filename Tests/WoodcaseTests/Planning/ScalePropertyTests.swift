@@ -84,7 +84,7 @@ struct ScalePropertyTests {
         #expect(try ScaleFixture.value("kind.height", of: "Boxed", in: document) == 80)
     }
 
-    @Test("A uniform stroke, a radius and the dash pattern and its offset scale together")
+    @Test("A uniform stroke, a radius and the dash pattern scale together")
     func strokeAndDash() throws {
         let document = try ScaleFixture.document()
         try ScaleFixture.scale(["Dashed"], by: 1.5, in: document)
@@ -93,7 +93,6 @@ struct ScalePropertyTests {
         #expect(try ScaleFixture.value("kind.cornerRadius", of: "Dashed", in: document) == 7.5)
         let dash = try #require(document.node(id: "Dashed")?.strokeDash)
         #expect(dash.lengths == [6, 3])
-        #expect(dash.phase == 1.5)
     }
 
     @Test("A path's box scales and its geometry, drawn into the box, is left as written")

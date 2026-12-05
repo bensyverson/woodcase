@@ -90,7 +90,7 @@ enum PenStrokeRenderer {
         var stroked = path
         if let dash = style.dash {
             if style.fittingBox == nil {
-                context.setLineDash(phase: dash.phase, lengths: dash.lengths.map { CGFloat($0) })
+                context.setLineDash(phase: 0, lengths: dash.lengths.map { CGFloat($0) })
             } else {
                 stroked = style.dashed(path)
             }

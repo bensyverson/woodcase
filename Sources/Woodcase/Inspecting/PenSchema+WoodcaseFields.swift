@@ -49,7 +49,6 @@ public extension PenSchema {
         case .defaultTextStyle: defaultTextStyleRow
         case .spans: spansRow
         case .strokeDash: strokeDashRow
-        case .strokeDashOffset: strokeDashOffsetRow
         case .strokeMiterLimit: strokeMiterLimitRow
         case .props: codegenPropsRow
         case .role: codegenRoleRow
@@ -177,14 +176,6 @@ public extension PenSchema {
             constraint: .length
         ),
         default: .numbers([])
-    )
-
-    /// The dash's phase.
-    private static let strokeDashOffsetRow = PenSchemaTable.Property(
-        path: PenMetadata.WoodcaseKey.strokeDashOffset.propertyPath,
-        key: .key(metadataKey(.strokeDashOffset)),
-        shape: PenPropertyShape(forms: [.number], example: "2", constraint: PenValueConstraint(unit: .points)),
-        default: .number(0)
     )
 
     /// The lock an editor keeps: unset is unlocked.

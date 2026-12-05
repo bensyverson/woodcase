@@ -30,7 +30,7 @@ struct PenBoxDashesOutlineTests {
     func everyDashDrawsItsLength() {
         // A pill's end is two half quarter-arcs meeting at the side's middle; [4, 6, 2, 4]
         // fitted an odd number of times starts a dash exactly there.
-        let dash = PenStrokeDash(lengths: [4, 6, 2, 4], phase: 0)
+        let dash = PenStrokeDash(lengths: [4, 6, 2, 4])
         var misses: [String] = []
         for step in 0 ..< 200 {
             let height = 20 + Double(step) * 0.37
@@ -53,8 +53,8 @@ struct PenBoxDashesOutlineTests {
     @Test("A box is fitted while its four sides hold at most the most dashes")
     func fitsUpToTheCap() {
         let rect = PenRect(x: 0, y: 0, width: 400, height: 300)
-        #expect(PenBoxDashes.fits(dash: PenStrokeDash(lengths: [0.5, 0.5], phase: 0), rect: rect, corners: .zero))
-        #expect(!PenBoxDashes.fits(dash: PenStrokeDash(lengths: [0.1, 0.1], phase: 0), rect: rect, corners: .zero))
-        #expect(!PenBoxDashes.fits(dash: PenStrokeDash(lengths: [1e-300, 1e-300], phase: 0), rect: rect, corners: .zero))
+        #expect(PenBoxDashes.fits(dash: PenStrokeDash(lengths: [0.5, 0.5]), rect: rect, corners: .zero))
+        #expect(!PenBoxDashes.fits(dash: PenStrokeDash(lengths: [0.1, 0.1]), rect: rect, corners: .zero))
+        #expect(!PenBoxDashes.fits(dash: PenStrokeDash(lengths: [1e-300, 1e-300]), rect: rect, corners: .zero))
     }
 }

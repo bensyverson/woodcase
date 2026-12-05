@@ -94,7 +94,7 @@ no document, so accepting any of those would be accepting an argument it ignores
 | `pen-drops-override` | notice | An instance overrides a Woodcase-owned key — a miter limit, a blend, its own lock — which Woodcase keeps in metadata and Pen drops when it saves the file; it draws as written here, and nothing needs fixing |
 | `note-state` | notice | A plain note — not a comment — carries a `state`, in either spelling. Only comments are open or resolved, so it draws nothing; remove it, or make the note a comment |
 | `spans-stale` | warning | A text whose `metadata.woodcase.spans` were made for other words than its content, so its runs over part of the text are ignored |
-| `stroke-dash-ignored` | warning | A `metadata.woodcase.strokeDash` every target draws solid: one that is not an array of at most 16 non-negative lengths, not all zero |
+| `stroke-dash-ignored` | warning | A `metadata.woodcase.strokeDash` every target draws solid: one that is not an array of at most 16 non-negative lengths, not all zero, or a retired `strokeDashOffset`, which no target draws since Pen has no dash offset |
 | `connection-across-pages` | error | A connection with an end on a page other than its own, so it draws nothing |
 | `connection-end-missing` | warning | A connection whose source or target names no node, so it draws nothing, and a write keeps only the line its file last drew |
 | `page-key-stripped` | warning | A page holding keys beyond `id`, `name` and `children` (`metadata` among them), which Pen strips when it saves the file |
@@ -553,7 +553,9 @@ warning  spans-stale  "has 1 styled run made for \"Make this bold\", not its con
 not at most 16 non-negative lengths, not all zero. The stroke draws solid on every
 target. An edit refuses it (<doc:EditPlanning>); a file written by hand or by another
 tool can still hold one. A dash on a per-side `strokeWidth` draws, fitted to each side as
-Pen draws it, so it is no finding (leaf jCIsgI).
+Pen draws it, so it is no finding (leaf jCIsgI). A `strokeDashOffset` a file still holds on a
+stroked node is a second finding of this check: Pen has no dash offset, so it is ignored
+(leaf QeGWPo).
 
 ```text
 warning  stroke-dash-ignored  "has a kind.strokeDash that has a negative length, so its stroke draws solid. Write an array of at most 16 non-negative lengths, not all zero, such as [8, 4]."  Board/Card  Rct01

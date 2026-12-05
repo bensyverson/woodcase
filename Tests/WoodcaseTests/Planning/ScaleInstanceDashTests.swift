@@ -16,7 +16,7 @@ struct ScaleInstanceDashTests {
      "stroke":"#000000","strokeWidth":2,"strokeDash":[9,9],
      "children":[
       {"type":"rectangle","id":"Rec01","name":"Box","width":50,"height":20,"stroke":"#000000","strokeWidth":2,
-       "metadata":{"type":"woodcase","woodcase":{"strokeDash":[4,2],"strokeDashOffset":1}}},
+       "metadata":{"type":"woodcase","woodcase":{"strokeDash":[4,2]}}},
       {"type":"rectangle","id":"Rec02","name":"Native","width":50,"height":20,"stroke":"#000000","strokeWidth":2,"strokeDash":[3,3]},
       {"type":"text","id":"Txt01","name":"Words","content":"Hello",
        "metadata":{"type":"woodcase","woodcase":{"spans":{"text":"Hello","runs":[{"start":0,"end":5,"fontSize":10}]}}}}]}
@@ -40,7 +40,7 @@ struct ScaleInstanceDashTests {
         let root = try document.expandRef(nodeID: "Ref01").expandedNode
         let children = root.kind.inlineChildren
         #expect(root.strokeDash?.lengths == (native ? [12, 6] : [18, 18]))
-        #expect(children.first?.strokeDash == PenStrokeDash(lengths: [8, 4], phase: 2))
+        #expect(children.first?.strokeDash == PenStrokeDash(lengths: [8, 4]))
         #expect(children.dropFirst().first?.strokeDash?.lengths == (native ? [10, 10] : [6, 6]))
         #expect(children.last?.common.metadata?.textSpans?.runs.first?.fontSize == 20)
         #expect(try PenParser.encodeToString(document.materialize()) != component)
@@ -76,6 +76,6 @@ struct ScaleInstanceDashTests {
         let document = try document(#"{"type":"ref","id":"Ref01","name":"Inst","ref":"Cmp01","x":200}"#)
         try ScaleFixture.scale(["Ref01/Rec01"], by: 2, in: document)
         let root = try document.expandRef(nodeID: "Ref01").expandedNode
-        #expect(root.kind.inlineChildren.first?.strokeDash == PenStrokeDash(lengths: [8, 4], phase: 2))
+        #expect(root.kind.inlineChildren.first?.strokeDash == PenStrokeDash(lengths: [8, 4]))
     }
 }

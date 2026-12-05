@@ -57,7 +57,7 @@ struct FigmaImportStrokeEffectTests {
         ])
         let result = try FigmaImporter().clip(from: Fixtures.message([node]))
         let pen = try #require(result.clip.document.firstPageChildren.first)
-        #expect(pen.strokeDash == PenStrokeDash(lengths: [8, 4], phase: 0))
+        #expect(pen.strokeDash == PenStrokeDash(lengths: [8, 4]))
         #expect(result.losses.isEmpty)
     }
 

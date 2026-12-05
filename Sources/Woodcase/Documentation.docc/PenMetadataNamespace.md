@@ -55,7 +55,7 @@ node types it again.
 | a note's text style | `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `letterSpacing`, `lineHeight`, `textAlign`, `textAlignVertical`, `scale` | the note's look; Pen strips a note's own text style on load, so it lives here. `scale` is the size of the look itself — radius, padding, shadows, author line, a card's chrome — as a factor, independent of the type size (``PenNode/noteScale``; <doc:PenPostItLook>, *Scale*) |
 | a text's protected decoration | `textDecoration` | ``PenTextDecoration`` and ``PenNode/protectingTextDecoration()``: ``PenParser`` keeps a text's native `underline` and `strikethrough` and this key in step on every read and write, so Pen — which strips the native keys — cannot lose them; see <doc:PenRichText>, *Underline and strikethrough survive Pen* |
 | a text's rich text | `spans` | ``PenMetadata/textSpans`` and ``PenNode/appliedRuns``: the layout, the renderer and the `spans-stale` lint; see <doc:PenRichText> |
-| a stroke's dash | `strokeDash`, `strokeDashOffset` (a file writes the lengths in format 2.26's own `strokeDash`; see *A dash is written natively*) | ``PenNode/strokeDash`` (``PenStrokeDash``): every renderer and emitter, the planner and the `stroke-dash-ignored` lint; an inspector reads them as fields through ``PenSchema/woodcaseFields(for:)``; see <doc:PenRendering>, *Dashed strokes* |
+| a stroke's dash | `strokeDash` (a file writes the lengths in format 2.26's own `strokeDash`; see *A dash is written natively*) | ``PenNode/strokeDash`` (``PenStrokeDash``): every renderer and emitter, the planner and the `stroke-dash-ignored` lint; an inspector reads it as a field through ``PenSchema/woodcaseFields(for:)``; see <doc:PenRendering>, *Dashed strokes* |
 | editor state | `locked`, `defaultTextStyle` | an editor: a locked node (``PenNode/isLocked``: the key is the boolean `true`) is not selected or hit on the canvas, only in its layer list (Penumbra spec §14, the integrator's ruling of 2026-10-15), and the edit planner refuses every write to it and everything inside it but its ``LockExemptProperty`` values — the lock, this mark, visibility and the name (<doc:EditPlanning>, *Locked nodes*; Ben's ruling of 2026-10-28); an inspector reads it as a field through ``PenSchema/woodcaseFields(for:)``. The format has no lock, and Pen keeps the key and ignores it. `defaultTextStyle: true` marks a text as the document's default text style, since the format has no document-level metadata (Penumbra spec §6.3, Ben's ruling of 2026-10-18): ``EditableDocument/defaultTextStyleNodeID()`` finds the first marked text in document order and ``EditPlanner/planMarkDefaultTextStyle(nodeID:in:)`` moves the mark; only a text's mark counts, and only a text takes it as a field. A write of either is held to `true` or `false` on any node, as every key's form is held whatever the node |
 | a stroke's miter limit | `strokeMiterLimit` | ``PenNode/strokeMiterLimit``: every renderer and emitter, painted extent and the stroke-band hit test; Pen's 4 where absent; see <doc:PenInteroperability>, *Miter Limits and Shadow Spreads Live in Metadata* |
 | a shadow's spread | `shadowSpread` | ``PenShadowSpread`` and ``PenNode/shadowSpread(forEffect:)``: the CG renderer and SVG export, and the `shadow-spread-stale` lint; one entry per spread shadow, addressed by its place among the effects and stale once that shadow changes |
@@ -78,7 +78,7 @@ names each:
 | Natural path | Stored at | Node types |
 |---|---|---|
 | `kind.blendMode` | `metadata.woodcase.blendMode` | the drawn shapes, text, icons, frames and groups (``PenNode/blendedTypes``) |
-| `kind.strokeDash`, `kind.strokeDashOffset` | `metadata.woodcase.strokeDash`, `.strokeDashOffset` | frame, rectangle, ellipse, polygon, path, line |
+| `kind.strokeDash` | `metadata.woodcase.strokeDash` | frame, rectangle, ellipse, polygon, path, line |
 | `kind.strokeMiterLimit` | `metadata.woodcase.strokeMiterLimit` | as above, but not line |
 | `common.locked` | `metadata.woodcase.locked` | every type (``NodePropertyCodec/naturalCommonPaths``) |
 | `kind.defaultTextStyle`, `kind.spans` | `metadata.woodcase.defaultTextStyle`, `.spans` | text |
@@ -192,7 +192,10 @@ An operation that writes a dash another way — an `updateKind` or a patch of
 as it stores it, and the operation's inverse also writes back the metadata the dash moved
 into, as its own step, so a later write of the dash by another author is kept.
 
-- **The offset stays in metadata.** The format has no key for `strokeDashOffset`.
+- **The offset is retired** (leaf QeGWPo). Pen's schema has no dash offset, so Woodcase draws,
+  writes and offers none. A file that still holds `metadata.woodcase.strokeDashOffset` keeps
+  it untouched as an unknown key, `stroke-dash-ignored` names it as ignored, and a write of
+  `kind.strokeDashOffset` is refused; `common.metadata.woodcase.strokeDashOffset=null` removes it.
 - **A value the native key cannot hold**, anything but a list of numbers, stays in metadata,
   where `stroke-dash-ignored` names it. So does a dash on a type Woodcase does not dash, such
   as a text.

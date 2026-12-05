@@ -56,7 +56,7 @@ enum ScaleFixture {
           ] },
           { "type": "rectangle", "id": "Dashed", "x": 400, "y": 300, "width": 50, "height": 30, "cornerRadius": 5,
             "stroke": "#000000", "strokeWidth": 2,
-            "metadata": { "type": "woodcase", "woodcase": { "strokeDash": [4, 2], "strokeDashOffset": 1 } } },
+            "metadata": { "type": "woodcase", "woodcase": { "strokeDash": [4, 2] } } },
           { "type": "path", "id": "Wave", "x": 500, "y": 100, "width": 10, "height": 10, "geometry": "M0 0 L10 10" },
           { "type": "group", "id": "Turned", "x": 600, "y": 200, "rotation": 30, "flipX": true, "children": [
             { "type": "rectangle", "id": "T1", "x": 0, "y": 0, "width": 40, "height": 20 },

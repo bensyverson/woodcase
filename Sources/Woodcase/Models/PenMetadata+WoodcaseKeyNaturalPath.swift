@@ -35,7 +35,6 @@ public extension PenMetadata.WoodcaseKey {
         switch self {
         case .blendMode: "kind.blendMode"
         case .strokeDash: "kind.strokeDash"
-        case .strokeDashOffset: "kind.strokeDashOffset"
         case .strokeMiterLimit: "kind.strokeMiterLimit"
         case .locked: "common.locked"
         case .defaultTextStyle: "kind.defaultTextStyle"
@@ -60,7 +59,7 @@ public extension PenMetadata.WoodcaseKey {
     var naturalPathTypes: Set<PenNode.NodeType> {
         switch self {
         case .blendMode: PenNode.blendedTypes
-        case .strokeDash, .strokeDashOffset: Self.dashedTypes
+        case .strokeDash: Self.dashedTypes
         case .strokeMiterLimit: Self.dashedTypes.subtracting([.line])
         case .locked, .props, .role, .states, .action, .scroll: Set(PenNode.NodeType.allCases)
         case .defaultTextStyle, .spans: [.text]

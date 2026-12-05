@@ -7,7 +7,7 @@ import Foundation
 import Testing
 @testable import Woodcase
 
-/// A dashed stroke in emitted SwiftUI: `StrokeStyle(dash:dashPhase:)` beside the width,
+/// A dashed stroke in emitted SwiftUI: `StrokeStyle(dash:)` beside the width,
 /// cap and join.
 struct SwiftUIEmitterStrokeDashTests {
     private static let dashed = #""metadata": {"type": "woodcase", "woodcase": {"strokeDash": [8, 4], "strokeDashOffset": 3}}"#
@@ -25,7 +25,7 @@ struct SwiftUIEmitterStrokeDashTests {
             .joined(separator: "\n")
     }
 
-    @Test("A dashed centered stroke names its dash and phase in its StrokeStyle",
+    @Test("A dashed centered stroke names its dash in its StrokeStyle",
           arguments: [
               #""type": "ellipse", "width": 80, "height": 40"#,
               #""type": "path", "width": 80, "height": 40, "geometry": "M0 0 L80 0 L80 40""#,
@@ -34,7 +34,8 @@ struct SwiftUIEmitterStrokeDashTests {
         let code = try page(child: """
         {\(keys), "id": "s", "name": "Shape", "stroke": "#FF0000", "strokeWidth": 2, "strokeLinecap": "round", \(Self.dashed)}
         """)
-        #expect(code.contains("StrokeStyle(lineWidth: 2, lineCap: .round, dash: [8, 4], dashPhase: 3)"), "\(code)")
+        #expect(code.contains("StrokeStyle(lineWidth: 2, lineCap: .round, dash: [8, 4])"), "\(code)")
+        #expect(!code.contains("dashPhase"), "\(code)")
     }
 
     /// Changed in leaf jCIsgI: a box's dash is fitted to each side, as Pen draws it, so a
@@ -59,7 +60,8 @@ struct SwiftUIEmitterStrokeDashTests {
         {"type": "rectangle", "width": 80, "height": 40, "id": "s", "name": "Shape", "stroke": "#FF0000",
          "strokeWidth": 2, "strokeAlignment": "inner", \(Self.dashed)}
         """)
-        #expect(code.contains("dash: [8, 4], dashPhase: 3"), "\(code)")
+        #expect(code.contains("dash: [8, 4]"), "\(code)")
+        #expect(!code.contains("dashPhase"), "\(code)")
     }
 
     @Test("A dashed box under a point wide draws its fitted dashes where its outline is, not stretched to the grown box")

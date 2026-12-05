@@ -21,16 +21,11 @@ struct PenStrokeDashTests {
 
     // MARK: - Reading
 
-    @Test("A node's dash is its lengths and its offset")
-    func readsLengthsAndOffset() throws {
+    @Test("A node's dash is its lengths, and an offset a file still holds is not read (leaf QeGWPo)")
+    func readsLengthsOnly() throws {
         let node = try rectangle(woodcase: #""strokeDash": [8, 4, 2, 4], "strokeDashOffset": 3"#)
-        #expect(node.strokeDash == PenStrokeDash(lengths: [8, 4, 2, 4], phase: 3))
-    }
-
-    @Test("An absent offset is a phase of 0")
-    func absentOffsetIsZero() throws {
-        let node = try rectangle(woodcase: #""strokeDash": [6, 3]"#)
-        #expect(node.strokeDash == PenStrokeDash(lengths: [6, 3], phase: 0))
+        #expect(node.strokeDash == PenStrokeDash(lengths: [8, 4, 2, 4]))
+        #expect(try rectangle(woodcase: #""strokeDash": [6, 3]"#).strokeDash == PenStrokeDash(lengths: [6, 3]))
     }
 
     @Test("No dash, or an empty one, is solid")
@@ -51,7 +46,7 @@ struct PenStrokeDashTests {
     func limitsThatDraw() throws {
         let sixteen = Array(repeating: "2", count: 16).joined(separator: ", ")
         #expect(try rectangle(woodcase: #""strokeDash": ["# + sixteen + "]").strokeDash?.lengths.count == 16)
-        #expect(try rectangle(woodcase: #""strokeDash": [0, 8]"#).strokeDash == PenStrokeDash(lengths: [0, 8], phase: 0))
+        #expect(try rectangle(woodcase: #""strokeDash": [0, 8]"#).strokeDash == PenStrokeDash(lengths: [0, 8]))
     }
 
     /// Changed in leaf jCIsgI: Pen 2.25 fits a dash to each side, so a per-side stroke is
@@ -59,27 +54,24 @@ struct PenStrokeDashTests {
     @Test("A dash on a per-side stroke is drawn: each side is dashed on its own")
     func perSideIsDashed() throws {
         let node = try rectangle(woodcase: #""strokeDash": [8, 4]"#, width: #"{"top": 4, "bottom": 2}"#)
-        #expect(node.strokeDash == PenStrokeDash(lengths: [8, 4], phase: 0))
+        #expect(node.strokeDash == PenStrokeDash(lengths: [8, 4]))
     }
 
     // MARK: - Schema
 
-    @Test("Every stroked shape publishes both keys as schema fields an inspector reads",
+    @Test("Every stroked shape publishes the dash as a schema field an inspector reads, and no offset",
           arguments: [PenNode.NodeType.frame, .rectangle, .ellipse, .polygon, .path, .line])
     func schemaFields(type: PenNode.NodeType) throws {
         let dash = try #require(PenSchema.field(PenMetadata.WoodcaseKey.strokeDash.propertyPath, for: type))
         #expect(dash.default == .numbers([]))
         #expect(dash.constraint == .length)
         #expect(dash.value == "[number, …]")
-        let offset = try #require(PenSchema.field(PenMetadata.WoodcaseKey.strokeDashOffset.propertyPath, for: type))
-        #expect(offset.default == .number(0))
-        #expect(offset.constraint?.unit == .points)
-        #expect(offset.key.written == "metadata.woodcase.strokeDashOffset")
+        #expect(PenSchema.field("kind.strokeDashOffset", for: type) == nil)
         // Beside locked, the miter limit (not on a line) and the shadow spread (leaf zRp9CO).
         let paths = PenSchema.woodcaseFields(for: type).map(\.path)
         #expect(paths.contains(PenMetadata.WoodcaseKey.locked.propertyPath))
         #expect(paths.contains(PenMetadata.WoodcaseKey.strokeDash.propertyPath))
-        #expect(paths.contains(PenMetadata.WoodcaseKey.strokeDashOffset.propertyPath))
+        #expect(!paths.contains("kind.strokeDashOffset"))
         #expect(paths == paths.sorted())
     }
 
@@ -91,10 +83,10 @@ struct PenStrokeDashTests {
         #expect(PenSchema.woodcaseFields(for: type).map(\.path).contains(PenMetadata.WoodcaseKey.locked.propertyPath))
     }
 
-    @Test("The schema's defaults draw as unset: an empty dash and a 0 offset are solid")
+    @Test("The schema's default draws as unset: an empty dash is solid")
     func defaultsDrawAsUnset() throws {
         let unset = try PenStrokeDashRendering.pixels(woodcase: "")
-        #expect(try PenStrokeDashRendering.pixels(woodcase: #""strokeDash": [], "strokeDashOffset": 0"#) == unset)
+        #expect(try PenStrokeDashRendering.pixels(woodcase: #""strokeDash": []"#) == unset)
         #expect(try PenStrokeDashRendering.pixels(woodcase: #""strokeDash": [10, 10]"#) != unset)
     }
 }

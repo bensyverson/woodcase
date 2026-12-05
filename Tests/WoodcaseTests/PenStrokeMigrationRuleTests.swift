@@ -340,7 +340,7 @@ struct PenStrokeMigrationRuleTests {
         #expect(data.strokeWidth == .uniform(.literal(2)))
         #expect(data.strokeLinecap == .square)
         #expect(data.strokeAlignment == .outer)
-        #expect(document.firstPageChildren.first?.strokeDash == PenStrokeDash(lengths: [5, 3], phase: 0))
+        #expect(document.firstPageChildren.first?.strokeDash == PenStrokeDash(lengths: [5, 3]))
         #expect(!diagnostics.diagnostics.contains { $0.message.contains("dashPattern") })
     }
 }
