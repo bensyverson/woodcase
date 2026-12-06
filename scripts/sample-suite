@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+#
+# sample-suite — Run one test target and sample its test host as it goes.
+#
+# A test that times out under load is often a victim: something else is holding the
+# cooperative pool's threads or the main actor. The victim's name says nothing about
+# the holder; a sample taken during the stall does.
+#
+#   scripts/sample-suite <outdir> [<--filter regex>] [<seconds between samples>]
+#
+# Writes <outdir>/run.log (each line stamped with the time) and
+# <outdir>/sample-<time>.txt. Needs the Bash sandbox disabled, and a built test
+# bundle (`swift build --build-tests`).
+set -u -o pipefail
+
+[ $# -ge 1 ] || { echo "usage: $0 <outdir> [filter] [interval]" >&2; exit 64; }
+out="$1"
+filter="${2:-^WoodcaseTests\.}"
+interval="${3:-10}"
+mkdir -p "$out"
+cd "$(dirname "$0")/.." || exit 1
+
+NSUnbufferedIO=YES swift test --skip-build --filter "$filter" 2>&1 |
+    perl -MPOSIX -ne 'BEGIN { $| = 1 } print strftime("%H:%M:%S ", localtime), $_' >"$out/run.log" &
+job=$!
+
+# descendants <pid>: every process under it, so only this run's hosts are sampled.
+descendants() {
+    local child
+    for child in $(pgrep -P "$1"); do
+        echo "$child"
+        descendants "$child"
+    done
+}
+
+while kill -0 "$job" 2>/dev/null; do
+    perl -e 'select undef, undef, undef, $ARGV[0]' "$interval"
+    for pid in $(descendants $$); do
+        case "$(ps -o comm= -p "$pid")" in
+            *swiftpm-testing-helper* | *PackageTests*)
+                sample "$pid" 1 -file "$out/sample-$(date +%H%M%S)-$pid.txt" >/dev/null 2>&1
+                ;;
+        esac
+    done
+done
+wait "$job"
+status=$?
+grep -E '✘|recorded an issue|Test run with' "$out/run.log" | cut -c1-300
+exit "$status"

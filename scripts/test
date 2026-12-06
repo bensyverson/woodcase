@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#
+# test — The full suite (or any `swift test` arguments), with a cap on how many
+# tests Swift Testing runs at once.
+#
+# Uncapped, it starts every test of a target together. This suite has thousands of
+# CPU-bound ones, so a test that suspends waits behind all of them to resume, for
+# minutes, and its own deadline expires: watcher, follower and lock tests failed
+# that way (project/2026-12-05-test-parallelism-cap.md).
+#
+#   scripts/test                        # the full suite, quiet
+#   scripts/test --filter FileLockTests # arguments go to `swift test`
+#
+# SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH overrides the cap, which is twice
+# the cores. Needs the Bash sandbox disabled.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH="${SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH:-$(($(sysctl -n hw.ncpu) * 2))}"
+
+[[ $# -gt 0 ]] || set -- --quiet
+exec swift test "$@"

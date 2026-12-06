@@ -78,7 +78,8 @@ struct PenFontCatalogTests {
     @Test("A variable family lists every hundred its weight axis spans")
     func variableFaces() {
         TestFontRegistration.registerTestFonts()
-        let faces = PenFontRegistry.faces(of: "Inter", cache: Self.noCache)
+        // Upright only: the registry is the process's, so another test may have added italics.
+        let faces = PenFontRegistry.faces(of: "Inter", cache: Self.noCache).filter { $0.style == .normal }
         #expect(faces == Self.faces("Inter", Array(stride(from: 100, through: 900, by: 100)), .normal))
     }
 
